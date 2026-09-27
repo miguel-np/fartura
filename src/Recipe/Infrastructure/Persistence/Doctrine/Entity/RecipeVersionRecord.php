@@ -163,13 +163,13 @@ final class RecipeVersionRecord
     /** @return list<RecipeIngredientRecord> */
     public function ingredients(): array
     {
-        return $this->ingredients->toArray();
+        return array_values($this->ingredients->toArray());
     }
 
     /** @return list<RecipeStepRecord> */
     public function steps(): array
     {
-        return $this->steps->toArray();
+        return array_values($this->steps->toArray());
     }
 
 }
