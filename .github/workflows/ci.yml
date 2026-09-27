@@ -176,6 +176,8 @@ jobs:
           DATABASE_URL=postgresql://fartura:ci-postgres-password@database:5432/fartura?serverVersion=17&charset=utf8
           REDIS_URL=redis://:ci-redis-password@redis:6379
           MESSENGER_TRANSPORT_DSN=doctrine://default?queue_name=async
+          AWS_REGION=us-east-1
+          AWS_S3_BUCKET=fartura-ci-media
           FARTURA_IMAGE=fartura-ci:${GITHUB_SHA}
           REDIS_SESSION_HOST=redis
           REDIS_SESSION_PORT=6379
