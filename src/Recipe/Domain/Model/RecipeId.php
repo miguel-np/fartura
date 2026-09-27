@@ -15,10 +15,10 @@ final readonly class RecipeId
 
     public static function fromString(string $value): self
     {
-        $value = trim($value);
+        $value = strtolower(trim($value));
 
-        if ('' === $value) {
-            throw new InvalidArgumentException('Recipe id cannot be empty.');
+        if (!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $value)) {
+            throw new InvalidArgumentException('Recipe id must be a valid UUID.');
         }
 
         return new self($value);
