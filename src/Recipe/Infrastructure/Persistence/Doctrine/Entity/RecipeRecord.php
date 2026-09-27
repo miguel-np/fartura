@@ -31,11 +31,8 @@ final class RecipeRecord
     }
 
     public function id(): string
-
     {
-
         return $this->id;
-
     }
     public function slug(): string
     {
