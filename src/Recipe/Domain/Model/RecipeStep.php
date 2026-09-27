@@ -27,8 +27,16 @@ final readonly class RecipeStep
         }
     }
 
-    public function position(): int { return $this->position; }
-    public function instruction(): string { return $this->instruction; }
-    public function durationSeconds(): ?int { return $this->durationSeconds; }
-    public function temperatureCelsius(): ?int { return $this->temperatureCelsius; }
+    public function position(): int {
+    return $this->position;
+}
+    public function instruction(): string {
+    return $this->instruction;
+}
+    public function durationSeconds(): ?int {
+    return $this->durationSeconds;
+}
+    public function temperatureCelsius(): ?int {
+    return $this->temperatureCelsius;
+}
 }
