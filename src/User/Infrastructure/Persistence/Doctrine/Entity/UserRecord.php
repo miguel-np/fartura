@@ -38,6 +38,11 @@ final class UserRecord implements UserInterface, PasswordAuthenticatedUserInterf
         $this->roles = array_values(array_unique(array_merge(['ROLE_USER'], $roles)));
     }
 
+    public function id(): string
+    {
+        return $this->id;
+    }
+
     /** @return non-empty-string */
     public function getUserIdentifier(): string
     {
