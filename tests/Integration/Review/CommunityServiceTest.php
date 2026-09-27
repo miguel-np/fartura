@@ -20,7 +20,7 @@ final class CommunityServiceTest extends KernelTestCase
         $connection = $entityManager->getConnection();
 
         $userId = Uuid::v7()->toRfc4122();
-        $email = 'favorite-'.substr(str_replace('-', '', $userId), 0, 8).'@example.test';
+        $email = 'favorite-' . substr(str_replace('-', '', $userId), 0, 8) . '@example.test';
         $recipeId = Uuid::v7()->toRfc4122();
 
         $entityManager->persist(new UserRecord($userId, $email, 'placeholder'));
@@ -28,7 +28,7 @@ final class CommunityServiceTest extends KernelTestCase
 
         $connection->insert('recipe', [
             'id' => $recipeId,
-            'slug' => 'favorite-'.substr(str_replace('-', '', $recipeId), 0, 10),
+            'slug' => 'favorite-' . substr(str_replace('-', '', $recipeId), 0, 10),
             'author_id' => $userId,
         ]);
 
