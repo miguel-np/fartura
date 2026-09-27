@@ -1,0 +1,9 @@
+/vendor/
+/var/
+/.env.local
+/.env.*.local
+.phpunit.result.cache
+.php-cs-fixer.cache
+.idea/
+.vscode/
+.DS_Store
