@@ -141,11 +141,8 @@ final class RecipeVersion
     }
 
     public function versionNumber(): int
-
     {
-
         return $this->versionNumber;
-
     }
     public function title(): string
     {
