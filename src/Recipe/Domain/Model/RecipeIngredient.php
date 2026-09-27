@@ -35,22 +35,31 @@ final readonly class RecipeIngredient
         }
     }
 
-    public function ingredientReference(): string {
-    return $this->ingredientReference;
-}
-    public function quantity(): ?string {
-    return $this->quantity;
-}
-    public function unit(): string {
-    return $this->unit;
-}
-    public function preparation(): ?string {
-    return $this->preparation;
-}
-    public function position(): int {
-    return $this->position;
-}
-    public function optional(): bool {
-    return $this->optional;
-}
+    public function ingredientReference(): string
+
+    {
+
+        return $this->ingredientReference;
+
+    }
+    public function quantity(): ?string
+    {
+        return $this->quantity;
+    }
+    public function unit(): string
+    {
+        return $this->unit;
+    }
+    public function preparation(): ?string
+    {
+        return $this->preparation;
+    }
+    public function position(): int
+    {
+        return $this->position;
+    }
+    public function optional(): bool
+    {
+        return $this->optional;
+    }
 }
