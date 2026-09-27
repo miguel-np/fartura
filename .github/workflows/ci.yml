@@ -83,6 +83,14 @@ jobs:
           APP_SECRET: ci-secret
         run: php bin/console doctrine:migrations:migrate --no-interaction
 
+      - name: Backup and restore drill
+        env:
+          PGPASSWORD: fartura
+        run: |
+          pg_dump -h 127.0.0.1 -U fartura -d fartura --format=custom --no-owner --no-acl > /tmp/fartura-ci.dump
+          sh ops/restore-drill.sh /tmp/fartura-ci.dump
+          rm -f /tmp/fartura-ci.dump
+
       - name: Validate Doctrine mapping
         env:
           DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8
