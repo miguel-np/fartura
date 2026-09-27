@@ -2,20 +2,22 @@
 
 ## Estado actual
 
-La aplicación se prepara para despliegue en VPS. Las decisiones de runtime compartido, workers y despliegue se cierran en las P0 de producción.
+La aplicación dispone de runtime compartido con Redis, Messenger sobre PostgreSQL y un procedimiento de despliegue por release para el VPS.
 
 ## Shared runtime
 
 - Redis debe estar disponible antes de arrancar el tráfico HTTP que requiera sesión o caché.
 - Las sesiones usan el handler nativo de phpredis con locking activado.
 - Messenger usa las colas `async` y `failed` sobre PostgreSQL; el worker se ejecuta como proceso separado.
-- El worker se puede ejecutar con `composer worker` y debe gestionarse con un supervisor/restart policy en producción.
+- El worker se puede ejecutar con `composer worker` y debe gestionarse con una política de reinicio en producción.
 
 ## Health
 
-El endpoint `GET /health` valida conectividad contra PostgreSQL y devuelve `503` cuando la aplicación no puede consultar la base de datos.
+- `GET /health/live`: liveness; no consulta dependencias.
+- `GET /health/ready`: readiness; valida PostgreSQL y Redis y devuelve `503` si no están disponibles.
+- `GET /health`: alias de compatibilidad para readiness.
 
-El despliegue productivo separará liveness y readiness antes de recibir tráfico.
+El reverse proxy debe publicar solo los endpoints HTTP de la aplicación y no exponer directamente PostgreSQL ni Redis.
 
 ## Base de datos
 
@@ -28,38 +30,69 @@ Las invariantes críticas de Recipe están reforzadas en PostgreSQL:
 
 La migración de autoría aborta de forma explícita si encuentra recetas heredadas sin usuario resoluble; no realiza conversiones silenciosas.
 
-## Backups
+## Despliegue del VPS
 
-La base de datos de producción debe disponer de backups automáticos gestionados por el entorno de producción, con retención definida.
+### Prerrequisitos
 
-El backup lógico de emergencia se realiza con:
+- Docker Engine y Docker Compose Plugin instalados en el VPS.
+- DNS de `FARTURA_DOMAIN` apuntando al VPS.
+- Firewall permitiendo solo los puertos 80/443 de la aplicación.
+- Clon del repositorio en `/opt/fartura/repository`.
+- Variables de producción en `/opt/fartura/.env`, fuera de Git.
+
+El fichero de producción debe incluir `APP_ENV=prod`, `APP_DEBUG=0`, `APP_SECRET`, credenciales de PostgreSQL/Redis, `DATABASE_URL`, `REDIS_URL`, `MESSENGER_TRANSPORT_DSN` y `FARTURA_DOMAIN`.
+
+### Release
+
+Cada release se identifica por un commit SHA de `main`.
 
 ```bash
-pg_dump --format=custom --no-owner --no-acl "$DATABASE_URL" > backup.dump
+cd /opt/fartura/repository
+./ops/deploy.sh <40-char-main-commit-sha>
 ```
 
-La recuperación se prueba periódicamente en una instancia aislada antes de considerar un backup recuperable:
+El script:
+
+1. crea un Git worktree inmutable bajo `/opt/fartura/releases/<sha>`;
+2. enlaza el entorno externo;
+3. construye la imagen de producción;
+4. arranca PostgreSQL y Redis;
+5. genera un dump de emergencia previo a migraciones;
+6. ejecuta Doctrine migrations;
+7. arranca PHP-FPM, worker y Caddy;
+8. comprueba `/health/ready` y la portada pública;
+9. conserva siete dumps de pre-release y tres releases.
+
+Estos dumps son snapshots de emergencia y no sustituyen #12.
+
+### Rollback
 
 ```bash
-pg_restore --clean --if-exists --no-owner --dbname="$RESTORE_DATABASE_URL" backup.dump
+cd /opt/fartura/repository
+./ops/rollback.sh
 ```
 
-No se almacenan credenciales en el repositorio. Los secretos de backup pertenecen al entorno de ejecución.
+El rollback cambia la release de aplicación, pero no revierte el esquema PostgreSQL. Solo es seguro cuando la release anterior sigue siendo compatible con el esquema actual. La recuperación de base de datos debe usar un backup/restore probado, no una reversión automática de migraciones.
 
-## Observabilidad
+### Topología
 
-- Logs estructurados mediante Monolog.
-- Endpoint de health separado de las rutas autenticadas.
-- Errores HTTP no deben exponerse con stack traces en producción.
-- Las métricas de latencia, errores 5xx, base de datos y workers deben instrumentarse en el proveedor de observabilidad elegido.
+```text
+Internet
+   |
+   v
+Caddy :80/:443
+   |
+   +----> PHP-FPM application
+   |
+   +----> Messenger worker
 
-## Recuperación
+Docker internal network
+   +---- PostgreSQL
+   +---- Redis
+```
 
-1. Confirmar salud de PostgreSQL, Redis y workers.
-2. Congelar cambios de esquema durante la recuperación.
-3. Restaurar en una instancia aislada.
-4. Ejecutar migraciones compatibles.
-5. Validar integridad y endpoints críticos.
-6. Cambiar tráfico solo después de la validación.
+Caddy termina HTTPS y reenvía los headers necesarios. Symfony confía únicamente en rangos privados de proxy.
 
-Los ejercicios de restore deben quedar registrados como evidencia operativa.
+### Media
+
+El primer despliegue sigue siendo de un solo VPS. La subida de media debe migrar a object storage/CDN antes de añadir múltiples nodos de aplicación; ese trabajo está trazado en #8.
