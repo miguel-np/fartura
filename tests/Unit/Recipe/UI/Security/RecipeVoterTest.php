@@ -37,12 +37,17 @@ final class StubUser implements \Symfony\Component\Security\Core\User\UserInterf
     public function __construct(
         private readonly string $identifier,
         private readonly array $roles,
-    ) {
-    }
+    ) {}
 
-    public function getRoles(): array { return $this->roles; }
+    public function getRoles(): array
+    {
+        return $this->roles;
+    }
 
     public function eraseCredentials(): void {}
 
-    public function getUserIdentifier(): string { return $this->identifier; }
+    public function getUserIdentifier(): string
+    {
+        return $this->identifier;
+    }
 }
