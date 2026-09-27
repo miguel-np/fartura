@@ -8,5 +8,7 @@ interface ObjectStorage
 {
     public function putPrivate(string $path, string $contents, string $contentType): void;
 
+    public function get(string $path): string;
+
     public function delete(string $path): void;
 }
