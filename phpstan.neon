@@ -3,7 +3,6 @@ parameters:
     paths:
         - src
     tmpDir: var/phpstan
-    checkMissingIterableValueType: true
 
 includes:
     - vendor/phpstan/phpstan-symfony/extension.neon
