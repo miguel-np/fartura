@@ -25,7 +25,7 @@
 ## P1 — Infraestructura y hardening
 
 - #8: adaptador de object storage/CDN de producción;
-- #12: observabilidad, backups automáticos y restore drill;
+- #12: observabilidad, backups automáticos y restore drill (implementación en PR en curso);
 - #28: hardening de seguridad de producción;
 - #29: contratos API, DTOs y validación;
 - #30: CI/CD y pruebas de producción;
