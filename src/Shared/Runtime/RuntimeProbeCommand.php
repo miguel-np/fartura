@@ -13,7 +13,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Transport\TransportInterface;
 use Psr\Cache\CacheItemPoolInterface;
-use Psr\Cache\CacheItemPoolInterface;
 
 #[AsCommand(
     name: 'runtime:probe',
