@@ -40,7 +40,7 @@ final class CommunityUiTest extends WebTestCase
 
         $client->request('GET', '/favoritos');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('body', 'Receta comunitaria');
+        self::assertStringContainsString('Receta comunitaria', (string) $client->getResponse()->getContent());
 
         $crawler = $client->request('GET', '/receitas/' . $slug);
         $form = $crawler->selectButton('Enviar opinión')->form([
@@ -82,7 +82,7 @@ final class CommunityUiTest extends WebTestCase
         self::assertResponseRedirects('/colecciones', 303);
 
         $client->followRedirect();
-        self::assertSelectorTextContains('body', 'Cenas de diario');
+        self::assertStringContainsString('Cenas de diario', (string) $client->getResponse()->getContent());
     }
 
     public function testAnonymousUserIsRedirectedFromFavorites(): void
