@@ -18,7 +18,5 @@ final class FarturaUserChecker implements UserCheckerInterface
         }
     }
 
-    public function checkPostAuth(UserInterface $user): void
-    {
-    }
+    public function checkPostAuth(UserInterface $user): void {}
 }
