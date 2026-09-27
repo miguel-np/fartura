@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Recipe\UI\Security;
 
 use App\Recipe\Domain\Model\Recipe;
+use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -33,6 +34,8 @@ final class RecipeVoter extends Voter
             return true;
         }
 
-        return self::EDIT === $attribute && $subject->authorId() === $user->getUserIdentifier();
+        return self::EDIT === $attribute
+            && $user instanceof UserRecord
+            && $subject->authorId() === $user->id();
     }
 }
