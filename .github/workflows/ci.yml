@@ -75,7 +75,7 @@ jobs:
 
       - name: Legacy domain guard
         run: |
-          if grep -RniE 'FIRMS|PostGIS|lumes_galicia|CitizenReport|FireDetection' src config templates composer.json .github 2>/dev/null; then
+          if grep -RniE 'FIRMS|PostGIS|lumes_galicia|CitizenReport|FireDetection' src config templates composer.json 2>/dev/null; then
             echo 'Legacy Lumes Galicia references detected in runtime/configuration.'
             exit 1
           fi
