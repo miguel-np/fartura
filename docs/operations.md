@@ -4,6 +4,13 @@
 
 La aplicación se prepara para despliegue en VPS. Las decisiones de runtime compartido, workers y despliegue se cierran en las P0 de producción.
 
+## Shared runtime
+
+- Redis debe estar disponible antes de arrancar el tráfico HTTP que requiera sesión o caché.
+- Las sesiones usan el handler nativo de phpredis con locking activado.
+- Messenger usa las colas `async` y `failed` sobre PostgreSQL; el worker se ejecuta como proceso separado.
+- El worker se puede ejecutar con `composer worker` y debe gestionarse con un supervisor/restart policy en producción.
+
 ## Health
 
 El endpoint `GET /health` valida conectividad contra PostgreSQL y devuelve `503` cuando la aplicación no puede consultar la base de datos.

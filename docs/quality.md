@@ -17,7 +17,7 @@ Cada PR de código debe pasar según corresponda:
 
 Unit para dominio.
 
-Integration para persistencia, Messenger y adaptadores.
+Integration para persistencia, Messenger, Redis y adaptadores.
 
 Functional para HTTP, autenticación, autorización y flujos críticos.
 
