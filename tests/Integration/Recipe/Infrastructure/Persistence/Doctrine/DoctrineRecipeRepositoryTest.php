@@ -11,6 +11,7 @@ use App\Recipe\Domain\Model\RecipeStep;
 use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineRecipeRepository;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Uuid;
 
@@ -42,7 +43,7 @@ final class DoctrineRecipeRepositoryTest extends KernelTestCase
         $recipe = Recipe::create($id, $slug, 'editor-1', $version);
         $repository->save($recipe);
 
-        self::getContainer()->get('doctrine')->getManager()->clear();
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
 
         $loaded = $repository->get($id);
 
