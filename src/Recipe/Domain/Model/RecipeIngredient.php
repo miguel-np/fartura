@@ -20,16 +20,18 @@ final readonly class RecipeIngredient
             throw new InvalidArgumentException('Ingredient reference cannot be empty.');
         }
 
-        if (null !== $quantity && (float) $quantity < 0) {
-            throw new InvalidArgumentException('Ingredient quantity cannot be negative.');
-        }
-
-        if ($position < 1) {
-            throw new InvalidArgumentException('Ingredient position must be positive.');
+        if (null !== $quantity) {
+            if (!preg_match('/^(?:0|[1-9]\d{0,8})(?:\.\d{1,3})?$/', $quantity) || (float) $quantity < 0) {
+                throw new InvalidArgumentException('Ingredient quantity must be a non-negative decimal with up to 3 decimals.');
+            }
         }
 
         if ('' === trim($unit)) {
             throw new InvalidArgumentException('Ingredient unit cannot be empty.');
+        }
+
+        if ($position < 1) {
+            throw new InvalidArgumentException('Ingredient position must be positive.');
         }
     }
 
