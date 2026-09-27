@@ -27,8 +27,7 @@ final class CommunityController
         private readonly RateLimiterFactoryInterface $communityLimiter,
         #[Autowire(service: 'monolog.logger.audit')]
         private readonly LoggerInterface $auditLogger,
-    ) {
-    }
+    ) {}
 
     #[Route('/api/community/favorites/{recipeId}', name: 'community_favorite', methods: ['POST'])]
     #[IsCsrfTokenValid('community_favorite', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
