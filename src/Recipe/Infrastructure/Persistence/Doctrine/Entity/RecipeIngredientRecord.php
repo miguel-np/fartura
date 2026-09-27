@@ -27,8 +27,7 @@ final class RecipeIngredientRecord
         private int $position,
         #[ORM\Column(type: 'boolean')]
         private bool $optional,
-    ) {
-    }
+    ) {}
 
     public function attachToVersion(RecipeVersionRecord $version): void
     {
