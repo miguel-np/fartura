@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Production;
+
+use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Uid\Uuid;
+
+final class ReleaseFlowTest extends WebTestCase
+{
+    public function testEditorCanCreatePublishAndReadRecipe(): void
+    {
+        $client = static::createClient();
+        $email = 'ci-' . bin2hex(random_bytes(6)) . '@example.test';
+        $password = 'correct-password-' . bin2hex(random_bytes(6));
+        $slug = 'ci-release-' . bin2hex(random_bytes(6));
+        $title = 'CI Release Recipe ' . bin2hex(random_bytes(4));
+
+        $user = new UserRecord(
+            Uuid::v7()->toRfc4122(),
+            $email,
+            'placeholder',
+            ['ROLE_ADMIN'],
+        );
+        $user->changePasswordHash(password_hash($password, PASSWORD_BCRYPT));
+
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist($user);
+        $entityManager->flush();
+
+        $crawler = $client->request('GET', '/login');
+        $form = $crawler->selectButton('Acceder')->form([
+            '_username' => $email,
+            '_password' => $password,
+        ]);
+        $client->submit($form);
+
+        self::assertResponseRedirects('/admin');
+        $client->followRedirect();
+
+        $client->request(
+            'POST',
+            '/api/editor/recipes',
+            server: ['CONTENT_TYPE' => 'application/json'],
+            content: json_encode([
+                'title' => $title,
+                'slug' => $slug,
+                'description' => 'Release smoke recipe.',
+                'prepMinutes' => 10,
+                'cookMinutes' => 20,
+                'servings' => 4,
+                'difficulty' => 'easy',
+                'ingredients' => [
+                    [
+                        'reference' => 'patata',
+                        'quantity' => '500',
+                        'unit' => 'g',
+                    ],
+                ],
+                'steps' => [
+                    [
+                        'instruction' => 'Cocinar hasta que esté listo.',
+                        'durationSeconds' => 1800,
+                    ],
+                ],
+            ], JSON_THROW_ON_ERROR),
+        );
+
+        self::assertResponseStatusCodeSame(201);
+        $created = $client->getResponse()->toArray();
+        self::assertSame('draft', $created['status']);
+        self::assertArrayHasKey('id', $created);
+        $recipeId = (string) $created['id'];
+
+        $client->request('POST', '/api/editor/recipes/' . $recipeId . '/publish');
+        self::assertResponseIsSuccessful();
+        self::assertSame('published', $client->getResponse()->toArray()['status']);
+
+        $client->request('GET', '/receitas/' . $slug);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString($title, $client->getResponse()->getContent());
+        self::assertStringContainsString('application/ld+json', $client->getResponse()->getContent());
+
+        $client->request('GET', '/buscar?q=' . rawurlencode($title));
+        self::assertResponseIsSuccessful();
+        $search = $client->getResponse()->toArray();
+        self::assertSame($title, $search['results'][0]['title'] ?? null);
+
+        $client->request('POST', '/api/community/favorites/' . $recipeId);
+        self::assertResponseIsSuccessful();
+        self::assertTrue($client->getResponse()->toArray()['favorite']);
+
+        $client->request(
+            'POST',
+            '/api/community/reviews/' . $recipeId,
+            server: ['CONTENT_TYPE' => 'application/json'],
+            content: json_encode([
+                'rating' => 5,
+                'body' => 'Smoke review.',
+            ], JSON_THROW_ON_ERROR),
+        );
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame('pending', $client->getResponse()->toArray()['status']);
+    }
+}
