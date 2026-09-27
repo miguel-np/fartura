@@ -87,7 +87,9 @@ jobs:
         env:
           PGPASSWORD: fartura
         run: |
-          pg_dump -h 127.0.0.1 -U fartura -d fartura --format=custom --no-owner --no-acl > /tmp/fartura-ci.dump
+          docker run --rm --network host -e PGPASSWORD=fartura postgres:17-alpine \
+            pg_dump -h 127.0.0.1 -U fartura -d fartura --format=custom --no-owner --no-acl \
+            > /tmp/fartura-ci.dump
           sh ops/restore-drill.sh /tmp/fartura-ci.dump
           rm -f /tmp/fartura-ci.dump
 
