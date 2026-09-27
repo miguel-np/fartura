@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Shared\Runtime;
 
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Transport\TransportInterface;
+use Symfony\Contracts\Cache\CacheInterface;
 
 final class SharedRuntimeTest extends KernelTestCase
 {
@@ -19,7 +19,7 @@ final class SharedRuntimeTest extends KernelTestCase
         $cache = self::getContainer()->get('cache.app');
         $key = 'integration.shared-runtime.' . bin2hex(random_bytes(8));
 
-        self::assertTrue($cache->get($key, static fn (): bool => true));
+        self::assertTrue($cache->get($key, static fn(): bool => true));
         self::assertTrue($cache->delete($key));
     }
 
