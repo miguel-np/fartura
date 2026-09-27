@@ -87,7 +87,8 @@ final class RecipeEditorialController
             return new JsonResponse(['error' => 'Recipe not found'], 404);
         }
 
-        $latest = $recipe->versions()[array_key_last($recipe->versions())];
+        $versions = $recipe->versions();
+        $latest = $versions[count($versions) - 1];
         $recipe->publishVersion($latest->versionNumber());
         $this->recipes->save($recipe);
 
