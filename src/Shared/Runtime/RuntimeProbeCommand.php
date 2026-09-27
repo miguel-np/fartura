@@ -42,7 +42,7 @@ final class RuntimeProbeCommand extends Command
         do {
             $processed = $this->cache->get(
                 $key,
-                static fn(CacheItem $item): string => '',
+                static fn(ItemInterface $item): string => '',
             );
 
             if ($processed === $token) {
