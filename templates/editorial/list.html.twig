@@ -39,7 +39,7 @@
               {% endif %}
               {% if recipe.publishable %}
                 <form class="inline-form" method="post" action="{{ path('editorial_recipe_publish', {id: recipe.id}) }}">
-                  <input type="hidden" name="_token" value="{{ csrf_token('publish_' ~ recipe.id) }}">
+                  <input type="hidden" name="_token" value="{{ csrf_token('editorial_recipe_publish') }}">
                   <button type="submit" class="button-small">Publicar</button>
                 </form>
               {% endif %}
