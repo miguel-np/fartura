@@ -24,7 +24,7 @@ final class DoctrineRecipeRepositoryTest extends KernelTestCase
         $repository = self::getContainer()->get(DoctrineRecipeRepository::class);
 
         $id = RecipeId::fromString(Uuid::v7()->toRfc4122());
-        $slug = Slug::fromString('tortilla-'.substr(str_replace('-', '', $id->value()), 0, 10));
+        $slug = Slug::fromString('tortilla-' . substr(str_replace('-', '', $id->value()), 0, 10));
 
         $version = RecipeVersion::draft(
             1,
