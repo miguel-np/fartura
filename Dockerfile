@@ -9,7 +9,8 @@ RUN apk add --no-cache $PHPIZE_DEPS icu-dev postgresql-dev libzip-dev \
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
-COPY composer.json ./
+ENV PHP_INI_SCAN_DIR="/usr/local/etc/php/conf.d:/tmp/fartura-conf.d"
+COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --no-progress --prefer-dist --classmap-authoritative --optimize-autoloader
 
 COPY docker/entrypoint.sh /usr/local/bin/fartura-entrypoint
