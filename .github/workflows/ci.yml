@@ -103,7 +103,7 @@ jobs:
           }
           trap cleanup EXIT
 
-          php bin/console doctrine:migrations:migrate 'DoctrineMigrations\\Version20260927150000' --no-interaction
+          php bin/console doctrine:migrations:migrate 'DoctrineMigrations\Version20260927150000' --no-interaction
 
           psql -h 127.0.0.1 -U fartura -d fartura_upgrade -v ON_ERROR_STOP=1 -v legacy_user_id="00000000-0000-7000-8000-000000000001" -v legacy_email="legacy-ci@example.test" -v legacy_recipe_id="00000000-0000-7000-8000-000000000002" <<'SQL'
           INSERT INTO app_user (id, email, password_hash, roles, is_active)
