@@ -12,6 +12,21 @@ jobs:
   quality:
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: fartura
+          POSTGRES_USER: fartura
+          POSTGRES_PASSWORD: fartura
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fartura -d fartura"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - uses: actions/checkout@v4
 
@@ -34,13 +49,29 @@ jobs:
 
       - name: Lint configuration
         env:
-          DATABASE_URL: sqlite:///%kernel.project_dir%/var/fartura.db
+          DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8
           REDIS_URL: redis://127.0.0.1:6379
           MESSENGER_TRANSPORT_DSN: sync://
           APP_SECRET: ci-secret
         run: |
           php bin/console lint:yaml config
           php bin/console lint:container
+
+      - name: Migrate database
+        env:
+          DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8
+          REDIS_URL: redis://127.0.0.1:6379
+          MESSENGER_TRANSPORT_DSN: sync://
+          APP_SECRET: ci-secret
+        run: php bin/console doctrine:migrations:migrate --no-interaction
+
+      - name: Validate Doctrine mapping
+        env:
+          DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8
+          REDIS_URL: redis://127.0.0.1:6379
+          MESSENGER_TRANSPORT_DSN: sync://
+          APP_SECRET: ci-secret
+        run: php bin/console doctrine:schema:validate --skip-sync
 
       - name: PHP-CS-Fixer
         run: vendor/bin/php-cs-fixer fix --dry-run --diff
@@ -50,7 +81,7 @@ jobs:
 
       - name: PHPUnit
         env:
-          DATABASE_URL: sqlite:///%kernel.project_dir%/var/fartura.db
+          DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8
           REDIS_URL: redis://127.0.0.1:6379
           MESSENGER_TRANSPORT_DSN: sync://
           APP_SECRET: ci-secret

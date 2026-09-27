@@ -9,5 +9,9 @@ services:
     resource: '../src/'
     exclude:
       - '../src/DependencyInjection/'
+      - '../src/**/Infrastructure/Persistence/Doctrine/Entity/'
       - '../src/Entity/'
       - '../src/Kernel.php'
+
+  App\Recipe\Domain\Repository\RecipeRepository:
+    alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineRecipeRepository

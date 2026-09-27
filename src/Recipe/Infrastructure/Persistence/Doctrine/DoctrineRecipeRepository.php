@@ -1,0 +1,208 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Recipe\Infrastructure\Persistence\Doctrine;
+
+use App\Recipe\Domain\Model\Recipe;
+use App\Recipe\Domain\Model\RecipeId;
+use App\Recipe\Domain\Model\RecipeIngredient;
+use App\Recipe\Domain\Model\RecipeStatus;
+use App\Recipe\Domain\Model\RecipeStep;
+use App\Recipe\Domain\Model\RecipeVersion;
+use App\Recipe\Domain\Repository\RecipeRepository;
+use App\Recipe\Infrastructure\Persistence\Doctrine\Entity\RecipeIngredientRecord;
+use App\Recipe\Infrastructure\Persistence\Doctrine\Entity\RecipeRecord;
+use App\Recipe\Infrastructure\Persistence\Doctrine\Entity\RecipeStepRecord;
+use App\Recipe\Infrastructure\Persistence\Doctrine\Entity\RecipeVersionRecord;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Uid\Uuid;
+
+final class DoctrineRecipeRepository implements RecipeRepository
+{
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+    ) {}
+
+    public function save(Recipe $recipe): void
+    {
+        /** @var RecipeRecord|null $record */
+        $record = $this->entityManager->find(RecipeRecord::class, $recipe->id()->value());
+
+        if (null === $record) {
+            $record = new RecipeRecord(
+                $recipe->id()->value(),
+                $recipe->slug()->value(),
+                $recipe->authorId(),
+            );
+            $this->entityManager->persist($record);
+        } else {
+            $record->changeSlug($recipe->slug()->value());
+        }
+
+        $desiredVersions = [];
+
+        foreach ($recipe->versions() as $version) {
+            $desiredVersions[$version->versionNumber()] = true;
+            $this->syncVersion($record, $version);
+        }
+
+        foreach ($record->versions() as $existing) {
+            if (!isset($desiredVersions[$existing->versionNumber()])) {
+                $record->removeVersion($existing);
+            }
+        }
+
+        $this->entityManager->flush();
+    }
+
+    public function get(RecipeId $id): ?Recipe
+    {
+        /** @var RecipeRecord|null $record */
+        $record = $this->entityManager->find(RecipeRecord::class, $id->value());
+
+        if (null === $record) {
+            return null;
+        }
+
+        $versions = [];
+
+        foreach ($record->versions() as $version) {
+            $ingredients = [];
+            foreach ($version->ingredients() as $ingredient) {
+                $ingredients[] = new RecipeIngredient(
+                    $ingredient->ingredientReference(),
+                    $ingredient->quantity(),
+                    $ingredient->unit(),
+                    $ingredient->preparation(),
+                    $ingredient->position(),
+                    $ingredient->optional(),
+                );
+            }
+
+            $steps = [];
+            foreach ($version->steps() as $step) {
+                $steps[] = new RecipeStep(
+                    $step->position(),
+                    $step->instruction(),
+                    $step->durationSeconds(),
+                    $step->temperatureCelsius(),
+                );
+            }
+
+            $versions[] = RecipeVersion::reconstitute(
+                $version->versionNumber(),
+                $version->title(),
+                $version->description(),
+                RecipeStatus::from($version->status()),
+                $version->prepMinutes(),
+                $version->cookMinutes(),
+                $version->servings(),
+                $version->difficulty(),
+                $ingredients,
+                $steps,
+            );
+        }
+
+        return Recipe::reconstitute(
+            RecipeId::fromString($record->id()),
+            \App\Recipe\Domain\Model\Slug::fromString($record->slug()),
+            $record->authorId(),
+            $versions,
+        );
+    }
+
+    private function syncVersion(RecipeRecord $recipeRecord, RecipeVersion $version): void
+    {
+        $record = $recipeRecord->findVersion($version->versionNumber());
+
+        if (null === $record) {
+            $record = new RecipeVersionRecord(
+                Uuid::v7()->toRfc4122(),
+                $version->versionNumber(),
+                $version->status()->value,
+                $version->title(),
+                $version->description(),
+                $version->prepMinutes(),
+                $version->cookMinutes(),
+                $version->servings(),
+                $version->difficulty(),
+            );
+            $recipeRecord->addVersion($record);
+        } else {
+            $record->update(
+                $version->status()->value,
+                $version->title(),
+                $version->description(),
+                $version->prepMinutes(),
+                $version->cookMinutes(),
+                $version->servings(),
+                $version->difficulty(),
+            );
+        }
+
+        $desiredIngredients = [];
+        foreach ($version->ingredients() as $ingredient) {
+            $desiredIngredients[$ingredient->position()] = true;
+            $existing = $record->findIngredient($ingredient->position());
+
+            if (null === $existing) {
+                $record->addIngredient(new RecipeIngredientRecord(
+                    Uuid::v7()->toRfc4122(),
+                    $ingredient->ingredientReference(),
+                    $ingredient->quantity(),
+                    $ingredient->unit(),
+                    $ingredient->preparation(),
+                    $ingredient->position(),
+                    $ingredient->optional(),
+                ));
+
+                continue;
+            }
+
+            $existing->update(
+                $ingredient->ingredientReference(),
+                $ingredient->quantity(),
+                $ingredient->unit(),
+                $ingredient->preparation(),
+                $ingredient->optional(),
+            );
+        }
+
+        foreach ($record->ingredients() as $existing) {
+            if (!isset($desiredIngredients[$existing->position()])) {
+                $record->removeIngredient($existing);
+            }
+        }
+
+        $desiredSteps = [];
+        foreach ($version->steps() as $step) {
+            $desiredSteps[$step->position()] = true;
+            $existing = $record->findStep($step->position());
+
+            if (null === $existing) {
+                $record->addStep(new RecipeStepRecord(
+                    Uuid::v7()->toRfc4122(),
+                    $step->position(),
+                    $step->instruction(),
+                    $step->durationSeconds(),
+                    $step->temperatureCelsius(),
+                ));
+
+                continue;
+            }
+
+            $existing->update(
+                $step->instruction(),
+                $step->durationSeconds(),
+                $step->temperatureCelsius(),
+            );
+        }
+
+        foreach ($record->steps() as $existing) {
+            if (!isset($desiredSteps[$existing->position()])) {
+                $record->removeStep($existing);
+            }
+        }
+    }
+}
