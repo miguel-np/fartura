@@ -3,7 +3,7 @@ set -eu
 umask 077
 
 DUMP_FILE="${1:-}"
-CONTAINER="fartura-restore-drill-$"
+CONTAINER="fartura-restore-drill-$(date +%s)"
 IMAGE="${FARTURA_RESTORE_IMAGE:-postgres:17-alpine}"
 
 [ -n "$DUMP_FILE" ] || { echo "Usage: $0 <custom-format-dump>" >&2; exit 2; }
