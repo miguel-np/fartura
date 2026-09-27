@@ -5,22 +5,34 @@ declare(strict_types=1);
 namespace App\Search\UI\Http;
 
 use App\Search\Application\Port\SearchEngine;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
-final class SearchController
+final class SearchController extends AbstractController
 {
     public function __construct(
         private readonly SearchEngine $search,
     ) {}
 
     #[Route('/buscar', name: 'search_recipes', methods: ['GET'])]
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request): Response
     {
-        return new JsonResponse([
-            'query' => trim((string) $request->query->get('q', '')),
-            'results' => $this->search->search((string) $request->query->get('q', '')),
+        $query = trim((string) $request->query->get('q', ''));
+        $results = $this->search->search($query);
+
+        if (str_contains($request->headers->get('Accept', ''), 'application/json')) {
+            return new JsonResponse([
+                'query' => $query,
+                'results' => $results,
+            ]);
+        }
+
+        return $this->render('search/results.html.twig', [
+            'query' => $query,
+            'results' => $results,
         ]);
     }
 }

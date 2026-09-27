@@ -9,9 +9,49 @@
   {% block head %}{% endblock %}
 </head>
 <body>
-  <a href="#main-content">Saltar al contenido</a>
-  <header><nav aria-label="Principal"><a href="/">Fartura</a></nav></header>
-  <main id="main-content">{% block body %}{% endblock %}</main>
-  <footer><small>Fartura</small></footer>
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+
+  <header class="site-header">
+    <nav class="site-nav" aria-label="Principal">
+      <a class="brand" href="{{ path('home') }}">Fartura</a>
+
+      <form class="nav-search" action="{{ path('search_recipes') }}" method="get" role="search">
+        <label class="visually-hidden" for="nav-search-q">Buscar recetas</label>
+        <input id="nav-search-q" type="search" name="q" value="{{ app.request.query.get('q', '') }}" placeholder="Buscar recetas…">
+        <button type="submit">Buscar</button>
+      </form>
+
+      <ul class="nav-links">
+        {% if app.user %}
+          <li><a href="{{ path('community_favorites') }}">Favoritos</a></li>
+          <li><a href="{{ path('community_collections') }}">Colecciones</a></li>
+          {% if is_granted('ROLE_EDITOR') %}
+            <li><a href="{{ path('editorial_recipe_list') }}">Mis recetas</a></li>
+          {% endif %}
+          {% if is_granted('ROLE_ADMIN') %}
+            <li><a href="{{ path('admin_dashboard') }}">Panel</a></li>
+          {% endif %}
+          <li><a href="{{ path('app_logout') }}">Salir</a></li>
+        {% else %}
+          <li><a href="{{ path('app_login') }}">Acceder</a></li>
+          <li><a href="{{ path('app_register') }}">Crear cuenta</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    {% for label, messages in app.flashes %}
+      {% for message in messages %}
+        <p class="flash flash-{{ label }}" role="status">{{ message }}</p>
+      {% endfor %}
+    {% endfor %}
+
+    {% block body %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <small>Fartura — Plataforma profesional de recetas</small>
+  </footer>
 </body>
 </html>

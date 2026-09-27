@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mis colecciones | Fartura{% endblock %}
+
+{% block robots %}noindex,nofollow{% endblock %}
+
+{% block body %}
+<div class="page-header">
+  <h1>Mis colecciones</h1>
+</div>
+
+<div class="form-card">
+  <form method="post" action="{{ path('community_collection_create') }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('collection') }}">
+    <p>
+      <label for="collection-name">Nueva colección</label>
+      <input id="collection-name" name="name" maxlength="120" required placeholder="Ej.: Cenas de diario">
+    </p>
+    <p class="form-actions">
+      <button type="submit">Crear colección</button>
+    </p>
+  </form>
+</div>
+
+{% if collections is empty %}
+  <p class="empty-state">No tienes colecciones todavía.</p>
+{% else %}
+  <ul class="recipe-grid">
+    {% for collection in collections %}
+      <li class="recipe-card">
+        <h2>{{ collection.name }}</h2>
+        <p class="meta">Creada el {{ collection.created_at|date('d/m/Y') }}</p>
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}
+{% endblock %}

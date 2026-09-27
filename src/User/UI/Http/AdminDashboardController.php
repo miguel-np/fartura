@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace App\User\UI\Http;
 
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[IsGranted('ROLE_ADMIN')]
-final class AdminProbeController
+final class AdminDashboardController extends AbstractController
 {
-    #[Route('/admin', name: 'admin_probe', methods: ['GET'])]
+    #[Route('/admin', name: 'admin_dashboard', methods: ['GET'])]
     public function __invoke(): Response
     {
-        return new Response('ok');
+        return $this->render('admin/dashboard.html.twig');
     }
 }
