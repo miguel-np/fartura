@@ -41,9 +41,11 @@ final class ReleaseFlowTest extends WebTestCase
         self::assertResponseRedirects('/');
         $client->followRedirect();
 
-        $createCsrfToken = bin2hex(random_bytes(16));
-        $client->getSession()->set('_csrf/editor_recipe_create', $createCsrfToken);
-        $client->getSession()->save();
+        $requestStack = static::getContainer()->get(RequestStack::class);
+        $csrfTokenManager = static::getContainer()->get(CsrfTokenManagerInterface::class);
+        $requestStack->push($client->getRequest());
+        $createCsrfToken = $csrfTokenManager->getToken('editor_recipe_create')->getValue();
+        $requestStack->pop();
 
         $client->request(
             'POST',
@@ -82,9 +84,11 @@ final class ReleaseFlowTest extends WebTestCase
         self::assertArrayHasKey('id', $created);
         $recipeId = (string) $created['id'];
 
-        $publishCsrfToken = bin2hex(random_bytes(16));
-        $client->getSession()->set('_csrf/editorial_recipe_publish', $publishCsrfToken);
-        $client->getSession()->save();
+        $requestStack = static::getContainer()->get(RequestStack::class);
+        $csrfTokenManager = static::getContainer()->get(CsrfTokenManagerInterface::class);
+        $requestStack->push($client->getRequest());
+        $publishCsrfToken = $csrfTokenManager->getToken('editorial_recipe_publish')->getValue();
+        $requestStack->pop();
 
         $client->request(
             'POST',
