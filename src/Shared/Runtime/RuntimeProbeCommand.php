@@ -41,12 +41,9 @@ final class RuntimeProbeCommand extends Command
 
         $deadline = microtime(true) + 20.0;
         do {
-            $processed = $this->cache->get(
-                $key,
-                static fn(ItemInterface $item): string => '',
-            );
+            $item = $this->cache->getItem($key);
 
-            if ($processed === $token) {
+            if ($item->isHit() && $item->get() === $token) {
                 return Command::SUCCESS;
             }
 
