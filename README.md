@@ -6,7 +6,7 @@ Fartura es un monolito modular Symfony orientado a seguridad, SEO, accesibilidad
 
 ## Estado
 
-La base funcional del MVP está implementada. Las P0 de integridad de datos y runtime compartido ya están fusionadas; queda cerrar el despliegue productivo en el VPS y la protección de `main` antes del primer release operativo.
+La base funcional del MVP está implementada. Las P0 de integridad, runtime compartido y procedimiento de despliegue ya están fusionadas. El CI/CD de producción ya valida la imagen y el stack; siguen pendientes la protección administrativa de `main`, observabilidad/restore y object storage antes del primer release operativo.
 
 ## Stack
 
@@ -59,4 +59,4 @@ El primer entorno productivo se despliega en un VPS mediante Docker Compose:
 
 El procedimiento real está en `docs/operations.md` y los scripts de release en `ops/`.
 
-La persistencia de media en object storage sigue siendo la dependencia de producción descrita en #8 antes de escalar la capa web a múltiples nodos.
+La persistencia de media en object storage sigue siendo la dependencia descrita en #8 antes de escalar la capa web a múltiples nodos. El flujo de CI/CD está documentado en docs/ci-cd.md.
