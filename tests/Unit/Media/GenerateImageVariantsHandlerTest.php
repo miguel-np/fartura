@@ -37,7 +37,7 @@ final class GenerateImageVariantsHandlerTest extends TestCase
 
         $repository = $this->createMock(MediaAssetRepository::class);
         $repository->method('get')->willReturn($asset);
-        $repository->expects(self::exactly(3))->method('save');
+        $repository->expects(self::exactly(2))->method('save');
 
         $storage = $this->createMock(ObjectStorage::class);
         $storage->expects(self::once())->method('get')->with('recipes/original/asset.webp')->willReturn($contents);
