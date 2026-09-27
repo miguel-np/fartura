@@ -112,6 +112,15 @@ Caddy termina HTTPS y reenvía los headers necesarios. Symfony confía únicamen
 El primer despliegue sigue siendo de un solo VPS. La subida de media debe migrar a object storage/CDN antes de añadir múltiples nodos de aplicación; ese trabajo está trazado en #8.
 
 
+## CI/CD
+
+El workflow .github/workflows/ci.yml valida el artefacto productivo antes del release: build de Docker con composer.lock, migración desde el esquema anterior, escaneo de la imagen, arranque completo de PostgreSQL/Redis/PHP-FPM/worker/Caddy y smoke tests de readiness y portada.
+
+El workflow .github/workflows/deploy-production.yml solo acepta un commit de 40 caracteres que ya sea ancestro de main y ejecuta ops/deploy.sh contra el VPS mediante el entorno de GitHub production. La documentación detallada de secretos y flujo está en docs/ci-cd.md.
+
+El CI/CD no sustituye backups ni un restore drill; esa cobertura sigue siendo #12.
+
+
 ## Observabilidad
 
 Los logs de producción se emiten en JSON estructurado a stderr para que Docker/systemd puedan recogerlos sin depender del directorio efímero de una release.
