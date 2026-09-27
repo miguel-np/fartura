@@ -13,8 +13,9 @@ final class CommunityService
         private readonly Connection $connection,
     ) {}
 
-    public function toggleFavorite(string $userId, string $recipeId): bool
+    public function toggleFavorite(string $userEmail, string $recipeId): bool
     {
+        $userId = $this->userId($userEmail);
         $exists = $this->connection->fetchOne(
             'SELECT 1 FROM recipe_favorite WHERE user_id = :user AND recipe_id = :recipe',
             ['user' => $userId, 'recipe' => $recipeId],
@@ -35,12 +36,12 @@ final class CommunityService
         return true;
     }
 
-    public function createCollection(string $userId, string $name): string
+    public function createCollection(string $userEmail, string $name): string
     {
         $id = Uuid::v7()->toRfc4122();
         $this->connection->insert('recipe_collection', [
             'id' => $id,
-            'user_id' => $userId,
+            'user_id' => $this->userId($userEmail),
             'name' => trim($name),
             'created_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
         ]);
@@ -48,7 +49,7 @@ final class CommunityService
         return $id;
     }
 
-    public function addReview(string $userId, string $recipeId, int $rating, ?string $body): string
+    public function addReview(string $userEmail, string $recipeId, int $rating, ?string $body): string
     {
         if ($rating < 1 || $rating > 5) {
             throw new \InvalidArgumentException('Rating must be between 1 and 5.');
@@ -57,7 +58,7 @@ final class CommunityService
         $id = Uuid::v7()->toRfc4122();
         $this->connection->insert('recipe_review', [
             'id' => $id,
-            'user_id' => $userId,
+            'user_id' => $this->userId($userEmail),
             'recipe_id' => $recipeId,
             'rating' => $rating,
             'body' => null === $body ? null : trim($body),
@@ -75,5 +76,15 @@ final class CommunityService
         }
 
         $this->connection->update('recipe_review', ['status' => $status], ['id' => $reviewId]);
+    }
+
+    private function userId(string $email): string
+    {
+        $id = $this->connection->fetchOne('SELECT id FROM app_user WHERE email = :email', ['email' => $email]);
+        if (!is_string($id) || '' === $id) {
+            throw new \RuntimeException('Authenticated user record was not found.');
+        }
+
+        return $id;
     }
 }
