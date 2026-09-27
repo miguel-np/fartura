@@ -7,7 +7,6 @@ namespace App\Tests\Functional\User;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -28,7 +27,7 @@ final class SecurityTest extends WebTestCase
 
         $user = new UserRecord(
             Uuid::v7()->toRfc4122(),
-            'admin-'.bin2hex(random_bytes(4)).'@example.test',
+            'admin-' . bin2hex(random_bytes(4)) . '@example.test',
             'placeholder',
             ['ROLE_ADMIN'],
         );
