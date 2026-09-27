@@ -53,6 +53,8 @@ jobs:
           REDIS_URL: redis://127.0.0.1:6379
           MESSENGER_TRANSPORT_DSN: sync://
           APP_SECRET: ci-secret
+          AWS_REGION: us-east-1
+          AWS_S3_BUCKET: ci-fartura
         run: |
           php bin/console lint:yaml config
           php bin/console lint:container
