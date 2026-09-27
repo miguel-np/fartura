@@ -19,7 +19,7 @@ final class SearchPageTest extends WebTestCase
         $client->request('GET', '/buscar', ['q' => $title]);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Buscar recetas');
+        self::assertStringContainsString('Buscar recetas', $crawler->filterXPath('//h1')->text());
         self::assertSelectorTextContains('body', $title);
     }
 
@@ -48,16 +48,16 @@ final class SearchPageTest extends WebTestCase
         $userId = Uuid::v7()->toRfc4122();
         $entityManager->persist(new UserRecord(
             $userId,
-            'search-' . substr(str_replace('-', '', $userId), 0, 8) . '@example.test',
+            'search-' . substr(str_replace('-', '', $userId), -12) . '@example.test',
             'placeholder',
         ));
         $entityManager->flush();
 
         $recipeId = Uuid::v7()->toRfc4122();
-        $title = 'Lacon ' . substr(str_replace('-', '', $recipeId), 0, 8);
+        $title = 'Lacon ' . substr(str_replace('-', '', $recipeId), -12);
         $connection->insert('recipe', [
             'id' => $recipeId,
-            'slug' => 'search-' . substr(str_replace('-', '', $recipeId), 0, 10),
+            'slug' => 'search-' . substr(str_replace('-', '', $recipeId), -12),
             'author_id' => $userId,
         ]);
         $connection->insert('recipe_version', [
