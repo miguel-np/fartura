@@ -7,7 +7,6 @@ namespace App\Tests\Functional\User;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Uid\Uuid;
 
 final class SecurityTest extends WebTestCase
@@ -32,8 +31,7 @@ final class SecurityTest extends WebTestCase
             ['ROLE_ADMIN'],
         );
 
-        $hasher = static::getContainer()->get(UserPasswordHasherInterface::class);
-        $user->changePasswordHash($hasher->hashPassword($user, 'correct-password'));
+        $user->changePasswordHash(password_hash('correct-password', PASSWORD_BCRYPT));
 
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $entityManager->persist($user);
