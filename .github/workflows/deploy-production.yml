@@ -1,0 +1,84 @@
+name: Deploy production
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit_sha:
+        description: "40-character commit SHA already merged into main"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deployment
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.approve.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit_sha }}
+          fetch-depth: 0
+
+      - name: Validate approved main commit
+        id: approve
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha="${{ inputs.commit_sha }}"
+
+          if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "commit_sha must be a lowercase 40-character SHA" >&2
+            exit 2
+          fi
+
+          test "$(git rev-parse HEAD)" = "$sha"
+          git fetch --no-tags origin main --depth=1
+          git merge-base --is-ancestor "$sha" origin/main
+
+          printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Deploy approved commit over SSH
+        shell: bash
+        env:
+          PRODUCTION_SSH_HOST: ${{ secrets.PRODUCTION_SSH_HOST }}
+          PRODUCTION_SSH_USER: ${{ secrets.PRODUCTION_SSH_USER }}
+          PRODUCTION_SSH_PRIVATE_KEY: ${{ secrets.PRODUCTION_SSH_PRIVATE_KEY }}
+          PRODUCTION_SSH_KNOWN_HOSTS: ${{ secrets.PRODUCTION_SSH_KNOWN_HOSTS }}
+          PRODUCTION_ROOT: ${{ secrets.PRODUCTION_ROOT }}
+          COMMIT_SHA: ${{ needs.validate.outputs.sha }}
+        run: |
+          set -euo pipefail
+          : "${PRODUCTION_SSH_HOST:?missing PRODUCTION_SSH_HOST}"
+          : "${PRODUCTION_SSH_USER:?missing PRODUCTION_SSH_USER}"
+          : "${PRODUCTION_SSH_PRIVATE_KEY:?missing PRODUCTION_SSH_PRIVATE_KEY}"
+          : "${PRODUCTION_SSH_KNOWN_HOSTS:?missing PRODUCTION_SSH_KNOWN_HOSTS}"
+
+          root="${PRODUCTION_ROOT:-/opt/fartura}"
+          key_file="$(mktemp)"
+          known_hosts_file="$(mktemp)"
+          trap 'rm -f "$key_file" "$known_hosts_file"' EXIT
+          umask 077
+          printf '%s\n' "$PRODUCTION_SSH_PRIVATE_KEY" > "$key_file"
+          printf '%s\n' "$PRODUCTION_SSH_KNOWN_HOSTS" > "$known_hosts_file"
+
+          ssh \
+            -i "$key_file" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$known_hosts_file" \
+            "$PRODUCTION_SSH_USER@$PRODUCTION_SSH_HOST" \
+            "cd '$root/repository' && ./ops/deploy.sh '$COMMIT_SHA'"

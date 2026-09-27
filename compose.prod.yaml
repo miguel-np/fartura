@@ -1,5 +1,6 @@
 services:
   app:
+    image: ${FARTURA_IMAGE:-fartura:local}
     build: .
     env_file:
       - .env
@@ -19,6 +20,7 @@ services:
       - internal
 
   worker:
+    image: ${FARTURA_IMAGE:-fartura:local}
     build: .
     env_file:
       - .env

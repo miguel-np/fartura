@@ -28,7 +28,7 @@
 - #12: observabilidad, backups automáticos y restore drill;
 - #28: hardening de seguridad de producción;
 - #29: contratos API, DTOs y validación;
-- #30: CI/CD y pruebas de producción;
+- #30: CI/CD y pruebas de producción (implementación en PR en curso);
 - #31: SEO, slugs y localización completa.
 
 ## Después del MVP
