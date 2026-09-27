@@ -7,6 +7,7 @@ namespace App\Tests\Functional\Production;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Uid\Uuid;
 
 final class ReleaseFlowTest extends WebTestCase
@@ -41,10 +42,15 @@ final class ReleaseFlowTest extends WebTestCase
         self::assertResponseRedirects('/');
         $client->followRedirect();
 
+        $csrfTokenManager = static::getContainer()->get(CsrfTokenManagerInterface::class);
+
         $client->request(
             'POST',
             '/api/editor/recipes',
-            server: ['CONTENT_TYPE' => 'application/json'],
+            server: [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_X_CSRF_TOKEN' => $csrfTokenManager->getToken('editor_recipe_create')->getValue(),
+            ],
             content: json_encode([
                 'title' => $title,
                 'slug' => $slug,
@@ -75,7 +81,13 @@ final class ReleaseFlowTest extends WebTestCase
         self::assertArrayHasKey('id', $created);
         $recipeId = (string) $created['id'];
 
-        $client->request('POST', '/api/editor/recipes/' . $recipeId . '/publish');
+        $client->request(
+            'POST',
+            '/api/editor/recipes/' . $recipeId . '/publish',
+            server: [
+                'HTTP_X_CSRF_TOKEN' => $csrfTokenManager->getToken('editorial_recipe_publish')->getValue(),
+            ],
+        );
         self::assertResponseIsSuccessful();
         $published = json_decode($client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame('published', $published['status']);
