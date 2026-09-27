@@ -83,6 +83,40 @@ jobs:
           APP_SECRET: ci-secret
         run: php bin/console doctrine:migrations:migrate --no-interaction
 
+
+      - name: Test upgrade from the previous production schema
+        env:
+          PGPASSWORD: fartura
+          DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura_upgrade?serverVersion=17&charset=utf8
+          REDIS_URL: redis://127.0.0.1:6379
+          MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
+          APP_SECRET: ci-secret
+          APP_ENV: test
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -h 127.0.0.1 -U fartura -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS fartura_upgrade"
+          psql -h 127.0.0.1 -U fartura -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE fartura_upgrade OWNER fartura"
+          cleanup() {
+            psql -h 127.0.0.1 -U fartura -d postgres -v ON_ERROR_STOP=0 -c "DROP DATABASE IF EXISTS fartura_upgrade" >/dev/null || true
+          }
+          trap cleanup EXIT
+
+          php bin/console doctrine:migrations:migrate 20260927150000 --no-interaction
+
+          psql -h 127.0.0.1 -U fartura -d fartura_upgrade -v ON_ERROR_STOP=1             -v legacy_user_id="00000000-0000-7000-8000-000000000001"             -v legacy_email="legacy-ci@example.test"             -v legacy_recipe_id="00000000-0000-7000-8000-000000000002" <<'SQL'
+          INSERT INTO app_user (id, email, password_hash, roles, is_active)
+          VALUES (:'legacy_user_id', :'legacy_email', 'placeholder', '["ROLE_USER"]'::json, true);
+
+          INSERT INTO recipe (id, slug, author_id)
+          VALUES (:'legacy_recipe_id', 'legacy-ci-recipe', :'legacy_email');
+          SQL
+
+          php bin/console doctrine:migrations:migrate --no-interaction
+
+          migrated_author="$(psql -h 127.0.0.1 -U fartura -d fartura_upgrade -At -c "SELECT author_id::text FROM recipe WHERE id = '00000000-0000-7000-8000-000000000002'")"
+          test "$migrated_author" = "00000000-0000-7000-8000-000000000001"
+
       - name: Validate Doctrine mapping
         env:
           DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8
@@ -111,6 +145,93 @@ jobs:
           MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
           APP_SECRET: ci-secret
         run: vendor/bin/phpunit
+
+
+      - name: Prepare production environment
+        shell: bash
+        run: |
+          cat > .env <<EOF
+          APP_ENV=prod
+          APP_DEBUG=0
+          APP_SECRET=ci-production-secret-$(openssl rand -hex 16)
+          FARTURA_DOMAIN=localhost
+          POSTGRES_DB=fartura
+          POSTGRES_USER=fartura
+          POSTGRES_PASSWORD=ci-postgres-password
+          REDIS_PASSWORD=ci-redis-password
+          DATABASE_URL=postgresql://fartura:ci-postgres-password@database:5432/fartura?serverVersion=17&charset=utf8
+          REDIS_URL=redis://:ci-redis-password@redis:6379
+          MESSENGER_TRANSPORT_DSN=doctrine://default?queue_name=async
+          FARTURA_IMAGE=fartura-ci:${GITHUB_SHA}
+          REDIS_SESSION_HOST=redis
+          REDIS_SESSION_PORT=6379
+          REDIS_SESSION_DATABASE=1
+          REDIS_SESSION_AUTH=ci-redis-password
+          EOF
+
+      - name: Validate production Compose
+        run: docker compose --project-name fartura-ci -f compose.prod.yaml config -q
+
+      - name: Build production image
+        run: docker compose --project-name fartura-ci -f compose.prod.yaml build --pull app worker
+
+      - name: Scan production image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: fartura-ci:${{ github.sha }}
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+          vuln-type: os,library
+
+      - name: Start production stack
+        run: docker compose --project-name fartura-ci -f compose.prod.yaml up -d database redis app worker web
+
+      - name: Smoke test production stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error --insecure https://localhost/health/ready >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+
+          test "$ready" -eq 1
+          curl --fail --silent --show-error --insecure https://localhost/ >/dev/null
+          running_services="$(docker compose --project-name fartura-ci -f compose.prod.yaml ps --status running --services)"
+          printf '%s\n' "$running_services" | grep -qx app
+          printf '%s\n' "$running_services" | grep -qx worker
+          printf '%s\n' "$running_services" | grep -qx web
+          printf '%s\n' "$running_services" | grep -qx database
+          printf '%s\n' "$running_services" | grep -qx redis
+
+      - name: Collect production diagnostics
+        if: failure()
+        shell: bash
+        run: |
+          mkdir -p ci-artifacts
+          docker compose --project-name fartura-ci -f compose.prod.yaml ps > ci-artifacts/compose-ps.txt || true
+          docker compose --project-name fartura-ci -f compose.prod.yaml logs --no-color > ci-artifacts/compose-logs.txt || true
+
+      - name: Upload production diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-stack-diagnostics
+          path: ci-artifacts/
+          if-no-files-found: ignore
+
+      - name: Tear down production stack
+        if: always()
+        shell: bash
+        run: |
+          docker compose --project-name fartura-ci -f compose.prod.yaml down -v --remove-orphans || true
+          rm -f .env
 
       - name: Deptrac
         run: vendor/bin/deptrac analyse --config-file=deptrac.yaml
