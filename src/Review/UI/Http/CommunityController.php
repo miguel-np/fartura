@@ -28,7 +28,7 @@ final class CommunityController
     }
 
     #[Route('/api/community/collections', name: 'community_collection', methods: ['POST'])]
-    public function collection(Request $request, #[CurrentUser] UserRecord $user): JsonResponse
+    public function collection(Request $request, #[CurrentUser] UserInterface $user): JsonResponse
     {
         $payload = $request->toArray();
         $name = trim((string) ($payload['name'] ?? ''));
@@ -38,7 +38,7 @@ final class CommunityController
         }
 
         return new JsonResponse([
-            'id' => $this->community->createCollection($user->id(), $name),
+            'id' => $this->community->createCollection($user->getUserIdentifier(), $name),
         ], 201);
     }
 
@@ -49,7 +49,7 @@ final class CommunityController
 
         return new JsonResponse([
             'id' => $this->community->addReview(
-                $user->id(),
+                $user->getUserIdentifier(),
                 $recipeId,
                 (int) ($payload['rating'] ?? 0),
                 isset($payload['body']) ? (string) $payload['body'] : null,
