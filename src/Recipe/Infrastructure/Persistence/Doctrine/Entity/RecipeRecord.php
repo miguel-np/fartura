@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Recipe\Infrastructure\Persistence\Doctrine\Entity;
 
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
@@ -11,48 +13,61 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\UniqueConstraint(name: 'uniq_recipe_slug', columns: ['slug'])]
 final class RecipeRecord
 {
-    #[ORM\Id]
-    #[ORM\Column(type: 'guid', length: 36)]
-    private string $id;
-
-    #[ORM\Column(type: 'string', length: 180)]
-    private string $slug;
-
-    #[ORM\Column(name: 'author_id', type: 'string', length: 180)]
-    private string $authorId;
-
-    /** @var list<RecipeVersionRecord> */
+    /** @var Collection<int, RecipeVersionRecord> */
     #[ORM\OneToMany(mappedBy: 'recipe', targetEntity: RecipeVersionRecord::class, cascade: ['persist', 'remove'], orphanRemoval: true)]
     #[ORM\OrderBy(['versionNumber' => 'ASC'])]
-    private array $versions = [];
+    private Collection $versions;
 
-    public function __construct(string $id, string $slug, string $authorId)
-    {
-        $this->id = $id;
-        $this->slug = $slug;
-        $this->authorId = $authorId;
+    public function __construct(
+        #[ORM\Id]
+        #[ORM\Column(type: 'guid', length: 36)]
+        private string $id,
+        #[ORM\Column(type: 'string', length: 180)]
+        private string $slug,
+        #[ORM\Column(name: 'author_id', type: 'string', length: 180)]
+        private string $authorId,
+    ) {
+        $this->versions = new ArrayCollection();
     }
 
     public function id(): string { return $this->id; }
     public function slug(): string { return $this->slug; }
     public function authorId(): string { return $this->authorId; }
 
-    public function changeSlug(string $slug): void { $this->slug = $slug; }
+    public function changeSlug(string $slug): void
+    {
+        $this->slug = $slug;
+    }
 
-    /** @param list<RecipeVersionRecord> $versions */
-    public function replaceVersions(array $versions): void
+    public function addVersion(RecipeVersionRecord $version): void
+    {
+        if ($this->versions->contains($version)) {
+            return;
+        }
+
+        $this->versions->add($version);
+        $version->attachToRecipe($this);
+    }
+
+    public function removeVersion(RecipeVersionRecord $version): void
+    {
+        $this->versions->removeElement($version);
+    }
+
+    public function findVersion(int $versionNumber): ?RecipeVersionRecord
     {
         foreach ($this->versions as $version) {
-            $version->detach();
+            if ($version->versionNumber() === $versionNumber) {
+                return $version;
+            }
         }
 
-        $this->versions = [];
-        foreach ($versions as $version) {
-            $this->versions[] = $version;
-            $version->attachToRecipe($this);
-        }
+        return null;
     }
 
     /** @return list<RecipeVersionRecord> */
-    public function versions(): array { return $this->versions; }
+    public function versions(): array
+    {
+        return $this->versions->toArray();
+    }
 }
