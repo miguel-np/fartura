@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Media\Application;
 
+use App\Media\Application\Port\MediaAssetRepository;
 use App\Media\Application\Port\ObjectStorage;
+use App\Media\Domain\Model\MediaAsset;
 use finfo;
 use InvalidArgumentException;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Uid\Uuid;
 
-final class ImageUploadService
+final readonly class ImageUploadService
 {
     private const MAX_BYTES = 8388608;
 
@@ -16,10 +20,12 @@ final class ImageUploadService
     private const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
     public function __construct(
-        private readonly ObjectStorage $storage,
+        private ObjectStorage $storage,
+        private MediaAssetRepository $assets,
+        private MessageBusInterface $bus,
     ) {}
 
-    public function store(string $contents): string
+    public function store(string $contents, string $uploaderId): MediaAsset
     {
         if (strlen($contents) > self::MAX_BYTES) {
             throw new InvalidArgumentException('Image exceeds the 8 MiB limit.');
@@ -41,10 +47,23 @@ final class ImageUploadService
             'image/png' => 'png',
             'image/webp' => 'webp',
         };
-        $path = 'recipes/' . bin2hex(random_bytes(16)) . '.' . $extension;
+        $assetId = Uuid::v7()->toRfc4122();
+        $path = sprintf('recipes/original/%s.%s', $assetId, $extension);
+
+        $asset = MediaAsset::pending(
+            $assetId,
+            $uploaderId,
+            $path,
+            $mime,
+            $image[0],
+            $image[1],
+            strlen($contents),
+        );
 
         $this->storage->putPrivate($path, $contents, $mime);
+        $this->assets->save($asset);
+        $this->bus->dispatch(new GenerateImageVariantsMessage($assetId));
 
-        return $path;
+        return $asset;
     }
 }
