@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Recipe\UI\Security;
 
 use App\Recipe\Domain\Model\Recipe;
-use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
@@ -25,7 +25,7 @@ final class RecipeVoter extends Voter
     {
         $user = $token->getUser();
 
-        if (!$user instanceof UserRecord || !$user->isActive()) {
+        if (!$user instanceof UserInterface) {
             return false;
         }
 
