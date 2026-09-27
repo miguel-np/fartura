@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: fartura
+          POSTGRES_USER: fartura
+          POSTGRES_PASSWORD: fartura
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fartura -d fartura"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, pdo_pgsql
+          tools: composer:v2
+          coverage: none
+
+      - name: Validate Composer
+        run: composer validate --strict --no-check-publish
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Audit dependencies
+        run: composer audit --no-interaction
+
+      - name: Lint configuration
+        env:
+          DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17
+          REDIS_URL: redis://127.0.0.1:6379
+          MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=default
+          APP_SECRET: ci-secret
+        run: |
+          php bin/console lint:yaml config
+          php bin/console lint:container
+
+      - name: PHP-CS-Fixer
+        run: vendor/bin/php-cs-fixer fix --dry-run --diff
+
+      - name: PHPStan
+        run: vendor/bin/phpstan analyse
+
+      - name: PHPUnit
+        env:
+          DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17
+          REDIS_URL: redis://127.0.0.1:6379
+          MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=default
+          APP_SECRET: ci-secret
+        run: vendor/bin/phpunit
+
+      - name: Deptrac
+        run: vendor/bin/deptrac analyse --config-file=deptrac.yaml
