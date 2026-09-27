@@ -10,13 +10,16 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 COPY composer.json ./
-RUN composer install --no-dev --no-scripts --no-progress --prefer-dist
+RUN composer install --no-dev --no-scripts --no-progress --prefer-dist --classmap-authoritative --optimize-autoloader
 
 COPY docker/entrypoint.sh /usr/local/bin/fartura-entrypoint
 RUN chmod +x /usr/local/bin/fartura-entrypoint
 
 COPY . .
-RUN php bin/console cache:clear --no-warmup
+RUN APP_ENV=prod APP_DEBUG=0 APP_SECRET=build-only-secret php bin/console cache:clear --no-warmup \
+    && mkdir -p /tmp/fartura-conf.d /var/cache /var/log /var/private/media \
+    && chown -R www-data:www-data /tmp/fartura-conf.d var
 
+USER www-data
 ENTRYPOINT ["/usr/local/bin/fartura-entrypoint"]
 CMD ["php-fpm", "-F"]
