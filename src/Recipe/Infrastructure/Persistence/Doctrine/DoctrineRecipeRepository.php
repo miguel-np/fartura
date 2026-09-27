@@ -16,6 +16,7 @@ use App\Recipe\Infrastructure\Persistence\Doctrine\Entity\RecipeIngredientRecord
 use App\Recipe\Infrastructure\Persistence\Doctrine\Entity\RecipeRecord;
 use App\Recipe\Infrastructure\Persistence\Doctrine\Entity\RecipeStepRecord;
 use App\Recipe\Infrastructure\Persistence\Doctrine\Entity\RecipeVersionRecord;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Uuid;
 
@@ -109,12 +110,12 @@ final class DoctrineRecipeRepository implements RecipeRepository
                 'offset' => $offset,
             ],
             [
-                'limit' => \PDO::PARAM_INT,
-                'offset' => \PDO::PARAM_INT,
+                'limit' => ParameterType::INTEGER,
+                'offset' => ParameterType::INTEGER,
             ],
         );
 
-        return array_values(array_map(static fn(mixed $slug): string => (string) $slug, $rows));
+        return array_map(static fn(mixed $slug): string => (string) $slug, $rows);
     }
 
     public function get(RecipeId $id): ?Recipe
