@@ -19,8 +19,13 @@ services:
   App\Search\Application\Port\SearchEngine:
     alias: App\Search\Infrastructure\Persistence\PostgresRecipeSearch
 
-  App\Media\Application\Port\ObjectStorage:
-    alias: App\Media\Infrastructure\Storage\LocalObjectStorage
-  App\Media\Infrastructure\Storage\LocalObjectStorage:
+  Aws\S3\S3Client:
     arguments:
-      $directory: '%app.media.private_directory%'
+      - { version: 'latest', region: '%env(AWS_REGION)%' }
+  Aws\S3\S3ClientInterface:
+    alias: Aws\S3\S3Client
+  App\Media\Application\Port\ObjectStorage:
+    alias: App\Media\Infrastructure\Storage\S3ObjectStorage
+  App\Media\Infrastructure\Storage\S3ObjectStorage:
+    arguments:
+      $bucket: '%env(AWS_S3_BUCKET)%'
