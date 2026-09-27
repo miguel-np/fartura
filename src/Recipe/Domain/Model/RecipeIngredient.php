@@ -36,11 +36,8 @@ final readonly class RecipeIngredient
     }
 
     public function ingredientReference(): string
-
     {
-
         return $this->ingredientReference;
-
     }
     public function quantity(): ?string
     {
