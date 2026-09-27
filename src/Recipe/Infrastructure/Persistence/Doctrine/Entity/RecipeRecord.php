@@ -77,6 +77,6 @@ final class RecipeRecord
     /** @return list<RecipeVersionRecord> */
     public function versions(): array
     {
-        return $this->versions->toArray();
+        return array_values($this->versions->toArray());
     }
 }
