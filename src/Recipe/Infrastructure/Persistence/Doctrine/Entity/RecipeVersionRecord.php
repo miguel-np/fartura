@@ -13,6 +13,10 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\UniqueConstraint(name: 'uniq_recipe_version_number', columns: ['recipe_id', 'version_number'])]
 final class RecipeVersionRecord
 {
+    #[ORM\ManyToOne(targetEntity: RecipeRecord::class, inversedBy: 'versions')]
+    #[ORM\JoinColumn(name: 'recipe_id', nullable: false, onDelete: 'CASCADE')]
+    private RecipeRecord $recipe;
+
     /** @var Collection<int, RecipeIngredientRecord> */
     #[ORM\OneToMany(mappedBy: 'version', targetEntity: RecipeIngredientRecord::class, cascade: ['persist', 'remove'], orphanRemoval: true)]
     #[ORM\OrderBy(['position' => 'ASC'])]
@@ -135,41 +139,4 @@ final class RecipeVersionRecord
     /** @return list<RecipeStepRecord> */
     public function steps(): array { return $this->steps->toArray(); }
 
-    /** @param list<RecipeIngredientRecord> $ingredients */
-    public function syncIngredients(array $ingredients): void
-    {
-        $desired = [];
-        foreach ($ingredients as $ingredient) {
-            $desired[$ingredient->position()] = $ingredient;
-        }
-
-        foreach ($this->ingredients->toArray() as $existing) {
-            if (!isset($desired[$existing->position()])) {
-                $this->removeIngredient($existing);
-            }
-        }
-
-        foreach ($ingredients as $ingredient) {
-            $this->addIngredient($ingredient);
-        }
-    }
-
-    /** @param list<RecipeStepRecord> $steps */
-    public function syncSteps(array $steps): void
-    {
-        $desired = [];
-        foreach ($steps as $step) {
-            $desired[$step->position()] = $step;
-        }
-
-        foreach ($this->steps->toArray() as $existing) {
-            if (!isset($desired[$existing->position()])) {
-                $this->removeStep($existing);
-            }
-        }
-
-        foreach ($steps as $step) {
-            $this->addStep($step);
-        }
-    }
 }
