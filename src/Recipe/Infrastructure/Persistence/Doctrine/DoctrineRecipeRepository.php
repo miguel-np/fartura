@@ -56,6 +56,45 @@ final class DoctrineRecipeRepository implements RecipeRepository
         $this->entityManager->flush();
     }
 
+    public function findPublished(): array
+    {
+        /** @var list<RecipeRecord> $records */
+        $records = $this->entityManager->getRepository(RecipeRecord::class)->findAll();
+        $recipes = [];
+
+        foreach ($records as $record) {
+            $recipe = $this->get(RecipeId::fromString($record->id()));
+            if (null !== $recipe && null !== $recipe->publishedVersion()) {
+                $recipes[] = $recipe;
+            }
+        }
+
+        return $recipes;
+    }
+
+    public function findPublishedBySlug(string $slug): ?Recipe
+    {
+        /** @var RecipeRecord|null $record */
+        $record = $this->entityManager->getRepository(RecipeRecord::class)->findOneBy(['slug' => $slug]);
+
+        if (null === $record) {
+            return null;
+        }
+
+        $published = null;
+        foreach ($record->versions() as $version) {
+            if (RecipeStatus::Published->value === $version->status()) {
+                $published = $version;
+            }
+        }
+
+        if (null === $published) {
+            return null;
+        }
+
+        return $this->get(RecipeId::fromString($record->id()));
+    }
+
     public function get(RecipeId $id): ?Recipe
     {
         /** @var RecipeRecord|null $record */

@@ -73,6 +73,13 @@ jobs:
           APP_SECRET: ci-secret
         run: php bin/console doctrine:schema:validate --skip-sync
 
+      - name: Legacy domain guard
+        run: |
+          if grep -RniE 'FIRMS|PostGIS|lumes_galicia|CitizenReport|FireDetection' src config templates composer.json 2>/dev/null; then
+            echo 'Legacy Lumes Galicia references detected in runtime/configuration.'
+            exit 1
+          fi
+
       - name: PHP-CS-Fixer
         run: vendor/bin/php-cs-fixer fix --dry-run --diff
 

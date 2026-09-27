@@ -1,11 +1,17 @@
 <!doctype html>
-<html lang="es">
+<html lang="{{ app.request.locale|default('es') }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="{% block robots %}index,follow{% endblock %}">
   <title>{% block title %}Fartura{% endblock %}</title>
+  <link rel="stylesheet" href="/styles/app.css">
+  {% block head %}{% endblock %}
 </head>
 <body>
-  {% block body %}{% endblock %}
+  <a href="#main-content">Saltar al contenido</a>
+  <header><nav aria-label="Principal"><a href="/">Fartura</a></nav></header>
+  <main id="main-content">{% block body %}{% endblock %}</main>
+  <footer><small>Fartura</small></footer>
 </body>
 </html>

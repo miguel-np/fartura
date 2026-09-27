@@ -12,4 +12,9 @@ interface RecipeRepository
     public function save(Recipe $recipe): void;
 
     public function get(RecipeId $id): ?Recipe;
+
+    public function findPublishedBySlug(string $slug): ?Recipe;
+
+    /** @return list<Recipe> */
+    public function findPublished(): array;
 }
