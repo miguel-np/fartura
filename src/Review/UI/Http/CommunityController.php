@@ -43,7 +43,7 @@ final class CommunityController
     }
 
     #[Route('/api/community/reviews/{recipeId}', name: 'community_review', methods: ['POST'])]
-    public function review(string $recipeId, Request $request, #[CurrentUser] UserRecord $user): JsonResponse
+    public function review(string $recipeId, Request $request, #[CurrentUser] UserInterface $user): JsonResponse
     {
         $payload = $request->toArray();
 
