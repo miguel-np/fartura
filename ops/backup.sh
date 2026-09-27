@@ -17,6 +17,14 @@ mkdir -p "$BACKUP_DIR/daily"
 cd "$CURRENT"
 docker compose --project-name "$PROJECT" -f compose.prod.yaml up -d database
 
+for attempt in $(seq 1 30); do
+  if docker compose --project-name "$PROJECT" -f compose.prod.yaml exec -T database pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB" >/dev/null 2>&1; then
+    break
+  fi
+  [ "$attempt" -eq 30 ] && { echo "PostgreSQL did not become ready for backup." >&2; exit 1; }
+  sleep 1
+done
+
 docker compose --project-name "$PROJECT" -f compose.prod.yaml exec -T database sh -c \
   'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom --no-owner --no-acl' \
   > "$BACKUP_FILE"
