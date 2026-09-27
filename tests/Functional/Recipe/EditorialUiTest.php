@@ -106,12 +106,26 @@ final class EditorialUiTest extends WebTestCase
         ]);
 
         $client->loginUser($attacker);
-        $client->request('POST', '/api/editor/recipes/' . $recipeId . '/publish');
-        self::assertResponseStatusCodeSame(403);
 
         $crawler = $client->request('GET', '/editor/recetas');
         $token = $crawler->filterXPath('//form[contains(@action, "/editor/recetas/") and contains(@action, "/publicar")]//input[@name="_token"]')->attr('value');
         self::assertNotNull($token);
+
+        $client->request('POST', '/api/editor/recipes/' . $recipeId . '/publish');
+        self::assertResponseStatusCodeSame(403);
+
+        $client->request(
+            'POST',
+            '/api/editor/recipes/' . $recipeId . '/publish',
+            [],
+            [],
+            ['HTTP_X_CSRF_TOKEN' => $token],
+        );
+        self::assertResponseStatusCodeSame(403);
+        self::assertStringContainsString(
+            'another author',
+            (string) $client->getResponse()->getContent(),
+        );
 
         $client->request('POST', '/editor/recetas/' . $recipeId . '/publicar', ['_token' => $token]);
 
