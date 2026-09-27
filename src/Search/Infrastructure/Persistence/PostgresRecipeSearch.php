@@ -21,17 +21,16 @@ final class PostgresRecipeSearch implements SearchEngine
         }
 
         $limit = max(1, min($limit, 50));
-        $like = '%' . addcslashes($query, '%_\\') . '%';
 
         $rows = $this->connection->fetchAllAssociative(
             'SELECT r.slug, v.title, v.description
              FROM recipe r
              INNER JOIN recipe_version v ON v.recipe_id = r.id
              WHERE v.status = :status
-               AND (v.title ILIKE :query ESCAPE '\\' OR v.description ILIKE :query ESCAPE '\\')
+               AND (position(lower(:query) in lower(v.title)) > 0 OR position(lower(:query) in lower(coalesce(v.description, ''))) > 0)
              ORDER BY v.title ASC
              LIMIT ' . $limit,
-            ['status' => 'published', 'query' => $like],
+            ['status' => 'published', 'query' => $query],
         );
 
         return array_map(static fn(array $row): array => [
