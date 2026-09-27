@@ -28,11 +28,8 @@ final readonly class RecipeStep
     }
 
     public function position(): int
-
     {
-
         return $this->position;
-
     }
     public function instruction(): string
     {
