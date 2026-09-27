@@ -1,0 +1,15 @@
+.git
+.github
+docs
+tests
+var
+vendor
+.env
+.env.*
+phpunit.xml.dist
+.php-cs-fixer.dist.php
+phpstan.neon
+deptrac.yaml
+README.md
+AGENTS.md
+CONTRIBUTING.md
