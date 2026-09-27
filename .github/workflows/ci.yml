@@ -73,6 +73,7 @@ jobs:
           APP_SECRET: ci-secret
         run: |
           php bin/console lint:yaml config
+          php bin/console lint:twig templates
           php bin/console lint:container
 
       - name: Migrate database
@@ -104,7 +105,7 @@ jobs:
 
           php bin/console doctrine:migrations:migrate 20260927150000 --no-interaction
 
-          psql -h 127.0.0.1 -U fartura -d fartura_upgrade -v ON_ERROR_STOP=1             -v legacy_user_id="00000000-0000-7000-8000-000000000001"             -v legacy_email="legacy-ci@example.test"             -v legacy_recipe_id="00000000-0000-7000-8000-000000000002" <<'SQL'
+          psql -h 127.0.0.1 -U fartura -d fartura_upgrade -v ON_ERROR_STOP=1 -v legacy_user_id="00000000-0000-7000-8000-000000000001" -v legacy_email="legacy-ci@example.test" -v legacy_recipe_id="00000000-0000-7000-8000-000000000002" <<'SQL'
           INSERT INTO app_user (id, email, password_hash, roles, is_active)
           VALUES (:'legacy_user_id', :'legacy_email', 'placeholder', '["ROLE_USER"]'::json, true);
 
@@ -146,6 +147,9 @@ jobs:
           APP_SECRET: ci-secret
         run: vendor/bin/phpunit
 
+
+      - name: Deptrac
+        run: vendor/bin/deptrac analyse --config-file=deptrac.yaml
 
       - name: Prepare production environment
         shell: bash
@@ -233,5 +237,3 @@ jobs:
           docker compose --project-name fartura-ci -f compose.prod.yaml down -v --remove-orphans || true
           rm -f .env
 
-      - name: Deptrac
-        run: vendor/bin/deptrac analyse --config-file=deptrac.yaml
