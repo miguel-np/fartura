@@ -117,15 +117,30 @@ final class ReleaseFlowTest extends WebTestCase
         $search = json_decode($client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame($title, $search['results'][0]['title'] ?? null);
 
-        $client->request('POST', '/api/community/favorites/' . $recipeId);
+        $requestStack = static::getContainer()->get(RequestStack::class);
+        $csrfTokenManager = static::getContainer()->get(CsrfTokenManagerInterface::class);
+        $requestStack->push($client->getRequest());
+        $favoriteCsrfToken = $csrfTokenManager->getToken('community_favorite')->getValue();
+        $requestStack->pop();
+
+        $client->request('POST', '/api/community/favorites/' . $recipeId, server: ['HTTP_X_CSRF_TOKEN' => $favoriteCsrfToken]);
         self::assertResponseIsSuccessful();
         $favorite = json_decode($client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         self::assertTrue($favorite['favorite']);
 
+        $requestStack = static::getContainer()->get(RequestStack::class);
+        $csrfTokenManager = static::getContainer()->get(CsrfTokenManagerInterface::class);
+        $requestStack->push($client->getRequest());
+        $reviewCsrfToken = $csrfTokenManager->getToken('community_review')->getValue();
+        $requestStack->pop();
+
         $client->request(
             'POST',
             '/api/community/reviews/' . $recipeId,
-            server: ['CONTENT_TYPE' => 'application/json'],
+            server: [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_X_CSRF_TOKEN' => $reviewCsrfToken,
+            ],
             content: json_encode([
                 'rating' => 5,
                 'body' => 'Smoke review.',
