@@ -55,7 +55,7 @@ final class DoctrineRecipeRepositoryTest extends KernelTestCase
         self::assertCount(1, $loaded->versions());
         self::assertSame('Tortilla de patata', $loaded->versions()[0]->title());
         self::assertCount(2, $loaded->versions()[0]->ingredients());
-        self::assertSame('500', $loaded->versions()[0]->ingredients()[0]->quantity());
+        self::assertSame('500.000', $loaded->versions()[0]->ingredients()[0]->quantity());
         self::assertSame('Cocer las patatas.', $loaded->versions()[0]->steps()[0]->instruction());
     }
 }
