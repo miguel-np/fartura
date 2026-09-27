@@ -12,6 +12,7 @@ use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineRecipeRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Uuid;
 
@@ -21,7 +22,9 @@ final class DoctrineRecipeRepositoryTest extends KernelTestCase
     {
         self::bootKernel();
 
-        $repository = self::getContainer()->get(DoctrineRecipeRepository::class);
+        $repository = new DoctrineRecipeRepository(
+            self::getContainer()->get(EntityManagerInterface::class),
+        );
 
         $id = RecipeId::fromString(Uuid::v7()->toRfc4122());
         $slug = Slug::fromString('tortilla-' . substr(str_replace('-', '', $id->value()), 0, 10));
