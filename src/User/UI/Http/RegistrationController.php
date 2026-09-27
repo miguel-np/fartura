@@ -24,7 +24,7 @@ final class RegistrationController extends AbstractController
         private readonly EntityManagerInterface $entityManager,
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly CsrfTokenManagerInterface $csrfTokens,
-        #[\Symfony\Component\DependencyInjection\Attribute\Target('registration')]
+        #[Target('registration')]
         private readonly RateLimiterFactoryInterface $registrationLimiter,
     ) {
     }
