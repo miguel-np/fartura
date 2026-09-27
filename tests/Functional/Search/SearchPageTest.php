@@ -16,7 +16,7 @@ final class SearchPageTest extends WebTestCase
         $client = static::createClient();
         $title = $this->givenPublishedRecipe();
 
-        $client->request('GET', '/buscar', ['q' => $title]);
+        $crawler = $client->request('GET', '/buscar', ['q' => $title]);
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Buscar recetas', $crawler->filterXPath('//h1')->text());
