@@ -49,9 +49,7 @@ final class UserRecord implements UserInterface, PasswordAuthenticatedUserInterf
         return $this->passwordHash;
     }
 
-    public function eraseCredentials(): void
-    {
-    }
+    public function eraseCredentials(): void {}
 
     public function isActive(): bool
     {
