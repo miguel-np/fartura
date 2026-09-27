@@ -222,11 +222,11 @@ jobs:
           probe_token="$(openssl rand -hex 12)"
           docker compose --project-name fartura-ci -f compose.prod.yaml exec -T app php -r '
             require "vendor/autoload.php";
-            $kernel = new App\\Kernel("prod", false);
+            $kernel = new App\Kernel("prod", false);
             $kernel->boot();
             $transport = $kernel->getContainer()->get("messenger.transport.async");
-            $transport->send(new Symfony\\Component\\Messenger\\Envelope(
-                new App\\Shared\\Runtime\\RuntimeProbeMessage($argv[1])
+            $transport->send(new Symfony\Component\Messenger\Envelope(
+                new App\Shared\Runtime\RuntimeProbeMessage($argv[1])
             ));
             $kernel->shutdown();
           ' "$probe_token"
@@ -235,7 +235,7 @@ jobs:
 
           processed_token="$(docker compose --project-name fartura-ci -f compose.prod.yaml exec -T app php -r '
             require "vendor/autoload.php";
-            $kernel = new App\\Kernel("prod", false);
+            $kernel = new App\Kernel("prod", false);
             $kernel->boot();
             $cache = $kernel->getContainer()->get("cache.app");
             echo (string) $cache->get("fartura.runtime_probe." . $argv[1], static fn(): string => "");
