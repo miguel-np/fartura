@@ -10,5 +10,5 @@ doctrine:
         is_bundle: false
         type: attribute
         dir: '%kernel.project_dir%/src/Recipe/Infrastructure/Persistence/Doctrine/Entity'
-        prefix: 'App\\Recipe\\Infrastructure\\Persistence\\Doctrine\\Entity'
+        prefix: 'App\Recipe\Infrastructure\Persistence\Doctrine\Entity'
         alias: Recipe
