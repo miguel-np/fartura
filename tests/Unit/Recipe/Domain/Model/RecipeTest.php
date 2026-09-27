@@ -11,6 +11,7 @@ use App\Recipe\Domain\Model\RecipeStatus;
 use App\Recipe\Domain\Model\RecipeStep;
 use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 final class RecipeTest extends TestCase
