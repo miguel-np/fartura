@@ -2,7 +2,6 @@ services:
   app:
     image: ${FARTURA_IMAGE:-fartura:local}
     build: .
-    build: .
     env_file:
       - .env
     restart: unless-stopped
