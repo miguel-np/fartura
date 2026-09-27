@@ -7,6 +7,8 @@ namespace App\Tests\Functional\Production;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Uid\Uuid;
 
 final class ReleaseFlowTest extends WebTestCase
