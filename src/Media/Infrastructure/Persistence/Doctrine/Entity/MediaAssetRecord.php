@@ -43,19 +43,55 @@ final class MediaAssetRecord
         private \DateTimeImmutable $updatedAt,
     ) {}
 
-    public function id(): string { return $this->id; }
-    public function uploaderId(): string { return $this->uploaderId; }
-    public function originalPath(): string { return $this->originalPath; }
-    public function mimeType(): string { return $this->mimeType; }
-    public function width(): int { return $this->width; }
-    public function height(): int { return $this->height; }
-    public function bytes(): int { return $this->bytes; }
-    public function status(): string { return $this->status; }
+    public function id(): string
+    {
+        return $this->id;
+    }
+    public function uploaderId(): string
+    {
+        return $this->uploaderId;
+    }
+    public function originalPath(): string
+    {
+        return $this->originalPath;
+    }
+    public function mimeType(): string
+    {
+        return $this->mimeType;
+    }
+    public function width(): int
+    {
+        return $this->width;
+    }
+    public function height(): int
+    {
+        return $this->height;
+    }
+    public function bytes(): int
+    {
+        return $this->bytes;
+    }
+    public function status(): string
+    {
+        return $this->status;
+    }
     /** @return array<string, array{path:string,width:int,height:int,bytes:int,mimeType:string}> */
-    public function variants(): array { return $this->variants; }
-    public function failureReason(): ?string { return $this->failureReason; }
-    public function createdAt(): \DateTimeImmutable { return $this->createdAt; }
-    public function updatedAt(): \DateTimeImmutable { return $this->updatedAt; }
+    public function variants(): array
+    {
+        return $this->variants;
+    }
+    public function failureReason(): ?string
+    {
+        return $this->failureReason;
+    }
+    public function createdAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+    public function updatedAt(): \DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
 
     public function replaceState(
         string $status,
