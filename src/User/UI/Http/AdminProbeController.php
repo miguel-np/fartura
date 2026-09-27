@@ -16,3 +16,4 @@ final class AdminProbeController
     {
         return new Response('ok');
     }
+}
