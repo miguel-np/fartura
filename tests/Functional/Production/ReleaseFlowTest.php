@@ -38,7 +38,7 @@ final class ReleaseFlowTest extends WebTestCase
         ]);
         $client->submit($form);
 
-        self::assertResponseRedirects('/admin');
+        self::assertResponseRedirects('/');
         $client->followRedirect();
 
         $client->request(
