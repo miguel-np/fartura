@@ -26,9 +26,11 @@ final class ImageUploadServiceTest extends TestCase
 
         $storage = $this->createMock(ObjectStorage::class);
         $storage->expects(self::once())->method('putPrivate')
-            ->with(self::callback(static fn(string $path): bool => str_starts_with($path, 'recipes/original/')),
+            ->with(
+                self::callback(static fn(string $path): bool => str_starts_with($path, 'recipes/original/')),
                 $contents,
-                'image/png');
+                'image/png',
+            );
 
         $repository = $this->createMock(MediaAssetRepository::class);
         $repository->expects(self::once())->method('save');
