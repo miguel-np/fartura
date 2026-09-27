@@ -107,23 +107,23 @@ final class RecipeVersion
     public function addIngredient(RecipeIngredient $ingredient): void
     {
         $this->ensureUniquePosition($ingredient->position(), array_map(
-            static fn (RecipeIngredient $item): int => $item->position(),
+            static fn(RecipeIngredient $item): int => $item->position(),
             $this->ingredients,
         ));
 
         $this->ingredients[] = $ingredient;
-        usort($this->ingredients, static fn (RecipeIngredient $a, RecipeIngredient $b): int => $a->position() <=> $b->position());
+        usort($this->ingredients, static fn(RecipeIngredient $a, RecipeIngredient $b): int => $a->position() <=> $b->position());
     }
 
     public function addStep(RecipeStep $step): void
     {
         $this->ensureUniquePosition($step->position(), array_map(
-            static fn (RecipeStep $item): int => $item->position(),
+            static fn(RecipeStep $item): int => $item->position(),
             $this->steps,
         ));
 
         $this->steps[] = $step;
-        usort($this->steps, static fn (RecipeStep $a, RecipeStep $b): int => $a->position() <=> $b->position());
+        usort($this->steps, static fn(RecipeStep $a, RecipeStep $b): int => $a->position() <=> $b->position());
     }
 
     public function publish(): void
@@ -140,20 +140,40 @@ final class RecipeVersion
         $this->status = RecipeStatus::Archived;
     }
 
-    public function versionNumber(): int { return $this->versionNumber; }
-    public function title(): string { return $this->title; }
-    public function description(): ?string { return $this->description; }
-    public function status(): RecipeStatus { return $this->status; }
-    public function prepMinutes(): ?int { return $this->prepMinutes; }
-    public function cookMinutes(): ?int { return $this->cookMinutes; }
-    public function servings(): ?int { return $this->servings; }
-    public function difficulty(): ?string { return $this->difficulty; }
+    public function versionNumber(): int {
+    return $this->versionNumber;
+}
+    public function title(): string {
+    return $this->title;
+}
+    public function description(): ?string {
+    return $this->description;
+}
+    public function status(): RecipeStatus {
+    return $this->status;
+}
+    public function prepMinutes(): ?int {
+    return $this->prepMinutes;
+}
+    public function cookMinutes(): ?int {
+    return $this->cookMinutes;
+}
+    public function servings(): ?int {
+    return $this->servings;
+}
+    public function difficulty(): ?string {
+    return $this->difficulty;
+}
 
     /** @return list<RecipeIngredient> */
-    public function ingredients(): array { return $this->ingredients; }
+    public function ingredients(): array {
+    return $this->ingredients;
+}
 
     /** @return list<RecipeStep> */
-    public function steps(): array { return $this->steps; }
+    public function steps(): array {
+    return $this->steps;
+}
 
     /** @param list<int> $positions */
     private function ensureUniquePosition(int $position, array $positions): void
