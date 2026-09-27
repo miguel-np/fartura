@@ -49,10 +49,22 @@ final class RecipeIngredientRecord
         $this->optional = $optional;
     }
 
-    public function position(): int { return $this->position; }
-    public function ingredientReference(): string { return $this->ingredientReference; }
-    public function quantity(): ?string { return $this->quantity; }
-    public function unit(): string { return $this->unit; }
-    public function preparation(): ?string { return $this->preparation; }
-    public function optional(): bool { return $this->optional; }
+    public function position(): int {
+    return $this->position;
+}
+    public function ingredientReference(): string {
+    return $this->ingredientReference;
+}
+    public function quantity(): ?string {
+    return $this->quantity;
+}
+    public function unit(): string {
+    return $this->unit;
+}
+    public function preparation(): ?string {
+    return $this->preparation;
+}
+    public function optional(): bool {
+    return $this->optional;
+}
 }
