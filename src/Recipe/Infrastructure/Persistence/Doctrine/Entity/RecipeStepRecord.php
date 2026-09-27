@@ -11,6 +11,10 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\UniqueConstraint(name: 'uniq_recipe_step_position', columns: ['version_id', 'position'])]
 final class RecipeStepRecord
 {
+    #[ORM\ManyToOne(targetEntity: RecipeVersionRecord::class, inversedBy: 'steps')]
+    #[ORM\JoinColumn(name: 'version_id', nullable: false, onDelete: 'CASCADE')]
+    private RecipeVersionRecord $version;
+
     public function __construct(
         #[ORM\Id]
         #[ORM\Column(type: 'guid', length: 36)]
