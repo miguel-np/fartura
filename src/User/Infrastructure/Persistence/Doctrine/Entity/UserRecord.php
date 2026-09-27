@@ -25,6 +25,7 @@ final class UserRecord implements UserInterface, PasswordAuthenticatedUserInterf
         #[ORM\Id]
         #[ORM\Column(type: 'guid', length: 36)]
         private readonly string $id,
+        /** @var non-empty-string */
         #[ORM\Column(type: 'string', length: 320)]
         private string $email,
         #[ORM\Column(name: 'password_hash', type: 'string', length: 255)]
