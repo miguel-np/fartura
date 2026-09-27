@@ -11,6 +11,8 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class SeoController
 {
+    private const MAX_SITEMAP_URLS = 50000;
+
     public function __construct(
         private readonly RecipeRepository $recipes,
     ) {}
@@ -31,8 +33,8 @@ final class SeoController
         $base = $request->getSchemeAndHttpHost();
         $urls = [$base . '/'];
 
-        foreach ($this->recipes->findPublished() as $recipe) {
-            $urls[] = $base . '/receitas/' . $recipe->slug()->value();
+        foreach ($this->recipes->findPublishedSlugs(self::MAX_SITEMAP_URLS) as $slug) {
+            $urls[] = $base . '/receitas/' . $slug;
         }
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?>';

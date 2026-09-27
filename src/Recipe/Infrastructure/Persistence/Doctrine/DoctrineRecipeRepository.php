@@ -10,6 +10,7 @@ use App\Recipe\Domain\Model\RecipeIngredient;
 use App\Recipe\Domain\Model\RecipeStatus;
 use App\Recipe\Domain\Model\RecipeStep;
 use App\Recipe\Domain\Model\RecipeVersion;
+use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Recipe\Infrastructure\Persistence\Doctrine\Entity\RecipeIngredientRecord;
 use App\Recipe\Infrastructure\Persistence\Doctrine\Entity\RecipeRecord;
@@ -81,18 +82,39 @@ final class DoctrineRecipeRepository implements RecipeRepository
             return null;
         }
 
-        $published = null;
         foreach ($record->versions() as $version) {
             if (RecipeStatus::Published->value === $version->status()) {
-                $published = $version;
+                return $this->get(RecipeId::fromString($record->id()));
             }
         }
 
-        if (null === $published) {
-            return null;
-        }
+        return null;
+    }
 
-        return $this->get(RecipeId::fromString($record->id()));
+    public function findPublishedSlugs(int $limit = 50000, int $offset = 0): array
+    {
+        $limit = max(1, min($limit, 50000));
+        $offset = max(0, $offset);
+
+        $rows = $this->entityManager->getConnection()->fetchFirstColumn(
+            'SELECT r.slug
+             FROM recipe r
+             INNER JOIN recipe_version v ON v.recipe_id = r.id
+             WHERE v.status = :status
+             ORDER BY r.slug ASC
+             LIMIT :limit OFFSET :offset',
+            [
+                'status' => RecipeStatus::Published->value,
+                'limit' => $limit,
+                'offset' => $offset,
+            ],
+            [
+                'limit' => \PDO::PARAM_INT,
+                'offset' => \PDO::PARAM_INT,
+            ],
+        );
+
+        return array_values(array_map(static fn(mixed $slug): string => (string) $slug, $rows));
     }
 
     public function get(RecipeId $id): ?Recipe
@@ -145,7 +167,7 @@ final class DoctrineRecipeRepository implements RecipeRepository
 
         return Recipe::reconstitute(
             RecipeId::fromString($record->id()),
-            \App\Recipe\Domain\Model\Slug::fromString($record->slug()),
+            Slug::fromString($record->slug()),
             $record->authorId(),
             $versions,
         );
