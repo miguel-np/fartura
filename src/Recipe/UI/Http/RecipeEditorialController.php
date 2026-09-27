@@ -14,6 +14,8 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Security\Csrf\CsrfToken;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -25,11 +27,16 @@ final class RecipeEditorialController
     public function __construct(
         private readonly RecipeRepository $recipes,
         private readonly RecipeVersionFactory $versionFactory,
+        private readonly CsrfTokenManagerInterface $csrfTokenManager,
     ) {}
 
     #[Route('/api/editor/recipes', name: 'editor_recipe_create', methods: ['POST'])]
     public function create(Request $request, #[CurrentUser] IdentifiableUserInterface $user): JsonResponse
     {
+        if (!$this->isValidCsrfToken($request, 'editor_recipe_create')) {
+            return new JsonResponse(['error' => 'Invalid CSRF token.'], 403);
+        }
+
         $payload = $request->toArray();
         $title = trim((string) ($payload['title'] ?? ''));
         $slug = trim((string) ($payload['slug'] ?? ''));
@@ -55,8 +62,12 @@ final class RecipeEditorialController
     }
 
     #[Route('/api/editor/recipes/{id}/publish', name: 'editor_recipe_publish', methods: ['POST'])]
-    public function publish(string $id, #[CurrentUser] IdentifiableUserInterface $user): JsonResponse
+    public function publish(string $id, Request $request, #[CurrentUser] IdentifiableUserInterface $user): JsonResponse
     {
+        if (!$this->isValidCsrfToken($request, 'editorial_recipe_publish')) {
+            return new JsonResponse(['error' => 'Invalid CSRF token.'], 403);
+        }
+
         try {
             $recipe = $this->recipes->get(RecipeId::fromString($id));
         } catch (InvalidArgumentException) {
@@ -86,5 +97,12 @@ final class RecipeEditorialController
         }
 
         return new JsonResponse(['id' => $id, 'status' => 'published']);
+    }
+
+    private function isValidCsrfToken(Request $request, string $tokenId): bool
+    {
+        $token = trim((string) $request->headers->get('X-CSRF-TOKEN', ''));
+
+        return '' !== $token && $this->csrfTokenManager->isTokenValid(new CsrfToken($tokenId, $token));
     }
 }
