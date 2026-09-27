@@ -23,8 +23,7 @@ final class RecipeStepRecord
         private ?int $durationSeconds,
         #[ORM\Column(name: 'temperature_celsius', type: 'integer', nullable: true)]
         private ?int $temperatureCelsius,
-    ) {
-    }
+    ) {}
 
     public function attachToVersion(RecipeVersionRecord $version): void
     {
