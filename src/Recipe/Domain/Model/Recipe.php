@@ -39,6 +39,7 @@ final class Recipe
         array $versions,
     ): self {
         $recipe = new self($id, $slug, $authorId);
+
         foreach ($versions as $version) {
             $recipe->addVersion($version);
         }
@@ -54,8 +55,36 @@ final class Recipe
             }
         }
 
+        if (RecipeStatus::Published === $version->status() && null !== $this->publishedVersion()) {
+            throw new InvalidArgumentException('A recipe can only have one published version.');
+        }
+
         $this->versions[] = $version;
         usort($this->versions, static fn (RecipeVersion $a, RecipeVersion $b): int => $a->versionNumber() <=> $b->versionNumber());
+    }
+
+    public function publishVersion(int $versionNumber): void
+    {
+        $target = null;
+
+        foreach ($this->versions as $version) {
+            if ($version->versionNumber() === $versionNumber) {
+                $target = $version;
+                break;
+            }
+        }
+
+        if (null === $target) {
+            throw new InvalidArgumentException('Recipe version does not exist.');
+        }
+
+        foreach ($this->versions as $version) {
+            if ($version !== $target && RecipeStatus::Published === $version->status()) {
+                $version->archive();
+            }
+        }
+
+        $target->publish();
     }
 
     public function changeSlug(Slug $slug): void
