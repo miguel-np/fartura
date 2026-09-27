@@ -30,9 +30,15 @@ final class RecipeRecord
         $this->versions = new ArrayCollection();
     }
 
-    public function id(): string { return $this->id; }
-    public function slug(): string { return $this->slug; }
-    public function authorId(): string { return $this->authorId; }
+    public function id(): string {
+    return $this->id;
+}
+    public function slug(): string {
+    return $this->slug;
+}
+    public function authorId(): string {
+    return $this->authorId;
+}
 
     public function changeSlug(string $slug): void
     {
