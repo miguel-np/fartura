@@ -42,6 +42,20 @@ La migración de autoría aborta de forma explícita si encuentra recetas hereda
 
 El fichero de producción debe incluir `APP_ENV=prod`, `APP_DEBUG=0`, `APP_SECRET`, credenciales de PostgreSQL/Redis, `DATABASE_URL`, `REDIS_URL`, `MESSENGER_TRANSPORT_DSN` y `FARTURA_DOMAIN`.
 
+El fichero `$ROOT/.env` debe ser legible solo por el usuario de despliegue: `chmod 600 /opt/fartura/.env`.
+
+### Gestión y rotación de credenciales
+
+- Los secretos viven únicamente en `/opt/fartura/.env`, fuera de Git.
+- El entrypoint de los contenedores aborta el arranque si `APP_ENV=prod` con un `APP_SECRET` placeholder o débil (fail-fast).
+- La imagen se construye con `APP_SECRET=build-only-secret` para `cache:clear`; el runtime lo sobrescribe siempre desde el `env_file`. No ejecutar nunca la imagen sin el entorno enlazado.
+- Los dumps de pre-release se crean con permisos `0600` (umask `077` en `deploy.sh`).
+- Rotación de credenciales:
+  1. Actualizar los valores en `/opt/fartura/.env`;
+  2. aplicar el cambio en el servicio correspondiente (p. ej. `ALTER USER` en PostgreSQL o `CONFIG SET requirepass` en Redis);
+  3. relanzar los servicios afectados con `docker compose ... up -d database redis app worker web`.
+- Rotar `APP_SECRET` invalida las sesiones existentes en Redis; programar la rotación en ventana de baja actividad.
+
 ### Release
 
 Cada release se identifica por un commit SHA de `main`.
