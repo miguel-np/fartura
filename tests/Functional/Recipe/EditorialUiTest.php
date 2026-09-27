@@ -7,7 +7,6 @@ namespace App\Tests\Functional\Recipe;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Uid\Uuid;
 
 final class EditorialUiTest extends WebTestCase
@@ -26,7 +25,7 @@ final class EditorialUiTest extends WebTestCase
 
         $crawler = $client->request('GET', '/editor/recetas/nueva');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Nueva receta');
+        self::assertStringContainsString('Nueva receta', $crawler->filterXPath('//h1')->text());
 
         $title = 'Empanada ' . bin2hex(random_bytes(4));
         $form = $crawler->selectButton('Guardar borrador')->form();
@@ -92,12 +91,28 @@ final class EditorialUiTest extends WebTestCase
             'title' => 'Receta de otro autor',
         ]);
 
+        $attackerRecipeId = Uuid::v7()->toRfc4122();
+        $connection->insert('recipe', [
+            'id' => $attackerRecipeId,
+            'slug' => 'owned-by-attacker-' . substr(str_replace('-', '', $attackerRecipeId), -10),
+            'author_id' => $attacker->getUserId(),
+        ]);
+        $connection->insert('recipe_version', [
+            'id' => Uuid::v7()->toRfc4122(),
+            'recipe_id' => $attackerRecipeId,
+            'version_number' => 1,
+            'status' => 'draft',
+            'title' => 'Borrador del atacante',
+        ]);
+
         $client->loginUser($attacker);
         $client->request('POST', '/api/editor/recipes/' . $recipeId . '/publish');
         self::assertResponseStatusCodeSame(403);
 
-        $client->request('GET', '/editor/recetas/nueva');
-        $token = static::getContainer()->get(CsrfTokenManagerInterface::class)->getToken('publish_' . $recipeId)->getValue();
+        $crawler = $client->request('GET', '/editor/recetas');
+        $token = $crawler->filterXPath('//form[contains(@action, "/editor/recetas/") and contains(@action, "/publicar")]//input[@name="_token"]')->attr('value');
+        self::assertNotNull($token);
+
         $client->request('POST', '/editor/recetas/' . $recipeId . '/publicar', ['_token' => $token]);
 
         self::assertResponseStatusCodeSame(403);
