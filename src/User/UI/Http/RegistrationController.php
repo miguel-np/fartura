@@ -37,8 +37,6 @@ final class RegistrationController
                 return new Response('Invalid registration data.', 422);
             }
 
-            assert('' !== $email);
-
             $existing = $this->entityManager->getRepository(UserRecord::class)->findOneBy(['email' => mb_strtolower($email)]);
             if (null !== $existing) {
                 return new Response('Unable to create account.', 409);
