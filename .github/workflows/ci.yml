@@ -219,6 +219,30 @@ jobs:
           printf '%s\n' "$running_services" | grep -qx database
           printf '%s\n' "$running_services" | grep -qx redis
 
+          probe_token="$(openssl rand -hex 12)"
+          docker compose --project-name fartura-ci -f compose.prod.yaml exec -T app php -r '
+            require "vendor/autoload.php";
+            $kernel = new App\\Kernel("prod", false);
+            $kernel->boot();
+            $transport = $kernel->getContainer()->get("messenger.transport.async");
+            $transport->send(new Symfony\\Component\\Messenger\\Envelope(
+                new App\\Shared\\Runtime\\RuntimeProbeMessage($argv[1])
+            ));
+            $kernel->shutdown();
+          ' "$probe_token"
+
+          docker compose --project-name fartura-ci -f compose.prod.yaml exec -T worker             php bin/console messenger:consume async --limit=1 --time-limit=20 --memory-limit=256M --no-interaction
+
+          processed_token="$(docker compose --project-name fartura-ci -f compose.prod.yaml exec -T app php -r '
+            require "vendor/autoload.php";
+            $kernel = new App\\Kernel("prod", false);
+            $kernel->boot();
+            $cache = $kernel->getContainer()->get("cache.app");
+            echo (string) $cache->get("fartura.runtime_probe." . $argv[1], static fn(): string => "");
+            $kernel->shutdown();
+          ' "$probe_token")"
+          test "$processed_token" = "$probe_token"
+
       - name: Collect production diagnostics
         if: failure()
         shell: bash
