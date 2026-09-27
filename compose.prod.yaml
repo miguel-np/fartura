@@ -4,8 +4,6 @@ services:
     env_file:
       - .env
     restart: unless-stopped
-    volumes:
-      - fartura_var:/var/www/html/var
     depends_on:
       database:
         condition: service_healthy
@@ -34,8 +32,6 @@ services:
       - --memory-limit=256M
     restart: unless-stopped
     stop_grace_period: 30s
-    volumes:
-      - fartura_var:/var/www/html/var
     depends_on:
       database:
         condition: service_healthy
@@ -46,6 +42,8 @@ services:
 
   web:
     image: caddy:2-alpine
+    env_file:
+      - .env
     restart: unless-stopped
     depends_on:
       app:
@@ -102,7 +100,6 @@ services:
       - internal
 
 volumes:
-  fartura_var:
   postgres_data:
   redis_data:
   caddy_data:
