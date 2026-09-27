@@ -49,11 +49,8 @@ final class RecipeIngredientRecord
     }
 
     public function position(): int
-
     {
-
         return $this->position;
-
     }
     public function ingredientReference(): string
     {
