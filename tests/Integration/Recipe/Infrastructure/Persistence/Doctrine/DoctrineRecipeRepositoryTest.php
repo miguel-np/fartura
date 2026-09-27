@@ -12,6 +12,7 @@ use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineRecipeRepository;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -113,7 +114,7 @@ final class DoctrineRecipeRepositoryTest extends KernelTestCase
     {
         self::bootKernel();
 
-        $connection = self::getContainer()->get(EntityManagerInterface::class);
+        $connection = self::getContainer()->get(Connection::class);
 
         $this->expectException(ForeignKeyConstraintViolationException::class);
         $connection->insert('recipe', [
