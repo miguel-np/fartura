@@ -17,6 +17,23 @@ final class Version20260927160000 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
+        $unresolvedAuthors = (int) $this->connection->fetchOne(
+            'SELECT COUNT(*)
+             FROM recipe r
+             LEFT JOIN app_user u
+               ON r.author_id = u.email OR r.author_id = u.id::text
+             WHERE u.id IS NULL'
+        );
+
+        if ($unresolvedAuthors > 0) {
+            throw new RuntimeException(
+                sprintf(
+                    'Cannot migrate %d recipe authors to stable user UUIDs. Create or migrate the corresponding users before applying this migration.',
+                    $unresolvedAuthors,
+                )
+            );
+        }
+
         $this->addSql('ALTER TABLE recipe ADD COLUMN author_id_uuid UUID DEFAULT NULL');
 
         $this->addSql(
@@ -25,19 +42,6 @@ final class Version20260927160000 extends AbstractMigration
              FROM app_user u
              WHERE r.author_id = u.email OR r.author_id = u.id::text'
         );
-
-        $unresolvedAuthors = (int) $this->connection->fetchOne(
-            'SELECT COUNT(*) FROM recipe WHERE author_id_uuid IS NULL'
-        );
-
-        if ($unresolvedAuthors > 0) {
-            throw new RuntimeException(
-                sprintf(
-                    'Cannot migrate %d recipe authors to stable user UUIDs. Create/migrate the corresponding users before applying this migration.',
-                    $unresolvedAuthors,
-                )
-            );
-        }
 
         $this->addSql('ALTER TABLE recipe DROP COLUMN author_id');
         $this->addSql('ALTER TABLE recipe RENAME COLUMN author_id_uuid TO author_id');
