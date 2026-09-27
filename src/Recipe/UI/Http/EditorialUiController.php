@@ -97,7 +97,7 @@ final class EditorialUiController extends AbstractController
     #[Route('/editor/recetas/{id}/publicar', name: 'editorial_recipe_publish', methods: ['POST'])]
     public function publish(string $id, Request $request, #[CurrentUser] IdentifiableUserInterface $user): Response
     {
-        if (!$this->isCsrfTokenValid('publish_' . $id, (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('editorial_recipe_publish', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
 
