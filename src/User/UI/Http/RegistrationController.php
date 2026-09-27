@@ -33,9 +33,11 @@ final class RegistrationController
 
             $email = trim((string) $request->request->get('email'));
             $password = (string) $request->request->get('password');
-            if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($password) < 12) {
+            if ('' === $email || false === filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($password) < 12) {
                 return new Response('Invalid registration data.', 422);
             }
+
+            assert('' !== $email);
 
             $existing = $this->entityManager->getRepository(UserRecord::class)->findOneBy(['email' => mb_strtolower($email)]);
             if (null !== $existing) {
