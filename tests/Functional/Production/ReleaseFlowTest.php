@@ -70,14 +70,15 @@ final class ReleaseFlowTest extends WebTestCase
         );
 
         self::assertResponseStatusCodeSame(201);
-        $created = $client->getResponse()->toArray();
+        $created = json_decode($client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame('draft', $created['status']);
         self::assertArrayHasKey('id', $created);
         $recipeId = (string) $created['id'];
 
         $client->request('POST', '/api/editor/recipes/' . $recipeId . '/publish');
         self::assertResponseIsSuccessful();
-        self::assertSame('published', $client->getResponse()->toArray()['status']);
+        $published = json_decode($client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame('published', $published['status']);
 
         $client->request('GET', '/receitas/' . $slug);
         self::assertResponseIsSuccessful();
@@ -86,12 +87,13 @@ final class ReleaseFlowTest extends WebTestCase
 
         $client->request('GET', '/buscar?q=' . rawurlencode($title));
         self::assertResponseIsSuccessful();
-        $search = $client->getResponse()->toArray();
+        $search = json_decode($client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame($title, $search['results'][0]['title'] ?? null);
 
         $client->request('POST', '/api/community/favorites/' . $recipeId);
         self::assertResponseIsSuccessful();
-        self::assertTrue($client->getResponse()->toArray()['favorite']);
+        $favorite = json_decode($client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertTrue($favorite['favorite']);
 
         $client->request(
             'POST',
@@ -103,6 +105,7 @@ final class ReleaseFlowTest extends WebTestCase
             ], JSON_THROW_ON_ERROR),
         );
         self::assertResponseStatusCodeSame(201);
-        self::assertSame('pending', $client->getResponse()->toArray()['status']);
+        $review = json_decode($client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame('pending', $review['status']);
     }
 }
