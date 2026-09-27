@@ -12,3 +12,14 @@ La PR debe indicar problema, solución, impacto, migraciones, seguridad, tests y
 Usar Conventional Commits, por ejemplo:
 
 `feat(recipe): add structured recipe aggregate`
+
+## Main
+
+Antes del primer release productivo, `main` debe tener protección obligatoria en GitHub:
+
+- Pull request obligatoria para cambios.
+- Required status check del job `quality`.
+- Sin force-push ni borrado de la rama.
+- La CI de `.github/workflows/ci.yml` es la fuente del check requerido.
+
+La configuración de GitHub pendiente está trazada en #15.
