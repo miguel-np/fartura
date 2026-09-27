@@ -13,6 +13,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\Uid\Uuid;
 
 final class RegistrationController extends AbstractController
@@ -21,6 +23,8 @@ final class RegistrationController extends AbstractController
         private readonly EntityManagerInterface $entityManager,
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly CsrfTokenManagerInterface $csrfTokens,
+        #[\Symfony\Component\DependencyInjection\Attribute\Target('registration')]
+        private readonly RateLimiterFactoryInterface $registrationLimiter,
     ) {}
 
     #[Route('/registro', name: 'app_register', methods: ['GET', 'POST'])]
@@ -30,6 +34,11 @@ final class RegistrationController extends AbstractController
         $email = trim((string) $request->request->get('email'));
 
         if ($request->isMethod('POST')) {
+            $limit = $this->registrationLimiter->create($request->getClientIp() ?? 'unknown')->consume(1);
+            if (!$limit->isAccepted()) {
+                throw new TooManyRequestsHttpException(max(1, $limit->getRetryAfter()->getTimestamp() - time()), 'Too many registration attempts.');
+            }
+
             $token = new CsrfToken('registration', (string) $request->request->get('_token'));
 
             if (!$this->csrfTokens->isTokenValid($token)) {
