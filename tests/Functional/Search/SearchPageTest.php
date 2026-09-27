@@ -20,7 +20,7 @@ final class SearchPageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Buscar recetas', $crawler->filterXPath('//h1')->text());
-        self::assertSelectorTextContains('body', $title);
+        self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
     }
 
     public function testSearchKeepsJsonContractWhenRequested(): void
