@@ -18,7 +18,8 @@ final class RegistrationTest extends WebTestCase
         $client->request('GET', '/registro');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Crear cuenta');
+        $crawler = $client->getCrawler();
+        self::assertStringContainsString('Crear cuenta', $crawler->filterXPath('//h1')->text());
     }
 
     public function testUserCanRegisterAndIsRedirectedToLogin(): void
@@ -57,7 +58,7 @@ final class RegistrationTest extends WebTestCase
         $client->submit($form);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('body', '12 caracteres');
+        self::assertStringContainsString('12 caracteres', (string) $client->getResponse()->getContent());
     }
 
     public function testRegistrationRejectsDuplicateEmail(): void
