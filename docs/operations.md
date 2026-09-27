@@ -119,3 +119,17 @@ El workflow .github/workflows/ci.yml valida el artefacto productivo antes del re
 El workflow .github/workflows/deploy-production.yml solo acepta un commit de 40 caracteres que ya sea ancestro de main y ejecuta ops/deploy.sh contra el VPS mediante el entorno de GitHub production. La documentación detallada de secretos y flujo está en docs/ci-cd.md.
 
 El CI/CD no sustituye backups ni un restore drill; esa cobertura sigue siendo #12.
+
+
+## Media y object storage
+
+La producción almacena los originales de receta y sus variantes en un bucket S3 privado. El backend nunca publica el bucket mediante ACL pública: los objetos se cifran con SSE-S3 y llevan checksum SHA-256.
+
+El pipeline de media es asíncrono:
+
+1. `POST /api/editor/media` valida tamaño, MIME y dimensiones.
+2. Se crea un `media_asset` en estado `pending` y se guarda el original privado.
+3. Messenger encola la generación de variantes `thumb`, `medium` y `large` en WebP.
+4. El worker actualiza el estado a `processing`, `ready` o `failed` y conserva metadatos de cada variante.
+
+El bucket debe mantener **Block Public Access** y, para CDN, debe utilizarse una distribución con acceso privado al bucket (por ejemplo, CloudFront con origin access control). Las credenciales/roles de AWS se proporcionan fuera del repositorio.
