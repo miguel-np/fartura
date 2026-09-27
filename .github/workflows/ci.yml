@@ -52,7 +52,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: intl, pdo_pgsql, redis
+          extensions: intl, pdo_pgsql, redis, gd
           tools: composer:v2
           coverage: none
 
@@ -71,6 +71,8 @@ jobs:
           REDIS_URL: redis://127.0.0.1:6379
           MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
           APP_SECRET: ci-secret
+          AWS_REGION: us-east-1
+          AWS_S3_BUCKET: fartura-ci-media
         run: |
           php bin/console lint:yaml config
           php bin/console lint:twig templates
@@ -82,6 +84,8 @@ jobs:
           REDIS_URL: redis://127.0.0.1:6379
           MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
           APP_SECRET: ci-secret
+          AWS_REGION: us-east-1
+          AWS_S3_BUCKET: fartura-ci-media
         run: php bin/console doctrine:migrations:migrate --no-interaction
 
 
@@ -92,6 +96,8 @@ jobs:
           REDIS_URL: redis://127.0.0.1:6379
           MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
           APP_SECRET: ci-secret
+          AWS_REGION: us-east-1
+          AWS_S3_BUCKET: fartura-ci-media
           APP_ENV: test
         shell: bash
         run: |
@@ -124,6 +130,8 @@ jobs:
           REDIS_URL: redis://127.0.0.1:6379
           MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
           APP_SECRET: ci-secret
+          AWS_REGION: us-east-1
+          AWS_S3_BUCKET: fartura-ci-media
         run: php bin/console doctrine:schema:validate --skip-sync
 
       - name: Legacy domain guard
@@ -145,6 +153,8 @@ jobs:
           REDIS_URL: redis://127.0.0.1:6379
           MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
           APP_SECRET: ci-secret
+          AWS_REGION: us-east-1
+          AWS_S3_BUCKET: fartura-ci-media
         run: vendor/bin/phpunit
 
 
