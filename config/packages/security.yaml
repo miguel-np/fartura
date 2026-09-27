@@ -31,6 +31,9 @@ security:
         default_target_path: /
       logout:
         path: app_logout
+        enable_csrf: true
+        csrf_token_id: logout
+        clear_site_data: [cookies, storage]
 
   access_control:
     - { path: ^/login$, roles: PUBLIC_ACCESS }
