@@ -15,11 +15,11 @@
 - guard CI contra referencias runtime de Lumes Galicia;
 - validación segura de imágenes y puerto de object storage;
 - integridad de autoría, unicidad de versión publicada y consultas públicas ligeras;
-- runtime compartido Redis + Messenger Doctrine con worker/failure transport preparados.
+- runtime compartido Redis + Messenger Doctrine con worker/failure transport.
 
 ## P0 — Estabilización de producción
 
-- #15: protección de `main` y required check de CI; el `composer.lock` ya está versionado.
+- #15: proteger main y required check de CI; el composer.lock ya está versionado.
 - #25: despliegue productivo en VPS con release, rollback y health checks.
 
 ## P1 — Infraestructura y hardening
