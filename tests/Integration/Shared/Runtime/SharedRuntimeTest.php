@@ -34,7 +34,9 @@ final class SharedRuntimeTest extends KernelTestCase
         $received = $transport->get();
 
         self::assertCount(1, $received);
-        self::assertSame($envelope->getMessage(), $received[0]->getMessage());
+        self::assertNotSame($envelope->getMessage(), $received[0]->getMessage());
+        self::assertInstanceOf(RuntimeProbeMessage::class, $received[0]->getMessage());
+        self::assertSame('runtime', $received[0]->getMessage()->value);
 
         $transport->ack($received[0]);
         self::assertSame([], $transport->get());
