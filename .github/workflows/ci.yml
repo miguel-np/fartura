@@ -71,7 +71,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8
           REDIS_URL: redis://127.0.0.1:6379
-          MESSENGER_TRANSPORT_DSN: sync://
+          MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
           APP_SECRET: ci-secret
         run: php bin/console doctrine:migrations:migrate --no-interaction
 
@@ -79,7 +79,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8
           REDIS_URL: redis://127.0.0.1:6379
-          MESSENGER_TRANSPORT_DSN: sync://
+          MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
           APP_SECRET: ci-secret
         run: php bin/console doctrine:schema:validate --skip-sync
 
@@ -100,7 +100,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8
           REDIS_URL: redis://127.0.0.1:6379
-          MESSENGER_TRANSPORT_DSN: sync://
+          MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
           APP_SECRET: ci-secret
         run: vendor/bin/phpunit
 
