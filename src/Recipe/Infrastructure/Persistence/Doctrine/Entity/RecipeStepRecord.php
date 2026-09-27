@@ -41,11 +41,8 @@ final class RecipeStepRecord
     }
 
     public function position(): int
-
     {
-
         return $this->position;
-
     }
     public function instruction(): string
     {
