@@ -1,6 +1,15 @@
 #!/bin/sh
 set -eu
 
+if [ "${APP_ENV:-}" = "prod" ]; then
+    case "${APP_SECRET:-}" in
+        "" | "replace-me" | "replace-with-random-secret" | "build-only-secret")
+            echo "Failed to start: APP_SECRET must be a random value when APP_ENV=prod." >&2
+            exit 1
+            ;;
+    esac
+fi
+
 if [ -n "${REDIS_SESSION_HOST:-}" ]; then
     redis_host="${REDIS_SESSION_HOST}"
     redis_port="${REDIS_SESSION_PORT:-6379}"
@@ -12,7 +21,8 @@ if [ -n "${REDIS_SESSION_HOST:-}" ]; then
         auth_query="&auth=${encoded_auth}"
     fi
 
-    cat > /tmp/fartura-conf.d/zz-fartura-session.ini <<EOF
+    session_ini="/tmp/fartura-conf.d/zz-fartura-session.ini"
+    (umask 077; cat > "$session_ini" <<EOF
 session.save_handler = redis
 session.save_path = "tcp://${redis_host}:${redis_port}?database=${redis_database}${auth_query}"
 redis.session.locking_enabled = 1
@@ -20,7 +30,8 @@ redis.session.lock_expire = 60
 redis.session.lock_wait_time = 10000
 redis.session.lock_retries = 150
 EOF
-    chmod 0640 /usr/local/etc/php/conf.d/zz-fartura-session.ini
+    )
+    chmod 0640 "$session_ini"
 fi
 
 exec "$@"
