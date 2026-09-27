@@ -34,11 +34,10 @@ jobs:
           set -euo pipefail
           sha="${{ inputs.commit_sha }}"
 
-          case "$sha" in
-            [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f])
-              ;;
-            *) echo "commit_sha must be a lowercase 40-character SHA" >&2; exit 2 ;;
-          esac
+          if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "commit_sha must be a lowercase 40-character SHA" >&2
+            exit 2
+          fi
 
           test "$(git rev-parse HEAD)" = "$sha"
           git fetch --no-tags origin main --depth=1
@@ -75,4 +74,11 @@ jobs:
           printf '%s\n' "$PRODUCTION_SSH_PRIVATE_KEY" > "$key_file"
           printf '%s\n' "$PRODUCTION_SSH_KNOWN_HOSTS" > "$known_hosts_file"
 
-          ssh             -i "$key_file"             -o BatchMode=yes             -o IdentitiesOnly=yes             -o StrictHostKeyChecking=yes             -o UserKnownHostsFile="$known_hosts_file"             "$PRODUCTION_SSH_USER@$PRODUCTION_SSH_HOST"             "cd '$root/repository' && ./ops/deploy.sh '$COMMIT_SHA'"
+          ssh \
+            -i "$key_file" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$known_hosts_file" \
+            "$PRODUCTION_SSH_USER@$PRODUCTION_SSH_HOST" \
+            "cd '$root/repository' && ./ops/deploy.sh '$COMMIT_SHA'"
