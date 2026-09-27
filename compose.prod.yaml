@@ -4,6 +4,9 @@ services:
     build: .
     env_file:
       - .env
+    environment:
+      AWS_REGION: ${AWS_REGION}
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET}
     restart: unless-stopped
     depends_on:
       database:
@@ -24,6 +27,9 @@ services:
     build: .
     env_file:
       - .env
+    environment:
+      AWS_REGION: ${AWS_REGION}
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET}
     command:
       - php
       - bin/console
@@ -45,8 +51,6 @@ services:
   web:
     image: caddy:2-alpine
     environment:
-      AWS_REGION: ${AWS_REGION}
-      AWS_S3_BUCKET: ${AWS_S3_BUCKET}
       FARTURA_DOMAIN: ${FARTURA_DOMAIN}
     restart: unless-stopped
     depends_on:
