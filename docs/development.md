@@ -13,6 +13,17 @@ docker compose up -d
 php bin/console about
 ```
 
+## Make
+
+El `Makefile` de la raíz autodocumenta todos los comandos del proyecto (`make help`).
+
+- `make setup`: instalación completa del entorno (env, dependencias, Docker, base de datos y migraciones).
+- `make up` / `make down` / `make logs S=database`: ciclo de vida de los servicios de desarrollo.
+- `make test`, `make test-unit`, `make test-integration`, `make test-functional`: suites de PHPUnit.
+- `make qa`: quality gate sin tests; `make ci`: replica el pipeline de CI en local.
+- `make console CMD="debug:router"`: acceso directo a `bin/console`.
+- `make deploy SHA=<commit-sha>` y `make rollback`: operaciones de release del VPS.
+
 ## Checks
 
 ```bash
