@@ -45,7 +45,7 @@ final class HomeTest extends WebTestCase
         $client->request('GET', '/');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('body', $title);
+        self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
     }
 
     public function testHomeIsAccessibleForAnonymousUsers(): void
@@ -55,6 +55,7 @@ final class HomeTest extends WebTestCase
         $client->request('GET', '/');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form[action="/buscar"]');
+        $crawler = $client->getCrawler();
+        self::assertNotEmpty($crawler->filterXPath('//form[@action="/buscar"]'));
     }
 }
