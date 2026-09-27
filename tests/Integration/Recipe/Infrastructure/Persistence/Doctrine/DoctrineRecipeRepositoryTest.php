@@ -11,6 +11,10 @@ use App\Recipe\Domain\Model\RecipeStep;
 use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineRecipeRepository;
+use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Uuid;
@@ -21,9 +25,17 @@ final class DoctrineRecipeRepositoryTest extends KernelTestCase
     {
         self::bootKernel();
 
-        $repository = new DoctrineRecipeRepository(
-            self::getContainer()->get(EntityManagerInterface::class),
-        );
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $userId = Uuid::v7()->toRfc4122();
+        $entityManager->persist(new UserRecord(
+            $userId,
+            'editor-' . substr(str_replace('-', '', $userId), 0, 8) . '@example.test',
+            'placeholder',
+            ['ROLE_EDITOR'],
+        ));
+        $entityManager->flush();
+
+        $repository = new DoctrineRecipeRepository($entityManager);
 
         $id = RecipeId::fromString(Uuid::v7()->toRfc4122());
         $slug = Slug::fromString('tortilla-' . substr(str_replace('-', '', $id->value()), 0, 10));
@@ -42,20 +54,73 @@ final class DoctrineRecipeRepositoryTest extends KernelTestCase
         $version->addStep(new RecipeStep(1, 'Cocer las patatas.', 600));
         $version->addStep(new RecipeStep(2, 'Mezclar con huevo.', null, 180));
 
-        $recipe = Recipe::create($id, $slug, 'editor-1', $version);
+        $recipe = Recipe::create($id, $slug, $userId, $version);
         $repository->save($recipe);
 
-        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $entityManager->clear();
 
         $loaded = $repository->get($id);
 
         self::assertNotNull($loaded);
         self::assertSame($slug->value(), $loaded->slug()->value());
-        self::assertSame('editor-1', $loaded->authorId());
+        self::assertSame($userId, $loaded->authorId());
         self::assertCount(1, $loaded->versions());
         self::assertSame('Tortilla de patata', $loaded->versions()[0]->title());
         self::assertCount(2, $loaded->versions()[0]->ingredients());
         self::assertSame('500.000', $loaded->versions()[0]->ingredients()[0]->quantity());
         self::assertSame('Cocer las patatas.', $loaded->versions()[0]->steps()[0]->instruction());
+    }
+
+    public function testPublishedVersionConstraintIsEnforcedByPostgres(): void
+    {
+        self::bootKernel();
+
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $connection = $entityManager->getConnection();
+        $userId = Uuid::v7()->toRfc4122();
+        $recipeId = Uuid::v7()->toRfc4122();
+
+        $entityManager->persist(new UserRecord(
+            $userId,
+            'published-' . substr(str_replace('-', '', $userId), 0, 8) . '@example.test',
+            'placeholder',
+        ));
+        $entityManager->flush();
+
+        $connection->insert('recipe', [
+            'id' => $recipeId,
+            'slug' => 'constraint-' . substr(str_replace('-', '', $recipeId), 0, 10),
+            'author_id' => $userId,
+        ]);
+        $connection->insert('recipe_version', [
+            'id' => Uuid::v7()->toRfc4122(),
+            'recipe_id' => $recipeId,
+            'version_number' => 1,
+            'status' => 'published',
+            'title' => 'First',
+        ]);
+
+        $this->expectException(UniqueConstraintViolationException::class);
+        $connection->insert('recipe_version', [
+            'id' => Uuid::v7()->toRfc4122(),
+            'recipe_id' => $recipeId,
+            'version_number' => 2,
+            'status' => 'published',
+            'title' => 'Second',
+        ]);
+    }
+
+    public function testRecipeRequiresExistingAuthor(): void
+    {
+        self::bootKernel();
+
+        $connection = self::getContainer()->get(Connection::class);
+
+        $this->expectException(ForeignKeyConstraintViolationException::class);
+        $connection->insert('recipe', [
+            'id' => Uuid::v7()->toRfc4122(),
+            'slug' => 'invalid-author-' . bin2hex(random_bytes(4)),
+            'author_id' => Uuid::v7()->toRfc4122(),
+        ]);
     }
 }

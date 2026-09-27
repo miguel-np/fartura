@@ -11,10 +11,12 @@ use App\Recipe\Domain\Model\RecipeStep;
 use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeRepository;
+use App\Shared\Security\IdentifiableUserInterface;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Uid\Uuid;
@@ -27,7 +29,7 @@ final class RecipeEditorialController
     ) {}
 
     #[Route('/api/editor/recipes', name: 'editor_recipe_create', methods: ['POST'])]
-    public function create(Request $request, #[CurrentUser] UserInterface $user): JsonResponse
+    public function create(Request $request, #[CurrentUser] IdentifiableUserInterface $user): JsonResponse
     {
         $payload = $request->toArray();
         $title = trim((string) ($payload['title'] ?? ''));
@@ -70,10 +72,15 @@ final class RecipeEditorialController
         $recipe = Recipe::create(
             RecipeId::fromString(Uuid::v7()->toRfc4122()),
             Slug::fromString($slug),
-            $user->getUserIdentifier(),
+            $user->getUserId(),
             $version,
         );
-        $this->recipes->save($recipe);
+
+        try {
+            $this->recipes->save($recipe);
+        } catch (UniqueConstraintViolationException) {
+            return new JsonResponse(['error' => 'Recipe slug or published version already exists.'], 409);
+        }
 
         return new JsonResponse(['id' => $recipe->id()->value(), 'status' => 'draft'], 201);
     }
@@ -81,16 +88,29 @@ final class RecipeEditorialController
     #[Route('/api/editor/recipes/{id}/publish', name: 'editor_recipe_publish', methods: ['POST'])]
     public function publish(string $id): JsonResponse
     {
-        $recipe = $this->recipes->get(RecipeId::fromString($id));
+        try {
+            $recipe = $this->recipes->get(RecipeId::fromString($id));
+        } catch (InvalidArgumentException) {
+            return new JsonResponse(['error' => 'Recipe id is invalid.'], 422);
+        }
 
         if (null === $recipe) {
             return new JsonResponse(['error' => 'Recipe not found'], 404);
         }
 
         $versions = $recipe->versions();
+        if ([] === $versions) {
+            return new JsonResponse(['error' => 'Recipe has no versions.'], 409);
+        }
+
         $latest = $versions[count($versions) - 1];
-        $recipe->publishVersion($latest->versionNumber());
-        $this->recipes->save($recipe);
+
+        try {
+            $recipe->publishVersion($latest->versionNumber());
+            $this->recipes->save($recipe);
+        } catch (UniqueConstraintViolationException) {
+            return new JsonResponse(['error' => 'Recipe publication conflicted with another concurrent publication. Retry.'], 409);
+        }
 
         return new JsonResponse(['id' => $id, 'status' => 'published']);
     }

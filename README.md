@@ -6,7 +6,7 @@ Fartura es un monolito modular Symfony orientado a seguridad, SEO, accesibilidad
 
 ## Estado
 
-Esta primera fase establece la base técnica y de gobierno. La implementación funcional está trazada en las Issues P0/P1/P2.
+La base funcional del MVP está implementada. El repositorio está en estabilización para producción: la integridad de datos y las consultas públicas críticas se refuerzan en P0 antes de cerrar el despliegue y el runtime compartido.
 
 ## Stack
 

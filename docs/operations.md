@@ -1,12 +1,29 @@
 # Operaciones
 
+## Estado actual
+
+La aplicación se prepara para despliegue en VPS. Las decisiones de runtime compartido, workers y despliegue se cierran en las P0 de producción.
+
 ## Health
 
 El endpoint `GET /health` valida conectividad contra PostgreSQL y devuelve `503` cuando la aplicación no puede consultar la base de datos.
 
+El despliegue productivo separará liveness y readiness antes de recibir tráfico.
+
+## Base de datos
+
+Las migraciones son parte del release y deben ejecutarse antes de marcar la release como ready.
+
+Las invariantes críticas de Recipe están reforzadas en PostgreSQL:
+- una receta debe referenciar a un usuario existente;
+- una receta solo puede tener una versión publicada;
+- las pruebas de estas restricciones se ejecutan sobre PostgreSQL real en CI.
+
+La migración de autoría aborta de forma explícita si encuentra recetas heredadas sin usuario resoluble; no realiza conversiones silenciosas.
+
 ## Backups
 
-La base de datos de producción debe disponer de backups automáticos gestionados por el proveedor de PostgreSQL, con retención mínima definida por el entorno.
+La base de datos de producción debe disponer de backups automáticos gestionados por el entorno de producción, con retención definida.
 
 El backup lógico de emergencia se realiza con:
 

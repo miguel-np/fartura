@@ -11,6 +11,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 #[ORM\Table(name: 'recipe')]
 #[ORM\UniqueConstraint(name: 'uniq_recipe_slug', columns: ['slug'])]
+#[ORM\Index(name: 'idx_recipe_author', columns: ['author_id'])]
 final class RecipeRecord
 {
     /** @var Collection<int, RecipeVersionRecord> */
@@ -24,7 +25,7 @@ final class RecipeRecord
         private string $id,
         #[ORM\Column(type: 'string', length: 180)]
         private string $slug,
-        #[ORM\Column(name: 'author_id', type: 'string', length: 180)]
+        #[ORM\Column(name: 'author_id', type: 'guid', length: 36)]
         private string $authorId,
     ) {
         $this->versions = new ArrayCollection();
@@ -34,10 +35,12 @@ final class RecipeRecord
     {
         return $this->id;
     }
+
     public function slug(): string
     {
         return $this->slug;
     }
+
     public function authorId(): string
     {
         return $this->authorId;

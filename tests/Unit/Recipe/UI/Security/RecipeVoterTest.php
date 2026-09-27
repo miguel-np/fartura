@@ -9,35 +9,58 @@ use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\UI\Security\RecipeVoter;
+use App\Shared\Security\IdentifiableUserInterface;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Uid\Uuid;
 
 final class RecipeVoterTest extends TestCase
 {
-    public function testAdminCanEditRecipe(): void
+    public function testAuthorCanEditRecipeUsingStableUserId(): void
+    {
+        $userId = Uuid::v7()->toRfc4122();
+        $voter = new RecipeVoter();
+        $recipe = Recipe::create(
+            RecipeId::fromString(Uuid::v7()->toRfc4122()),
+            Slug::fromString('tortilla'),
+            $userId,
+            RecipeVersion::draft(1, 'Tortilla'),
+        );
+
+        $user = new StubUser($userId, ['ROLE_USER']);
+        $token = new UsernamePasswordToken($user, 'main', $user->getRoles());
+
+        self::assertTrue($voter->vote($token, $recipe, ['RECIPE_EDIT']) > 0);
+    }
+
+    public function testAdminCanEditAnyRecipe(): void
     {
         $voter = new RecipeVoter();
         $recipe = Recipe::create(
             RecipeId::fromString(Uuid::v7()->toRfc4122()),
             Slug::fromString('tortilla'),
-            'admin@example.test',
+            Uuid::v7()->toRfc4122(),
             RecipeVersion::draft(1, 'Tortilla'),
         );
 
-        $user = new StubUser('admin@example.test', ['ROLE_ADMIN']);
+        $user = new StubUser(Uuid::v7()->toRfc4122(), ['ROLE_ADMIN']);
         $token = new UsernamePasswordToken($user, 'main', $user->getRoles());
 
         self::assertTrue($voter->vote($token, $recipe, ['RECIPE_EDIT']) > 0);
     }
 }
 
-final class StubUser implements \Symfony\Component\Security\Core\User\UserInterface
+final class StubUser implements IdentifiableUserInterface
 {
     public function __construct(
-        private readonly string $identifier,
+        private readonly string $userId,
         private readonly array $roles,
     ) {}
+
+    public function getUserId(): string
+    {
+        return $this->userId;
+    }
 
     public function getRoles(): array
     {
@@ -48,6 +71,6 @@ final class StubUser implements \Symfony\Component\Security\Core\User\UserInterf
 
     public function getUserIdentifier(): string
     {
-        return $this->identifier;
+        return $this->userId . '@example.test';
     }
 }

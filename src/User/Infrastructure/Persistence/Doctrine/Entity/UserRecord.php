@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\User\Infrastructure\Persistence\Doctrine\Entity;
 
+use App\Shared\Security\IdentifiableUserInterface;
 use Doctrine\ORM\Mapping as ORM;
 use InvalidArgumentException;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
-use Symfony\Component\Security\Core\User\UserInterface;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'app_user')]
 #[ORM\UniqueConstraint(name: 'uniq_app_user_email', columns: ['email'])]
-final class UserRecord implements UserInterface, PasswordAuthenticatedUserInterface
+final class UserRecord implements IdentifiableUserInterface, PasswordAuthenticatedUserInterface
 {
     /** @var list<string> */
     #[ORM\Column(type: 'json')]
@@ -36,6 +36,11 @@ final class UserRecord implements UserInterface, PasswordAuthenticatedUserInterf
     ) {
         $this->email = self::normalizeEmail($email);
         $this->roles = array_values(array_unique(array_merge(['ROLE_USER'], $roles)));
+    }
+
+    public function getUserId(): string
+    {
+        return $this->id;
     }
 
     public function id(): string
