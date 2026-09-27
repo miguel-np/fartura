@@ -22,7 +22,7 @@ RUN APP_ENV=prod \
     APP_DEBUG=0 \
     APP_SECRET=build-only-secret \
     FARTURA_DOMAIN=localhost \
-    DATABASE_URL=postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8 \
+    'DATABASE_URL=postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8' \
     REDIS_URL=redis://127.0.0.1:6379 \
     MESSENGER_TRANSPORT_DSN=doctrine://default?queue_name=async \
     REDIS_SESSION_HOST=127.0.0.1 \
