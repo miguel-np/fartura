@@ -1,12 +1,19 @@
 monolog:
   channels:
     - security
+    - audit
   handlers:
     main:
       type: stream
       path: 'php://stderr'
       level: info
       formatter: monolog.formatter.json
+    audit:
+      type: stream
+      path: 'php://stderr'
+      level: notice
+      formatter: monolog.formatter.json
+      channels: [audit]
     console:
       type: console
       process_psr_3_messages: false
