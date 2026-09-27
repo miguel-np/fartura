@@ -203,7 +203,7 @@ jobs:
           set -euo pipefail
           ready=0
           for attempt in $(seq 1 30); do
-            if curl --fail --silent --show-error --insecure http://localhost/health/ready >/dev/null; then
+            if docker compose --project-name fartura-ci -f compose.prod.yaml exec -T web wget -qO- --header='Host: localhost' http://127.0.0.1/health/ready >/dev/null; then
               ready=1
               break
             fi
@@ -211,7 +211,7 @@ jobs:
           done
 
           test "$ready" -eq 1
-          curl --fail --silent --show-error --insecure http://localhost/ >/dev/null
+          docker compose --project-name fartura-ci -f compose.prod.yaml exec -T web wget -qO- --header='Host: localhost' http://127.0.0.1/ >/dev/null
           running_services="$(docker compose --project-name fartura-ci -f compose.prod.yaml ps --status running --services)"
           printf '%s\n' "$running_services" | grep -qx app
           printf '%s\n' "$running_services" | grep -qx worker
