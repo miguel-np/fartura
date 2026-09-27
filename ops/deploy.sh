@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+umask 077
 
 ROOT="${FARTURA_ROOT:-/opt/fartura}"
 REPOSITORY="${FARTURA_REPOSITORY:-$ROOT/repository}"

@@ -43,6 +43,14 @@ Validar tamaño, MIME real, extensión y contenido. Los originales son privados;
 
 Minimización y logging sin secretos, contraseñas, tokens o cookies.
 
+## Gestión de secretos
+
+- Los secretos (APP_SECRET, contraseñas de PostgreSQL/Redis) se inyectan por entorno: `/opt/fartura/.env` en producción, `.env.local` en desarrollo; ambos fuera de Git y con permisos `0600`.
+- `.env.example` solo contiene placeholders.
+- El historial de Git se escanea en CI con Gitleaks; no subir valores reales ni binarios de credenciales.
+- Rotar `APP_SECRET` y contraseñas de base de datos/Redis periódicamente según `docs/operations.md`.
+- La imagen de producción no contiene credenciales reales; `APP_SECRET=build-only-secret` es un placeholder de build sobrescrito en runtime.
+
 ## Dependencias
 
 Auditar cambios en CI. Las vulnerabilidades conocidas no deben ignorarse sin una mitigación documentada.
