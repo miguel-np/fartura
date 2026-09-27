@@ -22,8 +22,7 @@ final class DoctrineRecipeRepository implements RecipeRepository
 {
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
-    ) {
-    }
+    ) {}
 
     public function save(Recipe $recipe): void
     {
