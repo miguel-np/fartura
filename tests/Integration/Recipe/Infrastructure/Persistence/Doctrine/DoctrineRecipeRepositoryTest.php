@@ -28,7 +28,7 @@ final class DoctrineRecipeRepositoryTest extends KernelTestCase
         $userId = Uuid::v7()->toRfc4122();
         $entityManager->persist(new UserRecord(
             $userId,
-            'editor-'.substr(str_replace('-', '', $userId), 0, 8).'@example.test',
+            'editor-' . substr(str_replace('-', '', $userId), 0, 8) . '@example.test',
             'placeholder',
             ['ROLE_EDITOR'],
         ));
@@ -81,14 +81,14 @@ final class DoctrineRecipeRepositoryTest extends KernelTestCase
 
         $entityManager->persist(new UserRecord(
             $userId,
-            'published-'.substr(str_replace('-', '', $userId), 0, 8).'@example.test',
+            'published-' . substr(str_replace('-', '', $userId), 0, 8) . '@example.test',
             'placeholder',
         ));
         $entityManager->flush();
 
         $connection->insert('recipe', [
             'id' => $recipeId,
-            'slug' => 'constraint-'.substr(str_replace('-', '', $recipeId), 0, 10),
+            'slug' => 'constraint-' . substr(str_replace('-', '', $recipeId), 0, 10),
             'author_id' => $userId,
         ]);
         $connection->insert('recipe_version', [
@@ -118,7 +118,7 @@ final class DoctrineRecipeRepositoryTest extends KernelTestCase
         $this->expectException(ForeignKeyConstraintViolationException::class);
         $connection->insert('recipe', [
             'id' => Uuid::v7()->toRfc4122(),
-            'slug' => 'invalid-author-'.bin2hex(random_bytes(4)),
+            'slug' => 'invalid-author-' . bin2hex(random_bytes(4)),
             'author_id' => Uuid::v7()->toRfc4122(),
         ]);
     }
