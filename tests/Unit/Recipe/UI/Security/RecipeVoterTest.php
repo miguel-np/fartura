@@ -71,6 +71,6 @@ final class StubUser implements IdentifiableUserInterface
 
     public function getUserIdentifier(): string
     {
-        return $this->userId.'@example.test';
+        return $this->userId . '@example.test';
     }
 }
