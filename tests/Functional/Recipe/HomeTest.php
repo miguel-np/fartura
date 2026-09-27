@@ -56,6 +56,6 @@ final class HomeTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $crawler = $client->getCrawler();
-        self::assertNotEmpty($crawler->filterXPath('//form[@action="/buscar"]'));
+        self::assertGreaterThan(0, $crawler->filterXPath('//form[@action="/buscar"]')->count());
     }
 }
