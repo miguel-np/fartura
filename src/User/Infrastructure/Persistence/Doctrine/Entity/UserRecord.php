@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\User\Infrastructure\Persistence\Doctrine\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
+use InvalidArgumentException;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
@@ -14,8 +15,12 @@ use Symfony\Component\Security\Core\User\UserInterface;
 final class UserRecord implements UserInterface, PasswordAuthenticatedUserInterface
 {
     /** @var list<string> */
+    #[ORM\Column(type: 'json')]
     private array $roles;
 
+    /**
+     * @param list<string> $roles
+     */
     public function __construct(
         #[ORM\Id]
         #[ORM\Column(type: 'guid', length: 36)]
@@ -24,7 +29,6 @@ final class UserRecord implements UserInterface, PasswordAuthenticatedUserInterf
         private string $email,
         #[ORM\Column(name: 'password_hash', type: 'string', length: 255)]
         private string $passwordHash,
-        #[ORM\Column(type: 'json')]
         array $roles = [],
         #[ORM\Column(name: 'is_active', type: 'boolean')]
         private bool $active = true,
@@ -33,6 +37,7 @@ final class UserRecord implements UserInterface, PasswordAuthenticatedUserInterf
         $this->roles = array_values(array_unique(array_merge(['ROLE_USER'], $roles)));
     }
 
+    /** @return non-empty-string */
     public function getUserIdentifier(): string
     {
         return $this->email;
@@ -44,7 +49,7 @@ final class UserRecord implements UserInterface, PasswordAuthenticatedUserInterf
         return $this->roles;
     }
 
-    public function getPassword(): ?string
+    public function getPassword(): string
     {
         return $this->passwordHash;
     }
@@ -71,6 +76,7 @@ final class UserRecord implements UserInterface, PasswordAuthenticatedUserInterf
         $this->passwordHash = $passwordHash;
     }
 
+    /** @return non-empty-string */
     private static function normalizeEmail(string $email): string
     {
         $email = mb_strtolower(trim($email));
