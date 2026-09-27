@@ -3,6 +3,7 @@ name: Generate Composer Lock
 on:
   push:
     branches: [chore/generate-lock]
+  pull_request:
 
 permissions:
   contents: read
