@@ -14,7 +14,7 @@ La base funcional del MVP está implementada. Las P0 de integridad de datos y ru
 - PostgreSQL
 - Redis
 - Symfony Messenger
-- Twig + Symfony UX
+- Twig + mejora progresiva; Symfony UX/Stimulus cuando una interacción lo justifique
 - Object storage + CDN
 - PHPUnit, PHPStan, PHP-CS-Fixer y Deptrac
 - GitHub Actions
