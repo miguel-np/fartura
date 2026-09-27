@@ -23,13 +23,13 @@ final class PostgresRecipeSearch implements SearchEngine
         $limit = max(1, min($limit, 50));
 
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT r.slug, v.title, v.description
+            "SELECT r.slug, v.title, v.description
              FROM recipe r
              INNER JOIN recipe_version v ON v.recipe_id = r.id
              WHERE v.status = :status
                AND (position(lower(:query) in lower(v.title)) > 0 OR position(lower(:query) in lower(coalesce(v.description, ''))) > 0)
              ORDER BY v.title ASC
-             LIMIT ' . $limit,
+             LIMIT " . $limit,
             ['status' => 'published', 'query' => $query],
         );
 
