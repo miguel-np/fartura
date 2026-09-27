@@ -93,11 +93,8 @@ final class Recipe
     }
 
     public function id(): RecipeId
-
     {
-
         return $this->id;
-
     }
     public function slug(): Slug
     {
