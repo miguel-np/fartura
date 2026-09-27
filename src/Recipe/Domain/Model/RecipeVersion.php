@@ -31,6 +31,18 @@ final class RecipeVersion
         if ('' === trim($title)) {
             throw new InvalidArgumentException('Recipe title cannot be empty.');
         }
+
+        if (null !== $prepMinutes && $prepMinutes < 0) {
+            throw new InvalidArgumentException('Preparation time cannot be negative.');
+        }
+
+        if (null !== $cookMinutes && $cookMinutes < 0) {
+            throw new InvalidArgumentException('Cooking time cannot be negative.');
+        }
+
+        if (null !== $servings && $servings < 1) {
+            throw new InvalidArgumentException('Servings must be positive.');
+        }
     }
 
     public static function draft(
@@ -80,9 +92,11 @@ final class RecipeVersion
             $servings,
             $difficulty,
         );
+
         foreach ($ingredients as $ingredient) {
             $version->addIngredient($ingredient);
         }
+
         foreach ($steps as $step) {
             $version->addStep($step);
         }
@@ -96,6 +110,7 @@ final class RecipeVersion
             static fn (RecipeIngredient $item): int => $item->position(),
             $this->ingredients,
         ));
+
         $this->ingredients[] = $ingredient;
         usort($this->ingredients, static fn (RecipeIngredient $a, RecipeIngredient $b): int => $a->position() <=> $b->position());
     }
@@ -106,6 +121,7 @@ final class RecipeVersion
             static fn (RecipeStep $item): int => $item->position(),
             $this->steps,
         ));
+
         $this->steps[] = $step;
         usort($this->steps, static fn (RecipeStep $a, RecipeStep $b): int => $a->position() <=> $b->position());
     }
@@ -117,6 +133,11 @@ final class RecipeVersion
         }
 
         $this->status = RecipeStatus::Published;
+    }
+
+    public function archive(): void
+    {
+        $this->status = RecipeStatus::Archived;
     }
 
     public function versionNumber(): int { return $this->versionNumber; }
