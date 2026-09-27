@@ -75,15 +75,33 @@ final class RecipeVersionRecord
         $this->difficulty = $difficulty;
     }
 
-    public function id(): string { return $this->id; }
-    public function versionNumber(): int { return $this->versionNumber; }
-    public function status(): string { return $this->status; }
-    public function title(): string { return $this->title; }
-    public function description(): ?string { return $this->description; }
-    public function prepMinutes(): ?int { return $this->prepMinutes; }
-    public function cookMinutes(): ?int { return $this->cookMinutes; }
-    public function servings(): ?int { return $this->servings; }
-    public function difficulty(): ?string { return $this->difficulty; }
+    public function id(): string {
+    return $this->id;
+}
+    public function versionNumber(): int {
+    return $this->versionNumber;
+}
+    public function status(): string {
+    return $this->status;
+}
+    public function title(): string {
+    return $this->title;
+}
+    public function description(): ?string {
+    return $this->description;
+}
+    public function prepMinutes(): ?int {
+    return $this->prepMinutes;
+}
+    public function cookMinutes(): ?int {
+    return $this->cookMinutes;
+}
+    public function servings(): ?int {
+    return $this->servings;
+}
+    public function difficulty(): ?string {
+    return $this->difficulty;
+}
 
     public function addIngredient(RecipeIngredientRecord $ingredient): void
     {
@@ -134,9 +152,13 @@ final class RecipeVersionRecord
     }
 
     /** @return list<RecipeIngredientRecord> */
-    public function ingredients(): array { return $this->ingredients->toArray(); }
+    public function ingredients(): array {
+    return $this->ingredients->toArray();
+}
 
     /** @return list<RecipeStepRecord> */
-    public function steps(): array { return $this->steps->toArray(); }
+    public function steps(): array {
+    return $this->steps->toArray();
+}
 
 }
