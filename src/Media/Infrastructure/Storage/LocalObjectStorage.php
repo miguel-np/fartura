@@ -28,6 +28,17 @@ final class LocalObjectStorage implements ObjectStorage
         }
     }
 
+    public function get(string $path): string
+    {
+        $target = $this->directory . '/' . ltrim($path, '/');
+        $contents = @file_get_contents($target);
+        if (false === $contents) {
+            throw new RuntimeException('Unable to read media object.');
+        }
+
+        return $contents;
+    }
+
     public function delete(string $path): void
     {
         $target = $this->directory . '/' . ltrim($path, '/');
