@@ -26,8 +26,7 @@ final class RegistrationController extends AbstractController
         private readonly CsrfTokenManagerInterface $csrfTokens,
         #[Target('registration')]
         private readonly RateLimiterFactoryInterface $registrationLimiter,
-    ) {
-    }
+    ) {}
 
     #[Route('/registro', name: 'app_register', methods: ['GET', 'POST'])]
     public function __invoke(Request $request): Response
