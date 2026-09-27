@@ -108,7 +108,11 @@ final class ReleaseFlowTest extends WebTestCase
         self::assertStringContainsString($title, $client->getResponse()->getContent());
         self::assertStringContainsString('application/ld+json', $client->getResponse()->getContent());
 
-        $client->request('GET', '/buscar?q=' . rawurlencode($title));
+        $client->request(
+            'GET',
+            '/buscar?q=' . rawurlencode($title),
+            server: ['HTTP_ACCEPT' => 'application/json'],
+        );
         self::assertResponseIsSuccessful();
         $search = json_decode($client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame($title, $search['results'][0]['title'] ?? null);
