@@ -6,8 +6,8 @@ namespace App\Recipe\UI\Security;
 
 use App\Recipe\Domain\Model\Recipe;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
-use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
+use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
  * @extends Voter<string, Recipe>
