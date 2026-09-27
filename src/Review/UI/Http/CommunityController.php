@@ -23,7 +23,7 @@ final class CommunityController
 {
     public function __construct(
         private readonly CommunityService $community,
-        #[\Symfony\Component\DependencyInjection\Attribute\Target('community_mutation')]
+        #[Target('community_mutation')]
         private readonly RateLimiterFactoryInterface $communityLimiter,
         #[Autowire(service: 'monolog.logger.audit')]
         private readonly LoggerInterface $auditLogger,
