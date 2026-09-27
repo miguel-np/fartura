@@ -20,7 +20,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
 final class RuntimeProbeCommand extends Command
 {
     public function __construct(
-        private readonly MessageBusInterface $messageBus,
+        #[Autowire(service: 'messenger.transport.async')]
+        private readonly TransportInterface $asyncTransport,
         private readonly CacheInterface $cache,
     ) {
         parent::__construct();
@@ -36,7 +37,7 @@ final class RuntimeProbeCommand extends Command
         $token = (string) $input->getArgument('token');
         $key = 'fartura.runtime_probe.' . $token;
 
-        $this->messageBus->dispatch(new RuntimeProbeMessage($token));
+        $this->asyncTransport->send(new Envelope(new RuntimeProbeMessage($token)));
 
         $deadline = microtime(true) + 20.0;
         do {
