@@ -12,7 +12,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Transport\TransportInterface;
-use Symfony\Contracts\Cache\CacheInterface;
+use Psr\Cache\CacheItemPoolInterface;
 
 #[AsCommand(
     name: 'runtime:probe',
@@ -23,7 +23,7 @@ final class RuntimeProbeCommand extends Command
     public function __construct(
         #[Autowire(service: 'messenger.transport.async')]
         private readonly TransportInterface $asyncTransport,
-        private readonly CacheInterface $cache,
+        private readonly CacheItemPoolInterface $cache,
     ) {
         parent::__construct();
     }
