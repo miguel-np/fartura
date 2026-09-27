@@ -66,11 +66,11 @@ final class CommunityController
         $payload = $request->toArray();
 
         $id = $this->community->addReview(
-                $user->getUserIdentifier(),
-                $recipeId,
-                (int) ($payload['rating'] ?? 0),
-                isset($payload['body']) ? (string) $payload['body'] : null,
-            );
+            $user->getUserIdentifier(),
+            $recipeId,
+            (int) ($payload['rating'] ?? 0),
+            isset($payload['body']) ? (string) $payload['body'] : null,
+        );
         $this->auditLogger->notice('community.review.created', ['user_id' => $user->getUserIdentifier(), 'recipe_id' => $recipeId, 'review_id' => $id]);
 
         return new JsonResponse(['id' => $id, 'status' => 'pending'], 201);
