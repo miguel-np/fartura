@@ -74,6 +74,22 @@ final class DoctrineRecipeRepository implements RecipeRepository
         return $recipes;
     }
 
+    public function findByAuthor(string $authorId): array
+    {
+        /** @var list<RecipeRecord> $records */
+        $records = $this->entityManager->getRepository(RecipeRecord::class)->findBy(['authorId' => $authorId]);
+        $recipes = [];
+
+        foreach ($records as $record) {
+            $recipe = $this->get(RecipeId::fromString($record->id()));
+            if (null !== $recipe) {
+                $recipes[] = $recipe;
+            }
+        }
+
+        return $recipes;
+    }
+
     public function findPublishedBySlug(string $slug): ?Recipe
     {
         /** @var RecipeRecord|null $record */

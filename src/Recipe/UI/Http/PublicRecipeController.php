@@ -51,6 +51,7 @@ final class PublicRecipeController extends AbstractController
 
         return $this->render('recipe/show.html.twig', [
             'recipe' => $version,
+            'recipe_id' => $recipe->id()->value(),
             'canonical' => $canonical,
             'json_ld' => $jsonLd,
         ]);

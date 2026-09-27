@@ -9,23 +9,64 @@
 
 {% block body %}
 <article itemscope itemtype="https://schema.org/Recipe">
-  <h1 itemprop="name">{{ recipe.title }}</h1>
-  {% if recipe.description %}<p itemprop="description">{{ recipe.description }}</p>{% endif %}
-  <section aria-labelledby="ingredients-title">
-    <h2 id="ingredients-title">Ingredientes</h2>
-    <ul>
-      {% for ingredient in recipe.ingredients %}
-        <li>{{ ingredient.ingredientReference }}{% if ingredient.quantity %}: {{ ingredient.quantity }} {{ ingredient.unit }}{% endif %}</li>
-      {% endfor %}
+  <header class="recipe-header">
+    <h1 itemprop="name">{{ recipe.title }}</h1>
+    {% if recipe.description %}<p itemprop="description">{{ recipe.description }}</p>{% endif %}
+
+    <ul class="recipe-meta">
+      {% if recipe.prepMinutes is not null %}
+        <li><strong>Preparación:</strong> {{ recipe.prepMinutes }} min</li>
+      {% endif %}
+      {% if recipe.cookMinutes is not null %}
+        <li><strong>Cocción:</strong> {{ recipe.cookMinutes }} min</li>
+      {% endif %}
+      {% if recipe.servings is not null %}
+        <li><strong>Raciones:</strong> <span itemprop="recipeYield">{{ recipe.servings }}</span></li>
+      {% endif %}
+      {% if recipe.difficulty %}
+        <li><strong>Dificultad:</strong> {{ recipe.difficulty|capitalize }}</li>
+      {% endif %}
     </ul>
-  </section>
-  <section aria-labelledby="steps-title">
-    <h2 id="steps-title">Preparación</h2>
-    <ol>
-      {% for step in recipe.steps %}
-        <li>{{ step.instruction }}</li>
-      {% endfor %}
-    </ol>
-  </section>
+
+    {{ render(path('community_favorite_button', {recipeId: recipe_id, return: app.request.requestUri})) }}
+  </header>
+
+  <div class="recipe-layout">
+    <div>
+      <section aria-labelledby="ingredients-title">
+        <h2 id="ingredients-title">Ingredientes</h2>
+        <ul class="recipe-ingredients">
+          {% for ingredient in recipe.ingredients %}
+            <li>
+              <strong>{{ ingredient.ingredientReference }}</strong>{% if ingredient.quantity %}: {{ ingredient.quantity + 0 }} {{ ingredient.unit }}{% endif %}{% if ingredient.preparation %}, {{ ingredient.preparation }}{% endif %}
+              {% if ingredient.optional %}<span class="badge badge-optional">Opcional</span>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section aria-labelledby="steps-title">
+        <h2 id="steps-title">Preparación</h2>
+        <ol class="recipe-steps">
+          {% for step in recipe.steps %}
+            <li>
+              {{ step.instruction }}
+              {% if step.durationSeconds or step.temperatureCelsius is not null %}
+                <span class="step-extra">
+                  {%- if step.durationSeconds %}{{ (step.durationSeconds / 60)|round(0, 'floor') }} min{% endif -%}
+                  {%- if step.durationSeconds and step.temperatureCelsius is not null %} · {% endif -%}
+                  {%- if step.temperatureCelsius is not null %}{{ step.temperatureCelsius }} °C{% endif -%}
+                </span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+      </section>
+    </div>
+
+    <aside aria-label="Información adicional">
+      {{ render(path('community_reviews', {recipeId: recipe_id, return: app.request.requestUri})) }}
+    </aside>
+  </div>
 </article>
 {% endblock %}

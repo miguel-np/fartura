@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Recipe\UI\Http;
 
+use App\Recipe\Application\RecipeVersionFactory;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
-use App\Recipe\Domain\Model\RecipeIngredient;
-use App\Recipe\Domain\Model\RecipeStep;
-use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Shared\Security\IdentifiableUserInterface;
@@ -26,6 +24,7 @@ final class RecipeEditorialController
 {
     public function __construct(
         private readonly RecipeRepository $recipes,
+        private readonly RecipeVersionFactory $versionFactory,
     ) {}
 
     #[Route('/api/editor/recipes', name: 'editor_recipe_create', methods: ['POST'])]
@@ -39,41 +38,11 @@ final class RecipeEditorialController
             return new JsonResponse(['error' => 'title and slug are required'], 422);
         }
 
-        $version = RecipeVersion::draft(
-            1,
-            $title,
-            isset($payload['description']) ? (string) $payload['description'] : null,
-            isset($payload['prepMinutes']) ? (int) $payload['prepMinutes'] : null,
-            isset($payload['cookMinutes']) ? (int) $payload['cookMinutes'] : null,
-            isset($payload['servings']) ? (int) $payload['servings'] : null,
-            isset($payload['difficulty']) ? (string) $payload['difficulty'] : null,
-        );
-
-        foreach (($payload['ingredients'] ?? []) as $position => $ingredient) {
-            $version->addIngredient(new RecipeIngredient(
-                (string) ($ingredient['reference'] ?? ''),
-                isset($ingredient['quantity']) ? (string) $ingredient['quantity'] : null,
-                (string) ($ingredient['unit'] ?? 'unidad'),
-                isset($ingredient['preparation']) ? (string) $ingredient['preparation'] : null,
-                $position + 1,
-                (bool) ($ingredient['optional'] ?? false),
-            ));
-        }
-
-        foreach (($payload['steps'] ?? []) as $position => $step) {
-            $version->addStep(new RecipeStep(
-                $position + 1,
-                (string) ($step['instruction'] ?? ''),
-                isset($step['durationSeconds']) ? (int) $step['durationSeconds'] : null,
-                isset($step['temperatureCelsius']) ? (int) $step['temperatureCelsius'] : null,
-            ));
-        }
-
         $recipe = Recipe::create(
             RecipeId::fromString(Uuid::v7()->toRfc4122()),
             Slug::fromString($slug),
             $user->getUserId(),
-            $version,
+            $this->versionFactory->draftVersion($payload),
         );
 
         try {
@@ -86,7 +55,7 @@ final class RecipeEditorialController
     }
 
     #[Route('/api/editor/recipes/{id}/publish', name: 'editor_recipe_publish', methods: ['POST'])]
-    public function publish(string $id): JsonResponse
+    public function publish(string $id, #[CurrentUser] IdentifiableUserInterface $user): JsonResponse
     {
         try {
             $recipe = $this->recipes->get(RecipeId::fromString($id));
@@ -96,6 +65,10 @@ final class RecipeEditorialController
 
         if (null === $recipe) {
             return new JsonResponse(['error' => 'Recipe not found'], 404);
+        }
+
+        if ($recipe->authorId() !== $user->getUserId()) {
+            return new JsonResponse(['error' => 'You cannot publish another author’s recipe.'], 403);
         }
 
         $versions = $recipe->versions();

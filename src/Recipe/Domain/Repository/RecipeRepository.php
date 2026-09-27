@@ -18,6 +18,9 @@ interface RecipeRepository
     /** @return list<Recipe> */
     public function findPublished(): array;
 
+    /** @return list<Recipe> */
+    public function findByAuthor(string $authorId): array;
+
     /** @return list<string> */
     public function findPublishedSlugs(int $limit = 50000, int $offset = 0): array;
 }

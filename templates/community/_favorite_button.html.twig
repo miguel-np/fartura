@@ -1,0 +1,11 @@
+{% if app.user %}
+  <form class="inline-form" method="post" action="{{ path('community_favorite_toggle', {recipeId: recipe_id}) }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('favorite_' ~ recipe_id) }}">
+    <input type="hidden" name="_return" value="{{ return }}">
+    <button type="submit" class="button-secondary">
+      {% if is_favorite %}★ Guardada en favoritos{% else %}☆ Guardar en favoritos{% endif %}
+    </button>
+  </form>
+{% else %}
+  <p><a href="{{ path('app_login') }}">Accede para guardar esta receta en favoritos</a></p>
+{% endif %}

@@ -1,0 +1,53 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mis recetas | Fartura{% endblock %}
+
+{% block robots %}noindex,nofollow{% endblock %}
+
+{% block body %}
+<div class="page-header">
+  <h1>Mis recetas</h1>
+  <a class="button" href="{{ path('editorial_recipe_new') }}">Nueva receta</a>
+</div>
+
+{% if recipes is empty %}
+  <p class="empty-state">Todavía no has creado ninguna receta. <a href="{{ path('editorial_recipe_new') }}">Crea la primera</a>.</p>
+{% else %}
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Título</th>
+          <th scope="col">Slug</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for recipe in recipes %}
+          <tr>
+            <td>{{ recipe.title }}</td>
+            <td>{{ recipe.slug }}</td>
+            <td>
+              {% if recipe.latest_status is not null %}
+                <span class="badge badge-{{ recipe.latest_status.value }}">{{ recipe.latest_status.value }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if recipe.published %}
+                <a class="button-secondary button-small button" href="{{ path('recipe_public', {slug: recipe.slug}) }}">Ver pública</a>
+              {% endif %}
+              {% if recipe.publishable %}
+                <form class="inline-form" method="post" action="{{ path('editorial_recipe_publish', {id: recipe.id}) }}">
+                  <input type="hidden" name="_token" value="{{ csrf_token('publish_' ~ recipe.id) }}">
+                  <button type="submit" class="button-small">Publicar</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}

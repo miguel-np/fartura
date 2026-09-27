@@ -21,7 +21,7 @@ final class SeoController
     public function robots(): Response
     {
         return new Response(
-            "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /login\nSitemap: /sitemap.xml\n",
+            "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /login\nDisallow: /registro\nDisallow: /editor\nDisallow: /favoritos\nDisallow: /colecciones\nDisallow: /buscar\nSitemap: /sitemap.xml\n",
             200,
             ['Content-Type' => 'text/plain; charset=UTF-8'],
         );
