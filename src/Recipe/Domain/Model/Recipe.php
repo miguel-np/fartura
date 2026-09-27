@@ -92,20 +92,27 @@ final class Recipe
         $this->slug = $slug;
     }
 
-    public function id(): RecipeId {
-    return $this->id;
-}
-    public function slug(): Slug {
-    return $this->slug;
-}
-    public function authorId(): string {
-    return $this->authorId;
-}
+    public function id(): RecipeId
+
+    {
+
+        return $this->id;
+
+    }
+    public function slug(): Slug
+    {
+        return $this->slug;
+    }
+    public function authorId(): string
+    {
+        return $this->authorId;
+    }
 
     /** @return list<RecipeVersion> */
-    public function versions(): array {
-    return $this->versions;
-}
+    public function versions(): array
+    {
+        return $this->versions;
+    }
 
     public function publishedVersion(): ?RecipeVersion
     {
