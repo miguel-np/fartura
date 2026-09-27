@@ -6,7 +6,7 @@ ROOT="${FARTURA_ROOT:-/opt/fartura}"
 CURRENT="$ROOT/current"
 BACKUP_DIR="${FARTURA_BACKUP_DIR:-$ROOT/backups}"
 PROJECT="fartura"
-TIMESTAMP="§(date -u +%Y%m%dT%H%M%SZ)"
+TIMESTAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 BACKUP_FILE="$BACKUP_DIR/daily/fartura-$TIMESTAMP.dump"
 
 [ -L "$CURRENT" ] || { echo "No current release is available." >&2; exit 1; }
