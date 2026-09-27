@@ -6,6 +6,7 @@ namespace App\Seo\UI\Http;
 
 use App\Recipe\Domain\Repository\RecipeRepository;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 
 final class SeoController
@@ -25,9 +26,9 @@ final class SeoController
     }
 
     #[Route('/sitemap.xml', name: 'seo_sitemap', methods: ['GET'])]
-    public function sitemap(): Response
+    public function sitemap(Request $request): Response
     {
-        $base = 'https://fartura.gal';
+        $base = $request->getSchemeAndHttpHost();
         $urls = [$base . '/'];
 
         foreach ($this->recipes->findPublished() as $recipe) {
