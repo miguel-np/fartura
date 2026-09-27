@@ -33,6 +33,6 @@ final class RecipeVoter extends Voter
             return true;
         }
 
-        return self::EDIT === $attribute && $subject instanceof Recipe && $subject->authorId() === $user->getUserIdentifier();
+        return self::EDIT === $attribute && $subject->authorId() === $user->getUserIdentifier();
     }
 }
