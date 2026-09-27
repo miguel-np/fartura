@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Review\UI\Http;
 
 use App\Review\Application\CommunityService;
-use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
+use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
@@ -20,10 +20,10 @@ final class CommunityController
     ) {}
 
     #[Route('/api/community/favorites/{recipeId}', name: 'community_favorite', methods: ['POST'])]
-    public function favorite(string $recipeId, #[CurrentUser] UserRecord $user): JsonResponse
+    public function favorite(string $recipeId, #[CurrentUser] UserInterface $user): JsonResponse
     {
         return new JsonResponse([
-            'favorite' => $this->community->toggleFavorite($user->id(), $recipeId),
+            'favorite' => $this->community->toggleFavorite($user->getUserIdentifier(), $recipeId),
         ]);
     }
 
