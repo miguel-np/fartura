@@ -93,6 +93,9 @@ final class MediaAssetRecord
         return $this->updatedAt;
     }
 
+    /**
+     * @param array<string, array{path:string,width:int,height:int,bytes:int,mimeType:string}> $variants
+     */
     public function replaceState(
         string $status,
         array $variants,
