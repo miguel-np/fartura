@@ -1,0 +1,71 @@
+deptrac:
+  paths:
+    - ./src
+
+  layers:
+    - name: Shared
+      collectors:
+        - type: directory
+          value: src/Shared/.*
+    - name: Recipe
+      collectors:
+        - type: directory
+          value: src/Recipe/.*
+    - name: Ingredient
+      collectors:
+        - type: directory
+          value: src/Ingredient/.*
+    - name: Taxonomy
+      collectors:
+        - type: directory
+          value: src/Taxonomy/.*
+    - name: User
+      collectors:
+        - type: directory
+          value: src/User/.*
+    - name: Editorial
+      collectors:
+        - type: directory
+          value: src/Editorial/.*
+    - name: Media
+      collectors:
+        - type: directory
+          value: src/Media/.*
+    - name: Search
+      collectors:
+        - type: directory
+          value: src/Search/.*
+    - name: Review
+      collectors:
+        - type: directory
+          value: src/Review/.*
+    - name: Collection
+      collectors:
+        - type: directory
+          value: src/Collection/.*
+    - name: ShoppingList
+      collectors:
+        - type: directory
+          value: src/ShoppingList/.*
+    - name: Seo
+      collectors:
+        - type: directory
+          value: src/Seo/.*
+    - name: Audit
+      collectors:
+        - type: directory
+          value: src/Audit/.*
+
+  ruleset:
+    Recipe: [Shared]
+    Ingredient: [Shared]
+    Taxonomy: [Shared]
+    User: [Shared]
+    Editorial: [Shared]
+    Media: [Shared]
+    Search: [Shared]
+    Review: [Shared]
+    Collection: [Shared]
+    ShoppingList: [Shared]
+    Seo: [Shared]
+    Audit: [Shared]
