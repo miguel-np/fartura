@@ -61,6 +61,12 @@ Nunca:
 - publicar originales sin control;
 - registrar contraseñas, tokens o cookies.
 
+## Runtime
+
+- Production runtime must not use local filesystem state for sessions, cache, queues or business media.
+- Shared HTTP state uses Redis with native PHP session locking enabled.
+- MVP asynchronous messages use PostgreSQL Doctrine Messenger with retries and a failure transport; workers run as a separate process.
+
 ## Testing
 
 Unit para dominio; Integration para persistencia/adaptadores; Functional para HTTP, auth y flujos críticos.

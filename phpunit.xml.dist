@@ -2,6 +2,12 @@
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/12.0/phpunit.xsd" bootstrap="tests/bootstrap.php" colors="true">
   <php>
     <env name="KERNEL_CLASS" value="App\Kernel"/>
+    <ini name="session.save_handler" value="redis"/>
+    <ini name="session.save_path" value="tcp://127.0.0.1:6379?database=1"/>
+    <ini name="redis.session.locking_enabled" value="1"/>
+    <ini name="redis.session.lock_expire" value="60"/>
+    <ini name="redis.session.lock_wait_time" value="10000"/>
+    <ini name="redis.session.lock_retries" value="150"/>
   </php>
   <testsuites>
     <testsuite name="unit">
