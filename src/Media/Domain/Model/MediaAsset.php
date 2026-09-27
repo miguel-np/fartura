@@ -118,21 +118,57 @@ final class MediaAsset
         $this->touch();
     }
 
-    public function id(): string { return $this->id; }
-    public function uploaderId(): string { return $this->uploaderId; }
-    public function originalPath(): string { return $this->originalPath; }
-    public function mimeType(): string { return $this->mimeType; }
-    public function width(): int { return $this->width; }
-    public function height(): int { return $this->height; }
-    public function bytes(): int { return $this->bytes; }
-    public function status(): MediaAssetStatus { return $this->status; }
-    public function failureReason(): ?string { return $this->failureReason; }
+    public function id(): string
+    {
+        return $this->id;
+    }
+    public function uploaderId(): string
+    {
+        return $this->uploaderId;
+    }
+    public function originalPath(): string
+    {
+        return $this->originalPath;
+    }
+    public function mimeType(): string
+    {
+        return $this->mimeType;
+    }
+    public function width(): int
+    {
+        return $this->width;
+    }
+    public function height(): int
+    {
+        return $this->height;
+    }
+    public function bytes(): int
+    {
+        return $this->bytes;
+    }
+    public function status(): MediaAssetStatus
+    {
+        return $this->status;
+    }
+    public function failureReason(): ?string
+    {
+        return $this->failureReason;
+    }
 
     /** @return array<string, array{path:string,width:int,height:int,bytes:int,mimeType:string}> */
-    public function variants(): array { return $this->variants; }
+    public function variants(): array
+    {
+        return $this->variants;
+    }
 
-    public function createdAt(): DateTimeImmutable { return $this->createdAt; }
-    public function updatedAt(): DateTimeImmutable { return $this->updatedAt; }
+    public function createdAt(): DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+    public function updatedAt(): DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
 
     private function touch(): void
     {
