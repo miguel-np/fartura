@@ -118,6 +118,17 @@ jobs:
           migrated_author="$(psql -h 127.0.0.1 -U fartura -d fartura_upgrade -At -c "SELECT author_id::text FROM recipe WHERE id = '00000000-0000-7000-8000-000000000002'")"
           test "$migrated_author" = "00000000-0000-7000-8000-000000000001"
 
+
+      - name: Backup and restore drill
+        env:
+          PGPASSWORD: fartura
+        run: |
+          docker run --rm --network host -e PGPASSWORD=fartura postgres:17-alpine \
+            pg_dump -h 127.0.0.1 -U fartura -d fartura --format=custom --no-owner --no-acl \
+            > /tmp/fartura-ci.dump
+          sh ops/restore-drill.sh /tmp/fartura-ci.dump
+          rm -f /tmp/fartura-ci.dump
+
       - name: Validate Doctrine mapping
         env:
           DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8

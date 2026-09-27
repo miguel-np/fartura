@@ -119,3 +119,22 @@ El workflow .github/workflows/ci.yml valida el artefacto productivo antes del re
 El workflow .github/workflows/deploy-production.yml solo acepta un commit de 40 caracteres que ya sea ancestro de main y ejecuta ops/deploy.sh contra el VPS mediante el entorno de GitHub production. La documentación detallada de secretos y flujo está en docs/ci-cd.md.
 
 El CI/CD no sustituye backups ni un restore drill; esa cobertura sigue siendo #12.
+
+
+## Observabilidad
+
+Los logs de producción se emiten en JSON estructurado a stderr para que Docker/systemd puedan recogerlos sin depender del directorio efímero de una release.
+
+- `GET /health/live`: liveness.
+- `GET /health/ready`: readiness de PostgreSQL y Redis.
+- `GET /metrics`: métricas Prometheus con disponibilidad de dependencias y profundidad de las colas `async`/`failed`.
+
+La métrica de aplicación no debe considerarse un sistema de trazas. Los incidentes deben conservar los logs del runtime y el contexto de la release desplegada.
+
+## Backups y recuperación
+
+El backup diario se ejecuta mediante `ops/backup.sh` y el timer systemd descrito en `docs/recovery.md`. Los dumps diarios viven fuera del worktree de la release y tienen SHA-256 y validación estructural.
+
+Los snapshots `pre-<sha>-<timestamp>.dump` creados durante un despliegue siguen siendo una protección adicional.
+
+El restore drill utiliza PostgreSQL efímero y prueba una restauración completa del dump. Los objetivos operativos iniciales son RPO 24 h y RTO 60 min; no son SLA.
