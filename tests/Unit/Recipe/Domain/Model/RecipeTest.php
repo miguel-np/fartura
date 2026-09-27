@@ -7,12 +7,10 @@ namespace App\Tests\Unit\Recipe\Domain\Model;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\RecipeIngredient;
-use App\Recipe\Domain\Model\RecipeStep;
 use App\Recipe\Domain\Model\RecipeStatus;
+use App\Recipe\Domain\Model\RecipeStep;
 use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
-use InvalidArgumentException;
-use PHPUnit\Framework\TestCase;
 
 final class RecipeTest extends TestCase
 {
