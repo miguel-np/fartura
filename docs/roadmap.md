@@ -1,52 +1,45 @@
 # Roadmap
 
-## P0 — Fundación
+## Completado — Fundación y MVP
 
-- baseline Symfony/PHP;
-- arquitectura modular;
-- agregado Recipe versionado;
-- PostgreSQL y migraciones;
-- autenticación/autorización;
-- CI;
-- seguridad base;
-- SEO técnico.
+- Symfony 7.4 LTS / PHP 8.3+ y Composer reproducible;
+- arquitectura modular y reglas Deptrac;
+- agregado Recipe versionado con PostgreSQL;
+- autenticación, autorización, CSRF, throttling y headers de seguridad;
+- CI con Composer audit, lint, PHP-CS-Fixer, PHPStan, PHPUnit y Deptrac;
+- SEO técnico de recetas: canonical, Recipe JSON-LD, robots.txt y sitemap;
+- flujo editorial de borrador y publicación;
+- búsqueda desacoplada mediante puerto y adaptador PostgreSQL;
+- registro público con CSRF y política de contraseña;
+- internacionalización preparada para español y gallego;
+- shell accesible y mobile-first;
+- favoritos, colecciones y valoraciones con moderación persistente;
+- health check PostgreSQL y runbook operativo;
+- guard CI contra referencias runtime de Lumes Galicia;
+- validación segura de imágenes y puerto de object storage.
 
-## P1 — MVP
+## Pendiente de infraestructura
 
-- CRUD editorial;
-- ingredientes estructurados;
-- taxonomía;
-- publicación/programación;
-- página pública;
-- búsqueda y filtros;
-- sitemap;
-- Recipe JSON-LD;
-- responsive y accesibilidad;
-- imágenes.
+### P0
+- #15: configurar branch protection de main y checks obligatorios en GitHub.
 
-## P2 — Comunidad
+### P1
+- #8: activar el adaptador S3 de producción y sincronizar su dependencia en composer.lock.
+- #12: conectar backups automáticos del PostgreSQL de producción y ejecutar un restore drill.
 
-- registro público;
-- favoritos;
-- colecciones;
-- valoraciones;
-- comentarios;
-- moderación;
-- perfiles.
+## P2
 
-## P3 — Utilidades
+La vertical de comunidad incluida en el MVP está implementada: favoritos, colecciones, valoraciones y moderación.
+
+## Después del MVP
 
 - escalado de cantidades;
 - lista de la compra;
 - modo cocina;
 - temporizadores;
-- planificación semanal.
-
-## P4 — Escala
-
+- planificación semanal;
 - motor de búsqueda dedicado si las métricas lo justifican;
-- CDN completo;
-- workers independientes;
-- réplicas de lectura;
-- API pública;
-- personalización.
+- CDN completo y workers independientes;
+- API pública y personalización.
+
+Las decisiones de infraestructura que dependan de credenciales, cuentas cloud o configuración de GitHub deben completarse en el entorno correspondiente; no se simulan en código.
