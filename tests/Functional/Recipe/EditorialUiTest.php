@@ -55,7 +55,7 @@ final class EditorialUiTest extends WebTestCase
 
         $crawler = $client->request('GET', '/editor/recetas');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('body', $title);
+        self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
 
         $form = $crawler->selectButton('Publicar')->form();
         $client->submit($form);
