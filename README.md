@@ -6,7 +6,7 @@ Fartura es un monolito modular Symfony orientado a seguridad, SEO, accesibilidad
 
 ## Estado
 
-La base funcional del MVP está implementada. El repositorio está en estabilización para producción: la integridad de datos y las consultas públicas críticas se refuerzan en P0 antes de cerrar el despliegue y el runtime compartido.
+La base funcional del MVP está implementada. Las P0 de integridad de datos y runtime compartido ya están fusionadas; queda cerrar el despliegue productivo en el VPS y la protección de `main` antes del primer release operativo.
 
 ## Stack
 
@@ -45,3 +45,18 @@ vendor/bin/deptrac analyse --config-file=deptrac.yaml
 ```
 
 Consulta `AGENTS.md` y `docs/` antes de modificar el proyecto.
+
+## Producción
+
+El primer entorno productivo se despliega en un VPS mediante Docker Compose:
+
+- Caddy termina HTTPS y es el único servicio publicado a Internet.
+- PHP-FPM y el worker Messenger son procesos separados.
+- PostgreSQL y Redis permanecen en la red interna.
+- `/health/live` sirve para liveness y `/health/ready` para readiness.
+- Los releases se identifican por commit SHA y tienen rollback de aplicación.
+- Las migraciones de base de datos son explícitas y se toma un dump de emergencia antes de ejecutarlas.
+
+El procedimiento real está en `docs/operations.md` y los scripts de release en `ops/`.
+
+La persistencia de media en object storage sigue siendo la dependencia de producción descrita en #8 antes de escalar la capa web a múltiples nodos.

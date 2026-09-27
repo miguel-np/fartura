@@ -12,7 +12,7 @@ if [ -n "${REDIS_SESSION_HOST:-}" ]; then
         auth_query="&auth=${encoded_auth}"
     fi
 
-    cat > /usr/local/etc/php/conf.d/zz-fartura-session.ini <<EOF
+    cat > /tmp/fartura-conf.d/zz-fartura-session.ini <<EOF
 session.save_handler = redis
 session.save_path = "tcp://${redis_host}:${redis_port}?database=${redis_database}${auth_query}"
 redis.session.locking_enabled = 1
