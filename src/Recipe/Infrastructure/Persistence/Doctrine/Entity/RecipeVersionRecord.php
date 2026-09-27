@@ -76,11 +76,8 @@ final class RecipeVersionRecord
     }
 
     public function id(): string
-
     {
-
         return $this->id;
-
     }
     public function versionNumber(): int
     {
