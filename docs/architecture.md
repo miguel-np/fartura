@@ -6,6 +6,16 @@ Fartura se construye como un monolito modular Symfony. La separación inicial es
 
 El objetivo de producción es mantener separadas las responsabilidades y evitar que consultas de listado o restricciones de concurrencia dependan únicamente de la lógica HTTP.
 
+## Frontend
+
+Fartura usa renderizado del lado del servidor con Twig como modelo por defecto para páginas de contenido, SEO y navegación.
+
+Las interacciones pequeñas y medianas se implementan mediante mejora progresiva y JavaScript aislado, sin convertir la aplicación completa en una SPA. Cuando una interacción reutilizable justifique un framework, se prioriza Symfony UX/Stimulus por su integración con Twig y el ciclo HTTP existente. No se introduce React como framework global.
+
+El editor de recetas puede evolucionar a un componente Vue aislado si necesita edición compleja (reordenación, subida de medios, autosave o validación interactiva). Esa decisión debe mantenerse localizada y no convertir el resto de Fartura en una SPA.
+
+Los contratos de UI no deben depender de HTML concreto: los flujos interactivos nuevos deben poder consumir los casos de uso mediante endpoints HTTP estables o formularios semánticos, manteniendo separada la lógica de dominio.
+
 ## Módulos
 
 Recipe, Ingredient, Taxonomy, User, Editorial, Media, Search, Review, Collection, ShoppingList, Seo, Audit y Shared.
