@@ -47,9 +47,9 @@ final class SecurityTest extends WebTestCase
 
         self::assertResponseRedirects('/');
 
-        $client->request('GET', '/admin');
+        $crawler = $client->request('GET', '/admin');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Panel de administración');
+        self::assertStringContainsString('Panel de administración', $crawler->filterXPath('//h1')->text());
     }
 
     public function testLoginResponseContainsSecurityHeaders(): void
