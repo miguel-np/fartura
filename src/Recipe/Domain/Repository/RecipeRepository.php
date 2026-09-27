@@ -14,4 +14,7 @@ interface RecipeRepository
     public function get(RecipeId $id): ?Recipe;
 
     public function findPublishedBySlug(string $slug): ?Recipe;
+
+    /** @return list<Recipe> */
+    public function findPublished(): array;
 }
