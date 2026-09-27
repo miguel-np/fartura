@@ -12,3 +12,9 @@ doctrine:
         dir: '%kernel.project_dir%/src/Recipe/Infrastructure/Persistence/Doctrine/Entity'
         prefix: 'App\Recipe\Infrastructure\Persistence\Doctrine\Entity'
         alias: Recipe
+      User:
+        is_bundle: false
+        type: attribute
+        dir: '%kernel.project_dir%/src/User/Infrastructure/Persistence/Doctrine/Entity'
+        prefix: 'App\User\Infrastructure\Persistence\Doctrine\Entity'
+        alias: User
