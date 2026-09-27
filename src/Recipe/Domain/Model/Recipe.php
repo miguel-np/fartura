@@ -60,7 +60,7 @@ final class Recipe
         }
 
         $this->versions[] = $version;
-        usort($this->versions, static fn (RecipeVersion $a, RecipeVersion $b): int => $a->versionNumber() <=> $b->versionNumber());
+        usort($this->versions, static fn(RecipeVersion $a, RecipeVersion $b): int => $a->versionNumber() <=> $b->versionNumber());
     }
 
     public function publishVersion(int $versionNumber): void
@@ -92,12 +92,20 @@ final class Recipe
         $this->slug = $slug;
     }
 
-    public function id(): RecipeId { return $this->id; }
-    public function slug(): Slug { return $this->slug; }
-    public function authorId(): string { return $this->authorId; }
+    public function id(): RecipeId {
+    return $this->id;
+}
+    public function slug(): Slug {
+    return $this->slug;
+}
+    public function authorId(): string {
+    return $this->authorId;
+}
 
     /** @return list<RecipeVersion> */
-    public function versions(): array { return $this->versions; }
+    public function versions(): array {
+    return $this->versions;
+}
 
     public function publishedVersion(): ?RecipeVersion
     {
