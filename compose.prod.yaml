@@ -22,7 +22,6 @@ services:
   worker:
     image: ${FARTURA_IMAGE:-fartura:local}
     build: .
-    build: .
     env_file:
       - .env
     command:
