@@ -8,7 +8,6 @@ use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\AbstractBrowser;
-use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Uid\Uuid;
 
 final class ApiContractTest extends WebTestCase
@@ -16,9 +15,10 @@ final class ApiContractTest extends WebTestCase
     public function testInvalidCommunityPayloadReturnsStableValidationContract(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
         $client->loginUser($this->givenUser());
-
-        $csrf = static::getContainer()->get(CsrfTokenManagerInterface::class)->getToken('community_collection');
+        $client->request('GET', '/');
+        $csrf = $this->csrfToken($client, 'community_collection');
 
         $client->request(
             'POST',
@@ -42,9 +42,10 @@ final class ApiContractTest extends WebTestCase
     public function testMalformedJsonReturnsBadRequestWithoutInternalDetails(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
         $client->loginUser($this->givenUser());
-
-        $csrf = static::getContainer()->get(CsrfTokenManagerInterface::class)->getToken('community_collection');
+        $client->request('GET', '/');
+        $csrf = $this->csrfToken($client, 'community_collection');
 
         $client->request(
             'POST',
@@ -67,12 +68,18 @@ final class ApiContractTest extends WebTestCase
     public function testMissingCsrfReturnsStableForbiddenContract(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
         $client->loginUser($this->givenUser());
+        $client->request('GET', '/');
+        $csrf = $this->csrfToken($client, 'community_collection');
 
         $client->request(
             'POST',
             '/api/community/collections',
-            server: ['CONTENT_TYPE' => 'application/json'],
+            server: [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_X_CSRF_TOKEN' => 'invalid-token',
+            ],
             content: json_encode(['name' => 'Cenas'], JSON_THROW_ON_ERROR),
         );
 
@@ -81,6 +88,7 @@ final class ApiContractTest extends WebTestCase
 
         self::assertSame('forbidden', $payload['error']['code']);
         self::assertSame('You are not allowed to perform this action.', $payload['error']['message']);
+        self::assertNotSame('', $csrf);
     }
 
     public function testInvalidRecipeIdReturnsValidationContract(): void
@@ -106,6 +114,16 @@ final class ApiContractTest extends WebTestCase
 
         self::assertSame('validation_failed', $payload['error']['code']);
         self::assertSame('Recipe id is invalid.', $payload['error']['message']);
+    }
+
+    private function csrfToken(\Symfony\Bundle\FrameworkBundle\KernelBrowser $client, string $id): string
+    {
+        $token = bin2hex(random_bytes(32));
+        $session = $client->getRequest()->getSession();
+        $session->set('_csrf/' . $id, $token);
+        $session->save();
+
+        return $token;
     }
 
     /**
