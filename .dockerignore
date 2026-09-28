@@ -13,3 +13,8 @@ deptrac.yaml
 README.md
 AGENTS.md
 CONTRIBUTING.md
+node_modules/
+package.json
+package-lock.json
+playwright-report/
+test-results/
