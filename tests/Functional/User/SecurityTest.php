@@ -32,6 +32,9 @@ final class SecurityTest extends WebTestCase
         );
 
         $user->changePasswordHash(password_hash('correct-password', PASSWORD_BCRYPT));
+        $totp = static::getContainer()->get(TotpService::class);
+        $cipher = static::getContainer()->get(TwoFactorSecretCipher::class);
+        $user->enableTwoFactor($cipher->encrypt($totp->generateSecret()), [password_hash('AAAAA-BBBBB', PASSWORD_DEFAULT)]);
 
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $entityManager->persist($user);
@@ -45,7 +48,15 @@ final class SecurityTest extends WebTestCase
 
         $client->submit($form);
 
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects('/admin/2fa/verify');
+
+        $crawler = $client->request('GET', '/admin/2fa/verify');
+        $form = $crawler->selectButton('Verificar')->form([
+            '_token' => $crawler->filter('input[name="_token"]')->attr('value'),
+            'code' => $totp->code($cipher->decrypt($user->getTwoFactorSecret()), intdiv(time(), 30)),
+        ]);
+        $client->submit($form);
+        self::assertResponseRedirects('/admin');
 
         $crawler = $client->request('GET', '/admin');
         self::assertResponseIsSuccessful();
