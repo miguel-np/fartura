@@ -20,6 +20,7 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
@@ -40,10 +41,11 @@ final class RecipeEditorialController
     #[Route('/api/editor/recipes', name: 'editor_recipe_create', methods: ['POST'], format: 'json')]
     public function create(
         Request $request,
-        #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)] RecipeCreateRequest $payload,
-        #[CurrentUser] IdentifiableUserInterface $user,
-    ): JsonResponse
-    {
+        #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
+        RecipeCreateRequest $payload,
+        #[CurrentUser]
+        IdentifiableUserInterface $user,
+    ): JsonResponse {
         if (!$this->isValidCsrfToken($request, 'editor_recipe_create')) {
             throw new AccessDeniedHttpException('Invalid CSRF token.');
         }
