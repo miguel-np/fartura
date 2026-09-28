@@ -8,6 +8,7 @@ use Symfony\Component\Uid\Uuid;
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 $connection = DriverManager::getConnection([
+    'driver' => 'pdo_pgsql',
     'url' => getenv('DATABASE_URL') ?: throw new RuntimeException('DATABASE_URL is required.'),
 ]);
 
