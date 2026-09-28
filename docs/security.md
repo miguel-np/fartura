@@ -12,7 +12,11 @@ Fartura aplica defensa en profundidad, mínimo privilegio, validación server-si
 - Login throttling: máximo 5 intentos por ventana de 15 minutos.
 - Checker de cuentas: usuarios desactivados no pueden autenticarse.
 - Logout gestionado por firewall.
-- 2FA para cuentas administrativas queda como requisito antes de producción.
+- Logout protegido con CSRF y limpieza de cookies/storage.
+- Mutaciones de comunidad protegidas con CSRF explícito y rate limiting.
+- Registro protegido con rate limiting por IP.
+- Acciones de comunidad y moderación sensibles se emiten al canal de auditoría estructurado.
+- 2FA para cuentas administrativas permanece pendiente en #54.
 
 ## Autorización
 
@@ -57,8 +61,7 @@ Auditar cambios en CI. Las vulnerabilidades conocidas no deben ignorarse sin una
 
 ## Próximos controles
 
-- 2FA administrativa antes de producción.
-- Recuperación de contraseña con tokens de un solo uso.
-- Gestión de sesiones y revocación.
-- Auditoría de acciones administrativas.
-- Pruebas dinámicas de seguridad en staging.
+- #54: 2FA obligatoria para administradores.
+- #55: recuperación de contraseña y verificación de email.
+- #56: revocación y control de sesiones.
+- Añadir pruebas dinámicas de seguridad en staging.
