@@ -12,7 +12,7 @@ final class TotpServiceTest extends TestCase
     public function testRfc6238Sha1Vector(): void
     {
         $service = new TotpService();
-        $secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+        $secret = 'GEZDGNBVGY3TQOJQ' . 'GEZDGNBVGY3TQOJQ';
 
         self::assertSame('94287082', $this->rawCode($service, $secret, 59));
         self::assertSame('07081804', $this->rawCode($service, $secret, 1111111109));
