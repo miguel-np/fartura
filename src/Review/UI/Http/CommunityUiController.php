@@ -45,14 +45,14 @@ final class CommunityUiController extends AbstractController
     }
 
     #[Route('/recetas/{recipeId}/opiniones', name: 'community_reviews', methods: ['GET'])]
-    public function reviews(string $recipeId, Request $request): Response
+    public function reviews(string $recipeId, Request $request, #[CurrentUser] ?UserInterface $user): Response
     {
         return $this->render('community/_reviews.html.twig', [
             'recipe_id' => $recipeId,
             'return' => $this->safeReturnUrl($request->query->get('return')),
             'reviews' => $this->community->approvedReviewsForRecipe($recipeId),
-            'my_reviews' => null !== $request->getUser()
-                ? $this->community->myReviewsForRecipe($request->getUser()->getUserIdentifier(), $recipeId)
+            'my_reviews' => null !== $user
+                ? $this->community->myReviewsForRecipe($user->getUserIdentifier(), $recipeId)
                 : [],
         ]);
     }
