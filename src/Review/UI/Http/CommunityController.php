@@ -14,6 +14,7 @@ use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -22,6 +23,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Uid\Uuid;
 
 #[IsGranted('ROLE_USER')]
 final class CommunityController
@@ -38,6 +40,7 @@ final class CommunityController
     #[IsCsrfTokenValid('community_favorite', tokenKey: 'X-CSRF-TOKEN', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function favorite(string $recipeId, Request $request, #[CurrentUser] UserInterface $user): JsonResponse
     {
+        $this->assertUuid($recipeId, 'Recipe id');
         $this->consumeLimit($request, $user);
         $favorite = $this->community->toggleFavorite($user->getUserIdentifier(), $recipeId);
         $this->auditLogger->notice('community.favorite.toggled', ['user_id' => $user->getUserIdentifier(), 'recipe_id' => $recipeId, 'favorite' => $favorite]);
@@ -69,6 +72,7 @@ final class CommunityController
         #[CurrentUser] UserInterface $user,
     ): JsonResponse
     {
+        $this->assertUuid($recipeId, 'Recipe id');
         $this->consumeLimit($request, $user);
         $id = $this->community->addReview(
             $user->getUserIdentifier(),
@@ -91,12 +95,20 @@ final class CommunityController
         #[CurrentUser] UserInterface $user,
     ): JsonResponse
     {
+        $this->assertUuid($reviewId, 'Review id');
         $this->consumeLimit($request, $user);
         $this->community->moderateReview($reviewId, $payload->status);
 
-        $this->auditLogger->notice('community.review.moderated', ['admin_id' => $user->getUserIdentifier(), 'review_id' => $reviewId, 'status' => $status]);
+        $this->auditLogger->notice('community.review.moderated', ['admin_id' => $user->getUserIdentifier(), 'review_id' => $reviewId, 'status' => $payload->status]);
 
         return new JsonResponse(['status' => $payload->status]);
+    }
+
+    private function assertUuid(string $value, string $label): void
+    {
+        if (!Uuid::isValid($value)) {
+            throw new UnprocessableEntityHttpException(sprintf('%s must be a valid UUID.', $label));
+        }
     }
 
     private function consumeLimit(Request $request, UserInterface $user): void
