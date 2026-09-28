@@ -16,7 +16,7 @@ Fartura aplica defensa en profundidad, mínimo privilegio, validación server-si
 - Mutaciones de comunidad protegidas con CSRF explícito y rate limiting.
 - Registro protegido con rate limiting por IP.
 - Acciones de comunidad y moderación sensibles se emiten al canal de auditoría estructurado.
-- 2FA para cuentas administrativas permanece pendiente en #54.
+- 2FA TOTP obligatorio para cuentas administrativas, con secreto cifrado en reposo, códigos de recuperación de un solo uso y bloqueo del perímetro `/admin` hasta verificar el segundo factor.
 
 ## Autorización
 
@@ -61,7 +61,6 @@ Auditar cambios en CI. Las vulnerabilidades conocidas no deben ignorarse sin una
 
 ## Próximos controles
 
-- #54: 2FA obligatoria para administradores.
 - #55: recuperación de contraseña y verificación de email.
 - #56: revocación y control de sesiones.
 - Añadir pruebas dinámicas de seguridad en staging.
