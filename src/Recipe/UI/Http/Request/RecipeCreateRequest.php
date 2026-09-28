@@ -18,6 +18,7 @@ final readonly class RecipeCreateRequest
         public string $title = '',
         #[Assert\NotBlank]
         #[Assert\Length(max: 180)]
+        #[Assert\Regex(pattern: '/^[a-z0-9]+(?:-[a-z0-9]+)*$/')]
         public string $slug = '',
         #[Assert\Length(max: 5000)]
         public ?string $description = null,
