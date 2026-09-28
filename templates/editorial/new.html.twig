@@ -95,9 +95,9 @@
                 <input name="ingredients[{{ i }}][preparation]" value="{{ ingredient.preparation ?? '' }}" placeholder="picado, troceado…">
               </label>
             </p>
-            <p class="checkbox-label">
+            <label class="checkbox-label">
               <input type="checkbox" name="ingredients[{{ i }}][optional]" value="1" {% if ingredient.optional ?? false %}checked{% endif %}> Opcional
-            </p>
+            </label>
           </div>
         {% endfor %}
       </div>
@@ -126,7 +126,7 @@
                 <input name="steps[{{ i }}][temperatureCelsius]" type="number" value="{{ step.temperatureCelsius ?? '' }}">
               </label>
             </p>
-            <p class="checkbox-label">&nbsp;</p>
+            <span class="checkbox-label" aria-hidden="true">&nbsp;</span>
           </div>
         {% endfor %}
       </div>
