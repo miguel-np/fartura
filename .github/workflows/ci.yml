@@ -46,11 +46,7 @@ jobs:
         run: |
           curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o /tmp/gitleaks.tar.gz
           tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
-          set +e
-          /tmp/gitleaks detect --source "$GITHUB_WORKSPACE" --report-format json --report-path /tmp/gitleaks.json --no-banner
-          status=$?
-          jq -r '.[] | "rule=\(.RuleID) file=\(.File) commit=\(.Commit)"' /tmp/gitleaks.json
-          exit $status
+          /tmp/gitleaks detect --source "$GITHUB_WORKSPACE" --redact --no-banner
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
