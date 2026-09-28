@@ -51,6 +51,9 @@ final class CommunityUiController extends AbstractController
             'recipe_id' => $recipeId,
             'return' => $this->safeReturnUrl($request->query->get('return')),
             'reviews' => $this->community->approvedReviewsForRecipe($recipeId),
+            'my_reviews' => null !== $request->getUser()
+                ? $this->community->myReviewsForRecipe($request->getUser()->getUserIdentifier(), $recipeId)
+                : [],
         ]);
     }
 
