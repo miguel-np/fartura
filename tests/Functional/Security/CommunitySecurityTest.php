@@ -7,8 +7,6 @@ namespace App\Tests\Functional\Security;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Uid\Uuid;
 
 final class CommunitySecurityTest extends WebTestCase
@@ -34,12 +32,7 @@ final class CommunitySecurityTest extends WebTestCase
         $client->loginUser($user);
         $client->request('GET', '/');
 
-        $requestStack = static::getContainer()->get(RequestStack::class);
-        $csrfManager = static::getContainer()->get(CsrfTokenManagerInterface::class);
-        $requestStack->push($client->getRequest());
-        $token = $csrfManager->getToken('community_collection')->getValue();
-        $requestStack->pop();
-        $client->getRequest()->getSession()->save();
+        $token = $this->csrfToken($client, 'community_collection');
 
         for ($i = 0; $i < 30; ++$i) {
             $client->request(
@@ -74,5 +67,14 @@ final class CommunitySecurityTest extends WebTestCase
         static::getContainer()->get(EntityManagerInterface::class)->flush();
 
         return $user;
+    }
+    private function csrfToken(\Symfony\Bundle\FrameworkBundle\KernelBrowser $client, string $id): string
+    {
+        $token = bin2hex(random_bytes(32));
+        $session = $client->getRequest()->getSession();
+        $session->set('_csrf/' . $id, $token);
+        $session->save();
+
+        return $token;
     }
 }
