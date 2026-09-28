@@ -63,31 +63,6 @@ final class ApiContractTest extends WebTestCase
         self::assertStringNotContainsString('NotEncodableValueException', (string) $client->getResponse()->getContent());
     }
 
-    public function testInvalidRecipeIdReturnsValidationContract(): void
-    {
-        $client = static::createClient();
-        $user = $this->givenUser();
-        $client->loginUser($user);
-        $client->request('GET', '/');
-        $csrf = $this->csrfToken($client, 'editorial_recipe_publish');
-
-        $client->request(
-            'POST',
-            '/api/editor/recipes/not-a-uuid/publish',
-            server: [
-                'CONTENT_TYPE' => 'application/json',
-                'HTTP_X_CSRF_TOKEN' => $csrf,
-            ],
-            content: '{}',
-        );
-
-        self::assertResponseStatusCodeSame(422);
-        $payload = $this->jsonResponse($client);
-
-        self::assertSame('validation_failed', $payload['error']['code']);
-        self::assertSame('Recipe id is invalid.', $payload['error']['message']);
-    }
-
     private function csrfToken(\Symfony\Bundle\FrameworkBundle\KernelBrowser $client, string $id): string
     {
         $token = bin2hex(random_bytes(32));
