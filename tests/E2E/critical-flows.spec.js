@@ -16,7 +16,7 @@ test.describe.serial('critical browser flows', () => {
     await page.waitForURL('**/');
 
     await page.goto('/editor/recetas/nueva');
-    await page.getByLabel('Título').fill('Receta E2E');
+    await page.getByRole('textbox', { name: 'Título', exact: true }).fill('Receta E2E');
     await page.locator('input[name="ingredients[0][reference]"]').fill('harina');
     await page.locator('input[name="ingredients[0][quantity]"]').fill('500');
     await page.locator('input[name="ingredients[0][unit]"]').fill('g');
