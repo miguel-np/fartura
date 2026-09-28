@@ -122,7 +122,7 @@ final class ApiExceptionSubscriber implements EventSubscriberInterface
             return 'Request validation failed.';
         }
 
-        if ($exception instanceof HttpExceptionInterface && $status >= 400 && $status < 500) {
+        if ($exception instanceof HttpExceptionInterface && $status >= 400) {
             $message = trim($exception->getMessage());
             if ('' !== $message) {
                 return $message;
