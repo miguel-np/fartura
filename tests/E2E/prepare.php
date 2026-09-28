@@ -2,19 +2,14 @@
 
 declare(strict_types=1);
 
-use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Doctrine\DBAL\DriverManager;
 use Symfony\Component\Uid\Uuid;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
-$kernel = new App\Kernel('test', true);
-$kernel->boot();
-
-$container = $kernel->getContainer();
-$entityManager = $container->get(EntityManagerInterface::class);
-$hasher = $container->get(UserPasswordHasherInterface::class);
+$connection = DriverManager::getConnection([
+    'url' => getenv('DATABASE_URL') ?: throw new RuntimeException('DATABASE_URL is required.'),
+]);
 
 $users = [
     ['email' => getenv('E2E_EDITOR_EMAIL') ?: 'e2e-editor@example.test', 'password' => getenv('E2E_EDITOR_PASSWORD') ?: 'E2eEditor!123456', 'roles' => ['ROLE_EDITOR']],
@@ -23,15 +18,14 @@ $users = [
 
 foreach ($users as $fixture) {
     $email = mb_strtolower($fixture['email']);
-    $user = $entityManager->getRepository(UserRecord::class)->findOneBy(['email' => $email]);
-
-    if (!$user instanceof UserRecord) {
-        $user = new UserRecord(Uuid::v7()->toRfc4122(), $email, 'placeholder', $fixture['roles']);
-        $entityManager->persist($user);
-    }
-
-    $user->changePasswordHash($hasher->hashPassword($user, $fixture['password']));
+    $connection->executeStatement('DELETE FROM app_user WHERE email = :email', ['email' => $email]);
+    $connection->insert('app_user', [
+        'id' => Uuid::v7()->toRfc4122(),
+        'email' => $email,
+        'password_hash' => password_hash($fixture['password'], PASSWORD_BCRYPT),
+        'roles' => json_encode(array_values(array_unique(array_merge(['ROLE_USER'], $fixture['roles']))), JSON_THROW_ON_ERROR),
+        'is_active' => true,
+    ]);
 }
 
-$entityManager->flush();
-$kernel->shutdown();
+$connection->close();
