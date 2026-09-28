@@ -17,7 +17,6 @@ final class ApiContractTest extends WebTestCase
         $client = static::createClient();
         $client->disableReboot();
         $client->loginUser($this->givenUser());
-        $client->request('GET', '/');
         $csrf = $this->csrfToken($client, 'community_collection');
 
         $client->request(
@@ -25,7 +24,7 @@ final class ApiContractTest extends WebTestCase
             '/api/community/collections',
             server: [
                 'CONTENT_TYPE' => 'application/json',
-                'HTTP_X_CSRF_TOKEN' => $csrf->getValue(),
+                'HTTP_X_CSRF_TOKEN' => $csrf,
             ],
             content: json_encode(['name' => ''], JSON_THROW_ON_ERROR),
         );
@@ -44,7 +43,6 @@ final class ApiContractTest extends WebTestCase
         $client = static::createClient();
         $client->disableReboot();
         $client->loginUser($this->givenUser());
-        $client->request('GET', '/');
         $csrf = $this->csrfToken($client, 'community_collection');
 
         $client->request(
@@ -52,7 +50,7 @@ final class ApiContractTest extends WebTestCase
             '/api/community/collections',
             server: [
                 'CONTENT_TYPE' => 'application/json',
-                'HTTP_X_CSRF_TOKEN' => $csrf->getValue(),
+                'HTTP_X_CSRF_TOKEN' => $csrf,
             ],
             content: '{"name":',
         );
@@ -70,8 +68,7 @@ final class ApiContractTest extends WebTestCase
         $client = static::createClient();
         $client->disableReboot();
         $client->loginUser($this->givenUser());
-        $client->request('GET', '/');
-        $csrf = $this->csrfToken($client, 'community_collection');
+        $this->csrfToken($client, 'community_collection');
 
         $client->request(
             'POST',
@@ -88,7 +85,6 @@ final class ApiContractTest extends WebTestCase
 
         self::assertSame('forbidden', $payload['error']['code']);
         self::assertSame('You are not allowed to perform this action.', $payload['error']['message']);
-        self::assertNotSame('', $csrf);
     }
 
     public function testInvalidRecipeIdReturnsValidationContract(): void
@@ -97,7 +93,6 @@ final class ApiContractTest extends WebTestCase
         $user = $this->givenUser();
         $client->loginUser($user);
 
-        $csrf = static::getContainer()->get(CsrfTokenManagerInterface::class)->getToken('editorial_recipe_publish');
 
         $client->request(
             'POST',
@@ -119,7 +114,7 @@ final class ApiContractTest extends WebTestCase
     private function csrfToken(\Symfony\Bundle\FrameworkBundle\KernelBrowser $client, string $id): string
     {
         $token = bin2hex(random_bytes(32));
-        $session = $client->getRequest()->getSession();
+        $session = $client->getSession();
         $session->set('_csrf/' . $id, $token);
         $session->save();
 
