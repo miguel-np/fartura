@@ -39,7 +39,7 @@ Los tests de navegador se ejecutan de forma serial para aislar fixtures comparti
 
 ## Flujos funcionales E2E
 
-La suite crítica se ejecuta contra el mismo runtime real que el CI y valida:
+La suite crítica se ejecuta contra el mismo runtime real que el CI, con fixtures aislados y un único worker, y valida:
 
 - registro, login y logout;
 - búsqueda y navegación a una receta publicada;
