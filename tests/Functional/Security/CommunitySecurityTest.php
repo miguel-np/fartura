@@ -22,7 +22,7 @@ final class CommunitySecurityTest extends WebTestCase
         $client->loginUser($user);
         $client->request('POST', '/api/community/collections', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['name' => 'CSRF test'], JSON_THROW_ON_ERROR));
 
-        self::assertResponseStatusCodeSame(403);
+        self::assertResponseRedirects('/login');
     }
 
     public function testCommunityMutationsAreRateLimited(): void
