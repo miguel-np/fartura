@@ -44,7 +44,7 @@ vendor/bin/phpunit
 vendor/bin/deptrac analyse --config-file=deptrac.yaml
 ```
 
-Consulta `AGENTS.md` y `docs/` antes de modificar el proyecto.
+Consulta `AGENTS.md` y `docs/` antes de modificar el proyecto. El contrato HTTP de la API está documentado en `docs/api-contracts.md`.
 
 ## Producción
 
