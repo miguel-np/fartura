@@ -92,7 +92,6 @@ final class ApiContractTest extends WebTestCase
             'api-' . bin2hex(random_bytes(4)) . '@example.test',
             'placeholder',
         );
-        $user->changePasswordHash(password_hash('correct-password', PASSWORD_BCRYPT));
         $entityManager->persist($user);
         $entityManager->flush();
 
