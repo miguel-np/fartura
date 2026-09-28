@@ -10,16 +10,16 @@
 </div>
 
 <div class="form-card">
-  <form method="post" action="{{ path('app_register') }}">
+  <form method="post" action="{{ path('app_register') }}" novalidate>
     <input type="hidden" name="_token" value="{{ csrf_token('registration') }}">
 
     {% if error %}
-      <p class="field-error" role="alert">{{ error }}</p>
+      <p id="registration-error" class="field-error" role="alert" aria-live="assertive">{{ error }}</p>
     {% endif %}
 
     <p>
       <label for="email">Correo electrónico</label>
-      <input id="email" name="email" type="email" value="{{ email }}" autocomplete="email" required>
+      <input id="email" name="email" type="email" value="{{ email }}" autocomplete="email" required{% if error %} aria-describedby="registration-error" aria-invalid="true"{% endif %}>
     </p>
 
     <p>
@@ -27,7 +27,7 @@
         Contraseña
         <span class="hint">Mínimo 12 caracteres.</span>
       </label>
-      <input id="password" name="password" type="password" autocomplete="new-password" minlength="12" required>
+      <input id="password" name="password" type="password" autocomplete="new-password" minlength="12" required{% if error %} aria-describedby="registration-error" aria-invalid="true"{% endif %}>
     </p>
 
     <p class="form-actions">
