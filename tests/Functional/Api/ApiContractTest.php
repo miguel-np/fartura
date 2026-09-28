@@ -7,6 +7,7 @@ namespace App\Tests\Functional\Api;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\BrowserKit\AbstractBrowser;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Uid\Uuid;
 
@@ -110,7 +111,7 @@ final class ApiContractTest extends WebTestCase
     /**
      * @return array{error: array{code: string, message: string, fields?: array<string, list<string>>}}
      */
-    private function jsonResponse($client): array
+    private function jsonResponse(AbstractBrowser $client): array
     {
         /** @var array{error: array{code: string, message: string, fields?: array<string, list<string>>}} $payload */
         $payload = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
