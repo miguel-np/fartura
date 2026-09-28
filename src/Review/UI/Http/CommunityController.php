@@ -30,7 +30,7 @@ final class CommunityController
     ) {}
 
     #[Route('/api/community/favorites/{recipeId}', name: 'community_favorite', methods: ['POST'])]
-    #[IsCsrfTokenValid('community_favorite', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
+    #[IsCsrfTokenValid('community_favorite', tokenKey: 'X-CSRF-TOKEN', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function favorite(string $recipeId, Request $request, #[CurrentUser] UserInterface $user): JsonResponse
     {
         $this->consumeLimit($request, $user);
@@ -41,7 +41,7 @@ final class CommunityController
     }
 
     #[Route('/api/community/collections', name: 'community_collection', methods: ['POST'])]
-    #[IsCsrfTokenValid('community_collection', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
+    #[IsCsrfTokenValid('community_collection', tokenKey: 'X-CSRF-TOKEN', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function collection(Request $request, #[CurrentUser] UserInterface $user): JsonResponse
     {
         $this->consumeLimit($request, $user);
@@ -59,7 +59,7 @@ final class CommunityController
     }
 
     #[Route('/api/community/reviews/{recipeId}', name: 'community_review', methods: ['POST'])]
-    #[IsCsrfTokenValid('community_review', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
+    #[IsCsrfTokenValid('community_review', tokenKey: 'X-CSRF-TOKEN', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function review(string $recipeId, Request $request, #[CurrentUser] UserInterface $user): JsonResponse
     {
         $this->consumeLimit($request, $user);
@@ -77,7 +77,7 @@ final class CommunityController
     }
 
     #[Route('/api/admin/reviews/{reviewId}', name: 'community_review_moderate', methods: ['POST'])]
-    #[IsCsrfTokenValid('community_review_moderate', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
+    #[IsCsrfTokenValid('community_review_moderate', tokenKey: 'X-CSRF-TOKEN', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     #[IsGranted('ROLE_ADMIN')]
     public function moderate(string $reviewId, Request $request, #[CurrentUser] UserInterface $user): JsonResponse
     {
