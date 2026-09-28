@@ -94,6 +94,75 @@ final class EditorialUiController extends AbstractController
         return $this->redirectToRoute('editorial_recipe_list', [], 303);
     }
 
+
+    #[Route('/editor/recetas/{id}/editar', name: 'editorial_recipe_edit', methods: ['GET', 'POST'])]
+    public function edit(string $id, Request $request, #[CurrentUser] IdentifiableUserInterface $user): Response
+    {
+        try {
+            $recipe = $this->recipes->get(RecipeId::fromString($id));
+        } catch (InvalidArgumentException) {
+            throw $this->createNotFoundException('Recipe id is invalid.');
+        }
+
+        if (null === $recipe) {
+            throw $this->createNotFoundException('Recipe not found.');
+        }
+
+        if ($recipe->authorId() !== $user->getUserId()) {
+            throw $this->createAccessDeniedException('You cannot edit another author’s recipe.');
+        }
+
+        $versions = $recipe->versions();
+        if ([] === $versions) {
+            throw $this->createNotFoundException('Recipe has no editable version.');
+        }
+
+        $latest = $versions[count($versions) - 1];
+        $old = $this->payloadFromVersion($latest, $recipe->slug()->value());
+
+        if (!$request->isMethod('POST')) {
+            return $this->render('editorial/new.html.twig', [
+                'errors' => [],
+                'old' => $old,
+                'edit_mode' => true,
+                'form_action' => $this->generateUrl('editorial_recipe_edit', ['id' => $id]),
+                'form_token_id' => 'editorial_recipe_edit_' . $id,
+            ]);
+        }
+
+        if (!$this->isCsrfTokenValid('editorial_recipe_edit_' . $id, (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        $payload = $this->normalizePayload($request->request->all());
+        $payload['slug'] = $recipe->slug()->value();
+
+        try {
+            $recipe->addVersion($this->versionFactory->draftVersion($payload, $latest->versionNumber() + 1));
+            $this->recipes->save($recipe);
+        } catch (InvalidArgumentException $exception) {
+            return $this->render('editorial/new.html.twig', [
+                'errors' => [$exception->getMessage()],
+                'old' => $payload,
+                'edit_mode' => true,
+                'form_action' => $this->generateUrl('editorial_recipe_edit', ['id' => $id]),
+                'form_token_id' => 'editorial_recipe_edit_' . $id,
+            ], new Response('', 422));
+        } catch (UniqueConstraintViolationException) {
+            return $this->render('editorial/new.html.twig', [
+                'errors' => ['No se ha podido guardar la nueva versión por un conflicto concurrente. Inténtalo de nuevo.'],
+                'old' => $payload,
+                'edit_mode' => true,
+                'form_action' => $this->generateUrl('editorial_recipe_edit', ['id' => $id]),
+                'form_token_id' => 'editorial_recipe_edit_' . $id,
+            ], new Response('', 409));
+        }
+
+        $this->addFlash('success', 'Nueva versión guardada como borrador.');
+
+        return $this->redirectToRoute('editorial_recipe_list', [], 303);
+    }
+
     #[Route('/editor/recetas/{id}/publicar', name: 'editorial_recipe_publish', methods: ['POST'])]
     public function publish(string $id, Request $request, #[CurrentUser] IdentifiableUserInterface $user): Response
     {
@@ -140,6 +209,35 @@ final class EditorialUiController extends AbstractController
         $this->addFlash('success', 'Receta publicada correctamente.');
 
         return $this->redirectToRoute('editorial_recipe_list', [], 303);
+    }
+
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function payloadFromVersion(\App\Recipe\Domain\Model\RecipeVersion $version, string $slug): array
+    {
+        return [
+            'title' => $version->title(),
+            'slug' => $slug,
+            'description' => $version->description() ?? '',
+            'prepMinutes' => $version->prepMinutes(),
+            'cookMinutes' => $version->cookMinutes(),
+            'servings' => $version->servings(),
+            'difficulty' => $version->difficulty() ?? '',
+            'ingredients' => array_map(static fn($ingredient): array => [
+                'reference' => $ingredient->ingredientReference(),
+                'quantity' => $ingredient->quantity() ?? '',
+                'unit' => $ingredient->unit(),
+                'preparation' => $ingredient->preparation() ?? '',
+                'optional' => $ingredient->optional(),
+            ], $version->ingredients()),
+            'steps' => array_map(static fn($step): array => [
+                'instruction' => $step->instruction(),
+                'durationSeconds' => $step->durationSeconds() ?? '',
+                'temperatureCelsius' => $step->temperatureCelsius() ?? '',
+            ], $version->steps()),
+        ];
     }
 
     /**
