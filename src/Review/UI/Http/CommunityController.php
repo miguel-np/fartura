@@ -52,10 +52,11 @@ final class CommunityController
     #[IsCsrfTokenValid('community_collection', tokenKey: 'X-CSRF-TOKEN', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function collection(
         Request $request,
-        #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)] CollectionCreateRequest $payload,
-        #[CurrentUser] UserInterface $user,
-    ): JsonResponse
-    {
+        #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
+        CollectionCreateRequest $payload,
+        #[CurrentUser]
+        UserInterface $user,
+    ): JsonResponse {
         $this->consumeLimit($request, $user);
         $id = $this->community->createCollection($user->getUserIdentifier(), $payload->name);
         $this->auditLogger->notice('community.collection.created', ['user_id' => $user->getUserIdentifier(), 'collection_id' => $id]);
@@ -68,10 +69,11 @@ final class CommunityController
     public function review(
         string $recipeId,
         Request $request,
-        #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)] ReviewCreateRequest $payload,
-        #[CurrentUser] UserInterface $user,
-    ): JsonResponse
-    {
+        #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
+        ReviewCreateRequest $payload,
+        #[CurrentUser]
+        UserInterface $user,
+    ): JsonResponse {
         $this->assertUuid($recipeId, 'Recipe id');
         $this->consumeLimit($request, $user);
         $id = $this->community->addReview(
@@ -91,10 +93,11 @@ final class CommunityController
     public function moderate(
         string $reviewId,
         Request $request,
-        #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)] ReviewModerationRequest $payload,
-        #[CurrentUser] UserInterface $user,
-    ): JsonResponse
-    {
+        #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
+        ReviewModerationRequest $payload,
+        #[CurrentUser]
+        UserInterface $user,
+    ): JsonResponse {
         $this->assertUuid($reviewId, 'Review id');
         $this->consumeLimit($request, $user);
         $this->community->moderateReview($reviewId, $payload->status);
