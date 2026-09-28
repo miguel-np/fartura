@@ -7,8 +7,6 @@ namespace App\Tests\Functional\Production;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Uid\Uuid;
 
 final class ReleaseFlowTest extends WebTestCase
@@ -44,12 +42,7 @@ final class ReleaseFlowTest extends WebTestCase
         self::assertResponseRedirects('/');
         $client->followRedirect();
 
-        $requestStack = static::getContainer()->get(RequestStack::class);
-        $csrfTokenManager = static::getContainer()->get(CsrfTokenManagerInterface::class);
-        $requestStack->push($client->getRequest());
-        $createCsrfToken = $csrfTokenManager->getToken('editor_recipe_create')->getValue();
-        $requestStack->pop();
-        $client->getRequest()->getSession()->save();
+        $createCsrfToken = $this->csrfToken($client, 'editor_recipe_create');
 
         $client->request(
             'POST',
@@ -88,12 +81,7 @@ final class ReleaseFlowTest extends WebTestCase
         self::assertArrayHasKey('id', $created);
         $recipeId = (string) $created['id'];
 
-        $requestStack = static::getContainer()->get(RequestStack::class);
-        $csrfTokenManager = static::getContainer()->get(CsrfTokenManagerInterface::class);
-        $requestStack->push($client->getRequest());
-        $publishCsrfToken = $csrfTokenManager->getToken('editorial_recipe_publish')->getValue();
-        $requestStack->pop();
-        $client->getRequest()->getSession()->save();
+        $publishCsrfToken = $this->csrfToken($client, 'editorial_recipe_publish');
 
         $client->request(
             'POST',
@@ -120,24 +108,14 @@ final class ReleaseFlowTest extends WebTestCase
         $search = json_decode($client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame($title, $search['results'][0]['title'] ?? null);
 
-        $requestStack = static::getContainer()->get(RequestStack::class);
-        $csrfTokenManager = static::getContainer()->get(CsrfTokenManagerInterface::class);
-        $requestStack->push($client->getRequest());
-        $favoriteCsrfToken = $csrfTokenManager->getToken('community_favorite')->getValue();
-        $requestStack->pop();
-        $client->getRequest()->getSession()->save();
+        $favoriteCsrfToken = $this->csrfToken($client, 'community_favorite');
 
         $client->request('POST', '/api/community/favorites/' . $recipeId, server: ['HTTP_X_CSRF_TOKEN' => $favoriteCsrfToken]);
         self::assertResponseIsSuccessful();
         $favorite = json_decode($client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         self::assertTrue($favorite['favorite']);
 
-        $requestStack = static::getContainer()->get(RequestStack::class);
-        $csrfTokenManager = static::getContainer()->get(CsrfTokenManagerInterface::class);
-        $requestStack->push($client->getRequest());
-        $reviewCsrfToken = $csrfTokenManager->getToken('community_review')->getValue();
-        $requestStack->pop();
-        $client->getRequest()->getSession()->save();
+        $reviewCsrfToken = $this->csrfToken($client, 'community_review');
 
         $client->request(
             'POST',
@@ -154,5 +132,14 @@ final class ReleaseFlowTest extends WebTestCase
         self::assertResponseStatusCodeSame(201);
         $review = json_decode($client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame('pending', $review['status']);
+    }
+    private function csrfToken(\Symfony\Bundle\FrameworkBundle\KernelBrowser $client, string $id): string
+    {
+        $token = bin2hex(random_bytes(32));
+        $session = $client->getRequest()->getSession();
+        $session->set('_csrf/' . $id, $token);
+        $session->save();
+
+        return $token;
     }
 }
