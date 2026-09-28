@@ -1,0 +1,100 @@
+# API HTTP contracts
+
+## Versioning
+
+The current public HTTP API contract is **v1** and is exposed under `/api/`. Existing `/api/...` routes remain the v1 surface for backwards compatibility.
+
+Breaking changes require a new major API surface (for example `/api/v2/...`). Additive fields and endpoints may be introduced in v1 when existing clients remain valid.
+
+## Request contract
+
+JSON mutation endpoints must send:
+- `Content-Type: application/json`
+- `X-CSRF-TOKEN` for session-authenticated browser mutations
+- a JSON object matching the endpoint request DTO
+
+Request payloads are mapped with Symfony `MapRequestPayload` and validated with Symfony Validator before application services execute.
+
+Malformed JSON is a `400`. Structurally valid JSON that violates DTO constraints is a `422`.
+
+## Error contract
+
+API errors use the following stable envelope:
+
+    {
+      "error": {
+        "code": "validation_failed",
+        "message": "Request validation failed.",
+        "fields": {
+          "name": ["This value should not be blank."]
+        }
+      }
+    }
+
+`fields` is present for validation failures and maps DTO property paths to one or more messages.
+
+Standard status mapping:
+
+| HTTP | Code | Meaning |
+|---|---|---|
+| 400 | `bad_request` / `invalid_json` | Malformed or otherwise invalid HTTP payload |
+| 401 | `authentication_required` | Authentication is required |
+| 403 | `forbidden` | Authenticated principal cannot perform the operation or CSRF is invalid |
+| 404 | `not_found` | Resource does not exist |
+| 409 | `conflict` | Request conflicts with current resource state |
+| 422 | `validation_failed` | DTO or request parameter validation failed |
+| 429 | `rate_limited` | Rate limit exceeded |
+| 500 | `internal_error` | Unexpected server-side failure |
+
+Unexpected 5xx responses never expose exception classes, stack traces, SQL, filesystem paths, or other internal implementation details.
+
+## Current mutation contracts
+
+### Editorial
+
+`POST /api/editor/recipes`
+
+Request fields:
+- `title`: required string, maximum 180 characters.
+- `slug`: required lowercase URL slug.
+- `description`: optional string, maximum 5000 characters.
+- `prepMinutes`, `cookMinutes`: optional non-negative integers.
+- `servings`: optional positive integer.
+- `difficulty`: optional string, maximum 30 characters.
+- `ingredients`: optional array, maximum 100 items.
+- `steps`: optional array, maximum 100 items.
+
+`POST /api/editor/recipes/{id}/publish`
+
+- `{id}` must be a UUID.
+- The authenticated editor must own the recipe.
+- A missing recipe is `404`.
+- An ownership violation is `403`.
+- A publication conflict is `409`.
+
+### Community
+
+`POST /api/community/favorites/{recipeId}`
+
+- `{recipeId}` must be a UUID.
+- Requires an authenticated user and valid CSRF token.
+
+`POST /api/community/collections`
+
+- `name` is required and has a maximum length of 120 characters.
+
+`POST /api/community/reviews/{recipeId}`
+
+- `{recipeId}` must be a UUID.
+- `rating` is required and must be an integer from 1 to 5.
+- `body` is optional and has a maximum length of 5000 characters.
+
+`POST /api/admin/reviews/{reviewId}`
+
+- `{reviewId}` must be a UUID.
+- `status` must be `approved` or `rejected`.
+- Requires `ROLE_ADMIN`.
+
+## Compatibility rule
+
+Controllers should not parse JSON payloads with `Request::toArray()` or cast arbitrary request values into domain values. New and modified API endpoints must introduce a request DTO, validate it at the HTTP boundary, and pass typed values into the application layer.
