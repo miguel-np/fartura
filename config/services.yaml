@@ -29,3 +29,7 @@ services:
     factory: ['Symfony\Component\Cache\Adapter\RedisAdapter', 'createConnection']
     arguments:
       - '%env(REDIS_URL)%'
+
+  App\\User\\Application\\Security\\TwoFactorSecretCipher:
+    arguments:
+      $appSecret: '%kernel.secret%'
