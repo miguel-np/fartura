@@ -12,6 +12,12 @@ doctrine:
         dir: '%kernel.project_dir%/src/Recipe/Infrastructure/Persistence/Doctrine/Entity'
         prefix: 'App\Recipe\Infrastructure\Persistence\Doctrine\Entity'
         alias: Recipe
+      Media:
+        is_bundle: false
+        type: attribute
+        dir: '%kernel.project_dir%/src/Media/Infrastructure/Persistence/Doctrine/Entity'
+        prefix: 'App\Media\Infrastructure\Persistence\Doctrine\Entity'
+        alias: Media
       User:
         is_bundle: false
         type: attribute
