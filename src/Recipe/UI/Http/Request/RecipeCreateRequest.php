@@ -67,7 +67,7 @@ final readonly class RecipeCreateRequest
                 fields: [
                     'instruction' => new Assert\Required([
                         new Assert\Type('string'),
-                        new Assert\NotBlank,
+                        new Assert\NotBlank(),
                         new Assert\Length(max: 5000),
                     ]),
                     'durationSeconds' => new Assert\Optional([
