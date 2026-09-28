@@ -66,7 +66,7 @@ final class ApiContractTest extends WebTestCase
     private function csrfToken(\Symfony\Bundle\FrameworkBundle\KernelBrowser $client, string $id): string
     {
         $token = bin2hex(random_bytes(32));
-        $session = $client->getRequest()->getSession();
+        $session = $client->getSession();
         $session->set('_csrf/' . $id, $token);
         $session->save();
 
