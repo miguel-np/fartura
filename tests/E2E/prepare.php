@@ -7,9 +7,19 @@ use Symfony\Component\Uid\Uuid;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
+$databaseUrl = getenv('DATABASE_URL') ?: throw new RuntimeException('DATABASE_URL is required.');
+$parts = parse_url($databaseUrl);
+if (false === $parts || !isset($parts['host'], $parts['user'], $parts['path'])) {
+    throw new RuntimeException('DATABASE_URL is invalid.');
+}
+
 $connection = DriverManager::getConnection([
     'driver' => 'pdo_pgsql',
-    'url' => getenv('DATABASE_URL') ?: throw new RuntimeException('DATABASE_URL is required.'),
+    'host' => $parts['host'],
+    'port' => $parts['port'] ?? 5432,
+    'user' => $parts['user'],
+    'password' => $parts['pass'] ?? '',
+    'dbname' => ltrim($parts['path'], '/'),
 ]);
 
 $users = [
