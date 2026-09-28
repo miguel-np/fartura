@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Nueva receta | Fartura{% endblock %}
+{% block title %}{{ edit_mode|default(false) ? 'Editar receta' : 'Nueva receta' }} | Fartura{% endblock %}
 
 {% block robots %}noindex,nofollow{% endblock %}
 
@@ -10,7 +10,7 @@
 
 {% block body %}
 <div class="page-header">
-  <h1>Nueva receta</h1>
+  <h1>{{ edit_mode|default(false) ? 'Editar receta' : 'Nueva receta' }}</h1>
   <a href="{{ path('editorial_recipe_list') }}">Volver al listado</a>
 </div>
 
@@ -23,8 +23,8 @@
 {% endif %}
 
 <div class="form-card form-wide">
-  <form method="post" action="{{ path('editorial_recipe_new') }}" data-dynamic-form>
-    <input type="hidden" name="_token" value="{{ csrf_token('editorial_recipe') }}">
+  <form method="post" action="{{ form_action|default(path('editorial_recipe_new')) }}" data-dynamic-form>
+    <input type="hidden" name="_token" value="{{ csrf_token(form_token_id|default('editorial_recipe')) }}">
 
     <p>
       <label for="recipe-title">Título</label>
@@ -36,7 +36,7 @@
         Slug
         <span class="hint">Se genera a partir del título si lo dejas vacío (minúsculas, números y guiones).</span>
       </label>
-      <input id="recipe-slug" name="slug" value="{{ old.slug ?? '' }}" maxlength="180" pattern="[a-z0-9]+(-[a-z0-9]+)*">
+      <input id="recipe-slug" name="slug" value="{{ old.slug ?? '' }}" maxlength="180" pattern="[a-z0-9]+(-[a-z0-9]+)*"{% if edit_mode|default(false) %} readonly{% endif %}>
     </p>
 
     <p>
@@ -134,7 +134,7 @@
     </fieldset>
 
     <p class="form-actions">
-      <button type="submit">Guardar borrador</button>
+      <button type="submit">{{ edit_mode|default(false) ? 'Guardar nueva versión' : 'Guardar borrador' }}</button>
     </p>
   </form>
 </div>
