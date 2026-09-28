@@ -11,6 +11,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Serializer\Exception\NotEncodableValueException;
 use Symfony\Component\Validator\Exception\ValidationFailedException;
@@ -24,7 +26,7 @@ final class ApiExceptionSubscriber implements EventSubscriberInterface
     public static function getSubscribedEvents(): array
     {
         return [
-            KernelEvents::EXCEPTION => 'onKernelException',
+            KernelEvents::EXCEPTION => ['onKernelException', 1000],
         ];
     }
 
@@ -79,6 +81,14 @@ final class ApiExceptionSubscriber implements EventSubscriberInterface
     {
         if ($exception instanceof HttpExceptionInterface) {
             return $exception->getStatusCode();
+        }
+
+        if ($exception instanceof AuthenticationException) {
+            return Response::HTTP_UNAUTHORIZED;
+        }
+
+        if ($exception instanceof AccessDeniedException) {
+            return Response::HTTP_FORBIDDEN;
         }
 
         if ($exception instanceof ValidationFailedException) {
