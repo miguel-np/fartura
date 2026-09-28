@@ -58,7 +58,6 @@ test.describe.serial('critical browser flows', () => {
     await page.getByRole('button', { name: 'Acceder' }).click();
     await page.waitForURL('**/');
 
-    await page.getByRole('link', { name: 'Buscar recetas' }).first().press('Enter').catch(() => {});
     await page.goto('/buscar?q=Receta+E2E');
     await expect(page.getByText('Receta E2E Editada')).toBeVisible();
 
@@ -75,7 +74,7 @@ test.describe.serial('critical browser flows', () => {
     await page.getByRole('button', { name: 'Crear colección' }).click();
     await expect(page.getByRole('heading', { name: 'Colección E2E' })).toBeVisible();
 
-    await page.goto('/receitas/receta-e2e');
+    await page.goto('/recetas/receta-e2e');
     await page.getByLabel('Valoración').selectOption('5');
     await page.getByLabel('Comentario (opcional)').fill('Opinión E2E pendiente.');
     await page.getByRole('button', { name: 'Enviar opinión' }).click();
