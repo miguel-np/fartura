@@ -9,11 +9,18 @@ use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeRepository;
+use App\Recipe\UI\Http\Request\RecipeCreateRequest;
 use App\Shared\Security\IdentifiableUserInterface;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
@@ -30,38 +37,44 @@ final class RecipeEditorialController
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
     ) {}
 
-    #[Route('/api/editor/recipes', name: 'editor_recipe_create', methods: ['POST'])]
-    public function create(Request $request, #[CurrentUser] IdentifiableUserInterface $user): JsonResponse
-    {
+    #[Route('/api/editor/recipes', name: 'editor_recipe_create', methods: ['POST'], format: 'json')]
+    public function create(
+        Request $request,
+        #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
+        RecipeCreateRequest $payload,
+        #[CurrentUser]
+        IdentifiableUserInterface $user,
+    ): JsonResponse {
         if (!$this->isValidCsrfToken($request, 'editor_recipe_create')) {
-            return new JsonResponse(['error' => 'Invalid CSRF token.'], 403);
-        }
-
-        $payload = $request->toArray();
-        $title = trim((string) ($payload['title'] ?? ''));
-        $slug = trim((string) ($payload['slug'] ?? ''));
-
-        if ('' === $title || '' === $slug) {
-            return new JsonResponse(['error' => 'title and slug are required'], 422);
+            throw new AccessDeniedHttpException('Invalid CSRF token.');
         }
 
         $recipe = Recipe::create(
             RecipeId::fromString(Uuid::v7()->toRfc4122()),
-            Slug::fromString($slug),
+            Slug::fromString($payload->slug),
             $user->getUserId(),
-            $this->versionFactory->draftVersion($payload),
+            $this->versionFactory->draftVersion([
+                'title' => $payload->title,
+                'description' => $payload->description,
+                'prepMinutes' => $payload->prepMinutes,
+                'cookMinutes' => $payload->cookMinutes,
+                'servings' => $payload->servings,
+                'difficulty' => $payload->difficulty,
+                'ingredients' => $payload->ingredients,
+                'steps' => $payload->steps,
+            ]),
         );
 
         try {
             $this->recipes->save($recipe);
         } catch (UniqueConstraintViolationException) {
-            return new JsonResponse(['error' => 'Recipe slug or published version already exists.'], 409);
+            throw new ConflictHttpException('Recipe slug or published version already exists.');
         }
 
         return new JsonResponse(['id' => $recipe->id()->value(), 'status' => 'draft'], 201);
     }
 
-    #[Route('/api/editor/recipes/{id}/publish', name: 'editor_recipe_publish', methods: ['POST'])]
+    #[Route('/api/editor/recipes/{id}/publish', name: 'editor_recipe_publish', methods: ['POST'], format: 'json')]
     public function publish(string $id, Request $request, #[CurrentUser] IdentifiableUserInterface $user): JsonResponse
     {
         if (!$this->isValidCsrfToken($request, 'editorial_recipe_publish')) {
@@ -71,20 +84,20 @@ final class RecipeEditorialController
         try {
             $recipe = $this->recipes->get(RecipeId::fromString($id));
         } catch (InvalidArgumentException) {
-            return new JsonResponse(['error' => 'Recipe id is invalid.'], 422);
+            throw new UnprocessableEntityHttpException('Recipe id is invalid.');
         }
 
         if (null === $recipe) {
-            return new JsonResponse(['error' => 'Recipe not found'], 404);
+            throw new NotFoundHttpException('Recipe not found.');
         }
 
         if ($recipe->authorId() !== $user->getUserId()) {
-            return new JsonResponse(['error' => 'You cannot publish another author’s recipe.'], 403);
+            throw new AccessDeniedHttpException('You cannot publish another author’s recipe.');
         }
 
         $versions = $recipe->versions();
         if ([] === $versions) {
-            return new JsonResponse(['error' => 'Recipe has no versions.'], 409);
+            throw new ConflictHttpException('Recipe has no versions.');
         }
 
         $latest = $versions[count($versions) - 1];
@@ -93,7 +106,7 @@ final class RecipeEditorialController
             $recipe->publishVersion($latest->versionNumber());
             $this->recipes->save($recipe);
         } catch (UniqueConstraintViolationException) {
-            return new JsonResponse(['error' => 'Recipe publication conflicted with another concurrent publication. Retry.'], 409);
+            throw new ConflictHttpException('Recipe publication conflicted with another concurrent publication. Retry.');
         }
 
         return new JsonResponse(['id' => $id, 'status' => 'published']);
