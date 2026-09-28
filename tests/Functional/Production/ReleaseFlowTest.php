@@ -16,6 +16,7 @@ final class ReleaseFlowTest extends WebTestCase
     public function testEditorCanCreatePublishAndReadRecipe(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
         $email = 'ci-' . bin2hex(random_bytes(6)) . '@example.test';
         $password = 'correct-password-' . bin2hex(random_bytes(6));
         $slug = 'ci-release-' . bin2hex(random_bytes(6));
