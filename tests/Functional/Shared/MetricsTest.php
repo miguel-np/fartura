@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Shared;
+
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+final class MetricsTest extends WebTestCase
+{
+    public function testMetricsExposeOperationalGauges(): void
+    {
+        $client = static::createClient();
+
+        $client->request('GET', '/metrics');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(
+            'text/plain; version=0.0.4; charset=utf-8',
+            $client->getResponse()->headers->get('Content-Type'),
+        );
+
+        $content = $client->getResponse()->getContent();
+        self::assertIsString($content);
+        self::assertStringContainsString("fartura_up 1\n", $content);
+        self::assertStringContainsString("fartura_postgres_up 1\n", $content);
+        self::assertStringContainsString("fartura_redis_up 1\n", $content);
+        self::assertStringContainsString("fartura_messenger_async_messages ", $content);
+        self::assertStringContainsString("fartura_messenger_failed_messages ", $content);
+    }
+}

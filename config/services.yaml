@@ -37,7 +37,7 @@ services:
     class: Redis
     factory: ['Symfony\Component\Cache\Adapter\RedisAdapter', 'createConnection']
     arguments:
-      - '%env(resolve:REDIS_URL)%'
+      - '%env(REDIS_URL)%'
 
 when@test:
   services:

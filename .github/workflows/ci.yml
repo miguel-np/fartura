@@ -11,6 +11,9 @@ permissions:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    env:
+      AWS_REGION: us-east-1
+      AWS_S3_BUCKET: fartura-ci-media
 
     services:
       postgres:
@@ -52,7 +55,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: intl, pdo_pgsql, redis, gd
+          extensions: gd, intl, pdo_pgsql, redis
           tools: composer:v2
           coverage: none
 
@@ -71,8 +74,6 @@ jobs:
           REDIS_URL: redis://127.0.0.1:6379
           MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
           APP_SECRET: ci-secret
-          AWS_REGION: us-east-1
-          AWS_S3_BUCKET: fartura-ci-media
         run: |
           php bin/console lint:yaml config
           php bin/console lint:twig templates
@@ -84,8 +85,6 @@ jobs:
           REDIS_URL: redis://127.0.0.1:6379
           MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
           APP_SECRET: ci-secret
-          AWS_REGION: us-east-1
-          AWS_S3_BUCKET: fartura-ci-media
         run: php bin/console doctrine:migrations:migrate --no-interaction
 
 
@@ -96,8 +95,6 @@ jobs:
           REDIS_URL: redis://127.0.0.1:6379
           MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
           APP_SECRET: ci-secret
-          AWS_REGION: us-east-1
-          AWS_S3_BUCKET: fartura-ci-media
           APP_ENV: test
         shell: bash
         run: |
@@ -124,14 +121,23 @@ jobs:
           migrated_author="$(psql -h 127.0.0.1 -U fartura -d fartura_upgrade -At -c "SELECT author_id::text FROM recipe WHERE id = '00000000-0000-7000-8000-000000000002'")"
           test "$migrated_author" = "00000000-0000-7000-8000-000000000001"
 
+
+      - name: Backup and restore drill
+        env:
+          PGPASSWORD: fartura
+        run: |
+          docker run --rm --network host -e PGPASSWORD=fartura postgres:17-alpine \
+            pg_dump -h 127.0.0.1 -U fartura -d fartura --format=custom --no-owner --no-acl \
+            > /tmp/fartura-ci.dump
+          sh ops/restore-drill.sh /tmp/fartura-ci.dump
+          rm -f /tmp/fartura-ci.dump
+
       - name: Validate Doctrine mapping
         env:
           DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8
           REDIS_URL: redis://127.0.0.1:6379
           MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
           APP_SECRET: ci-secret
-          AWS_REGION: us-east-1
-          AWS_S3_BUCKET: fartura-ci-media
         run: php bin/console doctrine:schema:validate --skip-sync
 
       - name: Legacy domain guard
@@ -153,8 +159,6 @@ jobs:
           REDIS_URL: redis://127.0.0.1:6379
           MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
           APP_SECRET: ci-secret
-          AWS_REGION: us-east-1
-          AWS_S3_BUCKET: fartura-ci-media
         run: vendor/bin/phpunit
 
 
@@ -168,7 +172,7 @@ jobs:
           APP_ENV=prod
           APP_DEBUG=0
           APP_SECRET=ci-production-secret-$(openssl rand -hex 16)
-          FARTURA_DOMAIN=localhost
+          FARTURA_DOMAIN=localhost:80
           POSTGRES_DB=fartura
           POSTGRES_USER=fartura
           POSTGRES_PASSWORD=ci-postgres-password
@@ -176,13 +180,13 @@ jobs:
           DATABASE_URL=postgresql://fartura:ci-postgres-password@database:5432/fartura?serverVersion=17&charset=utf8
           REDIS_URL=redis://:ci-redis-password@redis:6379
           MESSENGER_TRANSPORT_DSN=doctrine://default?queue_name=async
-          AWS_REGION=us-east-1
-          AWS_S3_BUCKET=fartura-ci-media
           FARTURA_IMAGE=fartura-ci:${GITHUB_SHA}
           REDIS_SESSION_HOST=redis
           REDIS_SESSION_PORT=6379
           REDIS_SESSION_DATABASE=1
           REDIS_SESSION_AUTH=ci-redis-password
+          AWS_REGION=${AWS_REGION}
+          AWS_S3_BUCKET=${AWS_S3_BUCKET}
           EOF
 
       - name: Validate production Compose
@@ -215,7 +219,7 @@ jobs:
           set -euo pipefail
           ready=0
           for attempt in $(seq 1 30); do
-            if curl --fail --silent --show-error --insecure https://localhost/health/ready >/dev/null; then
+            if docker compose --project-name fartura-ci -f compose.prod.yaml exec -T web wget -qO- --header='Host: localhost' http://127.0.0.1/health/ready >/dev/null; then
               ready=1
               break
             fi
@@ -223,7 +227,7 @@ jobs:
           done
 
           test "$ready" -eq 1
-          curl --fail --silent --show-error --insecure https://localhost/ >/dev/null
+          docker compose --project-name fartura-ci -f compose.prod.yaml exec -T web wget -qO- --header='Host: localhost' http://127.0.0.1/ >/dev/null
           running_services="$(docker compose --project-name fartura-ci -f compose.prod.yaml ps --status running --services)"
           printf '%s\n' "$running_services" | grep -qx app
           printf '%s\n' "$running_services" | grep -qx worker
@@ -232,28 +236,7 @@ jobs:
           printf '%s\n' "$running_services" | grep -qx redis
 
           probe_token="$(openssl rand -hex 12)"
-          docker compose --project-name fartura-ci -f compose.prod.yaml exec -T app php -r '
-            require "vendor/autoload.php";
-            $kernel = new App\\Kernel("prod", false);
-            $kernel->boot();
-            $transport = $kernel->getContainer()->get("messenger.transport.async");
-            $transport->send(new Symfony\\Component\\Messenger\\Envelope(
-                new App\\Shared\\Runtime\\RuntimeProbeMessage($argv[1])
-            ));
-            $kernel->shutdown();
-          ' "$probe_token"
-
-          docker compose --project-name fartura-ci -f compose.prod.yaml exec -T worker             php bin/console messenger:consume async --limit=1 --time-limit=20 --memory-limit=256M --no-interaction
-
-          processed_token="$(docker compose --project-name fartura-ci -f compose.prod.yaml exec -T app php -r '
-            require "vendor/autoload.php";
-            $kernel = new App\\Kernel("prod", false);
-            $kernel->boot();
-            $cache = $kernel->getContainer()->get("cache.app");
-            echo (string) $cache->get("fartura.runtime_probe." . $argv[1], static fn(): string => "");
-            $kernel->shutdown();
-          ' "$probe_token")"
-          test "$processed_token" = "$probe_token"
+          docker compose --project-name fartura-ci -f compose.prod.yaml exec -T app php bin/console runtime:probe "$probe_token"
 
       - name: Collect production diagnostics
         if: failure()

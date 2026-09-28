@@ -121,9 +121,28 @@ El workflow .github/workflows/deploy-production.yml solo acepta un commit de 40 
 El CI/CD no sustituye backups ni un restore drill; esa cobertura sigue siendo #12.
 
 
+## Observabilidad
+
+Los logs de producción se emiten en JSON estructurado a stderr para que Docker/systemd puedan recogerlos sin depender del directorio efímero de una release.
+
+- `GET /health/live`: liveness.
+- `GET /health/ready`: readiness de PostgreSQL y Redis.
+- `GET /metrics`: métricas Prometheus con disponibilidad de dependencias y profundidad de las colas `async`/`failed`.
+
+La métrica de aplicación no debe considerarse un sistema de trazas. Los incidentes deben conservar los logs del runtime y el contexto de la release desplegada.
+
+## Backups y recuperación
+
+El backup diario se ejecuta mediante `ops/backup.sh` y el timer systemd descrito en `docs/recovery.md`. Los dumps diarios viven fuera del worktree de la release y tienen SHA-256 y validación estructural.
+
+Los snapshots `pre-<sha>-<timestamp>.dump` creados durante un despliegue siguen siendo una protección adicional.
+
+El restore drill utiliza PostgreSQL efímero y prueba una restauración completa del dump. Los objetivos operativos iniciales son RPO 24 h y RTO 60 min; no son SLA.
+
+
 ## Media y object storage
 
-La producción almacena los originales de receta y sus variantes en un bucket S3 privado. El backend nunca publica el bucket mediante ACL pública: los objetos se cifran con SSE-S3 y llevan checksum SHA-256.
+La producción almacena los originales de receta y sus variantes en un bucket S3 privado. El backend no asigna ACL pública a los objetos; S3 cifra los objetos con SSE-S3 y verifica sus checksums SHA-256.
 
 El pipeline de media es asíncrono:
 
@@ -132,4 +151,4 @@ El pipeline de media es asíncrono:
 3. Messenger encola la generación de variantes `thumb`, `medium` y `large` en WebP.
 4. El worker actualiza el estado a `processing`, `ready` o `failed` y conserva metadatos de cada variante.
 
-El bucket debe mantener **Block Public Access** y, para CDN, debe utilizarse una distribución con acceso privado al bucket (por ejemplo, CloudFront con origin access control). Las credenciales/roles de AWS se proporcionan fuera del repositorio.
+El bucket debe mantener **Block Public Access**. Si se usa CDN, la distribución debe acceder al bucket de forma privada (por ejemplo, CloudFront con origin access control). Las credenciales o roles de AWS se proporcionan fuera del repositorio.

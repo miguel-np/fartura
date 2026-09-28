@@ -80,6 +80,72 @@ final class CommunityService
         $this->connection->update('recipe_review', ['status' => $status], ['id' => $reviewId]);
     }
 
+    public function isFavorite(string $userEmail, string $recipeId): bool
+    {
+        return (bool) $this->connection->fetchOne(
+            'SELECT 1 FROM recipe_favorite WHERE user_id = :user AND recipe_id = :recipe',
+            ['user' => $this->userId($userEmail), 'recipe' => $recipeId],
+        );
+    }
+
+    /** @return list<array{recipe_id: string, slug: string, title: string}> */
+    public function listFavoriteRecipes(string $userEmail): array
+    {
+        /** @var list<array{recipe_id: string, slug: string, title: string}> */
+        return $this->connection->fetchAllAssociative(
+            "SELECT f.recipe_id, r.slug, v.title
+             FROM recipe_favorite f
+             INNER JOIN recipe r ON r.id = f.recipe_id
+             INNER JOIN recipe_version v ON v.recipe_id = r.id AND v.status = 'published'
+             WHERE f.user_id = :user
+             ORDER BY f.created_at DESC",
+            ['user' => $this->userId($userEmail)],
+        );
+    }
+
+    /** @return list<array{id: string, name: string, created_at: string}> */
+    public function listCollections(string $userEmail): array
+    {
+        /** @var list<array{id: string, name: string, created_at: string}> */
+        return $this->connection->fetchAllAssociative(
+            'SELECT id, name, created_at
+             FROM recipe_collection
+             WHERE user_id = :user
+             ORDER BY created_at DESC',
+            ['user' => $this->userId($userEmail)],
+        );
+    }
+
+    /** @return list<array{rating: int, body: ?string, created_at: string}> */
+    public function approvedReviewsForRecipe(string $recipeId): array
+    {
+        /** @var list<array{rating: int, body: ?string, created_at: string}> */
+        return $this->connection->fetchAllAssociative(
+            "SELECT rating, body, created_at
+             FROM recipe_review
+             WHERE recipe_id = :recipe AND status = 'approved'
+             ORDER BY created_at DESC
+             LIMIT 50",
+            ['recipe' => $recipeId],
+        );
+    }
+
+    /** @return list<array{id: string, rating: int, body: ?string, created_at: string, author_email: string, slug: ?string, title: ?string}> */
+    public function pendingReviews(): array
+    {
+        /** @var list<array{id: string, rating: int, body: ?string, created_at: string, author_email: string, slug: ?string, title: ?string}> */
+        return $this->connection->fetchAllAssociative(
+            "SELECT rv.id, rv.rating, rv.body, rv.created_at, u.email AS author_email, r.slug, v.title
+             FROM recipe_review rv
+             INNER JOIN app_user u ON u.id = rv.user_id
+             LEFT JOIN recipe r ON r.id = rv.recipe_id
+             LEFT JOIN recipe_version v ON v.recipe_id = r.id AND v.status = 'published'
+             WHERE rv.status = 'pending'
+             ORDER BY rv.created_at ASC
+             LIMIT 100",
+        );
+    }
+
     private function userId(string $email): string
     {
         $id = $this->connection->fetchOne('SELECT id FROM app_user WHERE email = :email', ['email' => $email]);

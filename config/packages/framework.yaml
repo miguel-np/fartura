@@ -1,4 +1,5 @@
 framework:
+  fragments: true
   trusted_proxies: private_ranges
   trusted_headers: ['x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-forwarded-port', 'x-forwarded-prefix']
   test: true
@@ -15,3 +16,15 @@ framework:
     cookie_samesite: lax
   php_errors:
     log: true
+
+  rate_limiter:
+    registration:
+      policy: sliding_window
+      limit: 5
+      interval: '15 minutes'
+    community_mutation:
+      policy: token_bucket
+      limit: 30
+      rate:
+        interval: '1 minute'
+        amount: 10

@@ -1,0 +1,60 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Moderación de opiniones | Fartura{% endblock %}
+
+{% block robots %}noindex,nofollow{% endblock %}
+
+{% block body %}
+<div class="page-header">
+  <h1>Opiniones pendientes</h1>
+  <a href="{{ path('admin_dashboard') }}">Volver al panel</a>
+</div>
+
+{% if reviews is empty %}
+  <p class="empty-state">No hay opiniones pendientes de moderación.</p>
+{% else %}
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Receta</th>
+          <th scope="col">Autor</th>
+          <th scope="col">Valoración</th>
+          <th scope="col">Comentario</th>
+          <th scope="col">Fecha</th>
+          <th scope="col">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for review in reviews %}
+          <tr>
+            <td>
+              {% if review.slug %}
+                <a href="{{ path('recipe_public', {slug: review.slug}) }}">{{ review.title ?? review.slug }}</a>
+              {% else %}
+                (receta no publicada)
+              {% endif %}
+            </td>
+            <td>{{ review.author_email }}</td>
+            <td><span class="rating" aria-label="{{ review.rating }} de 5">{% for i in 1..review.rating %}★{% endfor %}</span></td>
+            <td>{{ review.body ?? '—' }}</td>
+            <td>{{ review.created_at|date('d/m/Y H:i') }}</td>
+            <td>
+              <form class="inline-form" method="post" action="{{ path('admin_review_moderate', {reviewId: review.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('moderate_' ~ review.id) }}">
+                <input type="hidden" name="status" value="approved">
+                <button type="submit" class="button-small">Aprobar</button>
+              </form>
+              <form class="inline-form" method="post" action="{{ path('admin_review_moderate', {reviewId: review.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('moderate_' ~ review.id) }}">
+                <input type="hidden" name="status" value="rejected">
+                <button type="submit" class="button-danger button-small">Rechazar</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}
