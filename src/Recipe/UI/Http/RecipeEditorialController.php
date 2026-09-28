@@ -9,15 +9,18 @@ use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeRepository;
+use App\Recipe\UI\Http\Request\RecipeCreateRequest;
 use App\Shared\Security\IdentifiableUserInterface;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Uid\Uuid;
 
@@ -30,26 +33,31 @@ final class RecipeEditorialController
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
     ) {}
 
-    #[Route('/api/editor/recipes', name: 'editor_recipe_create', methods: ['POST'])]
-    public function create(Request $request, #[CurrentUser] IdentifiableUserInterface $user): JsonResponse
+    #[Route('/api/editor/recipes', name: 'editor_recipe_create', methods: ['POST'], format: 'json')]
+    public function create(
+        Request $request,
+        #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)] RecipeCreateRequest $payload,
+        #[CurrentUser] IdentifiableUserInterface $user,
+    ): JsonResponse
     {
         if (!$this->isValidCsrfToken($request, 'editor_recipe_create')) {
-            return new JsonResponse(['error' => 'Invalid CSRF token.'], 403);
-        }
-
-        $payload = $request->toArray();
-        $title = trim((string) ($payload['title'] ?? ''));
-        $slug = trim((string) ($payload['slug'] ?? ''));
-
-        if ('' === $title || '' === $slug) {
-            return new JsonResponse(['error' => 'title and slug are required'], 422);
+            return new JsonResponse(['error' => 'Invalid CSRF token.'], Response::HTTP_FORBIDDEN);
         }
 
         $recipe = Recipe::create(
             RecipeId::fromString(Uuid::v7()->toRfc4122()),
-            Slug::fromString($slug),
+            Slug::fromString($payload->slug),
             $user->getUserId(),
-            $this->versionFactory->draftVersion($payload),
+            $this->versionFactory->draftVersion([
+                'title' => $payload->title,
+                'description' => $payload->description,
+                'prepMinutes' => $payload->prepMinutes,
+                'cookMinutes' => $payload->cookMinutes,
+                'servings' => $payload->servings,
+                'difficulty' => $payload->difficulty,
+                'ingredients' => $payload->ingredients,
+                'steps' => $payload->steps,
+            ]),
         );
 
         try {
@@ -61,7 +69,7 @@ final class RecipeEditorialController
         return new JsonResponse(['id' => $recipe->id()->value(), 'status' => 'draft'], 201);
     }
 
-    #[Route('/api/editor/recipes/{id}/publish', name: 'editor_recipe_publish', methods: ['POST'])]
+    #[Route('/api/editor/recipes/{id}/publish', name: 'editor_recipe_publish', methods: ['POST'], format: 'json')]
     public function publish(string $id, Request $request, #[CurrentUser] IdentifiableUserInterface $user): JsonResponse
     {
         if (!$this->isValidCsrfToken($request, 'editorial_recipe_publish')) {
