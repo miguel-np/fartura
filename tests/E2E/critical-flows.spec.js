@@ -80,6 +80,10 @@ test.describe.serial('critical browser flows', () => {
     await page.getByRole('button', { name: 'Enviar opinión' }).click();
     await expect(page.getByRole('status')).toContainText('Gracias por tu opinión');
 
+    await page.getByLabel('Comentario', { exact: true }).fill('Opinión E2E modificada.');
+    await page.getByRole('button', { name: 'Modificar opinión' }).click();
+    await expect(page.getByRole('status')).toContainText('Opinión modificada');
+
     await page.getByRole('link', { name: 'Salir' }).click();
     await page.waitForURL('**/login');
   });
@@ -109,11 +113,11 @@ test.describe.serial('critical browser flows', () => {
     await adminPage.waitForURL('**/');
 
     await adminPage.goto('/admin/opiniones');
-    const pending = adminPage.getByRole('row').filter({ hasText: 'Opinión E2E pendiente.' });
+    const pending = adminPage.getByRole('row').filter({ hasText: 'Opinión E2E modificada.' });
     await expect(pending).toBeVisible();
     await pending.getByRole('button', { name: 'Aprobar' }).click();
     await adminPage.waitForURL('**/admin/opiniones');
-    await expect(adminPage.getByText('Opinión E2E pendiente.')).toHaveCount(0);
+    await expect(adminPage.getByText('Opinión E2E modificada.')).toHaveCount(0);
 
     await adminPage.getByRole('link', { name: 'Salir' }).click();
     await admin.close();
