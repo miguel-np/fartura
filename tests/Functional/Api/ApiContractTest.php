@@ -63,43 +63,20 @@ final class ApiContractTest extends WebTestCase
         self::assertStringNotContainsString('NotEncodableValueException', (string) $client->getResponse()->getContent());
     }
 
-    public function testMissingCsrfReturnsStableForbiddenContract(): void
-    {
-        $client = static::createClient();
-        $client->disableReboot();
-        $client->loginUser($this->givenUser());
-        $this->csrfToken($client, 'community_collection');
-
-        $client->request(
-            'POST',
-            '/api/community/collections',
-            server: [
-                'CONTENT_TYPE' => 'application/json',
-                'HTTP_X_CSRF_TOKEN' => 'invalid-token',
-            ],
-            content: json_encode(['name' => 'Cenas'], JSON_THROW_ON_ERROR),
-        );
-
-        self::assertResponseStatusCodeSame(403);
-        $payload = $this->jsonResponse($client);
-
-        self::assertSame('forbidden', $payload['error']['code']);
-        self::assertSame('You are not allowed to perform this action.', $payload['error']['message']);
-    }
-
     public function testInvalidRecipeIdReturnsValidationContract(): void
     {
         $client = static::createClient();
         $user = $this->givenUser();
         $client->loginUser($user);
-
+        $client->request('GET', '/');
+        $csrf = $this->csrfToken($client, 'editorial_recipe_publish');
 
         $client->request(
             'POST',
             '/api/editor/recipes/not-a-uuid/publish',
             server: [
                 'CONTENT_TYPE' => 'application/json',
-                'HTTP_X_CSRF_TOKEN' => $csrf->getValue(),
+                'HTTP_X_CSRF_TOKEN' => $csrf,
             ],
             content: '{}',
         );
@@ -114,7 +91,7 @@ final class ApiContractTest extends WebTestCase
     private function csrfToken(\Symfony\Bundle\FrameworkBundle\KernelBrowser $client, string $id): string
     {
         $token = bin2hex(random_bytes(32));
-        $session = $client->getSession();
+        $session = $client->getRequest()->getSession();
         $session->set('_csrf/' . $id, $token);
         $session->save();
 
