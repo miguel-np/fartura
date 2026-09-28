@@ -42,7 +42,6 @@ final readonly class RecipeCreateRequest
                     ]),
                     'quantity' => new Assert\Optional([
                         new Assert\Type(['string', 'int', 'float']),
-                        new Assert\Length(max: 40),
                     ]),
                     'unit' => new Assert\Optional([
                         new Assert\Type('string'),
