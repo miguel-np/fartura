@@ -72,6 +72,55 @@ final class UserRecord implements IdentifiableUserInterface, PasswordAuthenticat
         return $this->active;
     }
 
+    public function isAdmin(): bool
+    {
+        return in_array('ROLE_ADMIN', $this->roles, true);
+    }
+
+    public function isTwoFactorEnabled(): bool
+    {
+        return $this->twoFactorEnabled;
+    }
+
+    /** @param array{nonce:string,ciphertext:string} $encryptedSecret @param list<string> $recoveryCodes */
+    public function enableTwoFactor(array $encryptedSecret, array $recoveryCodes): void
+    {
+        $this->twoFactorSecret = $encryptedSecret;
+        $this->twoFactorRecoveryCodes = $recoveryCodes;
+        $this->twoFactorEnabled = true;
+    }
+
+    /** @return array{nonce:string,ciphertext:string} */
+    public function getTwoFactorSecret(): array
+    {
+        if (null === $this->twoFactorSecret) {
+            throw new \LogicException('2FA is not configured.');
+        }
+
+        return $this->twoFactorSecret;
+    }
+
+    public function consumeRecoveryCode(string $code): bool
+    {
+        foreach ($this->twoFactorRecoveryCodes as $index => $hash) {
+            if (password_verify(strtoupper($code), $hash)) {
+                unset($this->twoFactorRecoveryCodes[$index]);
+                $this->twoFactorRecoveryCodes = array_values($this->twoFactorRecoveryCodes);
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function disableTwoFactor(): void
+    {
+        $this->twoFactorSecret = null;
+        $this->twoFactorRecoveryCodes = [];
+        $this->twoFactorEnabled = false;
+    }
+
     public function deactivate(): void
     {
         $this->active = false;
