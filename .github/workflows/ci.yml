@@ -165,6 +165,77 @@ jobs:
       - name: Deptrac
         run: vendor/bin/deptrac analyse --config-file=deptrac.yaml
 
+      - name: Setup Node.js for browser tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install browser test dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Prepare browser test users
+        env:
+          DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8
+          REDIS_URL: redis://127.0.0.1:6379
+          MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
+          APP_SECRET: ci-secret
+          APP_ENV: test
+          E2E_EDITOR_EMAIL: e2e-editor@example.test
+          E2E_EDITOR_PASSWORD: E2eEditor!123456
+          E2E_ADMIN_EMAIL: e2e-admin@example.test
+          E2E_ADMIN_PASSWORD: E2eAdmin!123456
+        run: php tests/E2E/prepare.php
+
+      - name: Start application for browser tests
+        env:
+          DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8
+          REDIS_URL: redis://127.0.0.1:6379
+          MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
+          APP_SECRET: ci-secret
+          APP_ENV: test
+        shell: bash
+        run: |
+          set -euo pipefail
+          nohup php -S 127.0.0.1:8000 public/index.php >/tmp/fartura-e2e.log 2>&1 &
+          echo $! >/tmp/fartura-e2e.pid
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/login >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/fartura-e2e.log
+          exit 1
+
+      - name: Browser accessibility and responsive tests
+        env:
+          BASE_URL: http://127.0.0.1:8000
+          E2E_EDITOR_EMAIL: e2e-editor@example.test
+          E2E_EDITOR_PASSWORD: E2eEditor!123456
+        run: npx playwright test
+
+      - name: Upload browser test diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-accessibility-diagnostics
+          path: |
+            playwright-report/
+            test-results/
+            /tmp/fartura-e2e.log
+          if-no-files-found: ignore
+
+      - name: Stop browser test server
+        if: always()
+        shell: bash
+        run: |
+          if [ -f /tmp/fartura-e2e.pid ]; then
+            kill "$(cat /tmp/fartura-e2e.pid)" || true
+          fi
+
       - name: Prepare production environment
         shell: bash
         run: |
