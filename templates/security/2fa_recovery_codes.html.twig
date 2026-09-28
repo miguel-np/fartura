@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Códigos de recuperación{% endblock %}
+
+{% block body %}
+  <main>
+    <h1>Códigos de recuperación</h1>
+    <p>Guárdalos ahora. Cada código solo puede utilizarse una vez y no se volverán a mostrar.</p>
+    <ul>{% for code in codes %}<li><code>{{ code }}</code></li>{% endfor %}</ul>
+    <a href="{{ path('app_admin_probe') }}">Continuar</a>
+  </main>
+{% endblock %}
