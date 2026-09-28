@@ -49,7 +49,7 @@ final class ReleaseFlowTest extends WebTestCase
         $requestStack->push($client->getRequest());
         $createCsrfToken = $csrfTokenManager->getToken('editor_recipe_create')->getValue();
         $requestStack->pop();
-        $client->getSession()->save();
+        $client->getRequest()->getSession()->save();
 
         $client->request(
             'POST',
@@ -93,7 +93,7 @@ final class ReleaseFlowTest extends WebTestCase
         $requestStack->push($client->getRequest());
         $publishCsrfToken = $csrfTokenManager->getToken('editorial_recipe_publish')->getValue();
         $requestStack->pop();
-        $client->getSession()->save();
+        $client->getRequest()->getSession()->save();
 
         $client->request(
             'POST',
@@ -125,7 +125,7 @@ final class ReleaseFlowTest extends WebTestCase
         $requestStack->push($client->getRequest());
         $favoriteCsrfToken = $csrfTokenManager->getToken('community_favorite')->getValue();
         $requestStack->pop();
-        $client->getSession()->save();
+        $client->getRequest()->getSession()->save();
 
         $client->request('POST', '/api/community/favorites/' . $recipeId, server: ['HTTP_X_CSRF_TOKEN' => $favoriteCsrfToken]);
         self::assertResponseIsSuccessful();
@@ -137,7 +137,7 @@ final class ReleaseFlowTest extends WebTestCase
         $requestStack->push($client->getRequest());
         $reviewCsrfToken = $csrfTokenManager->getToken('community_review')->getValue();
         $requestStack->pop();
-        $client->getSession()->save();
+        $client->getRequest()->getSession()->save();
 
         $client->request(
             'POST',
