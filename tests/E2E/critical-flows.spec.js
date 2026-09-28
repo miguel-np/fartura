@@ -89,13 +89,13 @@ test.describe.serial('critical browser flows', () => {
   });
 
   test('admin moderation and authorization failures', async ({ browser }) => {
-    const community = await browser.newContext();
-    const communityPage = await community.newPage();
-    await communityPage.goto('/login');
-    await communityPage.getByLabel('Correo electrónico').fill(communityEmail);
+    const reviewer = await browser.newContext();
+    const reviewerPage = await reviewer.newPage();
+    await reviewerPage.goto('/login');
+    await reviewerPage.getByLabel('Correo electrónico').fill(communityEmail);
     await communityPage.getByLabel('Contraseña').fill(communityPassword);
-    await communityPage.getByRole('button', { name: 'Acceder' }).click();
-    await communityPage.waitForURL('**/');
+    await reviewerPage.getByRole('button', { name: 'Acceder' }).click();
+    await reviewerPage.waitForURL('**/');
 
     const editorialResponse = await communityPage.goto('/editor/recetas');
     expect(editorialResponse.status()).toBe(403);
