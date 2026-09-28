@@ -37,7 +37,7 @@ final readonly class RecipeCreateRequest
                 fields: [
                     'reference' => new Assert\Required([
                         new Assert\Type('string'),
-                        new Assert\NotBlank,
+                        new Assert\NotBlank(),
                         new Assert\Length(max: 180),
                     ]),
                     'quantity' => new Assert\Optional([
@@ -72,7 +72,7 @@ final readonly class RecipeCreateRequest
                     ]),
                     'durationSeconds' => new Assert\Optional([
                         new Assert\Type('int'),
-                        new Assert\PositiveOrZero,
+                        new Assert\PositiveOrZero(),
                     ]),
                     'temperatureCelsius' => new Assert\Optional([
                         new Assert\Type('int'),
