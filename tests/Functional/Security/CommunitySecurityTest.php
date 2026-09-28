@@ -16,6 +16,7 @@ final class CommunitySecurityTest extends WebTestCase
     public function testCommunityMutationRequiresCsrfToken(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
         $user = $this->createUser('csrf-' . bin2hex(random_bytes(6)) . '@example.test');
 
         $client->loginUser($user);
@@ -27,6 +28,7 @@ final class CommunitySecurityTest extends WebTestCase
     public function testCommunityMutationsAreRateLimited(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
         $user = $this->createUser('rate-' . bin2hex(random_bytes(6)) . '@example.test');
 
         $client->loginUser($user);
