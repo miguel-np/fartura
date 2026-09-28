@@ -34,7 +34,7 @@ Los tests comprueban:
 - layouts en 375px, 768px y 1440px.
 - pantalla editorial con sus grupos de ingredientes y pasos.
 
-Los tests de navegador conservan trace, screenshot y vídeo cuando fallan; CI publica el diagnóstico como artifact.
+Los tests de navegador se ejecutan de forma serial para aislar fixtures compartidos. Conservan trace, screenshot y vídeo cuando fallan; CI publica el diagnóstico como artifact.
 
 
 ## Flujos funcionales E2E
