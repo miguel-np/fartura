@@ -39,6 +39,7 @@ final class CommunitySecurityTest extends WebTestCase
         $requestStack->push($client->getRequest());
         $token = $csrfManager->getToken('community_collection')->getValue();
         $requestStack->pop();
+        $client->getSession()->save();
 
         for ($i = 0; $i < 30; ++$i) {
             $client->request(
