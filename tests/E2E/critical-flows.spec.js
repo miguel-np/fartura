@@ -155,8 +155,8 @@ test.describe.serial('critical browser flows', () => {
 
     const verified = await browser.newContext();
     const verifiedPage = await verified.newPage();
-    await verifiedPage.goto('/recetas/receta-e2e');
-    await expect(verifiedPage.getByText('Opinión E2E pendiente.')).toBeVisible();
+    await verifiedPage.goto('/recetas/' + recipeSlug);
+    await expect(verifiedPage.getByText(reviewBody)).toBeVisible();
     await verified.close();
   });
 });
