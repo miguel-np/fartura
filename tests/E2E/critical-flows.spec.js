@@ -54,7 +54,7 @@ test.describe.serial('critical browser flows', () => {
     await expect(page.getByRole('heading', { name: recipeTitle })).toBeVisible();
 
     await page.getByRole('link', { name: 'Salir' }).click();
-    await page.waitForURL('**/login');
+    await page.waitForURL('**/');
   });
 
   test('registration, login, search, favorite, collection and review', async ({ page }) => {
@@ -66,7 +66,7 @@ test.describe.serial('critical browser flows', () => {
     await page.getByLabel('Correo electrónico').fill(communityEmail);
     await page.getByLabel('Contraseña').fill(communityPassword);
     await page.getByRole('button', { name: 'Crear cuenta' }).click();
-    await page.waitForURL('**/login');
+    await page.waitForURL('**/');
 
     await page.getByLabel('Correo electrónico').fill(communityEmail);
     await page.getByLabel('Contraseña').fill(communityPassword);
@@ -109,7 +109,7 @@ test.describe.serial('critical browser flows', () => {
     await expect(page.getByRole('status')).toContainText('Gracias por tu opinión');
 
     await page.getByRole('link', { name: 'Salir' }).click();
-    await page.waitForURL('**/login');
+    await page.waitForURL('**/');
   });
 
   test('admin moderation and authorization failures', async ({ browser }, testInfo) => {
