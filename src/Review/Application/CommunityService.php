@@ -71,6 +71,62 @@ final class CommunityService
         return $id;
     }
 
+
+    /**
+     * @return list<array{id: string, rating: int, body: ?string, status: string, created_at: string}>
+     */
+    public function myReviewsForRecipe(string $userEmail, string $recipeId): array
+    {
+        /** @var list<array{id: string, rating: int, body: ?string, status: string, created_at: string}> */
+        return $this->connection->fetchAllAssociative(
+            'SELECT rv.id, rv.rating, rv.body, rv.status, rv.created_at
+             FROM recipe_review rv
+             WHERE rv.user_id = :user AND rv.recipe_id = :recipe
+             ORDER BY rv.created_at DESC',
+            ['user' => $this->userId($userEmail), 'recipe' => $recipeId],
+        );
+    }
+
+    public function updateReview(string $userEmail, string $reviewId, string $recipeId, int $rating, ?string $body): void
+    {
+        if ($rating < 1 || $rating > 5) {
+            throw new InvalidArgumentException('Rating must be between 1 and 5.');
+        }
+
+        $updated = $this->connection->executeStatement(
+            "UPDATE recipe_review
+             SET rating = :rating, body = :body, status = 'pending'
+             WHERE id = :id AND recipe_id = :recipe AND user_id = :user",
+            [
+                'rating' => $rating,
+                'body' => null === $body ? null : trim($body),
+                'id' => $reviewId,
+                'recipe' => $recipeId,
+                'user' => $this->userId($userEmail),
+            ],
+        );
+
+        if (1 !== $updated) {
+            throw new InvalidArgumentException('Review not found or not owned by the current user.');
+        }
+    }
+
+    public function deleteReview(string $userEmail, string $reviewId, string $recipeId): void
+    {
+        $deleted = $this->connection->executeStatement(
+            'DELETE FROM recipe_review WHERE id = :id AND recipe_id = :recipe AND user_id = :user',
+            [
+                'id' => $reviewId,
+                'recipe' => $recipeId,
+                'user' => $this->userId($userEmail),
+            ],
+        );
+
+        if (1 !== $deleted) {
+            throw new InvalidArgumentException('Review not found or not owned by the current user.');
+        }
+    }
+
     public function moderateReview(string $reviewId, string $status): void
     {
         if (!in_array($status, ['approved', 'rejected'], true)) {

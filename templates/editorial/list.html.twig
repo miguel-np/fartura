@@ -34,6 +34,7 @@
               {% endif %}
             </td>
             <td>
+              <a class="button-secondary button-small button" href="{{ path('editorial_recipe_edit', {id: recipe.id}) }}">Editar</a>
               {% if recipe.published %}
                 <a class="button-secondary button-small button" href="{{ path('recipe_public', {slug: recipe.slug}) }}">Ver pública</a>
               {% endif %}

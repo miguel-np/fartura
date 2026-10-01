@@ -17,6 +17,44 @@
     {% endfor %}
   {% endif %}
 
+  {% if app.user and my_reviews is not empty %}
+    <h3>Tu opinión</h3>
+    {% for review in my_reviews %}
+      <article class="review review-own">
+        <p class="rating" aria-label="Valoración: {{ review.rating }} de 5">
+          {%- for i in 1..5 -%}
+            {{- i <= review.rating ? '★' : '☆' -}}
+          {%- endfor -%}
+        </p>
+        <p class="review-status">Estado: {{ review.status }}</p>
+        <form method="post" action="{{ path('community_review_edit', {recipeId: recipe_id, reviewId: review.id}) }}">
+          <input type="hidden" name="_token" value="{{ csrf_token('review_edit_' ~ review.id) }}">
+          <input type="hidden" name="_return" value="{{ return }}">
+          <p>
+            <label for="review-rating-{{ review.id }}">Valoración</label>
+            <select id="review-rating-{{ review.id }}" name="rating" required>
+              {% for rating in 5..1 %}
+                <option value="{{ rating }}"{% if review.rating == rating %} selected{% endif %}>{{ rating }}</option>
+              {% endfor %}
+            </select>
+          </p>
+          <p>
+            <label for="review-body-{{ review.id }}">Comentario</label>
+            <textarea id="review-body-{{ review.id }}" name="body" maxlength="2000">{{ review.body }}</textarea>
+          </p>
+          <p class="form-actions">
+            <button type="submit">Modificar opinión</button>
+          </p>
+        </form>
+        <form method="post" action="{{ path('community_review_delete', {recipeId: recipe_id, reviewId: review.id}) }}">
+          <input type="hidden" name="_token" value="{{ csrf_token('review_delete_' ~ review.id) }}">
+          <input type="hidden" name="_return" value="{{ return }}">
+          <button type="submit" class="button-danger">Eliminar opinión</button>
+        </form>
+      </article>
+    {% endfor %}
+  {% endif %}
+
   {% if app.user %}
     <h3>Deja tu opinión</h3>
     <form method="post" action="{{ path('community_review_create', {recipeId: recipe_id}) }}">
