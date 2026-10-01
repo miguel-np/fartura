@@ -22,7 +22,7 @@ $connection = DriverManager::getConnection([
     'dbname' => ltrim($parts['path'], '/'),
 ]);
 
-$adminRecoveryCode = getenv('E2E_ADMIN_RECOVERY_CODE') ?: 'AAAAA-BBBBB';
+$adminRecoveryCodes = array_values(array_filter(array_map('trim', explode(',', getenv('E2E_ADMIN_RECOVERY_CODES') ?: 'AAAAA-BBBBB,CCCCC-DDDDD,EEEEE-FFFFF'))));
 $appSecret = getenv('APP_SECRET') ?: throw new RuntimeException('APP_SECRET is required.');
 $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
 $key = hash('sha256', $appSecret, true);
@@ -46,7 +46,7 @@ $users = [
         'password' => getenv('E2E_ADMIN_PASSWORD') ?: 'E2eAdmin!123456',
         'roles' => ['ROLE_ADMIN'],
         'two_factor_secret' => $encryptedTotp,
-        'two_factor_recovery_codes' => [password_hash($adminRecoveryCode, PASSWORD_DEFAULT)],
+        'two_factor_recovery_codes' => array_map(static fn (string $code): string => password_hash($code, PASSWORD_DEFAULT), $adminRecoveryCodes),
         'two_factor_enabled' => true,
     ],
 ];
