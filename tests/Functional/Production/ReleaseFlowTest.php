@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Production;
 
+use App\User\Application\Security\TotpService;
+use App\User\Application\Security\TwoFactorSecretCipher;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -27,6 +29,10 @@ final class ReleaseFlowTest extends WebTestCase
             ['ROLE_ADMIN'],
         );
         $user->changePasswordHash(password_hash($password, PASSWORD_BCRYPT));
+        $totp = static::getContainer()->get(TotpService::class);
+        $cipher = static::getContainer()->get(TwoFactorSecretCipher::class);
+        $secret = $totp->generateSecret();
+        $user->enableTwoFactor($cipher->encrypt($secret), [password_hash('AAAAA-BBBBB', PASSWORD_DEFAULT)]);
 
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $entityManager->persist($user);
@@ -39,7 +45,15 @@ final class ReleaseFlowTest extends WebTestCase
         ]);
         $client->submit($form);
 
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects('/admin/2fa/verify');
+
+        $crawler = $client->request('GET', '/admin/2fa/verify');
+        $form = $crawler->selectButton('Verificar')->form([
+            '_token' => $crawler->filterXPath('//input[@name="_token"]')->attr('value'),
+            'code' => $totp->code($secret, intdiv(time(), 30)),
+        ]);
+        $client->submit($form);
+        self::assertResponseRedirects('/admin');
         $client->followRedirect();
 
         $createCsrfToken = $this->csrfToken($client, 'editor_recipe_create');

@@ -39,6 +39,10 @@ services:
     arguments:
       - '%env(REDIS_URL)%'
 
+  App\User\Application\Security\TwoFactorSecretCipher:
+    arguments:
+      $appSecret: '%kernel.secret%'
+
 when@test:
   services:
     App\Media\Application\Port\ObjectStorage:

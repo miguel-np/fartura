@@ -33,6 +33,14 @@ final class UserRecord implements IdentifiableUserInterface, PasswordAuthenticat
         array $roles = [],
         #[ORM\Column(name: 'is_active', type: 'boolean')]
         private bool $active = true,
+        /** @var array{nonce:string,ciphertext:string}|null */
+        #[ORM\Column(name: 'two_factor_secret', type: 'json', nullable: true)]
+        private ?array $twoFactorSecret = null,
+        /** @var array<int,string> */
+        #[ORM\Column(name: 'two_factor_recovery_codes', type: 'json')]
+        private array $twoFactorRecoveryCodes = [],
+        #[ORM\Column(name: 'two_factor_enabled', type: 'boolean')]
+        private bool $twoFactorEnabled = false,
     ) {
         $this->email = self::normalizeEmail($email);
         $this->roles = array_values(array_unique(array_merge(['ROLE_USER'], $roles)));
@@ -70,6 +78,58 @@ final class UserRecord implements IdentifiableUserInterface, PasswordAuthenticat
     public function isActive(): bool
     {
         return $this->active;
+    }
+
+    public function isAdmin(): bool
+    {
+        return in_array('ROLE_ADMIN', $this->roles, true);
+    }
+
+    public function isTwoFactorEnabled(): bool
+    {
+        return $this->twoFactorEnabled;
+    }
+
+    /**
+     * @param array{nonce:string,ciphertext:string} $encryptedSecret
+     * @param list<string> $recoveryCodes
+     */
+    public function enableTwoFactor(array $encryptedSecret, array $recoveryCodes): void
+    {
+        $this->twoFactorSecret = $encryptedSecret;
+        $this->twoFactorRecoveryCodes = $recoveryCodes;
+        $this->twoFactorEnabled = true;
+    }
+
+    /** @return array{nonce:string,ciphertext:string} */
+    public function getTwoFactorSecret(): array
+    {
+        if (null === $this->twoFactorSecret) {
+            throw new \LogicException('2FA is not configured.');
+        }
+
+        return $this->twoFactorSecret;
+    }
+
+    public function consumeRecoveryCode(string $code): bool
+    {
+        foreach ($this->twoFactorRecoveryCodes as $index => $hash) {
+            if (password_verify(strtoupper($code), $hash)) {
+                unset($this->twoFactorRecoveryCodes[$index]);
+                $this->twoFactorRecoveryCodes = array_values($this->twoFactorRecoveryCodes);
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function disableTwoFactor(): void
+    {
+        $this->twoFactorSecret = null;
+        $this->twoFactorRecoveryCodes = [];
+        $this->twoFactorEnabled = false;
     }
 
     public function deactivate(): void
