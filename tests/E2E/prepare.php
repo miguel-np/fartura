@@ -62,7 +62,7 @@ foreach ($users as $fixture) {
         'is_active' => true,
         'two_factor_secret' => null === $fixture['two_factor_secret'] ? null : json_encode($fixture['two_factor_secret'], JSON_THROW_ON_ERROR),
         'two_factor_recovery_codes' => json_encode($fixture['two_factor_recovery_codes'], JSON_THROW_ON_ERROR),
-        'two_factor_enabled' => $fixture['two_factor_enabled'],
+        'two_factor_enabled' => $fixture['two_factor_enabled'] ? 1 : 0,
     ]);
 }
 
