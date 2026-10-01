@@ -39,7 +39,7 @@ test.describe.serial('critical browser flows', () => {
     await row.getByRole('link', { name: 'Editar' }).click();
 
     recipeTitle = `${recipeTitle} Editada`;
-    await page.getByLabel('Título').fill(recipeTitle);
+    await page.getByRole('textbox', { name: 'Título', exact: true }).fill(recipeTitle);
     await page.getByRole('button', { name: 'Guardar nueva versión' }).click();
     await page.waitForURL('**/editor/recetas');
 
