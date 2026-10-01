@@ -46,7 +46,7 @@ $users = [
         'password' => getenv('E2E_ADMIN_PASSWORD') ?: 'E2eAdmin!123456',
         'roles' => ['ROLE_ADMIN'],
         'two_factor_secret' => $encryptedTotp,
-        'two_factor_recovery_codes' => array_map(static fn (string $code): string => password_hash($code, PASSWORD_DEFAULT), $adminRecoveryCodes),
+        'two_factor_recovery_codes' => array_map(static fn(string $code): string => password_hash($code, PASSWORD_DEFAULT), $adminRecoveryCodes),
         'two_factor_enabled' => true,
     ],
 ];
