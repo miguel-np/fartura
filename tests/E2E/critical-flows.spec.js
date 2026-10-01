@@ -58,6 +58,10 @@ test.describe.serial('critical browser flows', () => {
   });
 
   test('registration, login, search, favorite, collection and review', async ({ page }) => {
+    communityEmail = `e2e-community-${Date.now()}@example.test`;
+    reviewBody = `Opinión E2E pendiente ${Date.now()}.`;
+    modifiedReviewBody = `Opinión E2E modificada ${Date.now()}.`;
+
     await page.goto('/registro');
     await page.getByLabel('Correo electrónico').fill(communityEmail);
     await page.getByLabel('Contraseña').fill(communityPassword);
