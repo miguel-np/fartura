@@ -1,0 +1,144 @@
+const { test, expect } = require('@playwright/test');
+
+const editorEmail = process.env.E2E_EDITOR_EMAIL || 'e2e-editor@example.test';
+const editorPassword = process.env.E2E_EDITOR_PASSWORD || 'E2eEditor!123456';
+const adminEmail = process.env.E2E_ADMIN_EMAIL || 'e2e-admin@example.test';
+const adminPassword = process.env.E2E_ADMIN_PASSWORD || 'E2eAdmin!123456';
+const adminRecoveryCode = process.env.E2E_ADMIN_RECOVERY_CODE || 'AAAAA-BBBBB';
+const communityEmail = `e2e-community-${Date.now()}@example.test`;
+const communityPassword = 'E2eCommunity!123456';
+
+test.describe.serial('critical browser flows', () => {
+  test('editorial create, edit and publish', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByLabel('Correo electrónico').fill(editorEmail);
+    await page.getByLabel('Contraseña').fill(editorPassword);
+    await page.getByRole('button', { name: 'Acceder' }).click();
+    await page.waitForURL('**/');
+
+    await page.goto('/editor/recetas/nueva');
+    await page.getByRole('textbox', { name: 'Título', exact: true }).fill('Receta E2E');
+    await page.locator('input[name="ingredients[0][reference]"]').fill('harina');
+    await page.locator('input[name="ingredients[0][quantity]"]').fill('500');
+    await page.locator('input[name="ingredients[0][unit]"]').fill('g');
+    await page.locator('textarea[name="steps[0][instruction]"]').fill('Mezclar los ingredientes.');
+    await page.getByRole('button', { name: 'Guardar borrador' }).click();
+    await page.waitForURL('**/editor/recetas');
+
+    const row = page.getByRole('row').filter({ hasText: 'Receta E2E' });
+    await expect(row).toBeVisible();
+    await row.getByRole('link', { name: 'Editar' }).click();
+
+    await page.getByLabel('Título').fill('Receta E2E Editada');
+    await page.getByRole('button', { name: 'Guardar nueva versión' }).click();
+    await page.waitForURL('**/editor/recetas');
+
+    const editedRow = page.getByRole('row').filter({ hasText: 'Receta E2E Editada' });
+    await expect(editedRow).toBeVisible();
+    await editedRow.getByRole('button', { name: 'Publicar' }).click();
+    await page.waitForURL('**/editor/recetas');
+
+    const publishedRow = page.getByRole('row').filter({ hasText: 'Receta E2E Editada' });
+    await expect(publishedRow.getByText('published')).toBeVisible();
+    await publishedRow.getByRole('link', { name: 'Ver pública' }).click();
+    await expect(page.getByRole('heading', { name: 'Receta E2E Editada' })).toBeVisible();
+
+    await page.getByRole('link', { name: 'Salir' }).click();
+    await page.waitForURL('**/login');
+  });
+
+  test('registration, login, search, favorite, collection and review', async ({ page }) => {
+    await page.goto('/registro');
+    await page.getByLabel('Correo electrónico').fill(communityEmail);
+    await page.getByLabel('Contraseña').fill(communityPassword);
+    await page.getByRole('button', { name: 'Crear cuenta' }).click();
+    await page.waitForURL('**/login');
+
+    await page.getByLabel('Correo electrónico').fill(communityEmail);
+    await page.getByLabel('Contraseña').fill(communityPassword);
+    await page.getByRole('button', { name: 'Acceder' }).click();
+    await page.waitForURL('**/');
+
+    await page.goto('/buscar?q=Receta+E2E');
+    await expect(page.getByText('Receta E2E Editada')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Receta E2E Editada' }).click();
+    await expect(page.getByRole('heading', { name: 'Receta E2E Editada' })).toBeVisible();
+
+    await page.getByRole('button', { name: /Guardar en favoritos/ }).click();
+    await page.waitForURL(//recetas/.+/);
+    await page.getByRole('link', { name: 'Favoritos' }).click();
+    await expect(page.getByRole('link', { name: 'Receta E2E Editada' })).toBeVisible();
+
+    await page.getByRole('link', { name: 'Colecciones' }).click();
+    await page.getByLabel('Nueva colección').fill('Colección E2E');
+    await page.getByRole('button', { name: 'Crear colección' }).click();
+    await expect(page.getByRole('heading', { name: 'Colección E2E' })).toBeVisible();
+
+    await page.goto('/recetas/receta-e2e');
+    await page.getByLabel('Valoración').selectOption('5');
+    await page.getByLabel('Comentario (opcional)').fill('Opinión E2E pendiente.');
+    await page.getByRole('button', { name: 'Enviar opinión' }).click();
+    await expect(page.getByRole('status')).toContainText('Gracias por tu opinión');
+
+    await page.getByLabel('Comentario', { exact: true }).fill('Opinión E2E modificada.');
+    await page.getByRole('button', { name: 'Modificar opinión' }).click();
+    await expect(page.getByRole('status')).toContainText('Opinión modificada');
+
+    await page.getByRole('button', { name: 'Eliminar opinión' }).click();
+    await page.waitForURL('**/recetas/receta-e2e');
+    await expect(page.getByText('Opinión E2E modificada.')).toHaveCount(0);
+
+    await page.getByLabel('Valoración').selectOption('5');
+    await page.getByLabel('Comentario (opcional)').fill('Opinión E2E pendiente.');
+    await page.getByRole('button', { name: 'Enviar opinión' }).click();
+    await expect(page.getByRole('status')).toContainText('Gracias por tu opinión');
+
+    await page.getByRole('link', { name: 'Salir' }).click();
+    await page.waitForURL('**/login');
+  });
+
+  test('admin moderation and authorization failures', async ({ browser }) => {
+    const community = await browser.newContext();
+    const communityPage = await community.newPage();
+    await communityPage.goto('/login');
+    await communityPage.getByLabel('Correo electrónico').fill(communityEmail);
+    await communityPage.getByLabel('Contraseña').fill(communityPassword);
+    await communityPage.getByRole('button', { name: 'Acceder' }).click();
+    await communityPage.waitForURL('**/');
+
+    const editorialResponse = await communityPage.goto('/editor/recetas');
+    expect(editorialResponse.status()).toBe(403);
+    const adminResponse = await communityPage.goto('/admin');
+    expect(adminResponse.status()).toBe(403);
+
+    await community.close();
+
+    const admin = await browser.newContext();
+    const adminPage = await admin.newPage();
+    await adminPage.goto('/login');
+    await adminPage.getByLabel('Correo electrónico').fill(adminEmail);
+    await adminPage.getByLabel('Contraseña').fill(adminPassword);
+    await adminPage.getByRole('button', { name: 'Acceder' }).click();
+    await adminPage.waitForURL('**/admin/2fa/verify');
+    await adminPage.getByLabel('Código').fill(adminRecoveryCode);
+    await adminPage.getByRole('button', { name: 'Verificar' }).click();
+    await adminPage.waitForURL('**/admin');
+
+    await adminPage.goto('/admin/opiniones');
+    const pending = adminPage.getByRole('row').filter({ hasText: 'Opinión E2E pendiente.' });
+    await expect(pending).toBeVisible();
+    await pending.getByRole('button', { name: 'Aprobar' }).click();
+    await adminPage.waitForURL('**/admin/opiniones');
+    await expect(adminPage.getByText('Opinión E2E pendiente.')).toHaveCount(0);
+
+    await adminPage.getByRole('link', { name: 'Salir' }).click();
+    await admin.close();
+
+    const verified = await browser.newContext();
+    const verifiedPage = await verified.newPage();
+    await verifiedPage.goto('/recetas/receta-e2e');
+    await expect(verifiedPage.getByText('Opinión E2E pendiente.')).toBeVisible();
+    await verified.close();
+  });
+});
