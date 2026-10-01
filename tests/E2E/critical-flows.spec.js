@@ -104,7 +104,7 @@ test.describe.serial('critical browser flows', () => {
     await expect(page.getByRole('status')).toContainText('Opinión modificada');
 
     await page.getByRole('button', { name: 'Eliminar opinión' }).click();
-    await page.waitForURL('**/recetas/receta-e2e');
+    await page.waitForURL('**/recetas/' + recipeSlug);
     await expect(page.getByText(modifiedReviewBody)).toHaveCount(0);
 
     await page.getByLabel('Valoración').selectOption('5');
