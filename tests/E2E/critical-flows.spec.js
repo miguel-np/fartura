@@ -4,9 +4,13 @@ const editorEmail = process.env.E2E_EDITOR_EMAIL || 'e2e-editor@example.test';
 const editorPassword = process.env.E2E_EDITOR_PASSWORD || 'E2eEditor!123456';
 const adminEmail = process.env.E2E_ADMIN_EMAIL || 'e2e-admin@example.test';
 const adminPassword = process.env.E2E_ADMIN_PASSWORD || 'E2eAdmin!123456';
-const adminRecoveryCode = process.env.E2E_ADMIN_RECOVERY_CODE || 'AAAAA-BBBBB';
-const communityEmail = `e2e-community-${Date.now()}@example.test`;
+const adminRecoveryCodes = (process.env.E2E_ADMIN_RECOVERY_CODES || 'AAAAA-BBBBB,CCCCC-DDDDD,EEEEE-FFFFF').split(',');
 const communityPassword = 'E2eCommunity!123456';
+let recipeTitle = '';
+let recipeSlug = '';
+let communityEmail = '';
+let reviewBody = '';
+let modifiedReviewBody = '';
 
 test.describe.serial('critical browser flows', () => {
   test('editorial create, edit and publish', async ({ page }) => {
@@ -16,8 +20,13 @@ test.describe.serial('critical browser flows', () => {
     await page.getByRole('button', { name: 'Acceder' }).click();
     await page.waitForURL('**/');
 
+    const suffix = Date.now().toString();
+    recipeTitle = `Receta E2E ${suffix}`;
+    recipeSlug = `receta-e2e-${suffix}`;
+
     await page.goto('/editor/recetas/nueva');
-    await page.getByRole('textbox', { name: 'Título', exact: true }).fill('Receta E2E');
+    await page.getByRole('textbox', { name: 'Título', exact: true }).fill(recipeTitle);
+    await page.getByRole('textbox', { name: /Slug/ }).fill(recipeSlug);
     await page.locator('input[name="ingredients[0][reference]"]').fill('harina');
     await page.locator('input[name="ingredients[0][quantity]"]').fill('500');
     await page.locator('input[name="ingredients[0][unit]"]').fill('g');
@@ -25,23 +34,24 @@ test.describe.serial('critical browser flows', () => {
     await page.getByRole('button', { name: 'Guardar borrador' }).click();
     await page.waitForURL('**/editor/recetas');
 
-    const row = page.getByRole('row').filter({ hasText: 'Receta E2E' });
+    const row = page.getByRole('row').filter({ hasText: recipeTitle });
     await expect(row).toBeVisible();
     await row.getByRole('link', { name: 'Editar' }).click();
 
-    await page.getByLabel('Título').fill('Receta E2E Editada');
+    recipeTitle = `${recipeTitle} Editada`;
+    await page.getByLabel('Título').fill(recipeTitle);
     await page.getByRole('button', { name: 'Guardar nueva versión' }).click();
     await page.waitForURL('**/editor/recetas');
 
-    const editedRow = page.getByRole('row').filter({ hasText: 'Receta E2E Editada' });
+    const editedRow = page.getByRole('row').filter({ hasText: recipeTitle });
     await expect(editedRow).toBeVisible();
     await editedRow.getByRole('button', { name: 'Publicar' }).click();
     await page.waitForURL('**/editor/recetas');
 
-    const publishedRow = page.getByRole('row').filter({ hasText: 'Receta E2E Editada' });
+    const publishedRow = page.getByRole('row').filter({ hasText: recipeTitle });
     await expect(publishedRow.getByText('published')).toBeVisible();
     await publishedRow.getByRole('link', { name: 'Ver pública' }).click();
-    await expect(page.getByRole('heading', { name: 'Receta E2E Editada' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: recipeTitle })).toBeVisible();
 
     await page.getByRole('link', { name: 'Salir' }).click();
     await page.waitForURL('**/login');
@@ -59,11 +69,15 @@ test.describe.serial('critical browser flows', () => {
     await page.getByRole('button', { name: 'Acceder' }).click();
     await page.waitForURL('**/');
 
-    await page.goto('/buscar?q=Receta+E2E');
-    await expect(page.getByText('Receta E2E Editada')).toBeVisible();
+    communityEmail = `e2e-community-${Date.now()}@example.test`;
+    reviewBody = `Opinión E2E pendiente ${Date.now()}.`;
+    modifiedReviewBody = `Opinión E2E modificada ${Date.now()}.`;
 
-    await page.getByRole('link', { name: 'Receta E2E Editada' }).click();
-    await expect(page.getByRole('heading', { name: 'Receta E2E Editada' })).toBeVisible();
+    await page.goto(`/buscar?q=${encodeURIComponent(recipeTitle)}`);
+    await expect(page.getByText(recipeTitle)).toBeVisible();
+
+    await page.getByRole('link', { name: recipeTitle }).click();
+    await expect(page.getByRole('heading', { name: recipeTitle })).toBeVisible();
 
     await page.getByRole('button', { name: /Guardar en favoritos/ }).click();
     await page.waitForURL('**/recetas/**');
@@ -75,13 +89,13 @@ test.describe.serial('critical browser flows', () => {
     await page.getByRole('button', { name: 'Crear colección' }).click();
     await expect(page.getByRole('heading', { name: 'Colección E2E' })).toBeVisible();
 
-    await page.goto('/recetas/receta-e2e');
+    await page.goto(`/recetas/${recipeSlug}`);
     await page.getByLabel('Valoración').selectOption('5');
-    await page.getByLabel('Comentario (opcional)').fill('Opinión E2E pendiente.');
+    await page.getByLabel('Comentario (opcional)').fill(reviewBody);
     await page.getByRole('button', { name: 'Enviar opinión' }).click();
     await expect(page.getByRole('status')).toContainText('Gracias por tu opinión');
 
-    await page.getByLabel('Comentario', { exact: true }).fill('Opinión E2E modificada.');
+    await page.getByLabel('Comentario', { exact: true }).fill(modifiedReviewBody);
     await page.getByRole('button', { name: 'Modificar opinión' }).click();
     await expect(page.getByRole('status')).toContainText('Opinión modificada');
 
@@ -90,7 +104,7 @@ test.describe.serial('critical browser flows', () => {
     await expect(page.getByText('Opinión E2E modificada.')).toHaveCount(0);
 
     await page.getByLabel('Valoración').selectOption('5');
-    await page.getByLabel('Comentario (opcional)').fill('Opinión E2E pendiente.');
+    await page.getByLabel('Comentario (opcional)').fill(reviewBody);
     await page.getByRole('button', { name: 'Enviar opinión' }).click();
     await expect(page.getByRole('status')).toContainText('Gracias por tu opinión');
 
@@ -98,7 +112,7 @@ test.describe.serial('critical browser flows', () => {
     await page.waitForURL('**/login');
   });
 
-  test('admin moderation and authorization failures', async ({ browser }) => {
+  test('admin moderation and authorization failures', async ({ browser }, testInfo) => {
     const community = await browser.newContext();
     const communityPage = await community.newPage();
     await communityPage.goto('/login');
@@ -121,16 +135,16 @@ test.describe.serial('critical browser flows', () => {
     await adminPage.getByLabel('Contraseña').fill(adminPassword);
     await adminPage.getByRole('button', { name: 'Acceder' }).click();
     await adminPage.waitForURL('**/admin/2fa/verify');
-    await adminPage.getByLabel('Código').fill(adminRecoveryCode);
+    await adminPage.getByLabel('Código').fill(adminRecoveryCodes[testInfo.retry] || adminRecoveryCodes[0]);
     await adminPage.getByRole('button', { name: 'Verificar' }).click();
     await adminPage.waitForURL('**/admin');
 
     await adminPage.goto('/admin/opiniones');
-    const pending = adminPage.getByRole('row').filter({ hasText: 'Opinión E2E pendiente.' });
+    const pending = adminPage.getByRole('row').filter({ hasText: reviewBody });
     await expect(pending).toBeVisible();
     await pending.getByRole('button', { name: 'Aprobar' }).click();
     await adminPage.waitForURL('**/admin/opiniones');
-    await expect(adminPage.getByText('Opinión E2E pendiente.')).toHaveCount(0);
+    await expect(adminPage.getByText(reviewBody)).toHaveCount(0);
 
     await adminPage.getByRole('link', { name: 'Salir' }).click();
     await admin.close();
