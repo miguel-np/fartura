@@ -73,10 +73,6 @@ test.describe.serial('critical browser flows', () => {
     await page.getByRole('button', { name: 'Acceder' }).click();
     await page.waitForURL('**/');
 
-    communityEmail = `e2e-community-${Date.now()}@example.test`;
-    reviewBody = `Opinión E2E pendiente ${Date.now()}.`;
-    modifiedReviewBody = `Opinión E2E modificada ${Date.now()}.`;
-
     await page.goto(`/buscar?q=${encodeURIComponent(recipeTitle)}`);
     await expect(page.getByText(recipeTitle)).toBeVisible();
 
