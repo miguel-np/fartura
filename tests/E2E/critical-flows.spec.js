@@ -86,7 +86,7 @@ test.describe.serial('critical browser flows', () => {
     await page.getByRole('button', { name: /Guardar en favoritos/ }).click();
     await page.waitForURL('**/recetas/**');
     await page.getByRole('link', { name: 'Favoritos' }).click();
-    await expect(page.getByRole('link', { name: 'Receta E2E Editada' })).toBeVisible();
+    await expect(page.getByRole('link', { name: recipeTitle })).toBeVisible();
 
     await page.getByRole('link', { name: 'Colecciones' }).click();
     await page.getByLabel('Nueva colección').fill('Colección E2E');
