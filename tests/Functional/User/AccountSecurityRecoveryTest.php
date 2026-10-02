@@ -10,8 +10,8 @@ use App\User\Application\Security\UserSecurityTokenService;
 use App\User\Domain\Model\UserSecurityTokenType;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserSecurityTokenRecord;
-use Doctrine\ORM\EntityManagerInterface;
 use DateInterval;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Uid\Uuid;
 
@@ -87,7 +87,6 @@ final class AccountSecurityRecoveryTest extends WebTestCase
         ]);
         $client->submit($knownForm);
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('Si existe una cuenta', (string) $client->getResponse()->getContent());
         self::assertStringContainsString('Si existe una cuenta', (string) $client->getResponse()->getContent());
 
         $message = $mailer->lastMessage();
