@@ -57,7 +57,13 @@ test.describe.serial('critical browser flows', () => {
     await page.waitForURL('**/');
   });
 
-  test('registration, login, search, favorite, collection and review', async ({ page }) => {
+  test('registration, login, search, favorite, collection and review', async ({ browser }, testInfo) => {
+    const context = await browser.newContext({
+      extraHTTPHeaders: {
+        'X-Forwarded-For': `198.51.100.${testInfo.retry + 1}`,
+      },
+    });
+    const page = await context.newPage();
     communityEmail = `e2e-community-${Date.now()}@example.test`;
     reviewBody = `Opinión E2E pendiente ${Date.now()}.`;
     modifiedReviewBody = `Opinión E2E modificada ${Date.now()}.`;
@@ -110,6 +116,7 @@ test.describe.serial('critical browser flows', () => {
 
     await page.getByRole('link', { name: 'Salir' }).click();
     await page.waitForURL('**/');
+    await context.close();
   });
 
   test('admin moderation and authorization failures', async ({ browser }, testInfo) => {
