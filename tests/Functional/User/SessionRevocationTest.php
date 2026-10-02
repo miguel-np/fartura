@@ -43,6 +43,7 @@ final class SessionRevocationTest extends WebTestCase
         $user->changePasswordHash(password_hash('new-password', PASSWORD_BCRYPT));
         $entityManager->flush();
         $entityManager->clear();
+        self::ensureKernelShutdown();
 
         $client->request('GET', '/admin');
 
