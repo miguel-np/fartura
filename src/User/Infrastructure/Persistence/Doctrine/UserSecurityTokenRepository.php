@@ -9,7 +9,6 @@ use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserSecurityTokenRecord;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -38,12 +37,14 @@ final class UserSecurityTokenRepository extends ServiceEntityRepository
 
     public function findUsable(UserSecurityTokenType $type, string $tokenHash, DateTimeImmutable $now): ?UserSecurityTokenRecord
     {
-        return $this->findOneBy([
+        $token = $this->findOneBy([
             'type' => $type->value,
             'tokenHash' => $tokenHash,
             'usedAt' => null,
             'revokedAt' => null,
         ]);
+
+        return $token instanceof UserSecurityTokenRecord && $token->isUsableAt($now) ? $token : null;
     }
 
     public function findUsableForUpdate(UserSecurityTokenType $type, string $tokenHash, DateTimeImmutable $now): ?UserSecurityTokenRecord
@@ -68,10 +69,5 @@ final class UserSecurityTokenRepository extends ServiceEntityRepository
     public function save(UserSecurityTokenRecord $token): void
     {
         $this->getEntityManager()->persist($token);
-    }
-
-    private function getEntityManager(): EntityManagerInterface
-    {
-        return parent::getEntityManager();
     }
 }
