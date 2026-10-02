@@ -14,7 +14,7 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 #[ORM\Entity]
 #[ORM\Table(name: 'app_user')]
 #[ORM\UniqueConstraint(name: 'uniq_app_user_email', columns: ['email'])]
-final class UserRecord implements IdentifiableUserInterface, PasswordAuthenticatedUserInterface
+class UserRecord implements IdentifiableUserInterface, PasswordAuthenticatedUserInterface
 {
     /** @var list<string> */
     #[ORM\Column(type: 'json')]
