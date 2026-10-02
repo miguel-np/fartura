@@ -74,13 +74,13 @@ test.describe.serial('critical browser flows', () => {
     await page.waitForURL('**/');
 
     await page.goto(`/buscar?q=${encodeURIComponent(recipeTitle)}`);
-    await expect(page.getByText(recipeTitle)).toBeVisible();
+    await expect(page.getByRole('link', { name: recipeTitle, exact: true })).toBeVisible();
 
     await page.getByRole('link', { name: recipeTitle }).click();
     await expect(page.getByRole('heading', { name: recipeTitle })).toBeVisible();
 
     await page.getByRole('button', { name: /Guardar en favoritos/ }).click();
-    await page.waitForURL('**/recetas/**');
+    await page.waitForURL('**/receitas/**');
     await page.getByRole('link', { name: 'Favoritos' }).click();
     await expect(page.getByRole('link', { name: recipeTitle })).toBeVisible();
 
@@ -89,7 +89,7 @@ test.describe.serial('critical browser flows', () => {
     await page.getByRole('button', { name: 'Crear colección' }).click();
     await expect(page.getByRole('heading', { name: 'Colección E2E' })).toBeVisible();
 
-    await page.goto(`/recetas/${recipeSlug}`);
+    await page.goto(`/receitas/${recipeSlug}`);
     await page.getByLabel('Valoración').selectOption('5');
     await page.getByLabel('Comentario (opcional)').fill(reviewBody);
     await page.getByRole('button', { name: 'Enviar opinión' }).click();
@@ -100,7 +100,7 @@ test.describe.serial('critical browser flows', () => {
     await expect(page.getByRole('status')).toContainText('Opinión modificada');
 
     await page.getByRole('button', { name: 'Eliminar opinión' }).click();
-    await page.waitForURL('**/recetas/' + recipeSlug);
+    await page.waitForURL('**/receitas/' + recipeSlug);
     await expect(page.getByText(modifiedReviewBody)).toHaveCount(0);
 
     await page.getByLabel('Valoración').selectOption('5');
@@ -151,7 +151,7 @@ test.describe.serial('critical browser flows', () => {
 
     const verified = await browser.newContext();
     const verifiedPage = await verified.newPage();
-    await verifiedPage.goto('/recetas/' + recipeSlug);
+    await verifiedPage.goto('/receitas/' + recipeSlug);
     await expect(verifiedPage.getByText(reviewBody)).toBeVisible();
     await verified.close();
   });
