@@ -16,6 +16,7 @@ final class SessionRevocationTest extends WebTestCase
 {
     public function testPasswordChangeRevokesAuthenticatedSession(): void
     {
+        $client = static::createClient();
         $user = new UserRecord(
             Uuid::v7()->toRfc4122(),
             'session-' . bin2hex(random_bytes(4)) . '@example.test',
@@ -34,7 +35,6 @@ final class SessionRevocationTest extends WebTestCase
         $entityManager->flush();
         $entityManager->refresh($user);
 
-        $client = static::createClient();
         $this->authenticateAdmin($client, $user, $secret, $totp);
 
         $client->request('GET', '/admin');
