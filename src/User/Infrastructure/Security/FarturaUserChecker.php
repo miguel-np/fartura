@@ -16,6 +16,10 @@ final class FarturaUserChecker implements UserCheckerInterface
         if ($user instanceof UserRecord && !$user->isActive()) {
             throw new CustomUserMessageAccountStatusException('Esta cuenta está desactivada.');
         }
+
+        if ($user instanceof UserRecord && !$user->isEmailVerified()) {
+            throw new CustomUserMessageAccountStatusException('Debes verificar tu correo electrónico antes de acceder.');
+        }
     }
 
     public function checkPostAuth(UserInterface $user): void {}
