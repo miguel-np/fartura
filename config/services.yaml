@@ -39,6 +39,14 @@ services:
     arguments:
       - '%env(REDIS_URL)%'
 
+  App\Shared\Infrastructure\Session\RedisSessionHandler:
+    arguments:
+      $redis: '@Redis'
+      $prefix: 'fartura_session:'
+
+  fartura.session.handler:
+    alias: App\Shared\Infrastructure\Session\RedisSessionHandler
+
   App\User\Application\Notification\Mailer:
     alias: App\User\Infrastructure\Notification\PhpMailMailer
 
