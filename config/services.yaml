@@ -50,6 +50,9 @@ services:
   App\User\Application\Notification\Mailer:
     alias: App\User\Infrastructure\Notification\PhpMailMailer
 
+  App\User\UI\Http\SessionRevocationSubscriber:
+    tags: ['kernel.event_subscriber']
+
   App\User\Application\Security\TwoFactorSecretCipher:
     arguments:
       $appSecret: '%kernel.secret%'
