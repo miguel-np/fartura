@@ -60,7 +60,7 @@ final class SessionRevocationSubscriber implements EventSubscriberInterface
     public static function getSubscribedEvents(): array
     {
         return [
-            KernelEvents::REQUEST => ['onRequest', 0],
+            KernelEvents::REQUEST => ['onRequest', -64],
         ];
     }
 }
