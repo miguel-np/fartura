@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Comprueba tu correo | Fartura{% endblock %}
+
+{% block robots %}noindex,nofollow{% endblock %}
+
+{% block body %}
+<div class="page-header">
+  <h1>Comprueba tu correo</h1>
+</div>
+
+<div class="form-card">
+  <p>Hemos enviado un enlace de verificación a <strong>{{ email }}</strong>.</p>
+  <p>Debes verificarlo antes de acceder a tu cuenta.</p>
+  <p><a href="{{ path('app_email_verification_request') }}">Solicitar otro enlace</a></p>
+</div>
+{% endblock %}

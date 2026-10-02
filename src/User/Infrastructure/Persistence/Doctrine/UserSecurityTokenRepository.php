@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\User\Infrastructure\Persistence\Doctrine;
+
+use App\User\Domain\Model\UserSecurityTokenType;
+use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
+use App\User\Infrastructure\Persistence\Doctrine\Entity\UserSecurityTokenRecord;
+use DateTimeImmutable;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\LockMode;
+use Doctrine\Persistence\ManagerRegistry;
+
+final class UserSecurityTokenRepository extends ServiceEntityRepository
+{
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, UserSecurityTokenRecord::class);
+    }
+
+    public function revokeActive(UserRecord $user, UserSecurityTokenType $type, DateTimeImmutable $now): void
+    {
+        $this->createQueryBuilder('token')
+            ->update()
+            ->set('token.revokedAt', ':now')
+            ->where('token.user = :user')
+            ->andWhere('token.type = :type')
+            ->andWhere('token.usedAt IS NULL')
+            ->andWhere('token.revokedAt IS NULL')
+            ->setParameter('user', $user)
+            ->setParameter('type', $type->value)
+            ->setParameter('now', $now)
+            ->getQuery()
+            ->execute();
+    }
+
+    public function findUsable(UserSecurityTokenType $type, string $tokenHash, DateTimeImmutable $now): ?UserSecurityTokenRecord
+    {
+        $token = $this->findOneBy([
+            'type' => $type->value,
+            'tokenHash' => $tokenHash,
+            'usedAt' => null,
+            'revokedAt' => null,
+        ]);
+
+        return $token instanceof UserSecurityTokenRecord && $token->isUsableAt($now) ? $token : null;
+    }
+
+    public function findUsableForUpdate(UserSecurityTokenType $type, string $tokenHash, DateTimeImmutable $now): ?UserSecurityTokenRecord
+    {
+        $query = $this->createQueryBuilder('token')
+            ->andWhere('token.type = :type')
+            ->andWhere('token.tokenHash = :hash')
+            ->andWhere('token.usedAt IS NULL')
+            ->andWhere('token.revokedAt IS NULL')
+            ->andWhere('token.expiresAt > :now')
+            ->setParameter('type', $type->value)
+            ->setParameter('hash', $tokenHash)
+            ->setParameter('now', $now)
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE);
+
+        $result = $query->getOneOrNullResult();
+
+        return $result instanceof UserSecurityTokenRecord ? $result : null;
+    }
+
+    public function save(UserSecurityTokenRecord $token): void
+    {
+        $this->getEntityManager()->persist($token);
+    }
+}

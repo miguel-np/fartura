@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Enlace no válido | Fartura{% endblock %}
+
+{% block robots %}noindex,nofollow{% endblock %}
+
+{% block body %}
+<div class="page-header">
+  <h1>Enlace no válido o caducado</h1>
+</div>
+
+<div class="form-card">
+  <p>Este enlace ya no es válido. Solicita uno nuevo para continuar.</p>
+  <p>
+    <a href="{{ path('app_password_reset_request') }}">Recuperar contraseña</a>
+    ·
+    <a href="{{ path('app_email_verification_request') }}">Verificar correo</a>
+  </p>
+</div>
+{% endblock %}

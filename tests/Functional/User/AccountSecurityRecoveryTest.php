@@ -1,0 +1,180 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional\User;
+
+use App\Tests\Support\InMemoryMailer;
+use App\User\Application\Notification\Mailer;
+use App\User\Application\Security\UserSecurityTokenService;
+use App\User\Domain\Model\UserSecurityTokenType;
+use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
+use App\User\Infrastructure\Persistence\Doctrine\Entity\UserSecurityTokenRecord;
+use DateInterval;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Uid\Uuid;
+
+final class AccountSecurityRecoveryTest extends WebTestCase
+{
+    public function testRegistrationRequiresEmailVerificationAndTokenIsSingleUse(): void
+    {
+        $mailer = static::getContainer()->get(Mailer::class);
+        self::assertInstanceOf(InMemoryMailer::class, $mailer);
+        $mailer->reset();
+
+        $client = static::createClient();
+        $email = 'verify-' . bin2hex(random_bytes(4)) . '@example.test';
+
+        $crawler = $client->request('GET', '/registro');
+        $form = $crawler->selectButton('Crear cuenta')->form([
+            'email' => $email,
+            'password' => 'a-very-long-password',
+        ]);
+
+        $client->submit($form);
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Comprueba tu correo', (string) $client->getResponse()->getContent());
+
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $user = $entityManager->getRepository(UserRecord::class)->findOneBy(['email' => $email]);
+
+        self::assertNotNull($user);
+        self::assertFalse($user->isEmailVerified());
+
+        $message = $mailer->lastMessage();
+        self::assertSame($email, $message['recipient']);
+        self::assertStringContainsString('Verifica tu correo', $message['subject']);
+        self::assertMatchesRegularExpression('/\/verificar-email\/([a-f0-9]{64})/', $message['body']);
+
+        preg_match('/\/verificar-email\/([a-f0-9]{64})/', $message['body'], $matches);
+        self::assertArrayHasKey(1, $matches);
+
+        $path = '/verificar-email/' . $matches[1];
+        $client->request('GET', $path);
+        self::assertResponseIsSuccessful();
+
+        $entityManager->refresh($user);
+        self::assertTrue($user->isEmailVerified());
+
+        $client->request('GET', $path);
+        self::assertResponseStatusCodeSame(410);
+    }
+
+    public function testPasswordResetDoesNotEnumerateAccountsAndIsSingleUse(): void
+    {
+        $mailer = static::getContainer()->get(Mailer::class);
+        self::assertInstanceOf(InMemoryMailer::class, $mailer);
+        $mailer->reset();
+
+        $client = static::createClient();
+        $user = $this->createUser('reset-' . bin2hex(random_bytes(4)) . '@example.test', 'old-password-123');
+
+        $unknownCrawler = $client->request('GET', '/recuperar-contrasena');
+        $unknownForm = $unknownCrawler->selectButton('Enviar enlace')->form([
+            'email' => 'unknown-' . bin2hex(random_bytes(4)) . '@example.test',
+        ]);
+        $client->submit($unknownForm);
+        self::assertResponseIsSuccessful();
+        $unknownContent = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('Si existe una cuenta', $unknownContent);
+        self::assertCount(0, $mailer->messages());
+
+        $knownCrawler = $client->request('GET', '/recuperar-contrasena');
+        $knownForm = $knownCrawler->selectButton('Enviar enlace')->form([
+            'email' => $user->email(),
+        ]);
+        $client->submit($knownForm);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Si existe una cuenta', (string) $client->getResponse()->getContent());
+
+        $message = $mailer->lastMessage();
+        self::assertSame($user->email(), $message['recipient']);
+        self::assertStringContainsString('Recupera tu contraseña', $message['subject']);
+        self::assertMatchesRegularExpression('/\/recuperar-contrasena\/([a-f0-9]{64})/', $message['body']);
+
+        preg_match('/\/recuperar-contrasena\/([a-f0-9]{64})/', $message['body'], $matches);
+        self::assertArrayHasKey(1, $matches);
+        $rawToken = $matches[1];
+
+        $repository = static::getContainer()->get(EntityManagerInterface::class)->getRepository(UserSecurityTokenRecord::class);
+        $tokenRecord = $repository->findOneBy([
+            'user' => $user,
+            'type' => UserSecurityTokenType::PasswordReset->value,
+        ]);
+
+        self::assertNotNull($tokenRecord);
+        self::assertNotSame($rawToken, $tokenRecord->tokenHash());
+        self::assertSame(64, strlen($tokenRecord->tokenHash()));
+
+        $client->request('GET', '/recuperar-contrasena/' . $rawToken);
+        self::assertResponseIsSuccessful();
+
+        $resetCrawler = $client->getCrawler();
+        $resetForm = $resetCrawler->selectButton('Cambiar contraseña')->form([
+            'password' => 'new-password-123',
+            'password_confirmation' => 'new-password-123',
+        ]);
+        $client->submit($resetForm);
+
+        self::assertResponseRedirects('/login');
+
+        $client->request('GET', '/recuperar-contrasena/' . $rawToken);
+        self::assertResponseStatusCodeSame(410);
+
+        $loginCrawler = $client->request('GET', '/login');
+        $loginForm = $loginCrawler->selectButton('Acceder')->form([
+            '_username' => $user->email(),
+            '_password' => 'new-password-123',
+        ]);
+        $client->submit($loginForm);
+        self::assertResponseRedirects('/');
+    }
+
+    public function testTokenBearingRoutesDoNotSendReferrerInformation(): void
+    {
+        $user = $this->createUser('headers-' . bin2hex(random_bytes(4)) . '@example.test', 'old-password-123');
+        $service = static::getContainer()->get(UserSecurityTokenService::class);
+        $passwordToken = $service->issue($user, UserSecurityTokenType::PasswordReset, new DateInterval('PT1H'));
+
+        $client = static::createClient();
+        $client->request('GET', '/recuperar-contrasena/' . $passwordToken);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('no-referrer', $client->getResponse()->headers->get('Referrer-Policy'));
+
+        $user->markEmailUnverified();
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+        $verificationToken = $service->issue($user, UserSecurityTokenType::EmailVerification, new DateInterval('PT1H'));
+
+        $client->request('GET', '/verificar-email/' . $verificationToken);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('no-referrer', $client->getResponse()->headers->get('Referrer-Policy'));
+    }
+
+    public function testExpiredPasswordResetTokenIsRejected(): void
+    {
+        $user = $this->createUser('expired-' . bin2hex(random_bytes(4)) . '@example.test', 'old-password-123');
+        $service = static::getContainer()->get(UserSecurityTokenService::class);
+        $token = $service->issue($user, UserSecurityTokenType::PasswordReset, new DateInterval('PT0S'));
+
+        $client = static::createClient();
+        $client->request('GET', '/recuperar-contrasena/' . $token);
+
+        self::assertResponseStatusCodeSame(410);
+    }
+
+    private function createUser(string $email, string $password): UserRecord
+    {
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $user = new UserRecord(Uuid::v7()->toRfc4122(), $email, 'placeholder');
+        $hasher = static::getContainer()->get(\Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface::class);
+        $user->changePasswordHash($hasher->hashPassword($user, $password));
+        $entityManager->persist($user);
+        $entityManager->flush();
+
+        return $user;
+    }
+}

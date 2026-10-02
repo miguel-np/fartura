@@ -60,3 +60,5 @@ El primer entorno productivo se despliega en un VPS mediante Docker Compose:
 El procedimiento real está en `docs/operations.md` y los scripts de release en `ops/`.
 
 La persistencia de media en object storage sigue siendo la dependencia descrita en #8 antes de escalar la capa web a múltiples nodos. El flujo de CI/CD está documentado en docs/ci-cd.md. Las pruebas de navegador y accesibilidad están documentadas en `docs/frontend-testing.md`.
+
+La autenticación incluye verificación de correo y recuperación de contraseña mediante tokens persistidos, hasheados, de un solo uso y con expiración. Para producción configura `MAILER_FROM` y el MTA/agente de correo que PHP utilice para la entrega.
