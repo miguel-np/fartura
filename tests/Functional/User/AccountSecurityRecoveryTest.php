@@ -132,6 +132,28 @@ final class AccountSecurityRecoveryTest extends WebTestCase
         self::assertResponseRedirects('/');
     }
 
+    public function testTokenBearingRoutesDoNotSendReferrerInformation(): void
+    {
+        $user = $this->createUser('headers-' . bin2hex(random_bytes(4)) . '@example.test', 'old-password-123');
+        $service = static::getContainer()->get(UserSecurityTokenService::class);
+        $passwordToken = $service->issue($user, UserSecurityTokenType::PasswordReset, new DateInterval('PT1H'));
+
+        $client = static::createClient();
+        $client->request('GET', '/recuperar-contrasena/' . $passwordToken);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('no-referrer', $client->getResponse()->headers->get('Referrer-Policy'));
+
+        $user->markEmailUnverified();
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+        $verificationToken = $service->issue($user, UserSecurityTokenType::EmailVerification, new DateInterval('PT1H'));
+
+        $client->request('GET', '/verificar-email/' . $verificationToken);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('no-referrer', $client->getResponse()->headers->get('Referrer-Policy'));
+    }
+
     public function testExpiredPasswordResetTokenIsRejected(): void
     {
         $user = $this->createUser('expired-' . bin2hex(random_bytes(4)) . '@example.test', 'old-password-123');
