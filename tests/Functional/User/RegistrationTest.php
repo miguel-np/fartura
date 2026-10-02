@@ -26,11 +26,11 @@ final class RegistrationTest extends WebTestCase
 
     public function testUserCanRegisterAndMustVerifyEmail(): void
     {
+        $client = static::createClient();
         $mailer = static::getContainer()->get(Mailer::class);
         self::assertInstanceOf(InMemoryMailer::class, $mailer);
         $mailer->reset();
 
-        $client = static::createClient();
         $email = 'register-' . bin2hex(random_bytes(4)) . '@example.test';
 
         $crawler = $client->request('GET', '/registro');
