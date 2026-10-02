@@ -19,11 +19,11 @@ final class AccountSecurityRecoveryTest extends WebTestCase
 {
     public function testRegistrationRequiresEmailVerificationAndTokenIsSingleUse(): void
     {
+        $client = static::createClient();
         $mailer = static::getContainer()->get(Mailer::class);
         self::assertInstanceOf(InMemoryMailer::class, $mailer);
         $mailer->reset();
 
-        $client = static::createClient();
         $email = 'verify-' . bin2hex(random_bytes(4)) . '@example.test';
 
         $crawler = $client->request('GET', '/registro');
@@ -64,11 +64,11 @@ final class AccountSecurityRecoveryTest extends WebTestCase
 
     public function testPasswordResetDoesNotEnumerateAccountsAndIsSingleUse(): void
     {
+        $client = static::createClient();
         $mailer = static::getContainer()->get(Mailer::class);
         self::assertInstanceOf(InMemoryMailer::class, $mailer);
         $mailer->reset();
 
-        $client = static::createClient();
         $user = $this->createUser('reset-' . bin2hex(random_bytes(4)) . '@example.test', 'old-password-123');
 
         $unknownCrawler = $client->request('GET', '/recuperar-contrasena');
@@ -134,11 +134,11 @@ final class AccountSecurityRecoveryTest extends WebTestCase
 
     public function testTokenBearingRoutesDoNotSendReferrerInformation(): void
     {
+        $client = static::createClient();
         $user = $this->createUser('headers-' . bin2hex(random_bytes(4)) . '@example.test', 'old-password-123');
         $service = static::getContainer()->get(UserSecurityTokenService::class);
         $passwordToken = $service->issue($user, UserSecurityTokenType::PasswordReset, new DateInterval('PT1H'));
 
-        $client = static::createClient();
         $client->request('GET', '/recuperar-contrasena/' . $passwordToken);
 
         self::assertResponseIsSuccessful();
@@ -156,11 +156,11 @@ final class AccountSecurityRecoveryTest extends WebTestCase
 
     public function testExpiredPasswordResetTokenIsRejected(): void
     {
+        $client = static::createClient();
         $user = $this->createUser('expired-' . bin2hex(random_bytes(4)) . '@example.test', 'old-password-123');
         $service = static::getContainer()->get(UserSecurityTokenService::class);
         $token = $service->issue($user, UserSecurityTokenType::PasswordReset, new DateInterval('PT0S'));
 
-        $client = static::createClient();
         $client->request('GET', '/recuperar-contrasena/' . $token);
 
         self::assertResponseStatusCodeSame(410);
