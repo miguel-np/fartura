@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\User\Infrastructure\Persistence\Doctrine\Entity;
 
 use App\Shared\Security\IdentifiableUserInterface;
+use DateTimeImmutable;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use InvalidArgumentException;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -41,9 +43,13 @@ final class UserRecord implements IdentifiableUserInterface, PasswordAuthenticat
         private array $twoFactorRecoveryCodes = [],
         #[ORM\Column(name: 'two_factor_enabled', type: 'boolean')]
         private bool $twoFactorEnabled = false,
+        #[ORM\Column(name: 'email_verified_at', type: Types::DATETIME_IMMUTABLE, nullable: true)]
+        private ?DateTimeImmutable $emailVerifiedAt = null,
+        bool $emailVerified = true,
     ) {
         $this->email = self::normalizeEmail($email);
         $this->roles = array_values(array_unique(array_merge(['ROLE_USER'], $roles)));
+        $this->emailVerifiedAt = $emailVerified ? new DateTimeImmutable() : null;
     }
 
     public function getUserId(): string
@@ -78,6 +84,21 @@ final class UserRecord implements IdentifiableUserInterface, PasswordAuthenticat
     public function isActive(): bool
     {
         return $this->active;
+    }
+
+    public function isEmailVerified(): bool
+    {
+        return null !== $this->emailVerifiedAt;
+    }
+
+    public function markEmailUnverified(): void
+    {
+        $this->emailVerifiedAt = null;
+    }
+
+    public function verifyEmail(): void
+    {
+        $this->emailVerifiedAt ??= new DateTimeImmutable();
     }
 
     public function isAdmin(): bool
