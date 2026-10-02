@@ -39,12 +39,17 @@ services:
     arguments:
       - '%env(REDIS_URL)%'
 
+  App\User\Application\Notification\Mailer:
+    alias: App\User\Infrastructure\Notification\PhpMailMailer
+
   App\User\Application\Security\TwoFactorSecretCipher:
     arguments:
       $appSecret: '%kernel.secret%'
 
 when@test:
   services:
+    App\User\Application\Notification\Mailer:
+      alias: App\Tests\Support\InMemoryMailer
     App\Media\Application\Port\ObjectStorage:
       alias: App\Media\Infrastructure\Storage\LocalObjectStorage
     App\Media\Infrastructure\Storage\LocalObjectStorage:
