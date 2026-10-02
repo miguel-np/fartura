@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
-use Symfony\ComponentRouting\Generator\UrlGeneratorInterface;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Uid\Uuid;
@@ -64,6 +64,6 @@ final class SessionRevocationSubscriberTest extends TestCase
 
         self::assertTrue($event->getResponse()->isRedirect('/login'));
         self::assertSame(302, $event->getResponse()->getStatusCode());
-        self::assertSame('', $session->get('_fartura_session_version'));
+        self::assertNull($session->get('_fartura_session_version'));
     }
 }
