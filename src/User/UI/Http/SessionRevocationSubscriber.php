@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\User\UI\Http;
 
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\ControllerArgumentsEvent;
@@ -14,7 +15,10 @@ use Symfony\Component\Security\Core\Exception\AuthenticationException;
 
 final class SessionRevocationSubscriber implements EventSubscriberInterface
 {
-    public function __construct(private readonly Security $security) {}
+    public function __construct(
+        private readonly Security $security,
+        private readonly EntityManagerInterface $entityManager,
+    ) {}
 
     public function onRequest(RequestEvent $event): void
     {
@@ -57,7 +61,8 @@ final class SessionRevocationSubscriber implements EventSubscriberInterface
         }
 
         $version = $request->getSession()->get('_fartura_session_version');
-        if (!is_int($version) || $version === $user->getSessionVersion()) {
+        $persistedUser = $this->entityManager->getRepository(UserRecord::class)->find($user->getUserId());
+        if (!$persistedUser instanceof UserRecord || !is_int($version) || $version === $persistedUser->getSessionVersion()) {
             return;
         }
 
