@@ -3,7 +3,7 @@
 Fartura mantiene dos niveles de comprobación de navegador:
 
 - **Accesibilidad/responsive**: `tests/E2E/accessibility.spec.js`.
-- **Flujos E2E**: `tests/E2E/critical-flows.spec.js` cuando esté implementado #50.
+- **Flujos E2E**: `tests/E2E/critical-flows.spec.js`, con los recorridos de registro/login/logout, búsqueda/receta, editorial crear/editar/publicar, favoritos, colecciones, opiniones, moderación y fallos de autorización.
 
 Los tests se ejecutan contra una instancia real de Symfony y PostgreSQL/Redis del CI, nunca contra producción ni servicios externos.
 
@@ -34,4 +34,19 @@ Los tests comprueban:
 - layouts en 375px, 768px y 1440px.
 - pantalla editorial con sus grupos de ingredientes y pasos.
 
-Los tests de navegador conservan trace, screenshot y vídeo cuando fallan; CI publica el diagnóstico como artifact.
+Los tests de navegador se ejecutan de forma serial para aislar fixtures compartidos. Conservan trace, screenshot y vídeo cuando fallan; CI publica el diagnóstico como artifact.
+
+
+## Flujos funcionales E2E
+
+La suite crítica se ejecuta contra el mismo runtime real que el CI, con fixtures aislados y un único worker, y valida:
+
+- registro, login y logout;
+- búsqueda y navegación a una receta publicada;
+- creación, edición versionada y publicación editorial;
+- favoritos y colecciones;
+- creación de una opinión pendiente;
+- moderación administrativa;
+- rechazo de acceso de un usuario normal a rutas editoriales y administrativas.
+
+La edición editorial crea una nueva versión de la receta en lugar de mutar una versión publicada.

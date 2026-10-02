@@ -13,10 +13,10 @@ final class RecipeVersionFactory
     /**
      * @param array<string, mixed> $payload
      */
-    public function draftVersion(array $payload): RecipeVersion
+    public function draftVersion(array $payload, int $versionNumber = 1): RecipeVersion
     {
         $version = RecipeVersion::draft(
-            1,
+            $versionNumber,
             trim((string) ($payload['title'] ?? '')),
             isset($payload['description']) ? (string) $payload['description'] : null,
             isset($payload['prepMinutes']) ? (int) $payload['prepMinutes'] : null,
