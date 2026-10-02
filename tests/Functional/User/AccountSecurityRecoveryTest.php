@@ -171,7 +171,7 @@ final class AccountSecurityRecoveryTest extends WebTestCase
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $user = new UserRecord(Uuid::v7()->toRfc4122(), $email, 'placeholder');
         $hasher = static::getContainer()->get(\Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface::class);
-        $user->changePasswordHash($hasher->hashPassword($user, $password));
+        $user->changePasswordHash(password_hash($password, PASSWORD_BCRYPT));
         $entityManager->persist($user);
         $entityManager->flush();
 
