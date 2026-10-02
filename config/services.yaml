@@ -58,6 +58,8 @@ when@test:
   services:
     App\Tests\Support\InMemoryMailer:
       public: true
+    App\User\Infrastructure\Notification\PhpMailMailer:
+      alias: App\Tests\Support\InMemoryMailer
     App\User\Application\Notification\Mailer:
       alias: App\Tests\Support\InMemoryMailer
     App\Media\Application\Port\ObjectStorage:
