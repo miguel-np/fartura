@@ -6,7 +6,6 @@ namespace App\User\UI\Http;
 
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
@@ -17,7 +16,6 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 final class SessionRevocationSubscriber implements EventSubscriberInterface
 {
     public function __construct(
-        private readonly Security $security,
         private readonly EntityManagerInterface $entityManager,
         private readonly TokenStorageInterface $tokenStorage,
         private readonly UrlGeneratorInterface $urlGenerator,
@@ -34,7 +32,8 @@ final class SessionRevocationSubscriber implements EventSubscriberInterface
             return;
         }
 
-        $user = $this->security->getUser();
+        $token = $this->tokenStorage->getToken();
+        $user = $token?->getUser();
         if (!$user instanceof UserRecord) {
             return;
         }
