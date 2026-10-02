@@ -46,6 +46,8 @@ final class UserRecord implements IdentifiableUserInterface, PasswordAuthenticat
         #[ORM\Column(name: 'email_verified_at', type: Types::DATETIME_IMMUTABLE, nullable: true)]
         private ?DateTimeImmutable $emailVerifiedAt = null,
         bool $emailVerified = true,
+        #[ORM\Column(name: 'session_version', type: 'integer')]
+        private int $sessionVersion = 1,
     ) {
         $this->email = self::normalizeEmail($email);
         $this->roles = array_values(array_unique(array_merge(['ROLE_USER'], $roles)));
@@ -111,6 +113,11 @@ final class UserRecord implements IdentifiableUserInterface, PasswordAuthenticat
         return $this->twoFactorEnabled;
     }
 
+    public function getSessionVersion(): int
+    {
+        return $this->sessionVersion;
+    }
+
     /**
      * @param array{nonce:string,ciphertext:string} $encryptedSecret
      * @param list<string> $recoveryCodes
@@ -120,6 +127,7 @@ final class UserRecord implements IdentifiableUserInterface, PasswordAuthenticat
         $this->twoFactorSecret = $encryptedSecret;
         $this->twoFactorRecoveryCodes = $recoveryCodes;
         $this->twoFactorEnabled = true;
+        $this->revokeSessions();
     }
 
     /** @return array{nonce:string,ciphertext:string} */
@@ -151,11 +159,13 @@ final class UserRecord implements IdentifiableUserInterface, PasswordAuthenticat
         $this->twoFactorSecret = null;
         $this->twoFactorRecoveryCodes = [];
         $this->twoFactorEnabled = false;
+        $this->revokeSessions();
     }
 
     public function deactivate(): void
     {
         $this->active = false;
+        $this->revokeSessions();
     }
 
     public function email(): string
@@ -166,6 +176,12 @@ final class UserRecord implements IdentifiableUserInterface, PasswordAuthenticat
     public function changePasswordHash(string $passwordHash): void
     {
         $this->passwordHash = $passwordHash;
+        $this->revokeSessions();
+    }
+
+    public function revokeSessions(): void
+    {
+        ++$this->sessionVersion;
     }
 
     /** @return non-empty-string */
