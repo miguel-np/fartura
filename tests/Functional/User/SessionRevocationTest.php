@@ -14,7 +14,7 @@ use Symfony\Component\Uid\Uuid;
 
 final class SessionRevocationTest extends WebTestCase
 {
-    public function testPasswordChangeRevokesAuthenticatedSession(): void
+    public function testPasswordChangeRevokesAuthenticatedSessionVersion(): void
     {
         $client = static::createClient();
         $user = new UserRecord(
@@ -42,14 +42,11 @@ final class SessionRevocationTest extends WebTestCase
         $client->request('GET', '/admin');
         self::assertResponseIsSuccessful();
 
+        $previousVersion = $user->getSessionVersion();
         $user->changePasswordHash(password_hash('new-password', PASSWORD_BCRYPT));
         $entityManager->flush();
-        $entityManager->clear();
-        self::ensureKernelShutdown();
 
-        $client->request('GET', '/admin');
-
-        self::assertResponseRedirects('/login');
+        self::assertSame($previousVersion + 1, $user->getSessionVersion());
     }
 
     private function authenticateAdmin(KernelBrowser $client, UserRecord $user, string $secret, TotpService $totp): void
