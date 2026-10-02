@@ -72,7 +72,8 @@ test.describe.serial('critical browser flows', () => {
     await page.getByLabel('Correo electrónico').fill(communityEmail);
     await page.getByLabel('Contraseña').fill(communityPassword);
     await page.getByRole('button', { name: 'Crear cuenta' }).click();
-    await page.waitForURL('**/login');
+    await expect(page.getByRole('heading', { name: 'Comprueba tu correo' })).toBeVisible();
+    await page.goto('/login');
 
     await page.getByLabel('Correo electrónico').fill(communityEmail);
     await page.getByLabel('Contraseña').fill(communityPassword);
