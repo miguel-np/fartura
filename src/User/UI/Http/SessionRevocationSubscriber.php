@@ -7,17 +7,14 @@ namespace App\User\UI\Http;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
-use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpKernel\Event\ControllerArgumentsEvent;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Security\Core\Exception\AuthenticationException;
 
 final class SessionRevocationSubscriber implements EventSubscriberInterface
 {
-    public function __construct(
-        private readonly Security $security,
-        private readonly UrlGeneratorInterface $urlGenerator,
-    ) {}
+    public function __construct(private readonly Security $security) {}
 
     public function onRequest(RequestEvent $event): void
     {
@@ -40,22 +37,39 @@ final class SessionRevocationSubscriber implements EventSubscriberInterface
 
         if (!is_int($version)) {
             $session->set('_fartura_session_version', $user->getSessionVersion());
+        }
+    }
 
+    public function onControllerArguments(ControllerArgumentsEvent $event): void
+    {
+        if (!$event->isMainRequest()) {
             return;
         }
 
-        if ($version === $user->getSessionVersion()) {
+        $request = $event->getRequest();
+        if (!$request->hasSession()) {
             return;
         }
 
-        $session->clear();
-        $event->setResponse(new RedirectResponse($this->urlGenerator->generate('app_login')));
+        $user = $this->security->getUser();
+        if (!$user instanceof UserRecord) {
+            return;
+        }
+
+        $version = $request->getSession()->get('_fartura_session_version');
+        if (!is_int($version) || $version === $user->getSessionVersion()) {
+            return;
+        }
+
+        $request->getSession()->clear();
+        throw new AuthenticationException('Authenticated session has been revoked.');
     }
 
     public static function getSubscribedEvents(): array
     {
         return [
             KernelEvents::REQUEST => ['onRequest', -10],
+            KernelEvents::CONTROLLER_ARGUMENTS => ['onControllerArguments', 0],
         ];
     }
 }
