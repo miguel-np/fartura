@@ -69,6 +69,7 @@ test.describe.serial('critical browser flows', () => {
     communityEmail = communityFixtureEmail;
     reviewBody = `Opinión E2E pendiente ${Date.now()}.`;
     modifiedReviewBody = `Opinión E2E modificada ${Date.now()}.`;
+    const collectionName = `Colección E2E ${Date.now()}`;
 
     await page.goto('/login');
     await page.getByLabel('Correo electrónico').fill(communityFixtureEmail);
@@ -88,9 +89,9 @@ test.describe.serial('critical browser flows', () => {
     await expect(page.getByRole('link', { name: recipeTitle })).toBeVisible();
 
     await page.getByRole('link', { name: 'Colecciones' }).click();
-    await page.getByLabel('Nueva colección').fill('Colección E2E');
+    await page.getByLabel('Nueva colección').fill(collectionName);
     await page.getByRole('button', { name: 'Crear colección' }).click();
-    await expect(page.getByRole('heading', { name: 'Colección E2E' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: collectionName, exact: true })).toBeVisible();
 
     await page.goto(`/receitas/${recipeSlug}`);
     await page.getByLabel('Valoración').selectOption('5');
