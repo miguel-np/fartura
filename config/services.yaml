@@ -50,9 +50,14 @@ services:
 
 when@test:
   services:
-    App\Tests\Support\InMemoryMailer: ~
+    _defaults:
+      autowire: true
+      autoconfigure: true
+    App\Tests\Support\InMemoryMailer:
+      public: true
     App\User\Application\Notification\Mailer:
       alias: App\Tests\Support\InMemoryMailer
+      public: true
     App\User\UI\Http\RegistrationController:
       arguments:
         $mailer: '@App\Tests\Support\InMemoryMailer'
