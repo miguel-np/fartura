@@ -50,3 +50,12 @@ La suite crítica se ejecuta contra el mismo runtime real que el CI, con fixture
 - rechazo de acceso de un usuario normal a rutas editoriales y administrativas.
 
 La edición editorial crea una nueva versión de la receta en lugar de mutar una versión publicada.
+
+
+## Presupuestos de rendimiento
+
+Las páginas públicas críticas se comprueban con Playwright en Chromium mediante las APIs nativas de Performance. El test registra LCP, CLS e INP y falla si supera los presupuestos de referencia: **LCP 2.5 s**, **CLS 0.10** e **INP 200 ms**. También comprueba que las páginas públicas no carguen JavaScript global y que la hoja CSS principal permanezca por debajo de 20 KiB.
+
+Las mediciones se ejecutan contra el mismo Symfony + PostgreSQL + Redis del CI, sin servicios externos. La prueba crea su propia receta publicada para medir también /receitas/{slug} y mide Home, Search y Recipe con la misma preparación.
+
+No se añaden atributos de carga diferida ni URLs responsive artificiales mientras no haya imágenes públicas renderizadas por estas plantillas. Las imágenes responsive, formatos y dimensiones explícitas quedan coordinados con #8, que proporciona las variantes del pipeline de media.
