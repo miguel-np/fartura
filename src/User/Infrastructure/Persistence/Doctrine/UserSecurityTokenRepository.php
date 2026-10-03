@@ -40,12 +40,28 @@ final class UserSecurityTokenRepository extends ServiceEntityRepository
 
     public function findUsable(UserSecurityTokenType $type, string $tokenHash, DateTimeImmutable $now): ?UserSecurityTokenRecord
     {
-        $token = $this->findOneBy([
-            'type' => $type->value,
+        $token = $this->createQueryBuilder('token')
+            ->addSelect('user')
+            ->innerJoin('token.user', 'user')
+            ->andWhere('token.type = :type')
+            ->andWhere('token.tokenHash = :hash')
+            ->andWhere('token.usedAt IS NULL')
+            ->andWhere('token.revokedAt IS NULL')
+            ->setParameter('type', $type->value)
+            ->setParameter('hash', $tokenHash)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        /*
+         * Keep the associated user hydrated here: UserRecord is intentionally final,
+         * and PHP 8.3 cannot generate a lazy ghost proxy for final classes.
+         */
+        /* removed legacy findOneBy */
+        /*
             'tokenHash' => $tokenHash,
             'usedAt' => null,
             'revokedAt' => null,
-        ]);
+        */
 
         return $token instanceof UserSecurityTokenRecord && $token->isUsableAt($now) ? $token : null;
     }
