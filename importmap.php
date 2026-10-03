@@ -14,6 +14,6 @@ return [
         'version' => '3.2.2',
     ],
     '@symfony/stimulus-bundle' => [
-        'path' => './vendor/symfony/stimulus-bundle/assets/dist/loader.js',
+        'path' => 'symfony/stimulus-bundle/dist/loader.js',
     ],
 ];
