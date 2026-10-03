@@ -53,6 +53,8 @@ final class UserSecurityTokenRepository extends ServiceEntityRepository
     public function findUsableForUpdate(UserSecurityTokenType $type, string $tokenHash, DateTimeImmutable $now): ?UserSecurityTokenRecord
     {
         $query = $this->createQueryBuilder('token')
+            ->addSelect('user')
+            ->innerJoin('token.user', 'user')
             ->andWhere('token.type = :type')
             ->andWhere('token.tokenHash = :hash')
             ->andWhere('token.usedAt IS NULL')
