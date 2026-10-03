@@ -1,0 +1,11 @@
+{% if total_pages|default(1) > 1 %}
+<nav aria-label="Paginación">
+  <ul class="pagination">
+    {% if current_page|default(1) > 1 %}<li><a href="{{ path(route, route_params|default({})|merge({page: current_page - 1})) }}" rel="prev">Anterior</a></li>{% endif %}
+    {% for page in 1..total_pages %}
+      <li>{% if page == current_page %}<span aria-current="page">{{ page }}</span>{% else %}<a href="{{ path(route, route_params|default({})|merge({page: page})) }}">{{ page }}</a>{% endif %}</li>
+    {% endfor %}
+    {% if current_page < total_pages %}<li><a href="{{ path(route, route_params|default({})|merge({page: current_page + 1})) }}" rel="next">Siguiente</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}
