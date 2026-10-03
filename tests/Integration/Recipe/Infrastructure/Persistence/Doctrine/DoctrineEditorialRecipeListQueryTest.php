@@ -79,24 +79,28 @@ final class DoctrineEditorialRecipeListQueryTest extends KernelTestCase
         self::assertCount(3, $items);
         self::assertContainsOnlyInstancesOf(EditorialRecipeListItem::class, $items);
 
-        $itemsBySlug = [];
+        $itemsBySlugPrefix = [];
         foreach ($items as $item) {
-            $itemsBySlug[$item->slug] = $item;
+            foreach (['draft-read-model', 'empty-read-model', 'published-read-model'] as $prefix) {
+                if (str_starts_with($item->slug, $prefix . '-')) {
+                    $itemsBySlugPrefix[$prefix] = $item;
+                }
+            }
         }
 
-        self::assertSame($emptyRecipeId, $itemsBySlug['empty-read-model']->id);
-        self::assertSame('(sin título)', $itemsBySlug['empty-read-model']->title);
-        self::assertNull($itemsBySlug['empty-read-model']->latestStatus);
-        self::assertFalse($itemsBySlug['empty-read-model']->published);
-        self::assertFalse($itemsBySlug['empty-read-model']->publishable);
+        self::assertSame($emptyRecipeId, $itemsBySlugPrefix['empty-read-model']->id);
+        self::assertSame('(sin título)', $itemsBySlugPrefix['empty-read-model']->title);
+        self::assertNull($itemsBySlugPrefix['empty-read-model']->latestStatus);
+        self::assertFalse($itemsBySlugPrefix['empty-read-model']->published);
+        self::assertFalse($itemsBySlugPrefix['empty-read-model']->publishable);
 
-        self::assertSame($draftRecipeId, $itemsBySlug['draft-read-model']->id);
-        self::assertSame('Borrador actual', $itemsBySlug['draft-read-model']->title);
-        self::assertSame(RecipeStatus::Draft, $itemsBySlug['draft-read-model']->latestStatus);
-        self::assertTrue($itemsBySlug['draft-read-model']->published);
-        self::assertTrue($itemsBySlug['draft-read-model']->publishable);
+        self::assertSame($draftRecipeId, $itemsBySlugPrefix['draft-read-model']->id);
+        self::assertSame('Borrador actual', $itemsBySlugPrefix['draft-read-model']->title);
+        self::assertSame(RecipeStatus::Draft, $itemsBySlugPrefix['draft-read-model']->latestStatus);
+        self::assertTrue($itemsBySlugPrefix['draft-read-model']->published);
+        self::assertTrue($itemsBySlugPrefix['draft-read-model']->publishable);
 
-        self::assertSame($publishedRecipeId, $itemsBySlug['published-read-model']->id);
+        self::assertSame($publishedRecipeId, $itemsBySlugPrefix['published-read-model']->id);
         self::assertSame('Título publicado', $items[2]->title);
         self::assertSame(RecipeStatus::Published, $items[2]->latestStatus);
         self::assertTrue($items[2]->published);
