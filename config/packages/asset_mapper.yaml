@@ -2,6 +2,7 @@ framework:
     asset_mapper:
         paths:
             - assets/
+            - vendor/symfony/stimulus-bundle/assets: symfony/stimulus-bundle
         missing_import_mode: strict
 
 when@prod:
