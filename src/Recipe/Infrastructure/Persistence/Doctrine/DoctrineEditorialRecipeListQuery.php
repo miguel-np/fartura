@@ -20,14 +20,6 @@ final class DoctrineEditorialRecipeListQuery implements EditorialRecipeListQuery
         /** @var list<array{id: string, slug: string, title: string|null, latest_status: string|null, published: int|string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
             <<<'SQL'
-            WITH latest_version AS (
-                SELECT DISTINCT ON (recipe_id)
-                    recipe_id,
-                    title,
-                    status
-                FROM recipe_version
-                ORDER BY recipe_id, version_number DESC
-            )
             SELECT
                 r.id,
                 r.slug,
@@ -43,7 +35,13 @@ final class DoctrineEditorialRecipeListQuery implements EditorialRecipeListQuery
                     ELSE 0
                 END AS published
             FROM recipe r
-            LEFT JOIN latest_version latest ON latest.recipe_id = r.id
+            LEFT JOIN LATERAL (
+                SELECT rv.title, rv.status
+                FROM recipe_version rv
+                WHERE rv.recipe_id = r.id
+                ORDER BY rv.version_number DESC
+                LIMIT 1
+            ) latest ON TRUE
             WHERE r.author_id = :author_id
             ORDER BY r.id ASC
             SQL,
