@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Recipe\UI\Http;
 
+use App\Recipe\Application\Query\EditorialRecipeListQuery;
 use App\Recipe\Application\RecipeVersionFactory;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
