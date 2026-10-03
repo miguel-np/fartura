@@ -21,7 +21,7 @@ export default class extends Controller {
         const nextIndex = rows.length;
 
         clone.querySelectorAll('input, textarea, select').forEach((field) => {
-            field.name = field.name.replace(/\\[\\d+\\]/, `[${nextIndex}]`);
+            field.name = field.name.replace(/\[\d+\]/, `[${nextIndex}]`);
 
             if (field.type === 'checkbox') {
                 field.checked = false;
