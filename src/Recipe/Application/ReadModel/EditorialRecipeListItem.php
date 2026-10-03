@@ -6,6 +6,9 @@ namespace App\Recipe\Application\ReadModel;
 
 use App\Recipe\Domain\Model\RecipeStatus;
 
+/**
+ * Lightweight data contract for editorial recipe list rendering.
+ */
 final readonly class EditorialRecipeListItem
 {
     public function __construct(
