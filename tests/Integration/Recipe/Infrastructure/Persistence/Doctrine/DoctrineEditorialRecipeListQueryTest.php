@@ -79,32 +79,41 @@ final class DoctrineEditorialRecipeListQueryTest extends KernelTestCase
         self::assertCount(3, $items);
         self::assertContainsOnlyInstancesOf(EditorialRecipeListItem::class, $items);
 
-        $itemsBySlugPrefix = [];
-        foreach ($items as $item) {
-            foreach (['draft-read-model', 'empty-read-model', 'published-read-model'] as $prefix) {
-                if (str_starts_with($item->slug, $prefix . '-')) {
-                    $itemsBySlugPrefix[$prefix] = $item;
-                }
-            }
-        }
+        $emptyItem = $this->findItemBySlugPrefix($items, 'empty-read-model');
+        $draftItem = $this->findItemBySlugPrefix($items, 'draft-read-model');
+        $publishedItem = $this->findItemBySlugPrefix($items, 'published-read-model');
 
-        self::assertSame($emptyRecipeId, $itemsBySlugPrefix['empty-read-model']->id);
-        self::assertSame('(sin título)', $itemsBySlugPrefix['empty-read-model']->title);
-        self::assertNull($itemsBySlugPrefix['empty-read-model']->latestStatus);
-        self::assertFalse($itemsBySlugPrefix['empty-read-model']->published);
-        self::assertFalse($itemsBySlugPrefix['empty-read-model']->publishable);
+        self::assertSame($emptyRecipeId, $emptyItem->id);
+        self::assertSame('(sin título)', $emptyItem->title);
+        self::assertNull($emptyItem->latestStatus);
+        self::assertFalse($emptyItem->published);
+        self::assertFalse($emptyItem->publishable);
 
-        self::assertSame($draftRecipeId, $itemsBySlugPrefix['draft-read-model']->id);
-        self::assertSame('Borrador actual', $itemsBySlugPrefix['draft-read-model']->title);
-        self::assertSame(RecipeStatus::Draft, $itemsBySlugPrefix['draft-read-model']->latestStatus);
-        self::assertTrue($itemsBySlugPrefix['draft-read-model']->published);
-        self::assertTrue($itemsBySlugPrefix['draft-read-model']->publishable);
+        self::assertSame($draftRecipeId, $draftItem->id);
+        self::assertSame('Borrador actual', $draftItem->title);
+        self::assertSame(RecipeStatus::Draft, $draftItem->latestStatus);
+        self::assertTrue($draftItem->published);
+        self::assertTrue($draftItem->publishable);
 
-        self::assertSame($publishedRecipeId, $itemsBySlugPrefix['published-read-model']->id);
+        self::assertSame($publishedRecipeId, $publishedItem->id);
         self::assertSame('Título publicado', $items[2]->title);
         self::assertSame(RecipeStatus::Published, $items[2]->latestStatus);
         self::assertTrue($items[2]->published);
         self::assertFalse($items[2]->publishable);
+    }
+
+    /**
+     * @param list<EditorialRecipeListItem> $items
+     */
+    private function findItemBySlugPrefix(array $items, string $prefix): EditorialRecipeListItem
+    {
+        foreach ($items as $item) {
+            if (str_starts_with($item->slug, $prefix . '-')) {
+                return $item;
+            }
+        }
+
+        self::fail('Expected read model item with slug prefix "' . $prefix . '".');
     }
 
     private function insertRecipe(Connection $connection, string $authorId, string $slug): string
