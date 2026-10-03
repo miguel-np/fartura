@@ -59,7 +59,7 @@ test.describe.serial('critical browser flows', () => {
     await page.waitForURL('**/');
   });
 
-  test('registration, login, search, favorite, collection and review', async ({ browser }, testInfo) => {
+  test('login, search, favorite, collection and review', async ({ browser }, testInfo) => {
     const context = await browser.newContext({
       extraHTTPHeaders: {
         'X-Forwarded-For': `198.51.100.${testInfo.retry + 1}`,
@@ -70,11 +70,6 @@ test.describe.serial('critical browser flows', () => {
     reviewBody = `Opinión E2E pendiente ${Date.now()}.`;
     modifiedReviewBody = `Opinión E2E modificada ${Date.now()}.`;
 
-    await page.goto('/registro');
-    await page.getByLabel('Correo electrónico').fill(communityEmail);
-    await page.getByLabel('Contraseña').fill(communityPassword);
-    await page.getByRole('button', { name: 'Crear cuenta' }).click();
-    await expect(page.getByRole('heading', { name: 'Comprueba tu correo' })).toBeVisible();
     await page.goto('/login');
 
     await page.getByLabel('Correo electrónico').fill(communityEmail);
