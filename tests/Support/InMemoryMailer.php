@@ -9,11 +9,12 @@ use App\User\Application\Notification\Mailer;
 final class InMemoryMailer implements Mailer
 {
     /** @var list<array{recipient:string,subject:string,body:string}> */
-    private array $messages = [];
+    /** @var list<array{recipient:string,subject:string,body:string}> */
+    private static array $messages = [];
 
     public function send(string $recipient, string $subject, string $body): void
     {
-        $this->messages[] = [
+        self::$messages[] = [
             'recipient' => $recipient,
             'subject' => $subject,
             'body' => $body,
@@ -23,7 +24,7 @@ final class InMemoryMailer implements Mailer
     /** @return list<array{recipient:string,subject:string,body:string}> */
     public function messages(): array
     {
-        return $this->messages;
+        return self::$messages;
     }
 
     public function lastMessage(): array
@@ -32,11 +33,11 @@ final class InMemoryMailer implements Mailer
             throw new \LogicException('No email was sent.');
         }
 
-        return $this->messages[array_key_last($this->messages)];
+        return self::$messages[array_key_last(self::$messages)];
     }
 
     public function reset(): void
     {
-        $this->messages = [];
+        self::$messages = [];
     }
 }
