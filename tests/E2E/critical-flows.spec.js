@@ -3,6 +3,8 @@ const { test, expect } = require('@playwright/test');
 const editorEmail = process.env.E2E_EDITOR_EMAIL || 'e2e-editor@example.test';
 const editorPassword = process.env.E2E_EDITOR_PASSWORD || 'E2eEditor!123456';
 const adminEmail = process.env.E2E_ADMIN_EMAIL || 'e2e-admin@example.test';
+const communityFixtureEmail = process.env.E2E_COMMUNITY_EMAIL || 'e2e-community@example.test';
+const communityFixturePassword = process.env.E2E_COMMUNITY_PASSWORD || 'E2eCommunity!123456';
 const adminPassword = process.env.E2E_ADMIN_PASSWORD || 'E2eAdmin!123456';
 const adminRecoveryCodes = (process.env.E2E_ADMIN_RECOVERY_CODES || 'AAAAA-BBBBB,CCCCC-DDDDD,EEEEE-FFFFF').split(',');
 const communityPassword = 'E2eCommunity!123456';
@@ -64,7 +66,7 @@ test.describe.serial('critical browser flows', () => {
       },
     });
     const page = await context.newPage();
-    communityEmail = `e2e-community-${Date.now()}@example.test`;
+    communityEmail = communityFixtureEmail;
     reviewBody = `Opinión E2E pendiente ${Date.now()}.`;
     modifiedReviewBody = `Opinión E2E modificada ${Date.now()}.`;
 
@@ -77,6 +79,11 @@ test.describe.serial('critical browser flows', () => {
 
     await page.getByLabel('Correo electrónico').fill(communityEmail);
     await page.getByLabel('Contraseña').fill(communityPassword);
+    await page.getByRole('button', { name: 'Acceder' }).click();
+    await expect(page.getByRole('alert')).toContainText('Debes verificar tu correo electrónico antes de acceder.');
+
+    await page.getByLabel('Correo electrónico').fill(communityFixtureEmail);
+    await page.getByLabel('Contraseña').fill(communityFixturePassword);
     await page.getByRole('button', { name: 'Acceder' }).click();
     await page.waitForURL('**/');
 
