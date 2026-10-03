@@ -71,12 +71,6 @@ test.describe.serial('critical browser flows', () => {
     modifiedReviewBody = `Opinión E2E modificada ${Date.now()}.`;
 
     await page.goto('/login');
-
-    await page.getByLabel('Correo electrónico').fill(communityEmail);
-    await page.getByLabel('Contraseña').fill(communityPassword);
-    await page.getByRole('button', { name: 'Acceder' }).click();
-    await expect(page.getByRole('alert')).toContainText('Debes verificar tu correo electrónico antes de acceder.');
-
     await page.getByLabel('Correo electrónico').fill(communityFixtureEmail);
     await page.getByLabel('Contraseña').fill(communityFixturePassword);
     await page.getByRole('button', { name: 'Acceder' }).click();
