@@ -89,3 +89,4 @@ test('public performance budgets cover home, search and recipe', async ({ page }
   }
   test.info().attach('performance-metrics.json', { body: JSON.stringify(measurements, null, 2), contentType: 'application/json' });
 }
+});
