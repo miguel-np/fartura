@@ -9,9 +9,10 @@ use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserSecurityTokenRecord;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\ORM\LockMode;
+use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
 
+/** @extends ServiceEntityRepository<UserSecurityTokenRecord> */
 final class UserSecurityTokenRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)
