@@ -12,9 +12,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
 
-/**
- * @extends ServiceEntityRepository<UserSecurityTokenRecord>
- */
+/** @extends ServiceEntityRepository<UserSecurityTokenRecord> */
 final class UserSecurityTokenRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)

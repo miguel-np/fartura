@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Recipe\UI\Http;
 
+use App\Recipe\Application\Query\EditorialRecipeListQuery;
 use App\Recipe\Application\RecipeVersionFactory;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
-use App\Recipe\Domain\Model\RecipeStatus;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Shared\Security\IdentifiableUserInterface;
@@ -28,30 +28,14 @@ final class EditorialUiController extends AbstractController
     public function __construct(
         private readonly RecipeRepository $recipes,
         private readonly RecipeVersionFactory $versionFactory,
+        private readonly EditorialRecipeListQuery $editorialRecipeList,
     ) {}
 
     #[Route('/editor/recetas', name: 'editorial_recipe_list', methods: ['GET'])]
     public function list(#[CurrentUser] IdentifiableUserInterface $user): Response
     {
-        $recipes = array_map(
-            static function (Recipe $recipe): array {
-                $versions = $recipe->versions();
-                $latest = [] === $versions ? null : $versions[count($versions) - 1];
-
-                return [
-                    'id' => $recipe->id()->value(),
-                    'slug' => $recipe->slug()->value(),
-                    'title' => $latest?->title() ?? '(sin título)',
-                    'latest_status' => $latest?->status(),
-                    'published' => null !== $recipe->publishedVersion(),
-                    'publishable' => null !== $latest && RecipeStatus::Draft === $latest->status(),
-                ];
-            },
-            $this->recipes->findByAuthor($user->getUserId()),
-        );
-
         return $this->render('editorial/list.html.twig', [
-            'recipes' => $recipes,
+            'recipes' => $this->editorialRecipeList->findByAuthor($user->getUserId()),
         ]);
     }
 
