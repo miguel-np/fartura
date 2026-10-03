@@ -6,7 +6,7 @@ namespace App\Tests\Support;
 
 use App\User\Application\Notification\Mailer;
 
-/** Test double for email delivery. */
+/** Test double for email delivery. Keeps state across client requests in functional tests. */
 final class InMemoryMailer implements Mailer
 {
     /** @var list<array{recipient:string,subject:string,body:string}> */
