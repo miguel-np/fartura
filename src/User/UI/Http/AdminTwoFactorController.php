@@ -57,6 +57,7 @@ final class AdminTwoFactorController extends AbstractController
             $entityManager->flush();
             $session->remove('_fartura_2fa_setup_secret');
             $session->set('_fartura_2fa_verified', true);
+            $session->set('_fartura_session_version', $user->getSessionVersion());
 
             return $this->render('security/2fa_recovery_codes.html.twig', ['codes' => $codes]);
         }
@@ -98,6 +99,7 @@ final class AdminTwoFactorController extends AbstractController
                     $entityManager->flush();
                 }
                 $request->getSession()->set('_fartura_2fa_verified', true);
+                $request->getSession()->set('_fartura_session_version', $user->getSessionVersion());
                 return new \Symfony\Component\HttpFoundation\RedirectResponse('/admin');
             }
 

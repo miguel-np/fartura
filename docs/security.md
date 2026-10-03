@@ -7,7 +7,8 @@ Fartura aplica defensa en profundidad, mínimo privilegio, validación server-si
 - Usuarios persistidos en PostgreSQL.
 - Email normalizado a minúsculas y único.
 - Password hashing mediante Symfony PasswordHasher.
-- Sesiones HTTP gestionadas por Symfony Security.
+- Sesiones HTTP almacenadas en Redis con TTL y cookies HttpOnly/SameSite.
+- Cada sesión autenticada queda vinculada a una versión por usuario; cambiar la contraseña, desactivar la cuenta o cambiar 2FA incrementa esa versión y revoca las sesiones existentes.
 - Login con CSRF.
 - Login throttling: máximo 5 intentos por ventana de 15 minutos.
 - Checker de cuentas: usuarios desactivados no pueden autenticarse.
@@ -70,5 +71,4 @@ Auditar cambios en CI. Las vulnerabilidades conocidas no deben ignorarse sin una
 
 ## Próximos controles
 
-- #56: revocación y control de sesiones.
 - Añadir pruebas dinámicas de seguridad en staging.

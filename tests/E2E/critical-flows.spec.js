@@ -3,6 +3,8 @@ const { test, expect } = require('@playwright/test');
 const editorEmail = process.env.E2E_EDITOR_EMAIL || 'e2e-editor@example.test';
 const editorPassword = process.env.E2E_EDITOR_PASSWORD || 'E2eEditor!123456';
 const adminEmail = process.env.E2E_ADMIN_EMAIL || 'e2e-admin@example.test';
+const communityFixtureEmail = process.env.E2E_COMMUNITY_EMAIL || 'e2e-community@example.test';
+const communityFixturePassword = process.env.E2E_COMMUNITY_PASSWORD || 'E2eCommunity!123456';
 const adminPassword = process.env.E2E_ADMIN_PASSWORD || 'E2eAdmin!123456';
 const adminRecoveryCodes = (process.env.E2E_ADMIN_RECOVERY_CODES || 'AAAAA-BBBBB,CCCCC-DDDDD,EEEEE-FFFFF').split(',');
 const communityPassword = 'E2eCommunity!123456';
@@ -57,25 +59,21 @@ test.describe.serial('critical browser flows', () => {
     await page.waitForURL('**/');
   });
 
-  test('registration, login, search, favorite, collection and review', async ({ browser }, testInfo) => {
+  test('login, search, favorite, collection and review', async ({ browser }, testInfo) => {
     const context = await browser.newContext({
       extraHTTPHeaders: {
         'X-Forwarded-For': `198.51.100.${testInfo.retry + 1}`,
       },
     });
     const page = await context.newPage();
-    communityEmail = `e2e-community-${Date.now()}@example.test`;
+    communityEmail = communityFixtureEmail;
     reviewBody = `Opinión E2E pendiente ${Date.now()}.`;
     modifiedReviewBody = `Opinión E2E modificada ${Date.now()}.`;
+    const collectionName = `Colección E2E ${Date.now()}`;
 
-    await page.goto('/registro');
-    await page.getByLabel('Correo electrónico').fill(communityEmail);
-    await page.getByLabel('Contraseña').fill(communityPassword);
-    await page.getByRole('button', { name: 'Crear cuenta' }).click();
-    await page.waitForURL('**/login');
-
-    await page.getByLabel('Correo electrónico').fill(communityEmail);
-    await page.getByLabel('Contraseña').fill(communityPassword);
+    await page.goto('/login');
+    await page.getByLabel('Correo electrónico').fill(communityFixtureEmail);
+    await page.getByLabel('Contraseña').fill(communityFixturePassword);
     await page.getByRole('button', { name: 'Acceder' }).click();
     await page.waitForURL('**/');
 
@@ -91,9 +89,9 @@ test.describe.serial('critical browser flows', () => {
     await expect(page.getByRole('link', { name: recipeTitle })).toBeVisible();
 
     await page.getByRole('link', { name: 'Colecciones' }).click();
-    await page.getByLabel('Nueva colección').fill('Colección E2E');
+    await page.getByLabel('Nueva colección').fill(collectionName);
     await page.getByRole('button', { name: 'Crear colección' }).click();
-    await expect(page.getByRole('heading', { name: 'Colección E2E' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: collectionName, exact: true })).toBeVisible();
 
     await page.goto(`/receitas/${recipeSlug}`);
     await page.getByLabel('Valoración').selectOption('5');

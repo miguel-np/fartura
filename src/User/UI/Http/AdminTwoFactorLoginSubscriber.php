@@ -17,7 +17,13 @@ final class AdminTwoFactorLoginSubscriber implements EventSubscriberInterface
     public function onLoginSuccess(LoginSuccessEvent $event): void
     {
         $user = $event->getUser();
-        if (!$user instanceof UserRecord || !$user->isAdmin()) {
+        if (!$user instanceof UserRecord) {
+            return;
+        }
+
+        $event->getRequest()->getSession()->set('_fartura_session_version', $user->getSessionVersion());
+
+        if (!$user->isAdmin()) {
             return;
         }
 
