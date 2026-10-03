@@ -1,0 +1,91 @@
+const { test, expect } = require('@playwright/test');
+
+const editorEmail = process.env.E2E_EDITOR_EMAIL || 'e2e-editor@example.test';
+const editorPassword = process.env.E2E_EDITOR_PASSWORD || 'E2eEditor!123456';
+
+async function loginAsEditor(page) {
+  await page.goto('/login');
+  await page.getByLabel('Correo electrónico').fill(editorEmail);
+  await page.getByLabel('Contraseña').fill(editorPassword);
+  await page.getByRole('button', { name: 'Acceder' }).click();
+  await page.waitForURL('**/');
+}
+
+async function createPublishedRecipe(page) {
+  await loginAsEditor(page);
+  const suffix = Date.now().toString();
+  const title = `Rendimiento E2E ${suffix}`;
+  const slug = `rendimiento-e2e-${suffix}`;
+  await page.goto('/editor/recetas/nueva');
+  await page.getByRole('textbox', { name: 'Título', exact: true }).fill(title);
+  await page.getByRole('textbox', { name: /Slug/ }).fill(slug);
+  await page.locator('input[name="ingredients[0][reference]"]').fill('harina');
+  await page.locator('input[name="ingredients[0][quantity]"]').fill('500');
+  await page.locator('input[name="ingredients[0][unit]"]').fill('g');
+  await page.locator('textarea[name="steps[0][instruction]"]').fill('Mezclar los ingredientes.');
+  await page.getByRole('button', { name: 'Guardar borrador' }).click();
+  await page.waitForURL('**/editor/recetas');
+  const row = page.getByRole('row').filter({ hasText: title });
+  await row.getByRole('link', { name: 'Editar' }).click();
+  await page.getByRole('button', { name: 'Guardar nueva versión' }).click();
+  await page.waitForURL('**/editor/recetas');
+  const publishedRow = page.getByRole('row').filter({ hasText: title });
+  await publishedRow.getByRole('button', { name: 'Publicar' }).click();
+  await page.waitForURL('**/editor/recetas');
+  await page.getByRole('link', { name: 'Salir' }).click();
+  await page.waitForURL('**/');
+  return { title, slug };
+}
+
+async function measurePage(page, path) {
+  await page.addInitScript(() => {
+    window.__farturaPerf = { lcp: null, cls: 0, events: [] };
+    new PerformanceObserver((list) => {
+      const entries = list.getEntries();
+      const last = entries[entries.length - 1];
+      if (last) window.__farturaPerf.lcp = last.startTime;
+    }).observe({ type: 'largest-contentful-paint', buffered: true });
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        if (!entry.hadRecentInput) window.__farturaPerf.cls += entry.value;
+      }
+    }).observe({ type: 'layout-shift', buffered: true });
+    if (PerformanceObserver.supportedEntryTypes?.includes('event')) {
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          if (entry.interactionId) window.__farturaPerf.events.push(entry.duration);
+        }
+      }).observe({ type: 'event', durationThreshold: 16, buffered: true });
+    }
+  });
+
+  await page.goto(path, { waitUntil: 'networkidle' });
+  await page.locator('.skip-link').click();
+  await page.waitForTimeout(100);
+  const metrics = await page.evaluate(() => ({
+    ...window.__farturaPerf,
+    inp: window.__farturaPerf.events.length ? Math.max(...window.__farturaPerf.events) : null,
+    jsResources: performance.getEntriesByType('resource').filter((entry) => /\/js\//.test(entry.name)).map((entry) => entry.name),
+    cssResource: performance.getEntriesByType('resource').find((entry) => /\/styles\/app\.css(?:\?|$)/.test(entry.name))?.transferSize ?? null,
+  }));
+
+  expect(metrics.lcp, `LCP missing for ${path}`).not.toBeNull();
+  expect(metrics.lcp).toBeLessThanOrEqual(2500);
+  expect(metrics.cls).toBeLessThanOrEqual(0.1);
+  if (metrics.inp !== null) expect(metrics.inp).toBeLessThanOrEqual(200);
+  return metrics;
+}
+
+test('public performance budgets cover home, search and recipe', async ({ page }) => {
+  const recipe = await createPublishedRecipe(page);
+  const measurements = {};
+  for (const path of ['/', '/buscar?q=rendimiento', `/receitas/${recipe.slug}`]) {
+    measurements[path] = await measurePage(page, path);
+    expect(measurements[path].jsResources, `Unexpected JS on ${path}`).toEqual([]);
+  }
+  for (const path of Object.keys(measurements)) {
+    const cssSize = measurements[path].cssResource;
+    if (cssSize !== null) expect(cssSize, `CSS budget exceeded on ${path}`).toBeLessThan(20 * 1024);
+  }
+  test.info().attach('performance-metrics.json', { body: JSON.stringify(measurements, null, 2), contentType: 'application/json' });
+}
