@@ -85,19 +85,19 @@ final class DoctrineEditorialRecipeListQueryTest extends KernelTestCase
 
         self::assertSame($emptyRecipeId, $emptyItem->id);
         self::assertSame('(sin título)', $emptyItem->title);
-        self::assertNull($emptyItem->latestStatus);
+        self::assertNull($emptyItem->latest_status);
         self::assertFalse($emptyItem->published);
         self::assertFalse($emptyItem->publishable);
 
         self::assertSame($draftRecipeId, $draftItem->id);
         self::assertSame('Borrador actual', $draftItem->title);
-        self::assertSame(RecipeStatus::Draft, $draftItem->latestStatus);
+        self::assertSame(RecipeStatus::Draft, $draftItem->latest_status);
         self::assertTrue($draftItem->published);
         self::assertTrue($draftItem->publishable);
 
         self::assertSame($publishedRecipeId, $publishedItem->id);
         self::assertSame('Título publicado', $publishedItem->title);
-        self::assertSame(RecipeStatus::Published, $publishedItem->latestStatus);
+        self::assertSame(RecipeStatus::Published, $publishedItem->latest_status);
         self::assertTrue($publishedItem->published);
         self::assertFalse($publishedItem->publishable);
     }
