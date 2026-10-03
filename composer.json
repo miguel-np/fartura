@@ -63,10 +63,10 @@
     "architecture": "vendor/bin/deptrac analyse --config-file=deptrac.yaml",
     "worker": "php bin/console messenger:consume async --keepalive --time-limit=3600 --memory-limit=256M",
     "post-install-cmd": [
-      "@php bin/console importmap:install"
+      "@php bin/importmap-install.php"
     ],
     "post-update-cmd": [
-      "@php bin/console importmap:install"
+      "@php bin/importmap-install.php"
     ]
   },
   "extra": {
