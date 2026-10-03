@@ -11,15 +11,10 @@
 <body>
   <a class="skip-link" href="#main-content">Saltar al contenido</a>
   {{ include('components/_navigation.html.twig') }}
-
   <main id="main-content">
     {{ include('components/_flash_messages.html.twig') }}
-
     {% block body %}{% endblock %}
   </main>
-
-  <footer class="site-footer">
-    <small>Fartura — Plataforma profesional de recetas</small>
-  </footer>
+  <footer class="site-footer"><small>Fartura — Plataforma profesional de recetas</small></footer>
 </body>
 </html>

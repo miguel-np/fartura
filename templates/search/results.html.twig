@@ -5,7 +5,10 @@
 {% block body %}
 <div class="page-header"><h1>Buscar recetas</h1></div>
 <form class="form-card form-wide" action="{{ path('search_recipes') }}" method="get" role="search">
-  <p><label for="search-q">¿Qué quieres cocinar?</label><input id="search-q" type="search" name="q" value="{{ query }}" placeholder="Ej.: empanada, lacón, filloas…"></p>
+  <p>
+    <label for="search-q">¿Qué quieres cocinar?</label>
+    <input id="search-q" type="search" name="q" value="{{ query }}" placeholder="Ej.: empanada, lacón, filloas…">
+  </p>
   <p class="form-actions"><button type="submit">Buscar</button></p>
 </form>
 {% if query is not empty %}
