@@ -6,6 +6,7 @@ namespace App\Tests\Support;
 
 use App\User\Application\Notification\Mailer;
 
+/** Test double for email delivery. */
 final class InMemoryMailer implements Mailer
 {
     /** @var list<array{recipient:string,subject:string,body:string}> */
