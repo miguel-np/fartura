@@ -54,7 +54,8 @@ final class AccountSecurityRecoveryTest extends WebTestCase
         $client->request('GET', $path);
         self::assertResponseIsSuccessful();
 
-        $entityManager->refresh($user);
+        $user = $entityManager->getRepository(UserRecord::class)->find($user->getUserId());
+        self::assertNotNull($user);
         self::assertTrue($user->isEmailVerified());
 
         $client->request('GET', $path);
