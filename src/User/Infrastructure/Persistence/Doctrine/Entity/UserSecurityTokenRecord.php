@@ -19,7 +19,7 @@ final class UserSecurityTokenRecord
         #[ORM\Id]
         #[ORM\Column(type: Types::GUID, length: 36)]
         private readonly string $id,
-        #[ORM\ManyToOne(targetEntity: UserRecord::class)]
+        #[ORM\ManyToOne(targetEntity: UserRecord::class, fetch: 'EAGER')]
         #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
         private readonly UserRecord $user,
         #[ORM\Column(name: 'token_type', type: Types::STRING, length: 32)]
