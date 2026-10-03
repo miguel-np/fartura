@@ -66,6 +66,7 @@ final class AccountSecurityRecoveryTest extends WebTestCase
     public function testPasswordResetDoesNotEnumerateAccountsAndIsSingleUse(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
         $mailer = static::getContainer()->get(Mailer::class);
         self::assertInstanceOf(InMemoryMailer::class, $mailer);
         $mailer->reset();
@@ -136,6 +137,7 @@ final class AccountSecurityRecoveryTest extends WebTestCase
     public function testTokenBearingRoutesDoNotSendReferrerInformation(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
         $user = $this->createUser('headers-' . bin2hex(random_bytes(4)) . '@example.test', 'old-password-123');
         $service = static::getContainer()->get(UserSecurityTokenService::class);
         $passwordToken = $service->issue($user, UserSecurityTokenType::PasswordReset, new DateInterval('PT1H'));
@@ -158,6 +160,7 @@ final class AccountSecurityRecoveryTest extends WebTestCase
     public function testExpiredPasswordResetTokenIsRejected(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
         $user = $this->createUser('expired-' . bin2hex(random_bytes(4)) . '@example.test', 'old-password-123');
         $service = static::getContainer()->get(UserSecurityTokenService::class);
         $token = $service->issue($user, UserSecurityTokenType::PasswordReset, new DateInterval('PT0S'));
