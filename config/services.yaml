@@ -39,19 +39,8 @@ services:
     arguments:
       - '%env(REDIS_URL)%'
 
-  App\Shared\Infrastructure\Session\RedisSessionHandler:
-    arguments:
-      $redis: '@Redis'
-      $prefix: 'fartura_session:'
-
-  fartura.session.handler:
-    alias: App\Shared\Infrastructure\Session\RedisSessionHandler
-
   App\User\Application\Notification\Mailer:
     alias: App\User\Infrastructure\Notification\PhpMailMailer
-
-  App\User\UI\Http\SessionRevocationSubscriber:
-    tags: ['kernel.event_subscriber']
 
   App\User\Application\Security\TwoFactorSecretCipher:
     arguments:
@@ -59,10 +48,7 @@ services:
 
 when@test:
   services:
-    App\Tests\Support\InMemoryMailer:
-      public: true
-    App\User\Infrastructure\Notification\PhpMailMailer:
-      alias: App\Tests\Support\InMemoryMailer
+    App\Tests\Support\InMemoryMailer: ~
     App\User\Application\Notification\Mailer:
       alias: App\Tests\Support\InMemoryMailer
     App\Media\Application\Port\ObjectStorage:
