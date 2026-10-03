@@ -4,10 +4,6 @@
 
 {% block robots %}noindex,nofollow{% endblock %}
 
-{% block head %}
-  <script src="/js/editor-form.js" defer></script>
-{% endblock %}
-
 {% block body %}
 <div class="page-header">
   <h1>{{ edit_mode|default(false) ? 'Editar receta' : 'Nueva receta' }}</h1>
@@ -23,7 +19,7 @@
 {% endif %}
 
 <div class="form-card form-wide">
-  <form method="post" action="{{ form_action|default(path('editorial_recipe_new')) }}" data-dynamic-form>
+  <form method="post" action="{{ form_action|default(path('editorial_recipe_new')) }}" data-dynamic-form data-controller="dynamic-form">
     <input type="hidden" name="_token" value="{{ csrf_token(form_token_id|default('editorial_recipe')) }}">
 
     <p>
@@ -101,7 +97,7 @@
           </div>
         {% endfor %}
       </div>
-      <button type="button" class="button-secondary button-small" data-dynamic-add="ingredients">Añadir ingrediente</button>
+      <button type="button" class="button-secondary button-small" data-dynamic-add="ingredients" data-action="click->dynamic-form#add">Añadir ingrediente</button>
     </fieldset>
 
     <fieldset>
@@ -130,7 +126,7 @@
           </div>
         {% endfor %}
       </div>
-      <button type="button" class="button-secondary button-small" data-dynamic-add="steps">Añadir paso</button>
+      <button type="button" class="button-secondary button-small" data-dynamic-add="steps" data-action="click->dynamic-form#add">Añadir paso</button>
     </fieldset>
 
     <p class="form-actions">

@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="{% block robots %}index,follow{% endblock %}">
   <title>{% block title %}Fartura{% endblock %}</title>
-  <link rel="stylesheet" href="/styles/app.css">
   {% block head %}{% endblock %}
+  {% block javascripts %}
+    {% block importmap %}{{ importmap('app') }}{% endblock %}
+  {% endblock %}
 </head>
 <body>
   <a class="skip-link" href="#main-content">Saltar al contenido</a>
