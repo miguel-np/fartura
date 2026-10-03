@@ -30,7 +30,7 @@
             <td>{{ recipe.slug }}</td>
             <td>
               {% if recipe.latestStatus is not null %}
-                <span class="badge badge-{{ recipe.latestStatus }}">{{ recipe.latest_status.value }}</span>
+                <span class="badge badge-{{ recipe.latestStatus }}">{{ recipe.latestStatus }}</span>
               {% endif %}
             </td>
             <td>
