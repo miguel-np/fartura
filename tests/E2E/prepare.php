@@ -42,6 +42,14 @@ $users = [
         'two_factor_enabled' => false,
     ],
     [
+        'email' => getenv('E2E_COMMUNITY_EMAIL') ?: 'e2e-community@example.test',
+        'password' => getenv('E2E_COMMUNITY_PASSWORD') ?: 'E2eCommunity!123456',
+        'roles' => [],
+        'two_factor_secret' => null,
+        'two_factor_recovery_codes' => [],
+        'two_factor_enabled' => false,
+    ],
+    [
         'email' => getenv('E2E_ADMIN_EMAIL') ?: 'e2e-admin@example.test',
         'password' => getenv('E2E_ADMIN_PASSWORD') ?: 'E2eAdmin!123456',
         'roles' => ['ROLE_ADMIN'],
