@@ -63,11 +63,11 @@ final class AccountSecurityRecoveryTest extends WebTestCase
 
     public function testPasswordResetDoesNotEnumerateAccountsAndIsSingleUse(): void
     {
+        $client = static::createClient();
         $mailer = static::getContainer()->get(Mailer::class);
         self::assertInstanceOf(InMemoryMailer::class, $mailer);
         $mailer->reset();
 
-        $client = static::createClient();
         $user = $this->createUser('reset-' . bin2hex(random_bytes(4)) . '@example.test', 'old-password-123');
 
         $unknownCrawler = $client->request('GET', '/recuperar-contrasena');
