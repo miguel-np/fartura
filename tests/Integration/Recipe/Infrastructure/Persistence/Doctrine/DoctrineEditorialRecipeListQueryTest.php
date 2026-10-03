@@ -6,8 +6,8 @@ namespace App\Tests\Integration\Recipe\Infrastructure\Persistence\Doctrine;
 
 use App\Recipe\Application\ReadModel\EditorialRecipeListItem;
 use App\Recipe\Domain\Model\RecipeStatus;
-use Doctrine\DBAL\Connection;
 use App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineEditorialRecipeListQuery;
+use Doctrine\DBAL\Connection;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
