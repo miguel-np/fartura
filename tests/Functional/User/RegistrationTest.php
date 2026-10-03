@@ -27,6 +27,7 @@ final class RegistrationTest extends WebTestCase
     public function testUserCanRegisterAndMustVerifyEmail(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
         $mailer = static::getContainer()->get(Mailer::class);
         self::assertInstanceOf(InMemoryMailer::class, $mailer);
         $mailer->reset();
