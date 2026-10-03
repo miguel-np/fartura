@@ -23,7 +23,6 @@ final class AccountSecurityRecoveryTest extends WebTestCase
         $mailer = static::getContainer()->get(Mailer::class);
         self::assertInstanceOf(InMemoryMailer::class, $mailer);
         $mailer->reset();
-
         $email = 'verify-' . bin2hex(random_bytes(4)) . '@example.test';
 
         $crawler = $client->request('GET', '/registro');
@@ -55,9 +54,8 @@ final class AccountSecurityRecoveryTest extends WebTestCase
         $client->request('GET', $path);
         self::assertResponseIsSuccessful();
 
-        $verifiedUser = $entityManager->getRepository(UserRecord::class)->findOneBy(['email' => $email]);
-        self::assertInstanceOf(UserRecord::class, $verifiedUser);
-        self::assertTrue($verifiedUser->isEmailVerified());
+        $entityManager->refresh($user);
+        self::assertTrue($user->isEmailVerified());
 
         $client->request('GET', $path);
         self::assertResponseStatusCodeSame(410);
@@ -171,8 +169,9 @@ final class AccountSecurityRecoveryTest extends WebTestCase
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $user = new UserRecord(Uuid::v7()->toRfc4122(), $email, 'placeholder');
+        $user->verifyEmail();
         $hasher = static::getContainer()->get(\Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface::class);
-        $user->changePasswordHash(password_hash($password, PASSWORD_BCRYPT));
+        $user->changePasswordHash($hasher->hashPassword($user, $password));
         $entityManager->persist($user);
         $entityManager->flush();
 
