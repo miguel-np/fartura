@@ -52,7 +52,7 @@ final class DoctrineEditorialRecipeListQuery implements EditorialRecipeListQuery
         );
 
         return array_map(
-            static fn (array $row): EditorialRecipeListItem => new EditorialRecipeListItem(
+            static fn(array $row): EditorialRecipeListItem => new EditorialRecipeListItem(
                 id: (string) $row['id'],
                 slug: (string) $row['slug'],
                 title: null === $row['title'] ? '(sin título)' : (string) $row['title'],
