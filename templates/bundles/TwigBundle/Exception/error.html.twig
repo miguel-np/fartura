@@ -1,11 +1,12 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ code }} | Fartura{% endblock %}
-{% block robots %}noindex,nofollow{% endblock %}\n
+{% block title %}{{ status_code|default(500) }} | Fartura{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+
 {% block body %}
 {% set code = status_code|default(500) %}
 <section class="error-page" aria-labelledby="error-title">
-  <p class="error-code">{{ status_code|default(500) }}</p>
+  <p class="error-code">{{ code }}</p>
   <h1 id="error-title">
     {% if code == 403 %}
       No tienes permiso para realizar esta acción.
