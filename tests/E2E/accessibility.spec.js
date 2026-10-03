@@ -58,6 +58,7 @@ test.describe('critical SSR accessibility and responsive checks', () => {
     });
   }
 
+
   test('editorial page is keyboard and form accessible', async ({ page }) => {
     await page.goto('/login');
     await page.getByLabel('Correo electrónico').fill(editorEmail);
