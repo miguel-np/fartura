@@ -62,9 +62,12 @@
     "test": "vendor/bin/phpunit",
     "architecture": "vendor/bin/deptrac analyse --config-file=deptrac.yaml",
     "worker": "php bin/console messenger:consume async --keepalive --time-limit=3600 --memory-limit=256M",
-    "auto-scripts": {
-      "importmap:install": "symfony-cmd"
-    }
+    "post-install-cmd": [
+      "@php bin/console importmap:install"
+    ],
+    "post-update-cmd": [
+      "@php bin/console importmap:install"
+    ]
   },
   "extra": {
     "symfony": {
