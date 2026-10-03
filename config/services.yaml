@@ -48,7 +48,8 @@ services:
 
 when@test:
   services:
-    App\\Tests\\Support\\InMemoryMailer:\n      class: App\\Tests\\Support\\InMemoryMailer
+    App\\Tests\\Support\\InMemoryMailer:
+      class: App\\Tests\\Support\\InMemoryMailer
     App\User\Application\Notification\Mailer:
       alias: App\Tests\Support\InMemoryMailer
     App\Media\Application\Port\ObjectStorage:
