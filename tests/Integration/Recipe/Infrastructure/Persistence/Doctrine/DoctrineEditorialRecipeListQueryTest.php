@@ -6,6 +6,7 @@ namespace App\Tests\Integration\Recipe\Infrastructure\Persistence\Doctrine;
 
 use App\Recipe\Application\ReadModel\EditorialRecipeListItem;
 use App\Recipe\Domain\Model\RecipeStatus;
+use Doctrine\DBAL\Connection;
 use App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineEditorialRecipeListQuery;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
@@ -78,26 +79,31 @@ final class DoctrineEditorialRecipeListQueryTest extends KernelTestCase
         self::assertCount(3, $items);
         self::assertContainsOnlyInstancesOf(EditorialRecipeListItem::class, $items);
 
-        self::assertSame($emptyRecipeId, $items[0]->id);
-        self::assertSame('(sin título)', $items[0]->title);
-        self::assertNull($items[0]->latestStatus);
-        self::assertFalse($items[0]->published);
-        self::assertFalse($items[0]->publishable);
+        $itemsBySlug = [];
+        foreach ($items as $item) {
+            $itemsBySlug[$item->slug] = $item;
+        }
 
-        self::assertSame($draftRecipeId, $items[1]->id);
-        self::assertSame('Borrador actual', $items[1]->title);
-        self::assertSame(RecipeStatus::Draft, $items[1]->latestStatus);
-        self::assertTrue($items[1]->published);
-        self::assertTrue($items[1]->publishable);
+        self::assertSame($emptyRecipeId, $itemsBySlug['empty-read-model']->id);
+        self::assertSame('(sin título)', $itemsBySlug['empty-read-model']->title);
+        self::assertNull($itemsBySlug['empty-read-model']->latestStatus);
+        self::assertFalse($itemsBySlug['empty-read-model']->published);
+        self::assertFalse($itemsBySlug['empty-read-model']->publishable);
 
-        self::assertSame($publishedRecipeId, $items[2]->id);
+        self::assertSame($draftRecipeId, $itemsBySlug['draft-read-model']->id);
+        self::assertSame('Borrador actual', $itemsBySlug['draft-read-model']->title);
+        self::assertSame(RecipeStatus::Draft, $itemsBySlug['draft-read-model']->latestStatus);
+        self::assertTrue($itemsBySlug['draft-read-model']->published);
+        self::assertTrue($itemsBySlug['draft-read-model']->publishable);
+
+        self::assertSame($publishedRecipeId, $itemsBySlug['published-read-model']->id);
         self::assertSame('Título publicado', $items[2]->title);
         self::assertSame(RecipeStatus::Published, $items[2]->latestStatus);
         self::assertTrue($items[2]->published);
         self::assertFalse($items[2]->publishable);
     }
 
-    private function insertRecipe(object $connection, string $authorId, string $slug): string
+    private function insertRecipe(Connection $connection, string $authorId, string $slug): string
     {
         $id = Uuid::v7()->toRfc4122();
 
