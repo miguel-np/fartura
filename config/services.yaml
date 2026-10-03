@@ -16,6 +16,8 @@ services:
 
   App\Recipe\Domain\Repository\RecipeRepository:
     alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineRecipeRepository
+  App\Recipe\Application\Query\EditorialRecipeListQuery:
+    alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineEditorialRecipeListQuery
   App\Search\Application\Port\SearchEngine:
     alias: App\Search\Infrastructure\Persistence\PostgresRecipeSearch
 
@@ -59,12 +61,25 @@ services:
 
 when@test:
   services:
+    _defaults:
+      autowire: true
+      autoconfigure: true
     App\Tests\Support\InMemoryMailer:
       public: true
     App\User\Infrastructure\Notification\PhpMailMailer:
       alias: App\Tests\Support\InMemoryMailer
     App\User\Application\Notification\Mailer:
       alias: App\Tests\Support\InMemoryMailer
+      public: true
+    App\User\UI\Http\RegistrationController:
+      arguments:
+        $mailer: '@App\Tests\Support\InMemoryMailer'
+    App\User\UI\Http\EmailVerificationController:
+      arguments:
+        $mailer: '@App\Tests\Support\InMemoryMailer'
+    App\User\UI\Http\PasswordRecoveryController:
+      arguments:
+        $mailer: '@App\Tests\Support\InMemoryMailer'
     App\Media\Application\Port\ObjectStorage:
       alias: App\Media\Infrastructure\Storage\LocalObjectStorage
     App\Media\Infrastructure\Storage\LocalObjectStorage:
