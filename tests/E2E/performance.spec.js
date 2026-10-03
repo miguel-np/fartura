@@ -88,5 +88,4 @@ test('public performance budgets cover home, search and recipe', async ({ page }
     if (cssSize !== null) expect(cssSize, `CSS budget exceeded on ${path}`).toBeLessThan(20 * 1024);
   }
   test.info().attach('performance-metrics.json', { body: JSON.stringify(measurements, null, 2), contentType: 'application/json' });
-}
 });
