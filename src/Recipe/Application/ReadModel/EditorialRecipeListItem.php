@@ -15,7 +15,7 @@ final readonly class EditorialRecipeListItem
         public string $id,
         public string $slug,
         public string $title,
-        public ?RecipeStatus $latestStatus,
+        public ?RecipeStatus $latest_status,
         public bool $published,
         public bool $publishable,
     ) {}
