@@ -40,11 +40,7 @@ final class EmailVerificationController extends AbstractController
         );
 
         if (!$user instanceof UserRecord) {
-            return $this->render(
-                'security/token_expired.html.twig',
-                [],
-                new Response('', Response::HTTP_GONE),
-            );
+            return $this->render('security/token_expired.html.twig', [], new Response('', Response::HTTP_GONE));
         }
 
         return $this->render('security/email_verified.html.twig', ['email' => $user->email()]);
@@ -55,55 +51,28 @@ final class EmailVerificationController extends AbstractController
     {
         $email = trim((string) $request->request->get('email'));
         $message = null;
-
         if ($request->isMethod('POST')) {
             $limit = $this->emailVerificationLimiter->create($this->rateLimitKey($email, $request))->consume(1);
             if (!$limit->isAccepted()) {
-                return $this->render(
-                    'security/email_verification_request.html.twig',
-                    ['email' => $email, 'message' => 'Has realizado demasiadas solicitudes. Inténtalo de nuevo más tarde.'],
-                    new Response('', Response::HTTP_TOO_MANY_REQUESTS),
-                );
+                return $this->render('security/email_verification_request.html.twig', ['email' => $email, 'message' => 'Has realizado demasiadas solicitudes. Inténtalo de nuevo más tarde.'], new Response('', Response::HTTP_TOO_MANY_REQUESTS));
             }
-
             if (!$this->isCsrfTokenValid('email_verification_request', (string) $request->request->get('_token'))) {
-                return $this->render(
-                    'security/email_verification_request.html.twig',
-                    ['email' => $email, 'message' => 'La sesión ha caducado. Vuelve a intentarlo.'],
-                    new Response('', Response::HTTP_BAD_REQUEST),
-                );
+                return $this->render('security/email_verification_request.html.twig', ['email' => $email, 'message' => 'La sesión ha caducado. Vuelve a intentarlo.'], new Response('', Response::HTTP_BAD_REQUEST));
             }
-
             $normalizedEmail = mb_strtolower($email);
-            $user = filter_var($normalizedEmail, FILTER_VALIDATE_EMAIL)
-                ? $this->entityManager->getRepository(UserRecord::class)->findOneBy(['email' => $normalizedEmail])
-                : null;
-
+            $user = filter_var($normalizedEmail, FILTER_VALIDATE_EMAIL) ? $this->entityManager->getRepository(UserRecord::class)->findOneBy(['email' => $normalizedEmail]) : null;
             if ($user instanceof UserRecord && $user->isActive() && !$user->isEmailVerified()) {
                 $token = $this->tokenService->issue($user, UserSecurityTokenType::EmailVerification, new DateInterval('P1D'));
-                $url = $this->generateUrl(
-                    'app_email_verify',
-                    ['token' => $token],
-                    UrlGeneratorInterface::ABSOLUTE_URL,
-                );
+                $url = $this->generateUrl('app_email_verify', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL);
+                $this->mailer->send($user->email(), 'Verifica tu correo electrónico | Fartura', sprintf("Confirma tu cuenta de Fartura abriendo este enlace:
 
-                $this->mailer->send(
-                    $user->email(),
-                    'Verifica tu correo electrónico | Fartura',
-                    sprintf(
-                        "Confirma tu cuenta de Fartura abriendo este enlace:\n\n%s\n\nEl enlace caduca en 24 horas y solo puede utilizarse una vez.",
-                        $url,
-                    ),
-                );
+%s
+
+El enlace caduca en 24 horas y solo puede utilizarse una vez.", $url));
             }
-
             $message = 'Si existe una cuenta pendiente de verificación con ese correo, recibirás un nuevo enlace.';
         }
-
-        return $this->render('security/email_verification_request.html.twig', [
-            'email' => $email,
-            'message' => $message,
-        ]);
+        return $this->render('security/email_verification_request.html.twig', ['email' => $email, 'message' => $message]);
     }
 
     private function rateLimitKey(string $email, Request $request): string

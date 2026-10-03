@@ -1,0 +1,10 @@
+<li class="recipe-card">
+  <h{{ heading_level|default(3) }}><a href="{{ url }}">{{ title }}</a></h{{ heading_level|default(3) }}>
+  {% if description %}
+    <p>{{ description|length > description_limit|default(140) ? description|slice(0, description_limit|default(140)) ~ '…' : description }}</p>
+  {% endif %}
+  {% if meta is not empty %}
+    <p class="meta">{% for item in meta %}<span>{{ item }}</span>{% endfor %}</p>
+  {% endif %}
+  {% if footer is defined and footer is not empty %}<div>{{ footer }}</div>{% endif %}
+</li>

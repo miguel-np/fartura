@@ -3,37 +3,20 @@
 {% block title %}Buscar recetas | Fartura{% endblock %}
 
 {% block body %}
-<div class="page-header">
-  <h1>Buscar recetas</h1>
-</div>
-
+<div class="page-header"><h1>Buscar recetas</h1></div>
 <form class="form-card form-wide" action="{{ path('search_recipes') }}" method="get" role="search">
-  <p>
-    <label for="search-q">¿Qué quieres cocinar?</label>
-    <input id="search-q" type="search" name="q" value="{{ query }}" placeholder="Ej.: empanada, lacón, filloas…">
-  </p>
-  <p class="form-actions">
-    <button type="submit">Buscar</button>
-  </p>
+  <p><label for="search-q">¿Qué quieres cocinar?</label><input id="search-q" type="search" name="q" value="{{ query }}" placeholder="Ej.: empanada, lacón, filloas…"></p>
+  <p class="form-actions"><button type="submit">Buscar</button></p>
 </form>
-
 {% if query is not empty %}
   <section aria-labelledby="search-results-title">
-    <h2 id="search-results-title">
-      Resultados para «{{ query }}» ({{ results|length }})
-    </h2>
-
+    <h2 id="search-results-title">Resultados para «{{ query }}» ({{ results|length }})</h2>
     {% if results is empty %}
-      <p class="empty-state">No hemos encontrado recetas que coincidan con tu búsqueda. Prueba con otra palabra.</p>
+      {{ include('components/_empty_state.html.twig', {message: 'No hemos encontrado recetas que coincidan con tu búsqueda. Prueba con otra palabra.', link_url: null, link_label: null}) }}
     {% else %}
       <ul class="recipe-grid">
         {% for result in results %}
-          <li class="recipe-card">
-            <h3><a href="{{ path('recipe_public', {slug: result.slug}) }}">{{ result.title }}</a></h3>
-            {% if result.description %}
-              <p>{{ result.description|length > 140 ? result.description|slice(0, 140) ~ '…' : result.description }}</p>
-            {% endif %}
-          </li>
+          {{ include('components/_recipe_card.html.twig', {title: result.title, url: path('recipe_public', {slug: result.slug}), description: result.description, meta: []}) }}
         {% endfor %}
       </ul>
     {% endif %}

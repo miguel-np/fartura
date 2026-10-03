@@ -19,7 +19,7 @@ final class UserSecurityTokenRecord
         #[ORM\Id]
         #[ORM\Column(type: Types::GUID, length: 36)]
         private readonly string $id,
-        #[ORM\ManyToOne(targetEntity: UserRecord::class)]
+        #[ORM\ManyToOne(targetEntity: UserRecord::class, fetch: 'EAGER')]
         #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
         private readonly UserRecord $user,
         #[ORM\Column(name: 'token_type', type: Types::STRING, length: 32)]
@@ -36,52 +36,13 @@ final class UserSecurityTokenRecord
         private ?DateTimeImmutable $revokedAt = null,
     ) {}
 
-    public function user(): UserRecord
-    {
-        return $this->user;
-    }
-
-    public function type(): string
-    {
-        return $this->type;
-    }
-
-    public function tokenHash(): string
-    {
-        return $this->tokenHash;
-    }
-
-    public function expiresAt(): DateTimeImmutable
-    {
-        return $this->expiresAt;
-    }
-
-    public function usedAt(): ?DateTimeImmutable
-    {
-        return $this->usedAt;
-    }
-
-    public function revokedAt(): ?DateTimeImmutable
-    {
-        return $this->revokedAt;
-    }
-
-    public function isUsableAt(DateTimeImmutable $now): bool
-    {
-        return null === $this->usedAt
-            && null === $this->revokedAt
-            && $this->expiresAt > $now;
-    }
-
-    public function markUsed(DateTimeImmutable $at): void
-    {
-        $this->usedAt = $at;
-    }
-
-    public function revoke(DateTimeImmutable $at): void
-    {
-        if (null === $this->usedAt) {
-            $this->revokedAt = $at;
-        }
-    }
+    public function user(): UserRecord { return $this->user; }
+    public function type(): string { return $this->type; }
+    public function tokenHash(): string { return $this->tokenHash; }
+    public function expiresAt(): DateTimeImmutable { return $this->expiresAt; }
+    public function usedAt(): ?DateTimeImmutable { return $this->usedAt; }
+    public function revokedAt(): ?DateTimeImmutable { return $this->revokedAt; }
+    public function isUsableAt(DateTimeImmutable $now): bool { return null === $this->usedAt && null === $this->revokedAt && $this->expiresAt > $now; }
+    public function markUsed(DateTimeImmutable $at): void { $this->usedAt = $at; }
+    public function revoke(DateTimeImmutable $at): void { if (null === $this->usedAt) { $this->revokedAt = $at; } }
 }

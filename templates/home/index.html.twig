@@ -6,42 +6,30 @@
 <section class="hero">
   <h1>Recetas para cocinar en serio</h1>
   <p>Descubre recetas estructuradas con ingredientes precisos, tiempos y pasos claros, creadas por nuestra comunidad de cocineros.</p>
-
   <form action="{{ path('search_recipes') }}" method="get" role="search">
     <label class="visually-hidden" for="home-search-q">Buscar recetas</label>
     <input id="home-search-q" type="search" name="q" placeholder="¿Qué te apetece cocinar hoy?">
     <button type="submit">Buscar</button>
   </form>
 </section>
-
 <section aria-labelledby="latest-recipes">
-  <div class="page-header">
-    <h2 id="latest-recipes">Últimas recetas publicadas</h2>
-  </div>
-
+  <div class="page-header"><h2 id="latest-recipes">Últimas recetas publicadas</h2></div>
   {% if recipes is empty %}
-    <p class="empty-state">Aún no hay recetas publicadas. Vuelve pronto.</p>
+    {{ include('components/_empty_state.html.twig', {message: 'Aún no hay recetas publicadas. Vuelve pronto.', link_url: null, link_label: null}) }}
   {% else %}
     <ul class="recipe-grid">
       {% for item in recipes %}
         {% set version = item.version %}
-        <li class="recipe-card">
-          <h3><a href="{{ path('recipe_public', {slug: item.slug}) }}">{{ version.title }}</a></h3>
-          {% if version.description %}
-            <p>{{ version.description|length > 140 ? version.description|slice(0, 140) ~ '…' : version.description }}</p>
-          {% endif %}
-          <p class="meta">
-            {% if version.prepMinutes is not null or version.cookMinutes is not null %}
-              <span>{{ (version.prepMinutes ?? 0) + (version.cookMinutes ?? 0) }} min</span>
-            {% endif %}
-            {% if version.servings is not null %}
-              <span>{{ version.servings }} raciones</span>
-            {% endif %}
-            {% if version.difficulty %}
-              <span>{{ version.difficulty|capitalize }}</span>
-            {% endif %}
-          </p>
-        </li>
+        {{ include('components/_recipe_card.html.twig', {
+          title: version.title,
+          url: path('recipe_public', {slug: item.slug}),
+          description: version.description,
+          meta: [
+            (version.prepMinutes is not null or version.cookMinutes is not null) ? ((version.prepMinutes ?? 0) + (version.cookMinutes ?? 0)) ~ ' min' : null,
+            version.servings is not null ? version.servings ~ ' raciones' : null,
+            version.difficulty ? version.difficulty|capitalize : null
+          ]|filter(value => value is not null)
+        }) }}
       {% endfor %}
     </ul>
   {% endif %}
