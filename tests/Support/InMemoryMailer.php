@@ -6,8 +6,10 @@ namespace App\Tests\Support;
 
 use App\User\Application\Notification\Mailer;
 
+/** Test double for email delivery. */
 final class InMemoryMailer implements Mailer
 {
+    /** @var list<array{recipient:string,subject:string,body:string}> */
     /** @var list<array{recipient:string,subject:string,body:string}> */
     private static array $messages = [];
 
@@ -28,7 +30,7 @@ final class InMemoryMailer implements Mailer
 
     public function lastMessage(): array
     {
-        if ([] === self::$messages) {
+        if ([] === $this->messages) {
             throw new \LogicException('No email was sent.');
         }
 
