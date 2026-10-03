@@ -10,7 +10,6 @@ use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeRepository;
-use App\Recipe\Application\Query\EditorialRecipeListQuery;
 use App\Shared\Security\IdentifiableUserInterface;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use InvalidArgumentException;
