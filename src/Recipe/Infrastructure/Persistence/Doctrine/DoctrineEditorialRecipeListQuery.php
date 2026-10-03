@@ -56,7 +56,7 @@ final class DoctrineEditorialRecipeListQuery implements EditorialRecipeListQuery
                 id: (string) $row['id'],
                 slug: (string) $row['slug'],
                 title: null === $row['title'] ? '(sin título)' : (string) $row['title'],
-                latestStatus: null === $row['latest_status']
+                latest_status: null === $row['latest_status']
                     ? null
                     : RecipeStatus::from((string) $row['latest_status']),
                 published: 1 === (int) $row['published'],
