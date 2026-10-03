@@ -29,8 +29,8 @@
             <td>{{ recipe.title }}</td>
             <td>{{ recipe.slug }}</td>
             <td>
-              {% if recipe.latest_status is not null %}
-                <span class="badge badge-{{ recipe.latest_status.value }}">{{ recipe.latest_status.value }}</span>
+              {% if recipe.latestStatus is not null %}
+                <span class="badge badge-{{ recipe.latestStatus }}">{{ recipe.latest_status.value }}</span>
               {% endif %}
             </td>
             <td>
