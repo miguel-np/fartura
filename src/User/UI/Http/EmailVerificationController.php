@@ -34,7 +34,9 @@ final class EmailVerificationController extends AbstractController
         $user = $this->tokenService->consume(
             UserSecurityTokenType::EmailVerification,
             $token,
-            static function (UserRecord $user): void {\n                $user->verifyEmail();\n            },
+            static function (UserRecord $user): void {
+                $user->verifyEmail();
+            },
         );
 
         if (!$user instanceof UserRecord) {
