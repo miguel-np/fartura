@@ -20,6 +20,7 @@ final class AccountSecurityRecoveryTest extends WebTestCase
     public function testRegistrationRequiresEmailVerificationAndTokenIsSingleUse(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
         $mailer = static::getContainer()->get(Mailer::class);
         self::assertInstanceOf(InMemoryMailer::class, $mailer);
         $mailer->reset();
