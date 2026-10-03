@@ -1,9 +1,9 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}{{ code }} | Fartura{% endblock %}
-{% block robots %}noindex,nofollow{% endblock %}\n{% set code = status_code|default(500) %}
-
+{% block robots %}noindex,nofollow{% endblock %}\n
 {% block body %}
+{% set code = status_code|default(500) %}
 <section class="error-page" aria-labelledby="error-title">
   <p class="error-code">{{ status_code|default(500) }}</p>
   <h1 id="error-title">
