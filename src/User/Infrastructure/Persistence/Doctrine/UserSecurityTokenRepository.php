@@ -52,16 +52,6 @@ final class UserSecurityTokenRepository extends ServiceEntityRepository
             ->getQuery()
             ->getOneOrNullResult();
 
-        /*
-         * Keep the associated user hydrated here: UserRecord is intentionally final,
-         * and PHP 8.3 cannot generate a lazy ghost proxy for final classes.
-         */
-        /* removed legacy findOneBy */
-        /*
-            'tokenHash' => $tokenHash,
-            'usedAt' => null,
-            'revokedAt' => null,
-        */
 
         return $token instanceof UserSecurityTokenRecord && $token->isUsableAt($now) ? $token : null;
     }
