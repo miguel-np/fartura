@@ -19,7 +19,7 @@ final readonly class HomeRecipeCard
         public int $ratingCount,
     ) {}
 
-    public function totalMinutes(): ?int
+    public function getTotalMinutes(): ?int
     {
         if (null === $this->prepMinutes && null === $this->cookMinutes) {
             return null;
