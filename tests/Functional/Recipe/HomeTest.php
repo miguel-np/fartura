@@ -59,7 +59,7 @@ final class HomeTest extends WebTestCase
         self::assertSame(2, $crawler->filter('form.js-recipe-search')->count());
         self::assertSame(1, $crawler->filter('#nav-search-q[role="combobox"]')->count());
         self::assertSame(1, $crawler->filter('#home-search-q[role="combobox"]')->count());
-        self::assertSame(1, $crawler->filter('a[href="/es/recetas"]')->count());
+        self::assertSame(1, $crawler->filter('nav.site-nav a[href="/es"][aria-current="page"]')->count());
         self::assertStringContainsString('Descubrimiento de recetas', (string) $client->getResponse()->getContent());
     }
 
