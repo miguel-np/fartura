@@ -109,6 +109,56 @@ final class HomeTest extends WebTestCase
         self::assertStringContainsString('Receta homepage 3', (string) $crawler->filter('#different-recipes')->text());
     }
 
+    public function testHomePrioritizesRecentlyModifiedRecipes(): void
+    {
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $connection = $entityManager->getConnection();
+        $user = new UserRecord(
+            Uuid::v7()->toRfc4122(),
+            'home-freshness-' . bin2hex(random_bytes(4)) . '@example.test',
+            'placeholder',
+        );
+        $entityManager->persist($user);
+        $entityManager->flush();
+
+        $recipes = static::getContainer()->get(RecipeRepository::class);
+        [$olderId, $olderSlug] = $this->givenPublishedHomeRecipe($recipes, $user, 1);
+        [$modifiedId, $modifiedSlug] = $this->givenPublishedHomeRecipe($recipes, $user, 2);
+
+        $connection->update(
+            'recipe_localization',
+            [
+                'published_at' => '2026-01-01 10:00:00',
+                'modified_at' => '2026-01-01 10:00:00',
+            ],
+            ['recipe_id' => $olderId, 'locale' => 'es'],
+        );
+        $connection->update(
+            'recipe_localization',
+            [
+                'published_at' => '2026-01-01 09:00:00',
+                'modified_at' => '2026-01-01 11:00:00',
+            ],
+            ['recipe_id' => $modifiedId, 'locale' => 'es'],
+        );
+
+        $crawler = $client->request('GET', '/es');
+
+        self::assertResponseIsSuccessful();
+        $latestLinks = $crawler->filter('#latest-recipes .recipe-card a')->each(
+            static fn($node): string => (string) $node->attr('href'),
+        );
+
+        self::assertSame(
+            [
+                '/es/recetas/' . $modifiedSlug,
+                '/es/recetas/' . $olderSlug,
+            ],
+            array_slice($latestLinks, 0, 2),
+        );
+    }
+
     public function testHomeIsAccessibleForAnonymousUsers(): void
     {
         $client = static::createClient();
