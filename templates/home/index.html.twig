@@ -3,22 +3,37 @@
 {% block title %}Fartura — {{ 'home.title'|trans }}{% endblock %}
 
 {% block body %}
-<section class="hero">
+<section class="hero hero-discovery">
+  <div class="hero__eyebrow">{{ 'home.eyebrow'|trans }}</div>
   <h1>{{ 'home.heading'|trans }}</h1>
-  <p>{{ 'home.intro'|trans }}</p>
-  <form action="{{ path('search_recipes') }}" method="get" role="search">
+  <p class="hero__intro">{{ 'home.intro'|trans }}</p>
+  <form class="hero-search js-recipe-search" action="{{ path('search_recipes') }}" method="get" role="search" data-recipe-url-template="{{ path('recipe_public', {slug: '__SLUG__'}) }}" data-empty-label="{{ 'search.autocomplete_empty'|trans }}" data-error-label="{{ 'search.autocomplete_error'|trans }}">
     <label class="visually-hidden" for="home-search-q">{{ 'search.label'|trans }}</label>
-    <input id="home-search-q" type="search" name="q" placeholder="{{ 'search.placeholder_home'|trans }}">
+    <input id="home-search-q" type="search" name="q" placeholder="{{ 'search.placeholder_home'|trans }}" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="home-search-suggestions" aria-expanded="false">
     <button type="submit">{{ 'search.submit'|trans }}</button>
+    <div id="home-search-suggestions" class="search-suggestions" role="listbox" hidden></div>
   </form>
+  <div class="hero-actions">
+    <a class="button" href="{{ path('search_recipes') }}">{{ 'home.explore_catalog'|trans }}</a>
+    {% if app.user %}
+      <a class="button button-secondary" href="{{ path('community_favorites') }}">{{ 'home.open_favorites'|trans }}</a>
+    {% else %}
+      <a class="button button-secondary" href="{{ path('app_register') }}">{{ 'home.create_account'|trans }}</a>
+    {% endif %}
+  </div>
 </section>
-<section aria-labelledby="latest-recipes">
-  <div class="page-header">
-    <h2 id="latest-recipes">{{ 'home.latest_recipes'|trans }}</h2>
+
+<section class="discovery-section" aria-labelledby="latest-recipes">
+  <div class="section-header">
+    <div>
+      <span class="section-kicker">{{ 'home.latest_kicker'|trans }}</span>
+      <h2 id="latest-recipes">{{ 'home.latest_recipes'|trans }}</h2>
+      <p>{{ 'home.latest_intro'|trans }}</p>
+    </div>
   </div>
 
   {% if recipes is empty %}
-    {{ include('components/_empty_state.html.twig', {message: 'home.empty'|trans, link_url: null, link_label: null}) }}
+    {{ include('components/_empty_state.html.twig', {message: 'home.empty'|trans, link_url: path('search_recipes'), link_label: 'home.explore_catalog'|trans}) }}
   {% else %}
     <ul class="recipe-grid">
       {% for item in recipes %}
@@ -36,5 +51,40 @@
       {% endfor %}
     </ul>
   {% endif %}
+</section>
+
+<section class="discovery-actions" aria-labelledby="continue-discovering">
+  <div class="section-header">
+    <div>
+      <span class="section-kicker">{{ 'home.continue_kicker'|trans }}</span>
+      <h2 id="continue-discovering">{{ 'home.continue_title'|trans }}</h2>
+      <p>{{ 'home.continue_intro'|trans }}</p>
+    </div>
+  </div>
+  <div class="discovery-action-grid">
+    <a class="discovery-action" href="{{ path('search_recipes') }}">
+      <strong>{{ 'home.discovery_search_title'|trans }}</strong>
+      <span>{{ 'home.discovery_search_text'|trans }}</span>
+    </a>
+    {% if app.user %}
+      <a class="discovery-action" href="{{ path('community_favorites') }}">
+        <strong>{{ 'home.discovery_saved_title'|trans }}</strong>
+        <span>{{ 'home.discovery_saved_text'|trans }}</span>
+      </a>
+      <a class="discovery-action" href="{{ path('community_collections') }}">
+        <strong>{{ 'home.discovery_collections_title'|trans }}</strong>
+        <span>{{ 'home.discovery_collections_text'|trans }}</span>
+      </a>
+    {% else %}
+      <a class="discovery-action" href="{{ path('app_register') }}">
+        <strong>{{ 'home.discovery_saved_title'|trans }}</strong>
+        <span>{{ 'home.discovery_saved_text_anon'|trans }}</span>
+      </a>
+      <a class="discovery-action" href="{{ path('app_login') }}">
+        <strong>{{ 'home.discovery_account_title'|trans }}</strong>
+        <span>{{ 'home.discovery_account_text'|trans }}</span>
+      </a>
+    {% endif %}
+  </div>
 </section>
 {% endblock %}

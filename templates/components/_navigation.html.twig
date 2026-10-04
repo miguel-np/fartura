@@ -1,25 +1,46 @@
+{% set current_route = app.request.attributes.get('_route') %}
+{% set discovery_active = current_route in ['home', 'search_recipes', 'recipe_public'] %}
 <header class="site-header">
   <nav class="site-nav" aria-label="{{ 'nav.main'|trans }}">
-    <a class="brand" href="{{ path('home') }}">Fartura</a>
-    <form class="nav-search" action="{{ path('search_recipes') }}" method="get" role="search">
-      <label class="visually-hidden" for="nav-search-q">{{ 'search.label'|trans }}</label>
-      <input id="nav-search-q" type="search" name="q" value="{{ app.request.query.get('q', '') }}" placeholder="{{ 'search.placeholder_short'|trans }}">
-      <button type="submit">{{ 'search.submit'|trans }}</button>
-    </form>
+    <div class="site-nav__row">
+      <a class="brand" href="{{ path('home') }}">
+        <span>Fartura</span>
+        <small>{{ 'nav.brand_tagline'|trans }}</small>
+      </a>
+      <div class="nav-utility">
+        {% if app.user %}
+          <a class="nav-profile-link" href="{{ path('profile_edit') }}">{{ 'nav.profile'|trans }}</a>
+          <a class="button button-small" href="{{ logout_path() }}">{{ 'nav.logout'|trans }}</a>
+        {% else %}
+          <a href="{{ path('app_login') }}">{{ 'nav.login'|trans }}</a>
+          <a class="button button-small" href="{{ path('app_register') }}">{{ 'nav.register'|trans }}</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="nav-search-wrap">
+      <form class="nav-search js-recipe-search" action="{{ path('search_recipes') }}" method="get" role="search" data-recipe-url-template="{{ path('recipe_public', {slug: '__SLUG__'}) }}" data-empty-label="{{ 'search.autocomplete_empty'|trans }}" data-error-label="{{ 'search.autocomplete_error'|trans }}">
+        <label class="visually-hidden" for="nav-search-q">{{ 'search.label'|trans }}</label>
+        <input id="nav-search-q" type="search" name="q" value="{{ app.request.query.get('q', '') }}" placeholder="{{ 'search.placeholder_short'|trans }}" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="nav-search-suggestions" aria-expanded="false">
+        <button type="submit">{{ 'search.submit'|trans }}</button>
+        <div id="nav-search-suggestions" class="search-suggestions" role="listbox" hidden></div>
+      </form>
+    </div>
+
     <ul class="nav-links">
+      <li><a href="{{ path('home') }}" class="{% if discovery_active %}is-active{% endif %}"{% if discovery_active %} aria-current="page"{% endif %}>{{ 'nav.recipes'|trans }}</a></li>
       {% if app.user %}
         <li><a href="{{ path('community_favorites') }}">{{ 'nav.favorites'|trans }}</a></li>
         <li><a href="{{ path('community_collections') }}">{{ 'nav.collections'|trans }}</a></li>
-        <li><a href="{{ path('profile_edit') }}">{{ 'nav.profile'|trans }}</a></li>
         {% if is_granted('ROLE_EDITOR') %}<li><a href="{{ path('editorial_recipe_list') }}">{{ 'nav.my_recipes'|trans }}</a></li>{% endif %}
-        {% if is_granted('ROLE_ADMIN') %}<li><a href="{{ path('admin_dashboard') }}">{{ 'nav.admin'|trans }}</a></li>{% endif %}
-        <li><a href="{{ logout_path() }}">{{ 'nav.logout'|trans }}</a></li>
-      {% else %}
-        <li><a href="{{ path('app_login') }}">{{ 'nav.login'|trans }}</a></li>
-        <li><a href="{{ path('app_register') }}">{{ 'nav.register'|trans }}</a></li>
       {% endif %}
-      <li><a lang="es" hreflang="es" href="{{ path('home', {_locale: 'es'}) }}">Español</a></li>
-      <li><a lang="gl" hreflang="gl" href="{{ path('home', {_locale: 'gl'}) }}">Galego</a></li>
+      {% if is_granted('ROLE_ADMIN') %}
+        <li class="nav-links__secondary"><a href="{{ path('admin_dashboard') }}">{{ 'nav.admin'|trans }}</a></li>
+      {% endif %}
+      <li class="nav-language">
+        <a lang="es" hreflang="es" href="{{ path('home', {_locale: 'es'}) }}"{% if app.request.locale == 'es' %} aria-current="true"{% endif %}>Español</a>
+        <a lang="gl" hreflang="gl" href="{{ path('home', {_locale: 'gl'}) }}"{% if app.request.locale == 'gl' %} aria-current="true"{% endif %}>Galego</a>
+      </li>
     </ul>
   </nav>
 </header>

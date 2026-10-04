@@ -1,4 +1,6 @@
 nav:
+  recipes: Recetas
+  brand_tagline: Descubre qué cocinar
   skip_to_content: Saltar al contenido
   main: Navegación principal
   favorites: Favoritos
@@ -15,6 +17,9 @@ common:
   minutes: min
   minutes_short: min
 search:
+  autocomplete_empty: No hemos encontrado coincidencias.
+  autocomplete_error: No se han podido cargar las sugerencias. Pulsa Enter para ver resultados.
+  results_kicker: Búsqueda
   label: Buscar recetas
   placeholder_short: Buscar recetas…
   placeholder_home: ¿Qué te apetece cocinar hoy?
@@ -26,12 +31,40 @@ search:
   results_for: 'Resultados para «%query%» (%count%)'
   no_results: No hemos encontrado recetas que coincidan con tu búsqueda. Prueba con otra palabra.
 home:
+  eyebrow: Descubrimiento de recetas
+  explore_catalog: Explorar recetas
+  open_favorites: Abrir favoritos
+  create_account: Crear mi espacio
+  latest_kicker: Para descubrir hoy
+  latest_intro: Recetas publicadas recientemente para empezar a cocinar sin rodeos.
+  continue_kicker: Tu siguiente paso
+  continue_title: Sigue descubriendo
+  continue_intro: Busca algo concreto o vuelve a lo que quieres guardar para después.
+  discovery_search_title: Buscar una receta
+  discovery_search_text: Escribe un ingrediente, plato o idea y empieza desde el resultado que más te interese.
+  discovery_saved_title: Guardar para después
+  discovery_saved_text: Recupera aquí las recetas que quieras probar sin volver a buscarlas.
+  discovery_saved_text_anon: Crea una cuenta para guardar recetas y volver a ellas cuando te apetezca.
+  discovery_collections_title: Organizar con colecciones
+  discovery_collections_text: Agrupa tus recetas guardadas para planificar qué cocinar.
+  discovery_account_title: Crear un espacio personal
+  discovery_account_text: Guarda favoritos y accede a tu actividad desde un único lugar.
   title: Recetas profesionales
   heading: Recetas para cocinar en serio
   intro: Descubre recetas estructuradas con ingredientes precisos, tiempos y pasos claros, creadas por nuestra comunidad de cocineros.
   latest_recipes: Últimas recetas publicadas
   empty: Aún no hay recetas publicadas. Vuelve pronto.
 recipe:
+  total_time: Tiempo total
+  actions: Acciones de la receta
+  share: Compartir receta
+  share_copied: Enlace copiado
+  back_to_discovery: Volver a descubrir
+  ingredients_kicker: Lo que necesitas
+  steps_kicker: Cómo hacerlo
+  next_kicker: Siguiente paso
+  next_title: Sigue descubriendo recetas
+  next_text: Cuando termines, vuelve al catálogo para encontrar algo más que quieras cocinar.
   recipe: Receta
   recipes: Recetas
   preparation: Preparación
@@ -111,6 +144,10 @@ admin:
   review_approved: Opinión aprobada.
   review_rejected: Opinión rechazada.
 community:
+  favorites_kicker: Guardado
+  favorites_intro: Un lugar para recuperar recetas y volver a descubrir qué quieres cocinar.
+  collections_kicker: Organizar
+  collections_intro: Agrupa lo que quieras cocinar después y mantenlo cerca de tu recorrido de descubrimiento.
   saved_favorite: Guardada en favoritos
   save_favorite: Guardar en favoritos
   login_to_favorite: Accede para guardar esta receta en favoritos
@@ -176,6 +213,21 @@ login:
   forgot_password: ¿Has olvidado tu contraseña?
   verify_email: ¿Necesitas verificar tu correo?
 profile:
+  kicker: Tu espacio
+  intro: Organiza tu actividad de Fartura y modifica tu identidad pública sin mezclarla con tareas de cuenta.
+  identity_kicker: Identidad
+  identity: Cómo te verá la comunidad
+  activity_kicker: Actividad
+  activity: Tus accesos directos
+  activity_intro: Vuelve a tus recetas guardadas, colecciones o contenido propio sin perder el catálogo general.
+  favorites: Favoritos
+  favorites_text: Recetas que quieres probar o recuperar más tarde.
+  collections: Colecciones
+  collections_text: Accede a tus agrupaciones personales.
+  my_recipes: Mis recetas
+  my_recipes_text: Continúa creando y publicando tus recetas.
+  explore: Explorar recetas
+  explore_text: Vuelve al catálogo público y descubre algo nuevo.
   title: Mi perfil
   public_name: Nombre público
   public_name_help: Este nombre se mostrará como autor de tus recetas. Tu correo no se mostrará.

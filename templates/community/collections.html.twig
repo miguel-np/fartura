@@ -2,7 +2,7 @@
 {% block title %}{{ 'community.my_collections'|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 {% block body %}
-<div class="page-header"><h1>{{ 'community.my_collections'|trans }}</h1></div>
+<div class="page-header"><div><span class="section-kicker">{{ 'community.collections_kicker'|trans }}</span><h1>{{ 'community.my_collections'|trans }}</h1><p class="page-intro">{{ 'community.collections_intro'|trans }}</p></div></div>
 <div class="form-card">
   <form method="post" action="{{ path('community_collection_create') }}">
     <input type="hidden" name="_token" value="{{ csrf_token('collection') }}">
@@ -14,7 +14,7 @@
   </form>
 </div>
 {% if collections is empty %}
-  <p class="empty-state">{{ 'community.collections_empty'|trans }}</p>
+  {{ include('components/_empty_state.html.twig', {message: 'community.collections_empty'|trans, link_url: path('home'), link_label: 'community.explore_recipes'|trans}) }}
 {% else %}
   <ul class="recipe-grid">
     {% for collection in collections %}
