@@ -123,14 +123,18 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                 ORDER BY p.rating_count ASC, p.discovery_at DESC NULLS LAST, p.title ASC, p.id ASC
                 LIMIT :different_limit
             )
-            SELECT 'latest' AS section, id, slug, title, description, prep_minutes, cook_minutes, servings, difficulty, average_rating, rating_count, position
-            FROM latest
-            UNION ALL
-            SELECT 'top_rated' AS section, id, slug, title, description, prep_minutes, cook_minutes, servings, difficulty, average_rating, rating_count, position
-            FROM top_rated
-            UNION ALL
-            SELECT 'different' AS section, id, slug, title, description, prep_minutes, cook_minutes, servings, difficulty, average_rating, rating_count, position
-            FROM different
+            discovery AS (
+                SELECT 'latest' AS section, id, slug, title, description, prep_minutes, cook_minutes, servings, difficulty, average_rating, rating_count, position
+                FROM latest
+                UNION ALL
+                SELECT 'top_rated' AS section, id, slug, title, description, prep_minutes, cook_minutes, servings, difficulty, average_rating, rating_count, position
+                FROM top_rated
+                UNION ALL
+                SELECT 'different' AS section, id, slug, title, description, prep_minutes, cook_minutes, servings, difficulty, average_rating, rating_count, position
+                FROM different
+            )
+            SELECT section, id, slug, title, description, prep_minutes, cook_minutes, servings, difficulty, average_rating, rating_count, position
+            FROM discovery
             ORDER BY CASE section
                 WHEN 'latest' THEN 1
                 WHEN 'top_rated' THEN 2
