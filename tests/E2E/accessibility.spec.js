@@ -59,6 +59,20 @@ test.describe('critical SSR accessibility and responsive checks', () => {
   }
 
 
+
+  test('navigation is compact and keyboard-friendly on mobile', async ({ page }) => {
+    await page.goto('/buscar');
+
+    const mobileNav = page.locator('nav.mobile-nav');
+    await expect(mobileNav).toBeVisible();
+    await expect(mobileNav.getByRole('link', { name: 'Inicio', exact: true })).toBeVisible();
+    await expect(mobileNav.getByRole('link', { name: 'Explorar', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(mobileNav.getByRole('link', { name: 'Favoritos', exact: true })).toBeVisible();
+    await expect(mobileNav.getByRole('link', { name: 'Perfil', exact: true })).toBeVisible();
+    await expect(page.locator('.site-nav-primary .nav-links')).toBeHidden();
+    await expect(page.locator('.site-nav-account')).toBeHidden();
+  });
+
   test('editorial page is keyboard and form accessible', async ({ page }) => {
     await page.goto('/login');
     await page.getByLabel('Correo electrónico').fill(editorEmail);
