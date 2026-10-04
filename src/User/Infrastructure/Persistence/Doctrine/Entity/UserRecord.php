@@ -33,6 +33,8 @@ final class UserRecord implements IdentifiableUserInterface, PasswordAuthenticat
         array $roles = [],
         #[ORM\Column(name: 'is_active', type: 'boolean')]
         private bool $active = true,
+        #[ORM\Column(name: 'public_display_name', type: 'string', length: 80, nullable: true)]
+        private ?string $publicDisplayName = null,
     ) {
         $this->email = self::normalizeEmail($email);
         $this->roles = array_values(array_unique(array_merge(['ROLE_USER'], $roles)));
@@ -85,6 +87,21 @@ final class UserRecord implements IdentifiableUserInterface, PasswordAuthenticat
     public function changePasswordHash(string $passwordHash): void
     {
         $this->passwordHash = $passwordHash;
+    }
+
+    public function publicDisplayName(): ?string
+    {
+        return $this->publicDisplayName;
+    }
+
+    public function changePublicDisplayName(string $displayName): void
+    {
+        $displayName = trim($displayName);
+        if ('' === $displayName || mb_strlen($displayName) > 80) {
+            throw new InvalidArgumentException('Public display name must contain between 1 and 80 characters.');
+        }
+
+        $this->publicDisplayName = $displayName;
     }
 
     /** @return non-empty-string */

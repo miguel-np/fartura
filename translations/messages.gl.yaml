@@ -1,0 +1,185 @@
+nav:
+  skip_to_content: Saltar ao contido
+  main: Navegación principal
+  favorites: Favoritos
+  collections: Coleccións
+  profile: O meu perfil
+  my_recipes: As miñas receitas
+  admin: Administración
+  logout: Saír
+  login: Entrar
+  register: Crear conta
+footer:
+  description: Fartura — Plataforma profesional de receitas
+common:
+  minutes: min
+  minutes_short: min
+search:
+  label: Procurar receitas
+  placeholder_short: Procurar receitas…
+  placeholder_home: Que che apetece cociñar hoxe?
+  placeholder_examples: 'Ex.: empanada, lacón, filloas…'
+  submit: Procurar
+  title: Procurar receitas
+  heading: Procurar receitas
+  question: Que queres cociñar?
+  results_for: 'Resultados para «%query%» (%count%)'
+  no_results: Non atopamos receitas que coincidan coa procura. Proba con outra palabra.
+home:
+  title: Receitas profesionais
+  heading: Receitas para cociñar en serio
+  intro: Descubre receitas estruturadas con ingredientes precisos, tempos e pasos claros, creadas pola nosa comunidade de cociñeiros.
+  latest_recipes: Últimas receitas publicadas
+  empty: Aínda non hai receitas publicadas. Volve axiña.
+recipe:
+  recipe: Receita
+  recipes: Receitas
+  preparation: Preparación
+  cooking: Cocción
+  servings: Comensais
+  servings_short: comensais
+  difficulty: Dificultade
+  ingredients: Ingredientes
+  steps: Preparación
+  optional: Opcional
+  additional_information: Información adicional
+  meta_fallback: Receita de Fartura
+  by_author: 'Por %name%'
+editorial:
+  my_recipes: As miñas receitas
+  new_recipe: Nova receita
+  empty: Aínda non creaches ningunha receita.
+  create_first: Crea a primeira
+  title: Título
+  slug: Slug
+  status: Estado
+  actions: Accións
+  translations: Traducións
+  view_public: Ver publicación
+  publish: Publicar
+  back_to_list: Volver á lista
+  slug_help: Xérase a partir do título se o deixas baleiro (minúsculas, números e guións).
+  description: Descrición
+  not_specified: Sen indicar
+  ingredient: Ingrediente
+  quantity: Cantidade
+  unit: Unidade
+  unit_placeholder: unidade
+  preparation_placeholder: picado, cortado…
+  add_ingredient: Engadir ingrediente
+  instruction: Instrución
+  duration_seconds: Duración (s)
+  temperature: Temperatura (°C)
+  add_step: Engadir paso
+  save_draft: Gardar borrador
+  translation_title: 'Tradución ao %language%'
+  save_translation: Gardar tradución
+  publish_translation: Publicar tradución
+  translation_saved: Tradución gardada como borrador.
+  translation_published: Tradución publicada correctamente.
+  published_translation_readonly: Esta tradución xa está publicada. Para cambiala, crea unha nova versión da receita.
+  translation_invalid: Completa o título, o slug e todos os ingredientes e pasos traducidos.
+  translation_not_ready: A tradución ou a versión da receita non están listas para publicarse.
+  slug_conflict: Ese slug xa está en uso neste idioma. Escolle outro.
+  invalid_recipe: Revisa o título, os ingredientes e os pasos.
+  draft_created: Receita creada como borrador. Completa cada idioma antes de publicala.
+  name_required_before_publish: Engade o teu nome público ao perfil antes de publicar receitas.
+admin:
+  dashboard: Panel de administración
+  moderation: Moderación de opinións
+  moderation_help: Revisa as opinións pendentes dos usuarios antes de publicalas.
+  view_moderation_queue: Ver a cola de moderación
+  editorial_help: Crea e publica receitas desde o panel editorial.
+  pending_reviews: Opinións pendentes
+  back_to_dashboard: Volver ao panel
+  no_pending_reviews: Non hai opinións pendentes de moderación.
+  author: Autoría
+  date: Data
+  recipe_unpublished: Receita non publicada
+  approve: Aprobar
+  reject: Rexeitar
+  moderation_status_invalid: Estado de moderación non válido.
+  review_approved: Opinión aprobada.
+  review_rejected: Opinión rexeitada.
+community:
+  saved_favorite: Gardada nos favoritos
+  save_favorite: Gardar nos favoritos
+  login_to_favorite: Accede para gardar esta receita nos favoritos
+  reviews_count: 'Opinións (%count%)'
+  no_reviews: Aínda non hai opinións publicadas.
+  leave_review: Deixa a túa opinión
+  rating: Valoración
+  rating_aria: 'Valoración: %rating% de 5'
+  excellent: Excelente
+  very_good: Moi boa
+  good: Boa
+  fair: Regular
+  poor: Mala
+  comment: Comentario
+  comment_optional: Comentario (opcional)
+  submit_review: Enviar opinión
+  login_to_review: Accede para deixar a túa opinión
+  my_favorites: As miñas receitas favoritas
+  favorites_empty: Aínda non gardaches ningunha receita.
+  explore_recipes: Explora as receitas publicadas
+  remove_favorite: Quitar dos favoritos
+  my_collections: As miñas coleccións
+  new_collection: Nova colección
+  collection_placeholder: 'Ex.: Cenas de diario'
+  create_collection: Crear colección
+  collections_empty: Aínda non tes coleccións.
+  created_at: 'Creada o %date%'
+  favorite_added: Receita gardada nos teus favoritos.
+  favorite_removed: Receita eliminada dos teus favoritos.
+  rating_invalid: A valoración debe estar entre 1 e 5.
+  review_submitted: Grazas pola túa opinión. Publicarase despois da moderación.
+  collection_name_invalid: O nome da colección é obrigatorio e non pode superar os 120 caracteres.
+  collection_created: Colección creada.
+registration:
+  title: Crear conta
+  heading: Crear conta
+  email: Correo electrónico
+  password: Contrasinal
+  password_help: Polo menos 12 caracteres.
+  create: Crear conta
+  have_account: Xa tes conta? Accede
+  display_name_required: Introduce un nome público de ata 80 caracteres.
+  valid_email: Introduce un enderezo de correo electrónico válido.
+  password_minimum: O contrasinal debe ter polo menos 12 caracteres.
+  account_conflict: Non se puido crear a conta con ese correo electrónico.
+  session_expired: A sesión caducou. Téntao de novo.
+  created: Conta creada correctamente. Xa podes acceder.
+login:
+  title: Acceder
+  heading: Acceder
+  submit: Acceder
+  no_account: Non tes conta? Rexístrate
+profile:
+  title: O meu perfil
+  public_name: Nome público
+  public_name_help: Este nome aparecerá como autoría das túas receitas. O teu correo non se amosará.
+  display_name_required: Introduce un nome público de ata 80 caracteres.
+  name_required_before_publish: Engade o teu nome público ao perfil antes de publicar receitas.
+  save: Gardar cambios
+  saved: Perfil actualizado.
+difficulty:
+  easy: Fácil
+  medium: Media
+  hard: Difícil
+  fácil: Fácil
+  media: Media
+  difícil: Difícil
+recipe_status:
+  draft: Borrador
+  published: Publicada
+  archived: Arquivada
+locale:
+  es: Castelán
+  gl: Galego
+errors:
+  title: Erro
+  heading: Algo foi mal
+  unexpected: Produciuse un erro inesperado. Téntao de novo nuns minutos.
+  not_found: Páxina non atopada
+  not_found_help: A páxina que buscas non existe ou foi movida.
+  home: Volver ao inicio

@@ -12,7 +12,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 final class AdminDashboardController extends AbstractController
 {
-    #[Route('/admin', name: 'admin_dashboard', methods: ['GET'])]
+    #[Route(path: ['es' => '/es/admin', 'gl' => '/gl/admin'], name: 'admin_dashboard', methods: ['GET'])]
     public function __invoke(): Response
     {
         return $this->render('admin/dashboard.html.twig');

@@ -1,35 +1,28 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Acceder | Fartura{% endblock %}
-
+{% block title %}{{ 'login.title'|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
 <div class="page-header">
-  <h1>Acceder</h1>
+  <h1>{{ 'login.heading'|trans }}</h1>
 </div>
 
 <div class="form-card">
   <form method="post" action="{{ path('app_login') }}">
-    {% if error %}
-      <p class="field-error" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</p>
-    {% endif %}
-
+    {% if error %}<p class="field-error" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</p>{% endif %}
     <p>
-      <label for="username">Correo electrónico</label>
+      <label for="username">{{ 'registration.email'|trans }}</label>
       <input id="username" name="_username" type="email" value="{{ last_username }}" autocomplete="username" required>
     </p>
-
     <p>
-      <label for="password">Contraseña</label>
+      <label for="password">{{ 'registration.password'|trans }}</label>
       <input id="password" name="_password" type="password" autocomplete="current-password" required>
     </p>
-
     <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
-
     <p class="form-actions">
-      <button type="submit">Acceder</button>
-      <a href="{{ path('app_register') }}">¿No tienes cuenta? Regístrate</a>
+      <button type="submit">{{ 'login.submit'|trans }}</button>
+      <a href="{{ path('app_register') }}">{{ 'login.no_account'|trans }}</a>
     </p>
   </form>
 </div>

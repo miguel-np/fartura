@@ -1,14 +1,7 @@
 {% extends 'base.html.twig' %}
-
-{% block title %}Error | Fartura{% endblock %}
-
+{% block title %}{{ 'errors.title'|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
-
 {% block body %}
-<div class="page-header">
-  <h1>Algo ha ido mal</h1>
-</div>
-<p class="empty-state">
-  Se ha producido un error inesperado. Inténtalo de nuevo en unos minutos. <a href="{{ path('home') }}">Volver al inicio</a>.
-</p>
+<div class="page-header"><h1>{{ 'errors.heading'|trans }}</h1></div>
+<p class="empty-state">{{ 'errors.unexpected'|trans }} <a href="{{ path('home') }}">{{ 'errors.home'|trans }}</a>.</p>
 {% endblock %}

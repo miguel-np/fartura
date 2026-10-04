@@ -9,8 +9,8 @@ use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\RecipeIngredient;
 use App\Recipe\Domain\Model\RecipeStep;
 use App\Recipe\Domain\Model\RecipeVersion;
+use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Recipe\Domain\Model\Slug;
-use App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineRecipeRepository;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
@@ -35,7 +35,7 @@ final class DoctrineRecipeRepositoryTest extends KernelTestCase
         ));
         $entityManager->flush();
 
-        $repository = new DoctrineRecipeRepository($entityManager);
+        $repository = self::getContainer()->get(RecipeRepository::class);
 
         $id = RecipeId::fromString(Uuid::v7()->toRfc4122());
         $slug = Slug::fromString('tortilla-' . substr(str_replace('-', '', $id->value()), 0, 10));

@@ -1,18 +1,10 @@
 {% extends 'base.html.twig' %}
-
-{% block title %}Mis favoritos | Fartura{% endblock %}
-
+{% block title %}{{ 'community.my_favorites'|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
-
 {% block body %}
-<div class="page-header">
-  <h1>Mis recetas favoritas</h1>
-</div>
-
+<div class="page-header"><h1>{{ 'community.my_favorites'|trans }}</h1></div>
 {% if favorites is empty %}
-  <p class="empty-state">
-    Aún no has guardado ninguna receta. <a href="{{ path('home') }}">Explora las recetas publicadas</a> y guarda tus favoritas.
-  </p>
+  <p class="empty-state">{{ 'community.favorites_empty'|trans }} <a href="{{ path('home') }}">{{ 'community.explore_recipes'|trans }}</a>.</p>
 {% else %}
   <ul class="recipe-grid">
     {% for favorite in favorites %}
@@ -21,7 +13,7 @@
         <form class="inline-form" method="post" action="{{ path('community_favorite_toggle', {recipeId: favorite.recipe_id}) }}">
           <input type="hidden" name="_token" value="{{ csrf_token('favorite_' ~ favorite.recipe_id) }}">
           <input type="hidden" name="_return" value="{{ path('community_favorites') }}">
-          <button type="submit" class="button-secondary button-small">Quitar de favoritos</button>
+          <button type="submit" class="button-secondary button-small">{{ 'community.remove_favorite'|trans }}</button>
         </form>
       </li>
     {% endfor %}

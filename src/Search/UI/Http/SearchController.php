@@ -17,11 +17,11 @@ final class SearchController extends AbstractController
         private readonly SearchEngine $search,
     ) {}
 
-    #[Route('/buscar', name: 'search_recipes', methods: ['GET'])]
+    #[Route(path: ['es' => '/es/buscar', 'gl' => '/gl/procurar'], name: 'search_recipes', methods: ['GET'])]
     public function __invoke(Request $request): Response
     {
         $query = trim((string) $request->query->get('q', ''));
-        $results = $this->search->search($query);
+        $results = $this->search->search($query, $request->getLocale());
 
         if (str_contains($request->headers->get('Accept', ''), 'application/json')) {
             return new JsonResponse([
