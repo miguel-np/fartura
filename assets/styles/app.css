@@ -131,6 +131,8 @@ main {
 .flash-error { background: var(--color-error-bg); color: var(--color-error-text); }
 
 /* ---- Hero / page headers ---------------------------------------------- */
+.home-section + .home-section { margin-block-start: 3rem; }
+
 .hero {
   text-align: center;
   padding-block: 2rem 2.5rem;
