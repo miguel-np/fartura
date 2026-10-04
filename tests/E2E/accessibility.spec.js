@@ -59,6 +59,32 @@ test.describe('critical SSR accessibility and responsive checks', () => {
   }
 
 
+  test('anonymous navigation keeps discovery and search visible', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/es');
+
+    await expect(page.locator('.site-nav').getByRole('link', { name: 'Recetas', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('.site-nav').getByRole('link', { name: 'Colecciones', exact: true })).toHaveAttribute('href', /acceder|login/);
+    await expect(page.locator('nav.site-nav').getByRole('search')).toBeVisible();
+    await expect(page.locator('.site-nav').getByRole('link', { name: 'Acceder', exact: true })).toBeVisible();
+  });
+
+  test('navigation is compact and keyboard-friendly on mobile', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/buscar');
+
+    const mobileNav = page.locator('nav.mobile-nav');
+    await expect(mobileNav).toBeVisible();
+    await expect(mobileNav.getByRole('link', { name: 'Inicio', exact: true })).toBeVisible();
+    await expect(mobileNav.getByRole('link', { name: 'Explorar', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(mobileNav.getByRole('link', { name: 'Favoritos', exact: true })).toBeVisible();
+    await expect(mobileNav.getByRole('link', { name: 'Perfil', exact: true })).toBeVisible();
+    await expect(page.locator('.nav-primary-links')).toBeHidden();
+    await expect(page.locator('.nav-account-actions')).toBeHidden();
+    await expect(page.locator('.nav-search')).toBeVisible();
+  });
+
+
   test('editorial page is keyboard and form accessible', async ({ page }) => {
     await page.goto('/login');
     await page.getByLabel('Correo electrónico').fill(editorEmail);
