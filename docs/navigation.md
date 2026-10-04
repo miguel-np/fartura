@@ -25,6 +25,7 @@ La navegación persistente se reduce a:
 La búsqueda permanece en la cabecera y por tanto no queda escondida detrás de un menú.
 
 En personas anónimas, Favoritos y Perfil conducen a acceso; siguen siendo acciones útiles y no enlaces muertos.
+El breakpoint de móvil se valida con una vista de 375px de ancho y la cabecera conserva la búsqueda como acción transversal.
 
 ## Reglas de arquitectura
 
