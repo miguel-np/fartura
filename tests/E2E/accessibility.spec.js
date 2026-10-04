@@ -60,6 +60,15 @@ test.describe('critical SSR accessibility and responsive checks', () => {
 
 
 
+  test('anonymous navigation keeps discovery and search visible', async ({ page }) => {
+    await page.goto('/es');
+
+    await expect(page.locator('.site-nav-primary').getByRole('link', { name: 'Recetas', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('.site-nav-primary').getByRole('link', { name: 'Colecciones', exact: true })).toHaveAttribute('href', /acceder|login/);
+    await expect(page.getByRole('search')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Acceder', exact: true })).toBeVisible();
+  });
+
   test('navigation is compact and keyboard-friendly on mobile', async ({ page }) => {
     await page.goto('/buscar');
 
