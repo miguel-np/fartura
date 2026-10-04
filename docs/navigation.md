@@ -30,7 +30,7 @@ Las pruebas E2E validan esta navegación con una vista explícita de 375 px de a
 
 Una nueva entrada principal debe representar una acción frecuente y tener un destino funcional. Las herramientas administrativas o de mantenimiento deben permanecer secundarias.
 
-Los cambios de navegación #97 deben conservar:
+Los cambios de navegación #97 deben conservar siempre:
 
 - estados activos claros y accesibles;
 - foco visible y controles manejables por teclado;
