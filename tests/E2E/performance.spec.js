@@ -4,6 +4,7 @@ const editorEmail = process.env.E2E_EDITOR_EMAIL || 'e2e-editor@example.test';
 const editorPassword = process.env.E2E_EDITOR_PASSWORD || 'E2eEditor!123456';
 
 // The recipe-search enhancement is explicitly budgeted below.
+// Keep this assertion aligned with the SSR-first public performance contract.
 
 async function loginAsEditor(page) {
   await page.goto('/login');
