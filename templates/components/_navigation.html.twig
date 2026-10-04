@@ -1,25 +1,80 @@
+{% set current_route = app.request.attributes.get('_route') %}
+{% set recipes_active = current_route in ['home', 'recipe_public'] %}
+{% set collections_active = current_route == 'community_collections' %}
+{% set favorites_active = current_route == 'community_favorites' %}
+{% set search_active = current_route == 'search_recipes' %}
+{% set profile_active = current_route == 'profile_edit' %}
+
 <header class="site-header">
   <nav class="site-nav" aria-label="{{ 'nav.main'|trans }}">
-    <a class="brand" href="{{ path('home') }}">Fartura</a>
+    <div class="site-nav-primary">
+      <a class="brand" href="{{ path('home') }}">{{ 'nav.brand'|trans }}</a>
+      <ul class="nav-links" aria-label="{{ 'nav.catalog'|trans }}">
+        <li>
+          <a class="nav-link{% if recipes_active %} is-active{% endif %}" href="{{ path('home') }}"{% if recipes_active %} aria-current="page"{% endif %}>
+            {{ 'nav.recipes'|trans }}
+          </a>
+        </li>
+        <li>
+          <a class="nav-link{% if collections_active %} is-active{% endif %}" href="{{ path(app.user ? 'community_collections' : 'app_login') }}"{% if collections_active %} aria-current="page"{% endif %}>
+            {{ 'nav.collections'|trans }}
+          </a>
+        </li>
+      </ul>
+    </div>
+
     <form class="nav-search" action="{{ path('search_recipes') }}" method="get" role="search">
       <label class="visually-hidden" for="nav-search-q">{{ 'search.label'|trans }}</label>
       <input id="nav-search-q" type="search" name="q" value="{{ app.request.query.get('q', '') }}" placeholder="{{ 'search.placeholder_short'|trans }}">
       <button type="submit">{{ 'search.submit'|trans }}</button>
     </form>
-    <ul class="nav-links">
+
+    <div class="site-nav-account">
       {% if app.user %}
-        <li><a href="{{ path('community_favorites') }}">{{ 'nav.favorites'|trans }}</a></li>
-        <li><a href="{{ path('community_collections') }}">{{ 'nav.collections'|trans }}</a></li>
-        <li><a href="{{ path('profile_edit') }}">{{ 'nav.profile'|trans }}</a></li>
-        {% if is_granted('ROLE_EDITOR') %}<li><a href="{{ path('editorial_recipe_list') }}">{{ 'nav.my_recipes'|trans }}</a></li>{% endif %}
-        {% if is_granted('ROLE_ADMIN') %}<li><a href="{{ path('admin_dashboard') }}">{{ 'nav.admin'|trans }}</a></li>{% endif %}
-        <li><a href="{{ logout_path() }}">{{ 'nav.logout'|trans }}</a></li>
+        <a class="nav-link{% if favorites_active %} is-active{% endif %}" href="{{ path('community_favorites') }}"{% if favorites_active %} aria-current="page"{% endif %}>
+          {{ 'nav.favorites'|trans }}
+        </a>
+
+        <details class="account-menu">
+          <summary class="account-menu-trigger{% if profile_active %} is-active{% endif %}">
+            {{ 'nav.profile'|trans }}
+          </summary>
+          <div class="account-menu-panel">
+            <a class="account-menu-link{% if profile_active %} is-active{% endif %}" href="{{ path('profile_edit') }}"{% if profile_active %} aria-current="page"{% endif %}>
+              {{ 'nav.profile'|trans }}
+            </a>
+            {% if is_granted('ROLE_EDITOR') %}
+              <a class="account-menu-link" href="{{ path('editorial_recipe_list') }}">{{ 'nav.my_recipes'|trans }}</a>
+            {% endif %}
+            {% if is_granted('ROLE_ADMIN') %}
+              <a class="account-menu-link" href="{{ path('admin_dashboard') }}">{{ 'nav.admin'|trans }}</a>
+            {% endif %}
+            <a class="account-menu-link" href="{{ logout_path() }}">{{ 'nav.logout'|trans }}</a>
+          </div>
+        </details>
       {% else %}
-        <li><a href="{{ path('app_login') }}">{{ 'nav.login'|trans }}</a></li>
-        <li><a href="{{ path('app_register') }}">{{ 'nav.register'|trans }}</a></li>
+        <a class="nav-link nav-link-primary" href="{{ path('app_login') }}">{{ 'nav.login'|trans }}</a>
       {% endif %}
-      <li><a lang="es" hreflang="es" href="{{ path('home', {_locale: 'es'}) }}">Español</a></li>
-      <li><a lang="gl" hreflang="gl" href="{{ path('home', {_locale: 'gl'}) }}">Galego</a></li>
-    </ul>
+
+      <div class="locale-switcher" aria-label="{{ 'nav.language'|trans }}">
+        <a lang="es" hreflang="es" href="{{ path('home', {_locale: 'es'}) }}">Español</a>
+        <a lang="gl" hreflang="gl" href="{{ path('home', {_locale: 'gl'}) }}">Galego</a>
+      </div>
+    </div>
+  </nav>
+
+  <nav class="mobile-nav" aria-label="{{ 'nav.mobile'|trans }}">
+    <a class="mobile-nav-link{% if recipes_active %} is-active{% endif %}" href="{{ path('home') }}"{% if recipes_active %} aria-current="page"{% endif %}>
+      <span>{{ 'nav.home'|trans }}</span>
+    </a>
+    <a class="mobile-nav-link{% if search_active %} is-active{% endif %}" href="{{ path('search_recipes') }}"{% if search_active %} aria-current="page"{% endif %}>
+      <span>{{ 'nav.explore'|trans }}</span>
+    </a>
+    <a class="mobile-nav-link{% if favorites_active %} is-active{% endif %}" href="{{ path(app.user ? 'community_favorites' : 'app_login') }}"{% if favorites_active %} aria-current="page"{% endif %}>
+      <span>{{ 'nav.favorites'|trans }}</span>
+    </a>
+    <a class="mobile-nav-link{% if profile_active %} is-active{% endif %}" href="{{ path(app.user ? 'profile_edit' : 'app_login') }}"{% if profile_active %} aria-current="page"{% endif %}>
+      <span>{{ 'nav.profile'|trans }}</span>
+    </a>
   </nav>
 </header>
