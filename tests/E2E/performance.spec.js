@@ -61,7 +61,8 @@ async function measurePage(page, path) {
   });
 
   await page.goto(path, { waitUntil: 'networkidle' });
-  await page.locator('.skip-link').click();
+  await page.locator('.skip-link').focus();
+  await expect(page.locator('.skip-link')).toBeFocused();
   await page.waitForTimeout(100);
   const metrics = await page.evaluate(() => ({
     ...window.__farturaPerf,
