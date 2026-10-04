@@ -142,6 +142,9 @@ community:
   favorite_removed: Receta eliminada de tus favoritos.
   rating_invalid: La valoración debe estar entre 1 y 5.
   review_submitted: Gracias por tu opinión. Se publicará cuando pase la moderación.
+  review_edited: Opinión modificada.
+  review_edit_failed: No se ha podido modificar la opinión.
+  review_delete_failed: No se ha podido eliminar la opinión.
   collection_name_invalid: El nombre de la colección es obligatorio y no puede superar los 120 caracteres.
   collection_created: Colección creada.
 registration:
