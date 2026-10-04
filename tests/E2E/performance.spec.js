@@ -84,16 +84,26 @@ test('public performance budgets cover home, search and recipe', async ({ page }
   const measurements = {};
   for (const path of ['/', '/buscar?q=rendimiento', `/receitas/${recipe.slug}`]) {
     measurements[path] = await measurePage(page, path);
-    const unexpectedJs = measurements[path].jsResources.filter((resource) => !resource.endsWith('/js/recipe-search.js'));
+    const allowedJs = ['/js/recipe-search.js', '/js/recipe-actions.js'];
+    const unexpectedJs = measurements[path].jsResources.filter(
+      (resource) => !allowedJs.some((allowed) => resource.endsWith(allowed)),
+    );
     expect(unexpectedJs, `Unexpected JS on ${path}`).toEqual([]);
-    const recipeSearchJs = measurements[path].jsResources.find((resource) => resource.endsWith('/js/recipe-search.js'));
-    if (recipeSearchJs) {
-      const jsTransferSize = await page.evaluate((resource) => {
+
+    for (const allowed of allowedJs) {
+      const resources = measurements[path].jsResources.filter((resource) => resource.endsWith(allowed));
+      expect(resources.length, `Duplicate JS resource on ${path}: ${allowed}`).toBeLessThanOrEqual(1);
+
+      const resource = resources[0];
+      if (!resource) continue;
+
+      const jsTransferSize = await page.evaluate((resourceUrl) => {
         return performance.getEntriesByType('resource')
-          .filter((entry) => entry.name === resource)
+          .filter((entry) => entry.name === resourceUrl)
           .reduce((total, entry) => total + (entry.transferSize || 0), 0);
-      }, recipeSearchJs);
-      expect(jsTransferSize, `Recipe search JS budget exceeded on ${path}`).toBeLessThan(12 * 1024);
+      }, resource);
+
+      expect(jsTransferSize, `Allowed JS budget exceeded on ${path}: ${allowed}`).toBeLessThan(12 * 1024);
     }
   }
   for (const path of Object.keys(measurements)) {
