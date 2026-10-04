@@ -58,7 +58,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                     s.slug,
                     l.title,
                     l.description,
-                    l.published_at,
+                    COALESCE(l.modified_at, l.published_at) AS discovery_at,
                     v.prep_minutes,
                     v.cook_minutes,
                     v.servings,
@@ -86,7 +86,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                 SELECT
                     p.*,
                     ROW_NUMBER() OVER (
-                        ORDER BY p.published_at DESC NULLS LAST, p.title ASC, p.id ASC
+                        ORDER BY p.discovery_at DESC NULLS LAST, p.title ASC, p.id ASC
                     ) AS position
                 FROM published p
                 ORDER BY p.published_at DESC NULLS LAST, p.title ASC, p.id ASC
@@ -100,11 +100,6 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                     ) AS position
                 FROM published p
                 WHERE p.rating_count >= :minimum_ratings
-                  AND NOT EXISTS (
-                      SELECT 1
-                      FROM latest l
-                      WHERE l.id = p.id
-                  )
                 ORDER BY p.average_rating DESC, p.rating_count DESC, p.published_at DESC NULLS LAST, p.title ASC, p.id ASC
                 LIMIT :top_rated_limit
             ),
