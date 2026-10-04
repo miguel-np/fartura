@@ -33,7 +33,7 @@ Las nuevas entradas principales deben representar una acción frecuente del prod
 
 La navegación móvil no replica todos los enlaces de escritorio: conserva las cuatro acciones más frecuentes y mantiene búsqueda como acción transversal.
 
-Los cambios de navegación deben conservar:
+Los cambios de navegación #97 deben conservar:
 
 - estados activos claros y accesibles;
 - foco visible y controles manejables por teclado;
