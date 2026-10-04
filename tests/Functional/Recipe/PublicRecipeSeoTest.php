@@ -23,7 +23,7 @@ final class PublicRecipeSeoTest extends WebTestCase
     public function testLocalizedPagesExposeCanonicalAlternatesAndRecipeMetadata(): void
     {
         $client = static::createClient();
-        [$recipeId, $authorId] = $this->givenPublishedRecipe();
+        [$recipeId] = $this->givenPublishedRecipe();
         $localizations = static::getContainer()->get(RecipeLocalizationRepository::class);
 
         $client->request('GET', '/es/recetas/empanada-es');
@@ -59,12 +59,12 @@ final class PublicRecipeSeoTest extends WebTestCase
             self::assertStringContainsString('lastmod', (string) $client->getResponse()->getContent());
         }
 
-        $this->publishNewSpanishSlug($recipeId, $authorId, $localizations);
+        $this->publishNewSpanishSlug($recipeId, $localizations);
         $client->request('GET', '/es/recetas/empanada-es');
         self::assertResponseRedirects('/es/recetas/empanada-nueva', 301);
     }
 
-    /** @return array{string, string} */
+    /** @return array{string} */
     private function givenPublishedRecipe(): array
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
@@ -95,10 +95,10 @@ final class PublicRecipeSeoTest extends WebTestCase
         ));
         $recipes->publish($recipe, 1, 'gl');
 
-        return [$recipeId->value(), $authorId];
+        return [$recipeId->value()];
     }
 
-    private function publishNewSpanishSlug(string $recipeId, string $authorId, RecipeLocalizationRepository $localizations): void
+    private function publishNewSpanishSlug(string $recipeId, RecipeLocalizationRepository $localizations): void
     {
         $recipes = static::getContainer()->get(RecipeRepository::class);
         $recipe = $recipes->get(RecipeId::fromString($recipeId));
