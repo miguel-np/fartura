@@ -91,7 +91,11 @@ final class EmailVerificationController extends AbstractController
                     $user->email(),
                     'Verifica tu correo electrónico | Fartura',
                     sprintf(
-                        "Confirma tu cuenta de Fartura abriendo este enlace:\n\n%s\n\nEl enlace caduca en 24 horas y solo puede utilizarse una vez.",
+                        "Confirma tu cuenta de Fartura abriendo este enlace:
+
+%s
+
+El enlace caduca en 24 horas y solo puede utilizarse una vez.",
                         $url,
                     ),
                 );
