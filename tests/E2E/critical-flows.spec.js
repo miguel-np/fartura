@@ -51,7 +51,7 @@ test.describe.serial('critical browser flows', () => {
     await page.waitForURL('**/editor/recetas');
 
     const publishedRow = page.getByRole('row').filter({ hasText: recipeTitle });
-    await expect(publishedRow.getByText('published')).toBeVisible();
+    await expect(publishedRow.locator('.badge-published')).toHaveCount(1);
     await publishedRow.getByRole('link', { name: 'Ver pública' }).click();
     await expect(page.getByRole('heading', { name: recipeTitle })).toBeVisible();
 
