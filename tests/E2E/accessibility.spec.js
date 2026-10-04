@@ -79,6 +79,9 @@ test.describe('critical SSR accessibility and responsive checks', () => {
     await page.getByLabel('Contraseña').fill(editorPassword);
     await page.getByRole('button', { name: 'Acceder' }).click();
     await page.waitForURL('**/');
+    await expect(page.locator('.site-nav-account').getByRole('link', { name: 'Favoritos', exact: true })).toBeVisible();
+    await page.locator('.account-menu-trigger').click();
+    await expect(page.locator('.account-menu-panel').getByRole('link', { name: 'Mi perfil', exact: true })).toBeVisible();
     await page.goto('/editor/recetas/nueva', { waitUntil: 'networkidle' });
 
     await assertAccessiblePage(page);
