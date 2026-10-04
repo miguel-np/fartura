@@ -30,13 +30,13 @@ final class PublicRecipeSeoTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $crawler = $client->getCrawler();
-        self::assertSame('http://localhost/es/recetas/' . $spanishSlug, $crawler->filter('link[rel="canonical"]')->attr('href'));
-        self::assertSame('http://localhost/es/recetas/' . $spanishSlug, $crawler->filter('meta[property="og:url"]')->attr('content'));
-        self::assertSame('http://localhost/es/recetas/' . $spanishSlug, $crawler->filter('link[hreflang="es"]')->attr('href'));
-        self::assertSame('http://localhost/gl/receitas/' . $galicianSlug, $crawler->filter('link[hreflang="gl"]')->attr('href'));
+        self::assertSame('http://localhost/es/recetas/' . $spanishSlug, $crawler->filterXPath('//link[@rel="canonical"]')->attr('href'));
+        self::assertSame('http://localhost/es/recetas/' . $spanishSlug, $crawler->filterXPath('//meta[@property="og:url"]')->attr('content'));
+        self::assertSame('http://localhost/es/recetas/' . $spanishSlug, $crawler->filterXPath('//link[@hreflang="es"]')->attr('href'));
+        self::assertSame('http://localhost/gl/receitas/' . $galicianSlug, $crawler->filterXPath('//link[@hreflang="gl"]')->attr('href'));
 
         /** @var array<string, mixed> $jsonLd */
-        $jsonLd = json_decode($crawler->filter('script[type="application/ld+json"]')->text(), true, 512, JSON_THROW_ON_ERROR);
+        $jsonLd = json_decode($crawler->filterXPath('//script[@type="application/ld+json"]')->text(), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame('Recipe', $jsonLd['@type']);
         self::assertSame('http://localhost/es/recetas/' . $spanishSlug, $jsonLd['url']);
         self::assertSame(['@type' => 'Person', 'name' => 'Cocinera de prueba'], $jsonLd['author']);
@@ -45,7 +45,7 @@ final class PublicRecipeSeoTest extends WebTestCase
 
         $client->request('GET', '/gl/receitas/' . $galicianSlug);
         self::assertResponseIsSuccessful();
-        self::assertSame('http://localhost/gl/receitas/' . $galicianSlug, $client->getCrawler()->filter('link[rel="canonical"]')->attr('href'));
+        self::assertSame('http://localhost/gl/receitas/' . $galicianSlug, $client->getCrawler()->filterXPath('//link[@rel="canonical"]')->attr('href'));
 
         $client->request('GET', '/sitemap.xml');
         self::assertResponseIsSuccessful();
