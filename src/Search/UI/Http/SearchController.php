@@ -35,4 +35,14 @@ final class SearchController extends AbstractController
             'results' => $results,
         ]);
     }
+    #[Route(path: ['es' => '/es/buscar/autocomplete', 'gl' => '/gl/procurar/autocomplete'], name: 'search_autocomplete', methods: ['GET'])]
+    public function autocomplete(Request $request): JsonResponse
+    {
+        $query = trim((string) $request->query->get('q', ''));
+
+        return new JsonResponse([
+            'query' => $query,
+            'results' => $this->search->search($query, $request->getLocale(), 6),
+        ]);
+    }
 }
