@@ -122,7 +122,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                   )
                 ORDER BY p.rating_count ASC, p.discovery_at DESC NULLS LAST, p.title ASC, p.id ASC
                 LIMIT :different_limit
-            )
+            ),
             discovery AS (
                 SELECT 'latest' AS section, id, slug, title, description, prep_minutes, cook_minutes, servings, difficulty, average_rating, rating_count, position
                 FROM latest
