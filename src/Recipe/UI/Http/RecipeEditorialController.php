@@ -92,9 +92,6 @@ final class RecipeEditorialController
         }
 
         $recipe = $this->ownedRecipe($id, $user);
-        if ($recipe instanceof JsonResponse) {
-            return $recipe;
-        }
 
         $versions = $recipe->versions();
         if ([] === $versions) {
@@ -126,9 +123,6 @@ final class RecipeEditorialController
         }
 
         $recipe = $this->ownedRecipe($id, $user);
-        if ($recipe instanceof JsonResponse) {
-            return $recipe;
-        }
 
         $versions = $recipe->versions();
         if ([] === $versions) {
@@ -166,9 +160,6 @@ final class RecipeEditorialController
         }
 
         $recipe = $this->ownedRecipe($id, $user);
-        if ($recipe instanceof JsonResponse) {
-            return $recipe;
-        }
 
         $versions = $recipe->versions();
         if ([] === $versions) {
@@ -193,7 +184,7 @@ final class RecipeEditorialController
         return new JsonResponse(['id' => $id, 'status' => 'published', 'locale' => $locale]);
     }
 
-    private function ownedRecipe(string $id, UserRecord $user): Recipe|JsonResponse
+    private function ownedRecipe(string $id, UserRecord $user): Recipe
     {
         try {
             $recipe = $this->recipes->get(RecipeId::fromString($id));

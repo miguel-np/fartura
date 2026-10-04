@@ -143,9 +143,9 @@ final class PublicRecipeController extends AbstractController
                 $recipe['ingredients'],
             ),
             'recipeInstructions' => array_map(
-                static fn(array $step, int $index): array => [
+                static fn(array $step, int|string $index): array => [
                     '@type' => 'HowToStep',
-                    'position' => $index + 1,
+                    'position' => (int) $index + 1,
                     'text' => $step['instruction'],
                 ],
                 $recipe['steps'],

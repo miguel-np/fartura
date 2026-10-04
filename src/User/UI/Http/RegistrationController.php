@@ -21,6 +21,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class RegistrationController extends AbstractController
 {
@@ -30,6 +31,7 @@ final class RegistrationController extends AbstractController
         private readonly CsrfTokenManagerInterface $csrfTokens,
         private readonly UserSecurityTokenService $tokenService,
         private readonly Mailer $mailer,
+        private readonly TranslatorInterface $translator,
         #[Target('registration')]
         private readonly RateLimiterFactoryInterface $registrationLimiter,
     ) {}
@@ -82,8 +84,8 @@ final class RegistrationController extends AbstractController
 
                 $this->mailer->send(
                     $user->email(),
-                    $this->trans('registration.verify_email_subject'),
-                    $this->trans('registration.verify_email_body', ['%url%' => $verificationUrl]),
+                    $this->translator->trans('registration.verify_email_subject', [], 'messages', $request->getLocale()),
+                    $this->translator->trans('registration.verify_email_body', ['%url%' => $verificationUrl], 'messages', $request->getLocale()),
                 );
 
                 return $this->render('registration/check_email.html.twig', ['email' => $user->email()]);
