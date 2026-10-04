@@ -115,20 +115,20 @@ final class HomeTest extends WebTestCase
         $crawler = $client->request('GET', '/es');
 
         self::assertResponseIsSuccessful();
-        self::assertSame(6, $crawler->filterXPath('//*[@id="latest-recipes"]//*[contains(concat(" ", normalize-space(@class), " "), " recipe-card ")]')->count());
-        self::assertSame(1, $crawler->filterXPath('//*[@id="top-rated-recipes"]//*[contains(concat(" ", normalize-space(@class), " "), " recipe-card ")]')->count());
-        self::assertSame(3, $crawler->filterXPath('//*[@id="different-recipes"]//*[contains(concat(" ", normalize-space(@class), " "), " recipe-card ")]')->count());
+        self::assertSame(6, $crawler->filterXPath('//*[@aria-labelledby="latest-recipes"]//*[contains(concat(" ", normalize-space(@class), " "), " recipe-card ")]')->count());
+        self::assertSame(1, $crawler->filterXPath('//*[@aria-labelledby="top-rated-recipes"]//*[contains(concat(" ", normalize-space(@class), " "), " recipe-card ")]')->count());
+        self::assertSame(3, $crawler->filterXPath('//*[@aria-labelledby="different-recipes"]//*[contains(concat(" ", normalize-space(@class), " "), " recipe-card ")]')->count());
 
         $links = $crawler->filterXPath('//*[contains(concat(" ", normalize-space(@class), " "), " recipe-card ")]//a')->each(
             static fn($node): string => (string) $node->attr('href'),
         );
         self::assertCount(count(array_unique($links)), $links);
 
-        self::assertStringContainsString('Receta homepage 10', (string) $crawler->filterXPath('//*[@id="latest-recipes"]')->text());
-        self::assertStringContainsString('Receta homepage 4', (string) $crawler->filterXPath('//*[@id="top-rated-recipes"]')->text());
-        self::assertStringContainsString('4,7/5', (string) $crawler->filterXPath('//*[@id="top-rated-recipes"]')->text());
-        self::assertStringContainsString('Receta homepage 1', (string) $crawler->filterXPath('//*[@id="different-recipes"]')->text());
-        self::assertStringContainsString('Receta homepage 3', (string) $crawler->filterXPath('//*[@id="different-recipes"]')->text());
+        self::assertStringContainsString('Receta homepage 10', (string) $crawler->filterXPath('//*[@aria-labelledby="latest-recipes"]')->text());
+        self::assertStringContainsString('Receta homepage 4', (string) $crawler->filterXPath('//*[@aria-labelledby="top-rated-recipes"]')->text());
+        self::assertStringContainsString('4,7/5', (string) $crawler->filterXPath('//*[@aria-labelledby="top-rated-recipes"]')->text());
+        self::assertStringContainsString('Receta homepage 1', (string) $crawler->filterXPath('//*[@aria-labelledby="different-recipes"]')->text());
+        self::assertStringContainsString('Receta homepage 3', (string) $crawler->filterXPath('//*[@aria-labelledby="different-recipes"]')->text());
     }
 
     public function testHomePrioritizesRecentlyModifiedRecipes(): void
@@ -168,7 +168,7 @@ final class HomeTest extends WebTestCase
         $crawler = $client->request('GET', '/es');
 
         self::assertResponseIsSuccessful();
-        $latestLinks = $crawler->filterXPath('//*[@id="latest-recipes"]//*[contains(concat(" ", normalize-space(@class), " "), " recipe-card ")]//a')->each(
+        $latestLinks = $crawler->filterXPath('//*[@aria-labelledby="latest-recipes"]//*[contains(concat(" ", normalize-space(@class), " "), " recipe-card ")]//a')->each(
             static fn($node): string => (string) $node->attr('href'),
         );
 
