@@ -45,7 +45,7 @@
 
         const link = document.createElement('a');
         link.className = 'search-suggestion';
-        link.id = 'search-option-' + Math.random().toString(36).slice(2) + '-' + index;
+        link.id = 'search-option-' + input.id + '-' + index;
         link.href = template.replace('__SLUG__', encodeURIComponent(result.slug));
         link.setAttribute('role', 'option');
         link.dataset.searchOptionIndex = String(index);
