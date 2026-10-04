@@ -55,7 +55,8 @@ test.describe.serial('critical browser flows', () => {
     await publishedRow.getByRole('link', { name: 'Ver pública' }).click();
     await expect(page.getByRole('heading', { name: recipeTitle })).toBeVisible();
 
-    await page.getByRole('link', { name: 'Salir' }).click();
+    await page.locator('.account-menu-trigger').click();
+    await page.locator('.account-menu-panel').getByRole('link', { name: 'Salir', exact: true }).click();
     await page.waitForURL('**/');
   });
 
@@ -112,7 +113,8 @@ test.describe.serial('critical browser flows', () => {
     await page.getByRole('button', { name: 'Enviar opinión' }).click();
     await expect(page.getByRole('status')).toContainText('Gracias por tu opinión');
 
-    await page.getByRole('link', { name: 'Salir' }).click();
+    await page.locator('.account-menu-trigger').click();
+    await page.locator('.account-menu-panel').getByRole('link', { name: 'Salir', exact: true }).click();
     await page.waitForURL('**/');
     await context.close();
   });
