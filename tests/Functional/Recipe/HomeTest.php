@@ -48,6 +48,21 @@ final class HomeTest extends WebTestCase
         self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
     }
 
+
+    public function testHomeExposesSharedDiscoverySearchAndPersonalRoutes(): void
+    {
+        $client = static::createClient();
+
+        $crawler = $client->request('GET', '/es');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(2, $crawler->filter('form.js-recipe-search')->count());
+        self::assertSame(1, $crawler->filter('#nav-search-q[role="combobox"]')->count());
+        self::assertSame(1, $crawler->filter('#home-search-q[role="combobox"]')->count());
+        self::assertSame(1, $crawler->filter('a[href="/es/recetas"]')->count());
+        self::assertStringContainsString('Descubrimiento de recetas', (string) $client->getResponse()->getContent());
+    }
+
     public function testHomeIsAccessibleForAnonymousUsers(): void
     {
         $client = static::createClient();
