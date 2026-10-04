@@ -3,6 +3,8 @@ const { test, expect } = require('@playwright/test');
 const editorEmail = process.env.E2E_EDITOR_EMAIL || 'e2e-editor@example.test';
 const editorPassword = process.env.E2E_EDITOR_PASSWORD || 'E2eEditor!123456';
 
+// The recipe-search enhancement is explicitly budgeted below.
+
 async function loginAsEditor(page) {
   await page.goto('/login');
   await page.getByLabel('Correo electrónico').fill(editorEmail);
