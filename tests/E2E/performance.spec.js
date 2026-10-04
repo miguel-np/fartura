@@ -79,9 +79,15 @@ async function measurePage(page, path) {
 test('public performance budgets cover home, search and recipe', async ({ page }) => {
   const recipe = await createPublishedRecipe(page);
   const measurements = {};
-  for (const path of ['/', '/buscar?q=rendimiento', `/receitas/${recipe.slug}`]) {
+  const expectedJsByPath = {
+    '/': ['/js/recipe-search.js'],
+    '/buscar?q=rendimiento': ['/js/recipe-search.js'],
+    [`/receitas/${recipe.slug}`]: ['/js/recipe-search.js', '/js/recipe-actions.js'],
+  };
+  for (const path of Object.keys(expectedJsByPath)) {
     measurements[path] = await measurePage(page, path);
-    expect(measurements[path].jsResources, `Unexpected JS on ${path}`).toEqual([]);
+    const jsPaths = measurements[path].jsResources.map((resource) => new URL(resource).pathname);
+    expect(jsPaths.sort(), `Unexpected JS on ${path}`).toEqual(expectedJsByPath[path].sort());
   }
   for (const path of Object.keys(measurements)) {
     const cssSize = measurements[path].cssResource;

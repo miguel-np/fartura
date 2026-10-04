@@ -191,6 +191,40 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
         return false === $row ? null : $this->fromRow($row);
     }
 
+    public function findPublishedBySlugForAccess(string $interfaceLocale, string $slug, ?string $contentLocale = null): ?RecipeLocalization
+    {
+        $this->assertLocale($interfaceLocale);
+
+        if (null !== $contentLocale) {
+            $this->assertLocale($contentLocale);
+
+            return $this->findPublishedBySlug($contentLocale, $slug);
+        }
+
+        $preferred = $this->findPublishedBySlug($interfaceLocale, $slug);
+        if (null !== $preferred) {
+            return $preferred;
+        }
+
+        $row = $this->connection->fetchAssociative(<<<'SQL'
+            SELECT l.*
+            FROM recipe_localized_slug s
+            INNER JOIN recipe_localization l
+                ON l.recipe_id = s.recipe_id AND l.locale = s.locale AND l.slug = s.slug
+            INNER JOIN recipe_version v
+                ON v.id = l.version_id AND v.status = 'published'
+            WHERE s.slug = :slug
+              AND s.locale <> :interface_locale
+              AND s.is_current = TRUE
+              AND s.is_public = TRUE
+              AND l.is_published = TRUE
+            ORDER BY s.locale ASC
+            LIMIT 1
+        SQL, ['slug' => $slug, 'interface_locale' => $interfaceLocale]);
+
+        return false === $row ? null : $this->fromRow($row);
+    }
+
     public function findForVersionAndLocale(RecipeId $recipeId, int $versionNumber, string $locale): ?RecipeLocalization
     {
         $this->assertLocale($locale);
@@ -246,6 +280,45 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
             ORDER BY l.published_at DESC NULLS LAST, l.title ASC
             LIMIT :limit
         SQL, ['locale' => $locale, 'limit' => $limit], ['limit' => ParameterType::INTEGER]);
+
+        return array_map(fn(array $row): RecipeLocalization => $this->fromRow($row), $rows);
+    }
+
+    public function findLatestPublishedForInterfaceLocale(string $interfaceLocale, int $limit = 12): array
+    {
+        $this->assertLocale($interfaceLocale);
+        $limit = max(1, min($limit, 50));
+
+        $rows = $this->connection->fetchAllAssociative(<<<'SQL'
+            WITH ranked AS (
+                SELECT
+                    l.*,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY l.recipe_id
+                        ORDER BY
+                            CASE WHEN l.locale = :interface_locale THEN 0 ELSE 1 END,
+                            l.locale ASC
+                    ) AS row_number
+                FROM recipe_localized_slug s
+                INNER JOIN recipe_localization l
+                    ON l.recipe_id = s.recipe_id AND l.locale = s.locale AND l.slug = s.slug
+                INNER JOIN recipe_version v
+                    ON v.id = l.version_id AND v.status = 'published'
+                WHERE s.is_current = TRUE
+                  AND s.is_public = TRUE
+                  AND l.is_published = TRUE
+            )
+            SELECT *
+            FROM ranked
+            WHERE row_number = 1
+            ORDER BY published_at DESC NULLS LAST, title ASC
+            LIMIT :limit
+        SQL, [
+            'interface_locale' => $interfaceLocale,
+            'limit' => $limit,
+        ], [
+            'limit' => ParameterType::INTEGER,
+        ]);
 
         return array_map(fn(array $row): RecipeLocalization => $this->fromRow($row), $rows);
     }

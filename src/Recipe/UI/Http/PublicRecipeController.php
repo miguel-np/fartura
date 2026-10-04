@@ -29,12 +29,25 @@ final class PublicRecipeController extends AbstractController
     public function __invoke(string $slug, Request $request): Response
     {
         $locale = $request->getLocale();
-        $localization = $this->localizations->findPublishedBySlug($locale, $slug);
+        $contentLocale = $request->query->get('content_locale');
+        $contentLocale = is_string($contentLocale) && '' !== $contentLocale ? $contentLocale : null;
+
+        if (null !== $contentLocale && !in_array($contentLocale, ['es', 'gl'], true)) {
+            throw new NotFoundHttpException();
+        }
+
+        $localization = $this->localizations->findPublishedBySlugForAccess($locale, $slug, $contentLocale);
 
         if (null === $localization) {
-            $currentSlug = $this->localizations->currentPublishedSlugForAlias($locale, $slug);
+            $aliasLocale = $contentLocale ?? $locale;
+            $currentSlug = $this->localizations->currentPublishedSlugForAlias($aliasLocale, $slug);
             if (null !== $currentSlug) {
-                return $this->redirectToRoute('recipe_public', ['_locale' => $locale, 'slug' => $currentSlug], Response::HTTP_MOVED_PERMANENTLY);
+                $params = ['_locale' => $locale, 'slug' => $currentSlug];
+                if (null !== $contentLocale) {
+                    $params['content_locale'] = $contentLocale;
+                }
+
+                return $this->redirectToRoute('recipe_public', $params, Response::HTTP_MOVED_PERMANENTLY);
             }
 
             throw new NotFoundHttpException();
@@ -51,7 +64,7 @@ final class PublicRecipeController extends AbstractController
             ['_locale' => $targetLocale, 'slug' => $targetSlug],
             UrlGeneratorInterface::ABSOLUTE_URL,
         );
-        $canonical = $url($locale, $localization->slug()->value());
+        $canonical = $url($localization->locale(), $localization->slug()->value());
         $translations = $this->localizations->findPublishedTranslationsForRecipe($recipe->id(), $version->versionNumber());
         $alternates = [];
         foreach ($translations as $translationLocale => $translation) {
@@ -65,7 +78,7 @@ final class PublicRecipeController extends AbstractController
         return $this->render('recipe/show.html.twig', [
             'recipe' => $view,
             'recipe_id' => $recipe->id()->value(),
-            'recipe_locale' => $locale,
+            'recipe_locale' => $localization->locale(),
             'canonical' => $canonical,
             'alternates' => $alternates,
             'author_name' => $authorName,
