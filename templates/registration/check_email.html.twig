@@ -1,17 +1,17 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Comprueba tu correo | Fartura{% endblock %}
+{% block title %}{{ 'registration.check_email_title'|trans }} | Fartura{% endblock %}
 
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
 <div class="page-header">
-  <h1>Comprueba tu correo</h1>
+  <h1>{{ 'registration.check_email_heading'|trans }}</h1>
 </div>
 
 <div class="form-card">
-  <p>Hemos enviado un enlace de verificación a <strong>{{ email }}</strong>.</p>
-  <p>Debes verificarlo antes de acceder a tu cuenta.</p>
-  <p><a href="{{ path('app_email_verification_request') }}">Solicitar otro enlace</a></p>
+  <p>{{ 'registration.check_email_sent'|trans }} <strong>{{ email }}</strong>.</p>
+  <p>{{ 'registration.verify_before_access'|trans }}</p>
+  <p><a href="{{ path('app_email_verification_request') }}">{{ 'registration.request_another_link'|trans }}</a></p>
 </div>
 {% endblock %}

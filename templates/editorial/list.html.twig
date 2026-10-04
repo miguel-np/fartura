@@ -1,30 +1,35 @@
 {% extends 'base.html.twig' %}
-{% block title %}Mis recetas | Fartura{% endblock %}
-{% block robots %}noindex,nofollow{% endblock %}
 {% import 'components/_macros.html.twig' as ui %}
+{% block title %}{{ 'editorial.my_recipes'|trans }} | Fartura{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
 {% block body %}
 <div class="page-header">
-  <h1>Mis recetas</h1>
-  {{ ui.action_link('Nueva receta', path('editorial_recipe_new')) }}
+  <h1>{{ 'editorial.my_recipes'|trans }}</h1>
+  {{ ui.action_link('editorial.new_recipe'|trans, path('editorial_recipe_new')) }}
 </div>
 {% if recipes is empty %}
-  {{ include('components/_empty_state.html.twig', {message: 'Todavía no has creado ninguna receta.', link_url: path('editorial_recipe_new'), link_label: 'Crea la primera'}) }}
+  {{ include('components/_empty_state.html.twig', {message: 'editorial.empty'|trans, link_url: path('editorial_recipe_new'), link_label: 'editorial.create_first'|trans}) }}
 {% else %}
   <div class="table-wrapper">
     <table>
-      <thead><tr><th scope="col">Título</th><th scope="col">Slug</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+      <thead><tr><th scope="col">{{ 'editorial.title'|trans }}</th><th scope="col">{{ 'editorial.slug'|trans }}</th><th scope="col">{{ 'editorial.status'|trans }}</th><th scope="col">{{ 'editorial.translations'|trans }}</th><th scope="col">{{ 'editorial.actions'|trans }}</th></tr></thead>
       <tbody>
       {% for recipe in recipes %}
         <tr>
           <td>{{ recipe.title }}</td><td>{{ recipe.slug }}</td>
-          <td>{% if recipe.latest_status is not null %}<span class="badge badge-{{ recipe.latest_status.value }}">{{ recipe.latest_status.value }}</span>{% endif %}</td>
+          <td>{% if recipe.latest_status is not null %}<span class="badge badge-{{ recipe.latest_status.value }}">{{ ('recipe_status.' ~ recipe.latest_status.value)|trans }}</span>{% endif %}</td>
           <td>
-            {{ ui.action_link('Editar', path('editorial_recipe_edit', {id: recipe.id}), 'secondary', 'small') }}
-            {% if recipe.published %}{{ ui.action_link('Ver pública', path('recipe_public', {slug: recipe.slug}), 'secondary', 'small') }}{% endif %}
+            {% for locale in ['es', 'gl'] %}
+              <a class="button-secondary button-small button" href="{{ path('editorial_recipe_translation', {id: recipe.id, locale: locale}) }}">{{ ('locale.' ~ locale)|trans }}{% if recipe.translations[locale] %} ✓{% endif %}</a>
+            {% endfor %}
+          </td>
+          <td>
+            {{ ui.action_link('editorial.edit'|trans, path('editorial_recipe_edit', {id: recipe.id}), 'secondary', 'small') }}
+            {% if recipe.spanish_slug %}{{ ui.action_link('editorial.view_public'|trans, path('recipe_public', {_locale: 'es', slug: recipe.spanish_slug}), 'secondary', 'small') }}{% endif %}
             {% if recipe.publishable %}
               <form class="inline-form" method="post" action="{{ path('editorial_recipe_publish', {id: recipe.id}) }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('editorial_recipe_publish') }}">
-                {{ ui.button('Publicar', 'submit', 'primary', 'small') }}
+                {{ ui.button('editorial.publish'|trans, 'submit', 'primary', 'small') }}
               </form>
             {% endif %}
           </td>

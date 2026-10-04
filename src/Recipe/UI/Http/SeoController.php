@@ -4,46 +4,99 @@ declare(strict_types=1);
 
 namespace App\Recipe\UI\Http;
 
-use App\Recipe\Domain\Repository\RecipeRepository;
+use App\Recipe\Domain\Model\RecipeSitemapEntry;
+use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final class SeoController
 {
     private const MAX_SITEMAP_URLS = 50000;
+    private const LOCALES = ['es', 'gl'];
 
     public function __construct(
-        private readonly RecipeRepository $recipes,
+        private readonly RecipeLocalizationRepository $localizations,
+        private readonly UrlGeneratorInterface $urls,
     ) {}
 
     #[Route('/robots.txt', name: 'seo_robots', methods: ['GET'])]
     public function robots(): Response
     {
         return new Response(
-            "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /login\nDisallow: /registro\nDisallow: /editor\nDisallow: /favoritos\nDisallow: /colecciones\nDisallow: /buscar\nSitemap: /sitemap.xml\n",
+            "User-agent: *\nAllow: /\nDisallow: /es/admin\nDisallow: /gl/admin\nDisallow: /es/acceder\nDisallow: /gl/entrar\nDisallow: /es/registro\nDisallow: /gl/rexistro\nDisallow: /es/editor\nDisallow: /gl/editor\nDisallow: /es/favoritos\nDisallow: /gl/favoritos\nDisallow: /es/colecciones\nDisallow: /gl/coleccions\nDisallow: /es/buscar\nDisallow: /gl/procurar\nSitemap: /sitemap.xml\n",
             200,
             ['Content-Type' => 'text/plain; charset=UTF-8'],
         );
     }
 
     #[Route('/sitemap.xml', name: 'seo_sitemap', methods: ['GET'])]
-    public function sitemap(Request $request): Response
+    public function sitemapIndex(Request $request): Response
     {
         $base = $request->getSchemeAndHttpHost();
-        $urls = [$base . '/'];
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>';
+        $xml .= '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+        foreach (self::LOCALES as $locale) {
+            $partCount = $this->partCount($locale);
+            for ($page = 1; $page <= $partCount; ++$page) {
+                $xml .= '<sitemap><loc>' . $this->escape($base . '/sitemap-' . $locale . '-' . $page . '.xml') . '</loc></sitemap>';
+            }
+        }
+        $xml .= '</sitemapindex>';
 
-        foreach ($this->recipes->findPublishedSlugs(self::MAX_SITEMAP_URLS) as $slug) {
-            $urls[] = $base . '/receitas/' . $slug;
+        return new Response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+    }
+
+    #[Route('/sitemap-{locale}-{page}.xml', name: 'seo_sitemap_part', requirements: ['locale' => 'es|gl', 'page' => '\\d+'], methods: ['GET'])]
+    public function sitemapPart(string $locale, int $page, Request $request): Response
+    {
+        $partCount = $this->partCount($locale);
+        if ($page < 1 || $page > $partCount) {
+            throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException();
         }
 
+        $offset = 1 === $page ? 0 : 49999 + (($page - 2) * self::MAX_SITEMAP_URLS);
+        $limit = 1 === $page ? 49999 : self::MAX_SITEMAP_URLS;
         $xml = '<?xml version="1.0" encoding="UTF-8"?>';
-        $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-        foreach ($urls as $url) {
-            $xml .= '<url><loc>' . htmlspecialchars($url, ENT_XML1) . '</loc></url>';
+        $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">';
+
+        if (1 === $page) {
+            $home = $this->urls->generate('home', ['_locale' => $locale], UrlGeneratorInterface::ABSOLUTE_URL);
+            $xml .= '<url><loc>' . $this->escape($home) . '</loc></url>';
+        }
+
+        foreach ($this->localizations->findPublishedSitemapPage($locale, $limit, $offset) as $entry) {
+            $xml .= $this->sitemapUrl($entry);
         }
         $xml .= '</urlset>';
 
         return new Response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+    }
+
+    private function sitemapUrl(RecipeSitemapEntry $entry): string
+    {
+        $url = $this->urls->generate('recipe_public', ['_locale' => $entry->locale, 'slug' => $entry->slug], UrlGeneratorInterface::ABSOLUTE_URL);
+        $xml = '<url><loc>' . $this->escape($url) . '</loc>';
+        if (null !== $entry->modifiedAt) {
+            $xml .= '<lastmod>' . $entry->modifiedAt->format('Y-m-d') . '</lastmod>';
+        }
+
+        return $xml . '</url>';
+    }
+
+    private function partCount(string $locale): int
+    {
+        $recipeCount = $this->localizations->countPublished($locale);
+        if ($recipeCount <= self::MAX_SITEMAP_URLS - 1) {
+            return 1;
+        }
+
+        return 1 + (int) ceil(($recipeCount - (self::MAX_SITEMAP_URLS - 1)) / self::MAX_SITEMAP_URLS);
+    }
+
+    private function escape(string $value): string
+    {
+        return htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
     }
 }

@@ -1,33 +1,36 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Fartura — Recetas profesionales{% endblock %}
+{% block title %}Fartura — {{ 'home.title'|trans }}{% endblock %}
 
 {% block body %}
 <section class="hero">
-  <h1>Recetas para cocinar en serio</h1>
-  <p>Descubre recetas estructuradas con ingredientes precisos, tiempos y pasos claros, creadas por nuestra comunidad de cocineros.</p>
+  <h1>{{ 'home.heading'|trans }}</h1>
+  <p>{{ 'home.intro'|trans }}</p>
   <form action="{{ path('search_recipes') }}" method="get" role="search">
-    <label class="visually-hidden" for="home-search-q">Buscar recetas</label>
-    <input id="home-search-q" type="search" name="q" placeholder="¿Qué te apetece cocinar hoy?">
-    <button type="submit">Buscar</button>
+    <label class="visually-hidden" for="home-search-q">{{ 'search.label'|trans }}</label>
+    <input id="home-search-q" type="search" name="q" placeholder="{{ 'search.placeholder_home'|trans }}">
+    <button type="submit">{{ 'search.submit'|trans }}</button>
   </form>
 </section>
 <section aria-labelledby="latest-recipes">
-  <div class="page-header"><h2 id="latest-recipes">Últimas recetas publicadas</h2></div>
+  <div class="page-header">
+    <h2 id="latest-recipes">{{ 'home.latest_recipes'|trans }}</h2>
+  </div>
+
   {% if recipes is empty %}
-    {{ include('components/_empty_state.html.twig', {message: 'Aún no hay recetas publicadas. Vuelve pronto.', link_url: null, link_label: null}) }}
+    {{ include('components/_empty_state.html.twig', {message: 'home.empty'|trans, link_url: null, link_label: null}) }}
   {% else %}
     <ul class="recipe-grid">
       {% for item in recipes %}
         {% set version = item.version %}
         {{ include('components/_recipe_card.html.twig', {
-          title: version.title,
+          title: item.title,
           url: path('recipe_public', {slug: item.slug}),
-          description: version.description,
+          description: item.description,
           meta: [
-            (version.prepMinutes is not null or version.cookMinutes is not null) ? ((version.prepMinutes ?? 0) + (version.cookMinutes ?? 0)) ~ ' min' : null,
-            version.servings is not null ? version.servings ~ ' raciones' : null,
-            version.difficulty ? version.difficulty|capitalize : null
+            (version.prepMinutes is not null or version.cookMinutes is not null) ? ((version.prepMinutes ?? 0) + (version.cookMinutes ?? 0)) ~ ' ' ~ 'common.minutes'|trans : null,
+            version.servings is not null ? version.servings ~ ' ' ~ 'recipe.servings_short'|trans : null,
+            version.difficulty ? ('difficulty.' ~ version.difficulty)|trans : null
           ]|filter(value => value is not null)
         }) }}
       {% endfor %}

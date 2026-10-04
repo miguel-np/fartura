@@ -21,6 +21,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class RegistrationController extends AbstractController
 {
@@ -30,15 +31,17 @@ final class RegistrationController extends AbstractController
         private readonly CsrfTokenManagerInterface $csrfTokens,
         private readonly UserSecurityTokenService $tokenService,
         private readonly Mailer $mailer,
+        private readonly TranslatorInterface $translator,
         #[Target('registration')]
         private readonly RateLimiterFactoryInterface $registrationLimiter,
     ) {}
 
-    #[Route('/registro', name: 'app_register', methods: ['GET', 'POST'])]
+    #[Route(path: ['es' => '/es/registro', 'gl' => '/gl/rexistro'], name: 'app_register', methods: ['GET', 'POST'])]
     public function __invoke(Request $request): Response
     {
         $error = null;
         $email = trim((string) $request->request->get('email'));
+        $publicName = trim((string) $request->request->get('public_name'));
 
         if ($request->isMethod('POST')) {
             $limit = $this->registrationLimiter->create($request->getClientIp() ?? 'unknown')->consume(1);
@@ -49,23 +52,28 @@ final class RegistrationController extends AbstractController
             $token = new CsrfToken('registration', (string) $request->request->get('_token'));
 
             if (!$this->csrfTokens->isTokenValid($token)) {
-                return $this->renderRegistrationForm($email, 'La sesión ha caducado. Vuelve a intentarlo.', 400);
+                return $this->renderRegistrationForm($email, $publicName, 'registration.session_expired', 400);
             }
 
             $password = (string) $request->request->get('password');
 
-            if ('' === $email || false === filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                $error = 'Introduce una dirección de correo electrónico válida.';
+            if ('' !== $publicName && mb_strlen($publicName) > 80) {
+                $error = 'registration.display_name_required';
+            } elseif ('' === $email || false === filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $error = 'registration.valid_email';
             } elseif (mb_strlen($password) < 12) {
-                $error = 'La contraseña debe tener al menos 12 caracteres.';
+                $error = 'registration.password_minimum';
             } else {
                 $existing = $this->entityManager->getRepository(UserRecord::class)->findOneBy(['email' => mb_strtolower($email)]);
 
                 if (null !== $existing) {
-                    return $this->renderRegistrationForm($email, 'No se ha podido crear la cuenta con ese correo electrónico.', 409);
+                    return $this->renderRegistrationForm($email, $publicName, 'registration.account_conflict', 409);
                 }
 
                 $user = new UserRecord(Uuid::v7()->toRfc4122(), $email, 'placeholder');
+                if ('' !== $publicName) {
+                    $user->changePublicDisplayName($publicName);
+                }
                 $user->markEmailUnverified();
                 $user->changePasswordHash($this->passwordHasher->hashPassword($user, $password));
                 $this->entityManager->persist($user);
@@ -76,26 +84,24 @@ final class RegistrationController extends AbstractController
 
                 $this->mailer->send(
                     $user->email(),
-                    'Verifica tu correo electrónico | Fartura',
-                    sprintf(
-                        "Confirma tu cuenta de Fartura abriendo este enlace:\n\n%s\n\nEl enlace caduca en 24 horas.\n\nSi no has creado esta cuenta, ignora este mensaje.",
-                        $verificationUrl,
-                    ),
+                    $this->translator->trans('registration.verify_email_subject', [], 'messages', $request->getLocale()),
+                    $this->translator->trans('registration.verify_email_body', ['%url%' => $verificationUrl], 'messages', $request->getLocale()),
                 );
 
                 return $this->render('registration/check_email.html.twig', ['email' => $user->email()]);
             }
 
-            return $this->renderRegistrationForm($email, $error, 422);
+            return $this->renderRegistrationForm($email, $publicName, $error, 422);
         }
 
-        return $this->renderRegistrationForm($email, $error);
+        return $this->renderRegistrationForm($email, $publicName, $error);
     }
 
-    private function renderRegistrationForm(string $email, ?string $error, int $status = 200): Response
+    private function renderRegistrationForm(string $email, string $publicName, ?string $error, int $status = 200): Response
     {
         return $this->render('registration/register.html.twig', [
             'email' => $email,
+            'public_name' => $publicName,
             'error' => $error,
         ], new Response('', $status));
     }

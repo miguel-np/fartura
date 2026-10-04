@@ -7,5 +7,5 @@ namespace App\Search\Application\Port;
 interface SearchEngine
 {
     /** @return list<array{slug: string, title: string, description: ?string}> */
-    public function search(string $query, int $limit = 20): array;
+    public function search(string $query, string $locale = 'es', int $limit = 20): array;
 }

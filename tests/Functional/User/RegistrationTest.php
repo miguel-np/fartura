@@ -18,7 +18,7 @@ final class RegistrationTest extends WebTestCase
         $client = static::createClient();
         $client->disableReboot();
 
-        $client->request('GET', '/registro');
+        $client->request('GET', '/es/registro');
 
         self::assertResponseIsSuccessful();
         $crawler = $client->getCrawler();
@@ -35,7 +35,7 @@ final class RegistrationTest extends WebTestCase
 
         $email = 'register-' . bin2hex(random_bytes(4)) . '@example.test';
 
-        $crawler = $client->request('GET', '/registro');
+        $crawler = $client->request('GET', '/es/registro');
         $form = $crawler->selectButton('Crear cuenta')->form([
             'email' => $email,
             'password' => 'a-very-long-password',
@@ -60,7 +60,7 @@ final class RegistrationTest extends WebTestCase
         $client = static::createClient();
         $client->disableReboot();
 
-        $crawler = $client->request('GET', '/registro');
+        $crawler = $client->request('GET', '/es/registro');
         $form = $crawler->selectButton('Crear cuenta')->form([
             'email' => 'short-' . bin2hex(random_bytes(4)) . '@example.test',
             'password' => 'short',
@@ -85,7 +85,7 @@ final class RegistrationTest extends WebTestCase
         $entityManager->persist($user);
         $entityManager->flush();
 
-        $crawler = $client->request('GET', '/registro');
+        $crawler = $client->request('GET', '/es/registro');
         $form = $crawler->selectButton('Crear cuenta')->form([
             'email' => $email,
             'password' => 'a-very-long-password',

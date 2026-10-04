@@ -7,10 +7,12 @@ namespace App\Recipe\Infrastructure\Persistence\Doctrine;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\RecipeIngredient;
+use App\Recipe\Domain\Model\RecipeLocalization;
 use App\Recipe\Domain\Model\RecipeStatus;
 use App\Recipe\Domain\Model\RecipeStep;
 use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
+use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Recipe\Infrastructure\Persistence\Doctrine\Entity\RecipeIngredientRecord;
 use App\Recipe\Infrastructure\Persistence\Doctrine\Entity\RecipeRecord;
@@ -24,6 +26,7 @@ final class DoctrineRecipeRepository implements RecipeRepository
 {
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
+        private readonly RecipeLocalizationRepository $localizations,
     ) {}
 
     public function save(Recipe $recipe): void
@@ -56,6 +59,19 @@ final class DoctrineRecipeRepository implements RecipeRepository
         }
 
         $this->entityManager->flush();
+
+        foreach ($recipe->versions() as $version) {
+            $this->syncSpanishLocalization(RecipeLocalization::fromSpanishVersion($recipe, $version));
+        }
+    }
+
+    public function publish(Recipe $recipe, int $versionNumber, string $locale): void
+    {
+        $connection = $this->entityManager->getConnection();
+        $connection->transactional(function () use ($recipe, $versionNumber, $locale): void {
+            $this->save($recipe);
+            $this->localizations->publish($recipe->id(), $versionNumber, $locale);
+        });
     }
 
     public function findPublished(): array
@@ -188,6 +204,47 @@ final class DoctrineRecipeRepository implements RecipeRepository
             $record->authorId(),
             $versions,
         );
+    }
+
+
+    private function syncSpanishLocalization(RecipeLocalization $localization): void
+    {
+        $this->entityManager->getConnection()->executeStatement(<<<'SQL'
+            INSERT INTO recipe_localization (
+                id, recipe_id, version_id, locale, slug, title, description,
+                ingredient_text, step_text, is_published
+            ) VALUES (
+                :id,
+                :recipe_id,
+                (SELECT id FROM recipe_version WHERE recipe_id = :recipe_id AND version_number = :version_number),
+                'es',
+                :slug,
+                :title,
+                :description,
+                CAST(:ingredient_text AS JSON),
+                CAST(:step_text AS JSON),
+                FALSE
+            )
+            ON CONFLICT (version_id, locale) DO NOTHING
+        SQL, [
+            'id' => Uuid::v7()->toRfc4122(),
+            'recipe_id' => $localization->recipeId()->value(),
+            'version_number' => $localization->versionNumber(),
+            'slug' => $localization->slug()->value(),
+            'title' => $localization->title(),
+            'description' => $localization->description(),
+            'ingredient_text' => json_encode($localization->ingredientText(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+            'step_text' => json_encode($localization->stepText(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+        ]);
+        $this->entityManager->getConnection()->executeStatement(<<<'SQL'
+            INSERT INTO recipe_localized_slug (id, recipe_id, locale, slug, is_current, is_public, created_at)
+            VALUES (:id, :recipe_id, 'es', :slug, FALSE, FALSE, CURRENT_TIMESTAMP)
+            ON CONFLICT (locale, slug) DO NOTHING
+        SQL, [
+            'id' => Uuid::v7()->toRfc4122(),
+            'recipe_id' => $localization->recipeId()->value(),
+            'slug' => $localization->slug()->value(),
+        ]);
     }
 
     private function syncVersion(RecipeRecord $recipeRecord, RecipeVersion $version): void

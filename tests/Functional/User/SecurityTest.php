@@ -17,9 +17,9 @@ final class SecurityTest extends WebTestCase
     {
         $client = static::createClient();
 
-        $client->request('GET', '/admin');
+        $client->request('GET', '/es/admin');
 
-        self::assertResponseRedirects('/login');
+        self::assertResponseRedirects('/es/acceder');
     }
 
     public function testAdminCanAuthenticateAndAccessProtectedRoute(): void
@@ -45,7 +45,7 @@ final class SecurityTest extends WebTestCase
         $entityManager->refresh($user);
         self::assertTrue($user->isTwoFactorEnabled());
 
-        $crawler = $client->request('GET', '/login');
+        $crawler = $client->request('GET', '/es/acceder');
         $form = $crawler->selectButton('Acceder')->form([
             '_username' => $user->getUserIdentifier(),
             '_password' => 'correct-password',
@@ -63,7 +63,7 @@ final class SecurityTest extends WebTestCase
         $client->submit($form);
         self::assertResponseRedirects('/admin');
 
-        $crawler = $client->request('GET', '/admin');
+        $crawler = $client->request('GET', '/es/admin');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Panel de administración', $crawler->filterXPath('//h1')->text());
     }
@@ -72,7 +72,7 @@ final class SecurityTest extends WebTestCase
     {
         $client = static::createClient();
 
-        $client->request('GET', '/login');
+        $client->request('GET', '/es/acceder');
 
         self::assertSame('nosniff', $client->getResponse()->headers->get('X-Content-Type-Options'));
         self::assertSame('strict-origin-when-cross-origin', $client->getResponse()->headers->get('Referrer-Policy'));

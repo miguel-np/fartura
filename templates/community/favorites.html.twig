@@ -1,12 +1,12 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Mis favoritos | Fartura{% endblock %}
+{% block title %}{{ 'community.my_favorites'|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
-<div class="page-header"><h1>Mis recetas favoritas</h1></div>
+<div class="page-header"><h1>{{ 'community.my_favorites'|trans }}</h1></div>
 {% if favorites is empty %}
-  {{ include('components/_empty_state.html.twig', {message: 'Aún no has guardado ninguna receta.', link_url: path('home'), link_label: 'Explora las recetas publicadas'}) }}
+  {{ include('components/_empty_state.html.twig', {message: 'community.favorites_empty'|trans, link_url: path('home'), link_label: 'community.explore_recipes'|trans}) }}
 {% else %}
   <ul class="recipe-grid">
     {% for favorite in favorites %}

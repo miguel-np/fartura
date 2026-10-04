@@ -6,7 +6,7 @@ const editorPassword = process.env.E2E_EDITOR_PASSWORD || 'E2eEditor!123456';
 async function assertAccessiblePage(page) {
   await expect(page.locator('html')).toHaveAttribute('lang', /.+/);
   await expect(page.locator('main#main-content')).toHaveCount(1);
-  await expect(page.locator('nav[aria-label="Principal"]')).toHaveCount(1);
+  await expect(page.locator('nav.site-nav[aria-label]')).toHaveCount(1);
 
   const ids = await page.locator('[id]').evaluateAll((nodes) => nodes.map((node) => node.id));
   expect(new Set(ids).size).toBe(ids.length);
@@ -68,7 +68,7 @@ test.describe('critical SSR accessibility and responsive checks', () => {
     await page.goto('/editor/recetas/nueva', { waitUntil: 'networkidle' });
 
     await assertAccessiblePage(page);
-    await expect(page.getByRole('group', { name: 'Ingredientes' })).toBeVisible();
-    await expect(page.getByRole('group', { name: 'Pasos' })).toBeVisible();
+    await expect(page.locator('fieldset').filter({ has: page.locator('[data-dynamic-list="ingredients"]') })).toHaveCount(1);
+    await expect(page.locator('fieldset').filter({ has: page.locator('[data-dynamic-list="steps"]') })).toHaveCount(1);
   });
 });

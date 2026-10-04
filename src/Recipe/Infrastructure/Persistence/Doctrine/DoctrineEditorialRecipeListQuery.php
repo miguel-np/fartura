@@ -17,7 +17,7 @@ final class DoctrineEditorialRecipeListQuery implements EditorialRecipeListQuery
 
     public function findByAuthor(string $authorId): array
     {
-        /** @var list<array{id: string, slug: string, title: string|null, latest_status: string|null, published: int|string}> $rows */
+        /** @var list<array{id: string, slug: string, title: string|null, latest_status: string|null, published: int|string, es_published: int|string|null, gl_published: int|string|null, es_slug: string|null}> $rows */
         $rows = $this->connection->fetchAllAssociative(
             <<<'SQL'
             SELECT
@@ -33,15 +33,27 @@ final class DoctrineEditorialRecipeListQuery implements EditorialRecipeListQuery
                           AND published_version.status = :published_status
                     ) THEN 1
                     ELSE 0
-                END AS published
+                END AS published,
+                COALESCE(tr.es_published, 0) AS es_published,
+                COALESCE(tr.gl_published, 0) AS gl_published,
+                tr.es_slug
             FROM recipe r
             LEFT JOIN LATERAL (
-                SELECT rv.title, rv.status
+                SELECT rv.id, rv.title, rv.status
                 FROM recipe_version rv
                 WHERE rv.recipe_id = r.id
                 ORDER BY rv.version_number DESC
                 LIMIT 1
             ) latest ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT
+                    MAX(CASE WHEN rl.locale = 'es' AND rl.is_published THEN 1 ELSE 0 END) AS es_published,
+                    MAX(CASE WHEN rl.locale = 'gl' AND rl.is_published THEN 1 ELSE 0 END) AS gl_published,
+                    MAX(CASE WHEN rl.locale = 'es' AND rl.is_published THEN rl.slug END) AS es_slug
+                FROM recipe_localization rl
+                WHERE rl.recipe_id = r.id
+                  AND rl.version_id = latest.id
+            ) tr ON TRUE
             WHERE r.author_id = :author_id
             ORDER BY r.id ASC
             SQL,
@@ -61,6 +73,11 @@ final class DoctrineEditorialRecipeListQuery implements EditorialRecipeListQuery
                     : RecipeStatus::from((string) $row['latest_status']),
                 published: 1 === (int) $row['published'],
                 publishable: RecipeStatus::Draft->value === $row['latest_status'],
+                translations: [
+                    'es' => 1 === (int) $row['es_published'],
+                    'gl' => 1 === (int) $row['gl_published'],
+                ],
+                spanish_slug: null === $row['es_slug'] ? null : (string) $row['es_slug'],
             ),
             $rows,
         );

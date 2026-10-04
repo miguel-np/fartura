@@ -16,6 +16,8 @@ services:
 
   App\Recipe\Domain\Repository\RecipeRepository:
     alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineRecipeRepository
+  App\Recipe\Domain\Repository\RecipeLocalizationRepository:
+    alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineRecipeLocalizationRepository
   App\Recipe\Application\Query\EditorialRecipeListQuery:
     alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineEditorialRecipeListQuery
   App\Search\Application\Port\SearchEngine:

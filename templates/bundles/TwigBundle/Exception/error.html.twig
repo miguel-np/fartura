@@ -9,34 +9,34 @@
   <p class="error-code">{{ code }}</p>
   <h1 id="error-title">
     {% if code == 403 %}
-      No tienes permiso para realizar esta acción.
+      {{ 'errors.e403'|trans }}
     {% elseif code == 404 %}
-      No hemos encontrado este recurso.
+      {{ 'errors.e404'|trans }}
     {% elseif code == 409 %}
-      La operación entra en conflicto con el estado actual.
+      {{ 'errors.e409'|trans }}
     {% elseif code == 422 %}
-      Los datos enviados no son válidos.
+      {{ 'errors.e422'|trans }}
     {% elseif code == 429 %}
-      Has realizado demasiadas solicitudes.
+      {{ 'errors.e429'|trans }}
     {% elseif code == 401 %}
-      Necesitas iniciar sesión para continuar.
+      {{ 'errors.e401'|trans }}
     {% else %}
-      No se ha podido completar la solicitud.
+      {{ 'errors.e500'|trans }}
     {% endif %}
   </h1>
   <p class="error-message">
     {% if code == 429 %}
-      Espera un momento antes de volver a intentarlo.
+      {{ 'errors.e429_hint'|trans }}
     {% elseif code >= 500 %}
-      Se ha producido un error inesperado. Vuelve a intentarlo más tarde.
+      {{ 'errors.e5xx_hint'|trans }}
     {% elseif code == 422 %}
-      Revisa los datos del formulario y vuelve a intentarlo.
+      {{ 'errors.e422_hint'|trans }}
     {% else %}
-      La operación no se ha completado. Puedes volver al inicio y continuar desde allí.
+      {{ 'errors.e_other_hint'|trans }}
     {% endif %}
   </p>
   <p class="form-actions">
-    <a class="button" href="{{ path('home') }}">Volver al inicio</a>
+    <a class="button" href="{{ path('home') }}">{{ 'errors.home'|trans }}</a>
   </p>
 </section>
 {% endblock %}

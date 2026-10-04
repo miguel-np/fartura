@@ -20,7 +20,7 @@ final class CommunityUiController extends AbstractController
         private readonly CommunityService $community,
     ) {}
 
-    #[Route('/recetas/{recipeId}/favorito', name: 'community_favorite_button', methods: ['GET'])]
+    #[Route(path: ['es' => '/es/recetas/{recipeId}/favorito', 'gl' => '/gl/receitas/{recipeId}/favorito'], name: 'community_favorite_button', methods: ['GET'])]
     public function favoriteButton(string $recipeId, Request $request, #[CurrentUser] ?UserInterface $user): Response
     {
         return $this->render('community/_favorite_button.html.twig', [
@@ -30,7 +30,7 @@ final class CommunityUiController extends AbstractController
         ]);
     }
 
-    #[Route('/recetas/{recipeId}/favorito', name: 'community_favorite_toggle', methods: ['POST'])]
+    #[Route(path: ['es' => '/es/recetas/{recipeId}/favorito', 'gl' => '/gl/receitas/{recipeId}/favorito'], name: 'community_favorite_toggle', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
     public function toggleFavorite(string $recipeId, Request $request, #[CurrentUser] UserInterface $user): Response
     {
@@ -39,12 +39,12 @@ final class CommunityUiController extends AbstractController
         }
 
         $added = $this->community->toggleFavorite($user->getUserIdentifier(), $recipeId);
-        $this->addFlash('success', $added ? 'Receta guardada en tus favoritos.' : 'Receta eliminada de tus favoritos.');
+        $this->addFlash('success', $added ? 'community.favorite_added' : 'community.favorite_removed');
 
         return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
     }
 
-    #[Route('/recetas/{recipeId}/opiniones', name: 'community_reviews', methods: ['GET'])]
+    #[Route(path: ['es' => '/es/recetas/{recipeId}/opiniones', 'gl' => '/gl/receitas/{recipeId}/opinions'], name: 'community_reviews', methods: ['GET'])]
     public function reviews(string $recipeId, Request $request, #[CurrentUser] ?UserInterface $user): Response
     {
         return $this->render('community/_reviews.html.twig', [
@@ -57,7 +57,7 @@ final class CommunityUiController extends AbstractController
         ]);
     }
 
-    #[Route('/recetas/{recipeId}/opiniones', name: 'community_review_create', methods: ['POST'])]
+    #[Route(path: ['es' => '/es/recetas/{recipeId}/opiniones', 'gl' => '/gl/receitas/{recipeId}/opinions'], name: 'community_review_create', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
     public function addReview(string $recipeId, Request $request, #[CurrentUser] UserInterface $user): Response
     {
@@ -76,18 +76,17 @@ final class CommunityUiController extends AbstractController
                 '' === $body ? null : $body,
             );
         } catch (InvalidArgumentException) {
-            $this->addFlash('error', 'La valoración debe estar entre 1 y 5.');
+            $this->addFlash('error', 'community.rating_invalid');
 
             return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
         }
 
-        $this->addFlash('success', 'Gracias por tu opinión. Se publicará cuando pase la moderación.');
+        $this->addFlash('success', 'community.review_submitted');
 
         return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
     }
 
-
-    #[Route('/recetas/{recipeId}/opiniones/{reviewId}/editar', name: 'community_review_edit', methods: ['POST'])]
+    #[Route(path: ['es' => '/es/recetas/{recipeId}/opiniones/{reviewId}/editar', 'gl' => '/gl/receitas/{recipeId}/opinions/{reviewId}/editar'], name: 'community_review_edit', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
     public function editReview(string $recipeId, string $reviewId, Request $request, #[CurrentUser] UserInterface $user): Response
     {
@@ -107,17 +106,17 @@ final class CommunityUiController extends AbstractController
                 '' === $body ? null : $body,
             );
         } catch (InvalidArgumentException) {
-            $this->addFlash('error', 'No se ha podido modificar la opinión.');
+            $this->addFlash('error', 'community.review_edit_failed');
 
             return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
         }
 
-        $this->addFlash('success', 'Opinión modificada y enviada de nuevo a moderación.');
+        $this->addFlash('success', 'community.review_edited');
 
         return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
     }
 
-    #[Route('/recetas/{recipeId}/opiniones/{reviewId}/eliminar', name: 'community_review_delete', methods: ['POST'])]
+    #[Route(path: ['es' => '/es/recetas/{recipeId}/opiniones/{reviewId}/eliminar', 'gl' => '/gl/receitas/{recipeId}/opinions/{reviewId}/eliminar'], name: 'community_review_delete', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
     public function deleteReview(string $recipeId, string $reviewId, Request $request, #[CurrentUser] UserInterface $user): Response
     {
@@ -128,13 +127,13 @@ final class CommunityUiController extends AbstractController
         try {
             $this->community->deleteReview($user->getUserIdentifier(), $reviewId, $recipeId);
         } catch (InvalidArgumentException) {
-            $this->addFlash('error', 'No se ha podido eliminar la opinión.');
+            $this->addFlash('error', 'community.review_delete_failed');
         }
 
         return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
     }
 
-    #[Route('/favoritos', name: 'community_favorites', methods: ['GET'])]
+    #[Route(path: ['es' => '/es/favoritos', 'gl' => '/gl/favoritos'], name: 'community_favorites', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
     public function favorites(#[CurrentUser] UserInterface $user): Response
     {
@@ -143,7 +142,7 @@ final class CommunityUiController extends AbstractController
         ]);
     }
 
-    #[Route('/colecciones', name: 'community_collections', methods: ['GET'])]
+    #[Route(path: ['es' => '/es/colecciones', 'gl' => '/gl/coleccions'], name: 'community_collections', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
     public function collections(#[CurrentUser] UserInterface $user): Response
     {
@@ -152,7 +151,7 @@ final class CommunityUiController extends AbstractController
         ]);
     }
 
-    #[Route('/colecciones', name: 'community_collection_create', methods: ['POST'])]
+    #[Route(path: ['es' => '/es/colecciones', 'gl' => '/gl/coleccions'], name: 'community_collection_create', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
     public function createCollection(Request $request, #[CurrentUser] UserInterface $user): Response
     {
@@ -163,13 +162,13 @@ final class CommunityUiController extends AbstractController
         $name = trim((string) $request->request->get('name'));
 
         if ('' === $name || mb_strlen($name) > 120) {
-            $this->addFlash('error', 'El nombre de la colección es obligatorio y no puede superar los 120 caracteres.');
+            $this->addFlash('error', 'community.collection_name_invalid');
 
             return $this->redirectToRoute('community_collections', [], 303);
         }
 
         $this->community->createCollection($user->getUserIdentifier(), $name);
-        $this->addFlash('success', 'Colección creada.');
+        $this->addFlash('success', 'community.collection_created');
 
         return $this->redirectToRoute('community_collections', [], 303);
     }

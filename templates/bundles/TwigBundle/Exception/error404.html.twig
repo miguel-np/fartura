@@ -1,14 +1,7 @@
 {% extends 'base.html.twig' %}
-
-{% block title %}Página no encontrada | Fartura{% endblock %}
-
+{% block title %}{{ 'errors.not_found'|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
-
 {% block body %}
-<div class="page-header">
-  <h1>Página no encontrada</h1>
-</div>
-<p class="empty-state">
-  La página que buscas no existe o ha sido movida. <a href="{{ path('home') }}">Volver al inicio</a>.
-</p>
+<div class="page-header"><h1>{{ 'errors.not_found'|trans }}</h1></div>
+<p class="empty-state">{{ 'errors.not_found_help'|trans }} <a href="{{ path('home') }}">{{ 'errors.home'|trans }}</a>.</p>
 {% endblock %}

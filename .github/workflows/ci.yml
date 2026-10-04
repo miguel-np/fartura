@@ -115,12 +115,27 @@ jobs:
 
           INSERT INTO recipe (id, slug, author_id)
           VALUES (:'legacy_recipe_id', 'legacy-ci-recipe', :'legacy_email');
+
+          INSERT INTO recipe_version (id, recipe_id, version_number, status, title, description)
+          VALUES ('00000000-0000-7000-8000-000000000003', :'legacy_recipe_id', 1, 'published', 'Empanada legado', 'Receta anterior.');
+
+          INSERT INTO recipe_ingredient (id, version_id, ingredient_reference, quantity, unit, preparation, position, optional)
+          VALUES ('00000000-0000-7000-8000-000000000004', '00000000-0000-7000-8000-000000000003', 'harina', 200, 'g', NULL, 1, false);
+
+          INSERT INTO recipe_step (id, version_id, position, instruction)
+          VALUES ('00000000-0000-7000-8000-000000000005', '00000000-0000-7000-8000-000000000003', 1, 'Mezclar.');
           SQL
 
           php bin/console doctrine:migrations:migrate --no-interaction
 
           migrated_author="$(psql -h 127.0.0.1 -U fartura -d fartura_upgrade -At -c "SELECT author_id::text FROM recipe WHERE id = '00000000-0000-7000-8000-000000000002'")"
           test "$migrated_author" = "00000000-0000-7000-8000-000000000001"
+
+          migrated_translation="$(psql -h 127.0.0.1 -U fartura -d fartura_upgrade -At -c "SELECT title || ':' || locale || ':' || is_published FROM recipe_localization WHERE recipe_id = '00000000-0000-7000-8000-000000000002' LIMIT 1")"
+          test "$migrated_translation" = "Empanada legado:es:true"
+
+          migrated_slug="$(psql -h 127.0.0.1 -U fartura -d fartura_upgrade -At -c "SELECT slug || ':' || locale || ':' || is_current FROM recipe_localized_slug WHERE recipe_id = '00000000-0000-7000-8000-000000000002' LIMIT 1")"
+          test "$migrated_slug" = "legacy-ci-recipe:es:true"
 
 
       - name: Backup and restore drill

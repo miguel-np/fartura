@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Review;
 
+use App\Recipe\Domain\Model\Recipe;
+use App\Recipe\Domain\Model\RecipeId;
+use App\Recipe\Domain\Model\RecipeIngredient;
+use App\Recipe\Domain\Model\RecipeStep;
+use App\Recipe\Domain\Model\RecipeVersion;
+use App\Recipe\Domain\Model\Slug;
+use App\Recipe\Domain\Repository\RecipeRepository;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -17,19 +24,19 @@ final class CommunityUiTest extends WebTestCase
         $user = $this->givenUser();
         [$recipeId, $slug] = $this->givenPublishedRecipe($user);
 
-        $crawler = $client->request('GET', '/login');
+        $crawler = $client->request('GET', '/es/acceder');
         $form = $crawler->selectButton('Acceder')->form([
             '_username' => $user->getUserIdentifier(),
             '_password' => 'correct-password',
         ]);
         $client->submit($form);
 
-        $crawler = $client->request('GET', '/receitas/' . $slug);
+        $crawler = $client->request('GET', '/es/recetas/' . $slug);
         self::assertResponseIsSuccessful();
 
         $form = $crawler->selectButton('☆ Guardar en favoritos')->form();
         $client->submit($form);
-        self::assertResponseRedirects('/receitas/' . $slug, 303);
+        self::assertResponseRedirects('/es/recetas/' . $slug, 303);
 
         $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
         $favorite = $connection->fetchOne(
@@ -38,17 +45,17 @@ final class CommunityUiTest extends WebTestCase
         );
         self::assertSame(1, (int) $favorite);
 
-        $client->request('GET', '/favoritos');
+        $client->request('GET', '/es/favoritos');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Receta comunitaria', (string) $client->getResponse()->getContent());
 
-        $crawler = $client->request('GET', '/receitas/' . $slug);
+        $crawler = $client->request('GET', '/es/recetas/' . $slug);
         $form = $crawler->selectButton('Enviar opinión')->form([
             'rating' => '5',
             'body' => 'Excelente receta.',
         ]);
         $client->submit($form);
-        self::assertResponseRedirects('/receitas/' . $slug, 303);
+        self::assertResponseRedirects('/es/recetas/' . $slug, 303);
 
         $review = $connection->fetchAssociative(
             'SELECT rating, status FROM recipe_review WHERE user_id = :user AND recipe_id = :recipe',
@@ -65,21 +72,21 @@ final class CommunityUiTest extends WebTestCase
         $client = static::createClient();
         $user = $this->givenUser();
 
-        $crawler = $client->request('GET', '/login');
+        $crawler = $client->request('GET', '/es/acceder');
         $form = $crawler->selectButton('Acceder')->form([
             '_username' => $user->getUserIdentifier(),
             '_password' => 'correct-password',
         ]);
         $client->submit($form);
 
-        $crawler = $client->request('GET', '/colecciones');
+        $crawler = $client->request('GET', '/es/colecciones');
         self::assertResponseIsSuccessful();
 
         $form = $crawler->selectButton('Crear colección')->form([
             'name' => 'Cenas de diario',
         ]);
         $client->submit($form);
-        self::assertResponseRedirects('/colecciones', 303);
+        self::assertResponseRedirects('/es/colecciones', 303);
 
         $client->followRedirect();
         self::assertStringContainsString('Cenas de diario', (string) $client->getResponse()->getContent());
@@ -89,9 +96,9 @@ final class CommunityUiTest extends WebTestCase
     {
         $client = static::createClient();
 
-        $client->request('GET', '/favoritos');
+        $client->request('GET', '/es/favoritos');
 
-        self::assertResponseRedirects('/login');
+        self::assertResponseRedirects('/es/acceder');
     }
 
     private function givenUser(): UserRecord
@@ -116,23 +123,17 @@ final class CommunityUiTest extends WebTestCase
     {
         $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
 
-        $recipeId = Uuid::v7()->toRfc4122();
-        $slug = 'community-' . substr(str_replace('-', '', $recipeId), 0, 10);
+        $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
+        $slug = 'community-' . substr(str_replace('-', '', $recipeId->value()), 0, 10);
+        $version = RecipeVersion::draft(1, 'Receta comunitaria');
+        $version->addIngredient(new RecipeIngredient('ingrediente', '1', 'ud', null, 1, false));
+        $version->addStep(new RecipeStep(1, 'Cocinar.'));
+        $recipe = Recipe::create($recipeId, Slug::fromString($slug), $user->id(), $version);
+        $recipes = static::getContainer()->get(RecipeRepository::class);
+        $recipes->save($recipe);
+        $recipe->publishVersion(1);
+        $recipes->publish($recipe, 1, 'es');
 
-        $connection->insert('recipe', [
-            'id' => $recipeId,
-            'slug' => $slug,
-            'author_id' => $user->id(),
-        ]);
-        $connection->insert('recipe_version', [
-            'id' => Uuid::v7()->toRfc4122(),
-            'recipe_id' => $recipeId,
-            'version_number' => 1,
-            'status' => 'published',
-            'title' => 'Receta comunitaria',
-            'description' => 'Descripción.',
-        ]);
-
-        return [$recipeId, $slug];
+        return [$recipeId->value(), $slug];
     }
 }

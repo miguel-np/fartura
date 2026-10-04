@@ -11,6 +11,9 @@ use App\Recipe\Domain\Model\RecipeStatus;
  */
 final readonly class EditorialRecipeListItem
 {
+    /**
+     * @param array<string, bool> $translations
+     */
     public function __construct(
         public string $id,
         public string $slug,
@@ -18,5 +21,7 @@ final readonly class EditorialRecipeListItem
         public ?RecipeStatus $latest_status,
         public bool $published,
         public bool $publishable,
+        public array $translations,
+        public ?string $spanish_slug,
     ) {}
 }

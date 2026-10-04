@@ -39,7 +39,7 @@ final class SessionRevocationTest extends WebTestCase
 
         self::assertSame($user->getSessionVersion(), $client->getRequest()->getSession()->get('_fartura_session_version'));
 
-        $client->request('GET', '/admin');
+        $client->request('GET', '/es/admin');
         self::assertResponseIsSuccessful();
 
         $previousVersion = $user->getSessionVersion();
@@ -51,7 +51,7 @@ final class SessionRevocationTest extends WebTestCase
 
     private function authenticateAdmin(KernelBrowser $client, UserRecord $user, string $secret, TotpService $totp): void
     {
-        $crawler = $client->request('GET', '/login');
+        $crawler = $client->request('GET', '/es/acceder');
         $form = $crawler->selectButton('Acceder')->form([
             '_username' => $user->getUserIdentifier(),
             '_password' => 'correct-password',

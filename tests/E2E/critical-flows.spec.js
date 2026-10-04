@@ -51,7 +51,7 @@ test.describe.serial('critical browser flows', () => {
     await page.waitForURL('**/editor/recetas');
 
     const publishedRow = page.getByRole('row').filter({ hasText: recipeTitle });
-    await expect(publishedRow.getByText('published')).toBeVisible();
+    await expect(publishedRow.locator('.badge-published')).toHaveCount(1);
     await publishedRow.getByRole('link', { name: 'Ver pública' }).click();
     await expect(page.getByRole('heading', { name: recipeTitle })).toBeVisible();
 
@@ -84,7 +84,7 @@ test.describe.serial('critical browser flows', () => {
     await expect(page.getByRole('heading', { name: recipeTitle })).toBeVisible();
 
     await page.getByRole('button', { name: /Guardar en favoritos/ }).click();
-    await page.waitForURL('**/receitas/**');
+    await expect(page).toHaveURL(/\/es\/recetas\//);
     await page.getByRole('link', { name: 'Favoritos' }).click();
     await expect(page.getByRole('link', { name: recipeTitle })).toBeVisible();
 
@@ -93,7 +93,7 @@ test.describe.serial('critical browser flows', () => {
     await page.getByRole('button', { name: 'Crear colección' }).click();
     await expect(page.getByRole('heading', { name: collectionName, exact: true })).toBeVisible();
 
-    await page.goto(`/receitas/${recipeSlug}`);
+    await page.goto(`/es/recetas/${recipeSlug}`);
     await page.getByLabel('Valoración').selectOption('5');
     await page.getByLabel('Comentario (opcional)').fill(reviewBody);
     await page.getByRole('button', { name: 'Enviar opinión' }).click();
@@ -104,7 +104,7 @@ test.describe.serial('critical browser flows', () => {
     await expect(page.getByRole('status')).toContainText('Opinión modificada');
 
     await page.getByRole('button', { name: 'Eliminar opinión' }).click();
-    await page.waitForURL('**/receitas/' + recipeSlug);
+    await expect(page).toHaveURL(/recetas/);
     await expect(page.getByText(modifiedReviewBody)).toHaveCount(0);
 
     await page.getByLabel('Valoración').selectOption('5');
@@ -156,7 +156,7 @@ test.describe.serial('critical browser flows', () => {
 
     const verified = await browser.newContext();
     const verifiedPage = await verified.newPage();
-    await verifiedPage.goto('/receitas/' + recipeSlug);
+    await verifiedPage.goto('/es/recetas/' + recipeSlug);
     await expect(verifiedPage.getByText(reviewBody)).toBeVisible();
     await verified.close();
   });

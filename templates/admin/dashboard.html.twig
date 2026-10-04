@@ -1,24 +1,10 @@
 {% extends 'base.html.twig' %}
-
-{% block title %}Panel de administración | Fartura{% endblock %}
-
+{% block title %}{{ 'admin.dashboard'|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
-
 {% block body %}
-<div class="page-header">
-  <h1>Panel de administración</h1>
-</div>
-
+<div class="page-header"><h1>{{ 'admin.dashboard'|trans }}</h1></div>
 <ul class="dashboard-grid">
-  <li class="dashboard-card">
-    <h2>Moderación de opiniones</h2>
-    <p>Revisa las opiniones pendientes de los usuarios antes de que se publiquen.</p>
-    <a class="button" href="{{ path('admin_review_queue') }}">Ver cola de moderación</a>
-  </li>
-  <li class="dashboard-card">
-    <h2>Recetas</h2>
-    <p>Crea y publica recetas desde el panel editorial.</p>
-    <a class="button" href="{{ path('editorial_recipe_list') }}">Ir a mis recetas</a>
-  </li>
+  <li class="dashboard-card"><h2>{{ 'admin.moderation'|trans }}</h2><p>{{ 'admin.moderation_help'|trans }}</p><a class="button" href="{{ path('admin_review_queue') }}">{{ 'admin.view_moderation_queue'|trans }}</a></li>
+  <li class="dashboard-card"><h2>{{ 'recipe.recipes'|trans }}</h2><p>{{ 'admin.editorial_help'|trans }}</p><a class="button" href="{{ path('editorial_recipe_list') }}">{{ 'editorial.my_recipes'|trans }}</a></li>
 </ul>
 {% endblock %}

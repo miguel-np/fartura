@@ -19,7 +19,7 @@ final class ModerationUiController extends AbstractController
         private readonly CommunityService $community,
     ) {}
 
-    #[Route('/admin/opiniones', name: 'admin_review_queue', methods: ['GET'])]
+    #[Route(path: ['es' => '/es/admin/opiniones', 'gl' => '/gl/admin/opinions'], name: 'admin_review_queue', methods: ['GET'])]
     public function queue(): Response
     {
         return $this->render('admin/review_queue.html.twig', [
@@ -27,7 +27,7 @@ final class ModerationUiController extends AbstractController
         ]);
     }
 
-    #[Route('/admin/opiniones/{reviewId}/moderar', name: 'admin_review_moderate', methods: ['POST'])]
+    #[Route(path: ['es' => '/es/admin/opiniones/{reviewId}/moderar', 'gl' => '/gl/admin/opinions/{reviewId}/moderar'], name: 'admin_review_moderate', methods: ['POST'])]
     public function moderate(string $reviewId, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('moderate_' . $reviewId, (string) $request->request->get('_token'))) {
@@ -39,12 +39,12 @@ final class ModerationUiController extends AbstractController
         try {
             $this->community->moderateReview($reviewId, $status);
         } catch (InvalidArgumentException) {
-            $this->addFlash('error', 'Estado de moderación no válido.');
+            $this->addFlash('error', 'admin.moderation_status_invalid');
 
             return $this->redirectToRoute('admin_review_queue', [], 303);
         }
 
-        $this->addFlash('success', 'approved' === $status ? 'Opinión aprobada.' : 'Opinión rechazada.');
+        $this->addFlash('success', 'approved' === $status ? 'admin.review_approved' : 'admin.review_rejected');
 
         return $this->redirectToRoute('admin_review_queue', [], 303);
     }

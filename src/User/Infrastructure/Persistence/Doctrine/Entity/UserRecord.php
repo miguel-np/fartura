@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\User\Infrastructure\Persistence\Doctrine\Entity;
 
-use App\Shared\Security\IdentifiableUserInterface;
+use App\Shared\Security\PublicProfileUserInterface;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -14,7 +14,7 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 #[ORM\Entity]
 #[ORM\Table(name: 'app_user')]
 #[ORM\UniqueConstraint(name: 'uniq_app_user_email', columns: ['email'])]
-class UserRecord implements IdentifiableUserInterface, PasswordAuthenticatedUserInterface
+class UserRecord implements PublicProfileUserInterface, PasswordAuthenticatedUserInterface
 {
     /** @var list<string> */
     #[ORM\Column(type: 'json')]
@@ -35,6 +35,8 @@ class UserRecord implements IdentifiableUserInterface, PasswordAuthenticatedUser
         array $roles = [],
         #[ORM\Column(name: 'is_active', type: 'boolean')]
         private bool $active = true,
+        #[ORM\Column(name: 'public_display_name', type: 'string', length: 80, nullable: true)]
+        private ?string $publicDisplayName = null,
         /** @var array{nonce:string,ciphertext:string}|null */
         #[ORM\Column(name: 'two_factor_secret', type: 'json', nullable: true)]
         private ?array $twoFactorSecret = null,
@@ -182,6 +184,21 @@ class UserRecord implements IdentifiableUserInterface, PasswordAuthenticatedUser
     public function revokeSessions(): void
     {
         ++$this->sessionVersion;
+    }
+
+    public function publicDisplayName(): ?string
+    {
+        return $this->publicDisplayName;
+    }
+
+    public function changePublicDisplayName(string $displayName): void
+    {
+        $displayName = trim($displayName);
+        if ('' === $displayName || mb_strlen($displayName) > 80) {
+            throw new InvalidArgumentException('Public display name must contain between 1 and 80 characters.');
+        }
+
+        $this->publicDisplayName = $displayName;
     }
 
     /** @return non-empty-string */

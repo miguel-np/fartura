@@ -16,14 +16,14 @@ final class EditorialUiTest extends WebTestCase
         $client = static::createClient();
         $user = $this->givenEditor();
 
-        $crawler = $client->request('GET', '/login');
+        $crawler = $client->request('GET', '/es/acceder');
         $form = $crawler->selectButton('Acceder')->form([
             '_username' => $user->getUserIdentifier(),
             '_password' => 'correct-password',
         ]);
         $client->submit($form);
 
-        $crawler = $client->request('GET', '/editor/recetas/nueva');
+        $crawler = $client->request('GET', '/es/editor/recetas/nueva');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Nueva receta', $crawler->filterXPath('//h1')->text());
 
@@ -42,7 +42,7 @@ final class EditorialUiTest extends WebTestCase
 
         $client->submit($form);
 
-        self::assertResponseRedirects('/editor/recetas', 303);
+        self::assertResponseRedirects('/es/editor/recetas', 303);
 
         $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
         $row = $connection->fetchAssociative(
@@ -53,14 +53,14 @@ final class EditorialUiTest extends WebTestCase
         self::assertNotFalse($row);
         self::assertSame('draft', $row['status']);
 
-        $crawler = $client->request('GET', '/editor/recetas');
+        $crawler = $client->request('GET', '/es/editor/recetas');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
 
         $form = $crawler->selectButton('Publicar')->form();
         $client->submit($form);
 
-        self::assertResponseRedirects('/editor/recetas', 303);
+        self::assertResponseRedirects('/es/editor/recetas', 303);
 
         $status = $connection->fetchOne(
             'SELECT status FROM recipe_version WHERE recipe_id = :id',
@@ -107,7 +107,7 @@ final class EditorialUiTest extends WebTestCase
 
         $client->loginUser($attacker);
 
-        $crawler = $client->request('GET', '/editor/recetas');
+        $crawler = $client->request('GET', '/es/editor/recetas');
         $token = $crawler->filterXPath('//form[contains(@action, "/editor/recetas/") and contains(@action, "/publicar")]//input[@name="_token"]')->attr('value');
         self::assertNotNull($token);
 
@@ -127,7 +127,7 @@ final class EditorialUiTest extends WebTestCase
             (string) $client->getResponse()->getContent(),
         );
 
-        $client->request('POST', '/editor/recetas/' . $recipeId . '/publicar', ['_token' => $token]);
+        $client->request('POST', '/es/editor/recetas/' . $recipeId . '/publicar', ['_token' => $token]);
 
         self::assertResponseStatusCodeSame(403);
         self::assertSame('draft', $connection->fetchOne('SELECT status FROM recipe_version WHERE id = :id', ['id' => $versionId]));
@@ -137,9 +137,9 @@ final class EditorialUiTest extends WebTestCase
     {
         $client = static::createClient();
 
-        $client->request('GET', '/editor/recetas');
+        $client->request('GET', '/es/editor/recetas');
 
-        self::assertResponseRedirects('/login');
+        self::assertResponseRedirects('/es/acceder');
     }
 
     private function givenEditor(): UserRecord
@@ -152,6 +152,7 @@ final class EditorialUiTest extends WebTestCase
             'placeholder',
             ['ROLE_EDITOR'],
         );
+        $user->changePublicDisplayName('Editora de prueba');
         $user->changePasswordHash(password_hash('correct-password', PASSWORD_BCRYPT));
 
         $entityManager->persist($user);

@@ -28,6 +28,7 @@ final class ReleaseFlowTest extends WebTestCase
             'placeholder',
             ['ROLE_ADMIN'],
         );
+        $user->changePublicDisplayName('Editora de CI');
         $user->changePasswordHash(password_hash($password, PASSWORD_BCRYPT));
         $totp = static::getContainer()->get(TotpService::class);
         $cipher = static::getContainer()->get(TwoFactorSecretCipher::class);
@@ -38,7 +39,7 @@ final class ReleaseFlowTest extends WebTestCase
         $entityManager->persist($user);
         $entityManager->flush();
 
-        $crawler = $client->request('GET', '/login');
+        $crawler = $client->request('GET', '/es/acceder');
         $form = $crawler->selectButton('Acceder')->form([
             '_username' => $email,
             '_password' => $password,
@@ -108,14 +109,14 @@ final class ReleaseFlowTest extends WebTestCase
         $published = json_decode($client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame('published', $published['status']);
 
-        $client->request('GET', '/receitas/' . $slug);
+        $client->request('GET', '/es/recetas/' . $slug);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString($title, $client->getResponse()->getContent());
         self::assertStringContainsString('application/ld+json', $client->getResponse()->getContent());
 
         $client->request(
             'GET',
-            '/buscar?q=' . rawurlencode($title),
+            '/es/buscar?q=' . rawurlencode($title),
             server: ['HTTP_ACCEPT' => 'application/json'],
         );
         self::assertResponseIsSuccessful();

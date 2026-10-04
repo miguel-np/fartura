@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Recipe\UI\Http;
 
+use App\Recipe\Application\RecipeLocalizationFactory;
 use App\Recipe\Application\RecipeVersionFactory;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
+use App\Recipe\Domain\Model\RecipeStatus;
 use App\Recipe\Domain\Model\Slug;
+use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Recipe\UI\Http\Request\RecipeCreateRequest;
-use App\Shared\Security\IdentifiableUserInterface;
+use App\Shared\Security\PublicProfileUserInterface;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -33,7 +36,9 @@ final class RecipeEditorialController
 {
     public function __construct(
         private readonly RecipeRepository $recipes,
+        private readonly RecipeLocalizationRepository $localizations,
         private readonly RecipeVersionFactory $versionFactory,
+        private readonly RecipeLocalizationFactory $localizationFactory,
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
     ) {}
 
@@ -43,7 +48,7 @@ final class RecipeEditorialController
         #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
         RecipeCreateRequest $payload,
         #[CurrentUser]
-        IdentifiableUserInterface $user,
+        PublicProfileUserInterface $user,
     ): JsonResponse {
         if (!$this->isValidCsrfToken($request, 'editor_recipe_create')) {
             throw new AccessDeniedHttpException('Invalid CSRF token.');
@@ -74,13 +79,113 @@ final class RecipeEditorialController
         return new JsonResponse(['id' => $recipe->id()->value(), 'status' => 'draft'], 201);
     }
 
+    #[Route('/api/editor/recipes/{id}/translations/{locale}', name: 'editor_recipe_translation_save', methods: ['PUT'])]
+    public function saveTranslation(
+        string $id,
+        string $locale,
+        Request $request,
+        #[CurrentUser]
+        PublicProfileUserInterface $user,
+    ): JsonResponse {
+        if (!$this->isValidCsrfToken($request, 'editor_recipe_translation_save')) {
+            return new JsonResponse(['error' => 'Invalid CSRF token.'], 403);
+        }
+
+        $recipe = $this->ownedRecipe($id, $user);
+
+        $versions = $recipe->versions();
+        if ([] === $versions) {
+            return new JsonResponse(['error' => 'Recipe has no versions.'], 409);
+        }
+
+        $latest = $versions[count($versions) - 1];
+        try {
+            $translation = $this->localizationFactory->create($recipe, $latest, $locale, $request->toArray());
+            $this->localizations->save($translation);
+        } catch (InvalidArgumentException $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], 422);
+        } catch (UniqueConstraintViolationException) {
+            return new JsonResponse(['error' => 'Recipe slug is already in use for this locale.'], 409);
+        }
+
+        return new JsonResponse(['id' => $id, 'locale' => $locale, 'status' => 'draft'], 201);
+    }
+
     #[Route('/api/editor/recipes/{id}/publish', name: 'editor_recipe_publish', methods: ['POST'], format: 'json')]
-    public function publish(string $id, Request $request, #[CurrentUser] IdentifiableUserInterface $user): JsonResponse
+    public function publish(string $id, Request $request, #[CurrentUser] PublicProfileUserInterface $user): JsonResponse
     {
+        if (null === $user->publicDisplayName()) {
+            return new JsonResponse(['error' => 'A public display name is required before publishing recipes.'], 409);
+        }
+
         if (!$this->isValidCsrfToken($request, 'editorial_recipe_publish')) {
             return new JsonResponse(['error' => 'Invalid CSRF token.'], 403);
         }
 
+        $recipe = $this->ownedRecipe($id, $user);
+
+        $versions = $recipe->versions();
+        if ([] === $versions) {
+            throw new ConflictHttpException('Recipe has no versions.');
+        }
+
+        $latest = $versions[count($versions) - 1];
+
+        try {
+            $recipe->publishVersion($latest->versionNumber());
+            $this->recipes->publish($recipe, $latest->versionNumber(), 'es');
+        } catch (InvalidArgumentException $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], 409);
+        } catch (UniqueConstraintViolationException) {
+            throw new ConflictHttpException('Recipe publication conflicted with another concurrent publication. Retry.');
+        }
+
+        return new JsonResponse(['id' => $id, 'status' => 'published', 'locale' => 'es']);
+    }
+
+    #[Route('/api/editor/recipes/{id}/translations/{locale}/publish', name: 'editor_recipe_translation_publish', methods: ['POST'])]
+    public function publishTranslation(
+        string $id,
+        string $locale,
+        Request $request,
+        #[CurrentUser]
+        PublicProfileUserInterface $user,
+    ): JsonResponse {
+        if (null === $user->publicDisplayName()) {
+            return new JsonResponse(['error' => 'A public display name is required before publishing recipes.'], 409);
+        }
+
+        if (!$this->isValidCsrfToken($request, 'editor_recipe_translation_publish')) {
+            return new JsonResponse(['error' => 'Invalid CSRF token.'], 403);
+        }
+
+        $recipe = $this->ownedRecipe($id, $user);
+
+        $versions = $recipe->versions();
+        if ([] === $versions) {
+            return new JsonResponse(['error' => 'Recipe has no versions.'], 409);
+        }
+
+        $latest = $versions[count($versions) - 1];
+        try {
+            if (RecipeStatus::Draft === $latest->status()) {
+                $recipe->publishVersion($latest->versionNumber());
+            } elseif (RecipeStatus::Published !== $latest->status()) {
+                return new JsonResponse(['error' => 'Only the current recipe version can be published.'], 409);
+            }
+
+            $this->recipes->publish($recipe, $latest->versionNumber(), $locale);
+        } catch (InvalidArgumentException $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], 409);
+        } catch (UniqueConstraintViolationException) {
+            return new JsonResponse(['error' => 'Recipe publication conflicted with another concurrent publication. Retry.'], 409);
+        }
+
+        return new JsonResponse(['id' => $id, 'status' => 'published', 'locale' => $locale]);
+    }
+
+    private function ownedRecipe(string $id, PublicProfileUserInterface $user): Recipe
+    {
         try {
             $recipe = $this->recipes->get(RecipeId::fromString($id));
         } catch (InvalidArgumentException) {
@@ -95,21 +200,7 @@ final class RecipeEditorialController
             throw new AccessDeniedHttpException('You cannot publish another author’s recipe.');
         }
 
-        $versions = $recipe->versions();
-        if ([] === $versions) {
-            throw new ConflictHttpException('Recipe has no versions.');
-        }
-
-        $latest = $versions[count($versions) - 1];
-
-        try {
-            $recipe->publishVersion($latest->versionNumber());
-            $this->recipes->save($recipe);
-        } catch (UniqueConstraintViolationException) {
-            throw new ConflictHttpException('Recipe publication conflicted with another concurrent publication. Retry.');
-        }
-
-        return new JsonResponse(['id' => $id, 'status' => 'published']);
+        return $recipe;
     }
 
     private function isValidCsrfToken(Request $request, string $tokenId): bool

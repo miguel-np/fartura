@@ -1,15 +1,12 @@
 <section aria-labelledby="reviews-title">
-  <h2 id="reviews-title">Opiniones ({{ reviews|length }})</h2>
-
+  <h2 id="reviews-title">{{ 'community.reviews_count'|trans({'%count%': reviews|length}) }}</h2>
   {% if reviews is empty %}
-    <p class="empty-state">Todavía no hay opiniones publicadas.</p>
+    <p class="empty-state">{{ 'community.no_reviews'|trans }}</p>
   {% else %}
     {% for review in reviews %}
       <article class="review">
-        <p class="rating" aria-label="Valoración: {{ review.rating }} de 5">
-          {%- for i in 1..5 -%}
-            {{- i <= review.rating ? '★' : '☆' -}}
-          {%- endfor -%}
+        <p class="rating" aria-label="{{ 'community.rating_aria'|trans({'%rating%': review.rating}) }}">
+          {%- for i in 1..5 -%}{{- i <= review.rating ? '★' : '☆' -}}{%- endfor -%}
         </p>
         {% if review.body %}<p>{{ review.body }}</p>{% endif %}
         <time datetime="{{ review.created_at|date('c') }}">{{ review.created_at|date('d/m/Y') }}</time>
@@ -56,32 +53,27 @@
   {% endif %}
 
   {% if app.user %}
-    <h3>Deja tu opinión</h3>
+    <h3>{{ 'community.leave_review'|trans }}</h3>
     <form method="post" action="{{ path('community_review_create', {recipeId: recipe_id}) }}">
       <input type="hidden" name="_token" value="{{ csrf_token('review_' ~ recipe_id) }}">
       <input type="hidden" name="_return" value="{{ return }}">
-
       <p>
-        <label for="review-rating">Valoración</label>
+        <label for="review-rating">{{ 'community.rating'|trans }}</label>
         <select id="review-rating" name="rating" required>
-          <option value="5">5 — Excelente</option>
-          <option value="4">4 — Muy buena</option>
-          <option value="3">3 — Buena</option>
-          <option value="2">2 — Regular</option>
-          <option value="1">1 — Mala</option>
+          <option value="5">5 — {{ 'community.excellent'|trans }}</option>
+          <option value="4">4 — {{ 'community.very_good'|trans }}</option>
+          <option value="3">3 — {{ 'community.good'|trans }}</option>
+          <option value="2">2 — {{ 'community.fair'|trans }}</option>
+          <option value="1">1 — {{ 'community.poor'|trans }}</option>
         </select>
       </p>
-
       <p>
-        <label for="review-body">Comentario (opcional)</label>
+        <label for="review-body">{{ 'community.comment_optional'|trans }}</label>
         <textarea id="review-body" name="body" maxlength="2000"></textarea>
       </p>
-
-      <p class="form-actions">
-        <button type="submit">Enviar opinión</button>
-      </p>
+      <p class="form-actions"><button type="submit">{{ 'community.submit_review'|trans }}</button></p>
     </form>
   {% else %}
-    <p><a href="{{ path('app_login') }}">Accede para dejar tu opinión</a></p>
+    <p><a href="{{ path('app_login') }}">{{ 'community.login_to_review'|trans }}</a></p>
   {% endif %}
 </section>

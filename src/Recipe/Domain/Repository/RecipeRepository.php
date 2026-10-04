@@ -11,6 +11,8 @@ interface RecipeRepository
 {
     public function save(Recipe $recipe): void;
 
+    public function publish(Recipe $recipe, int $versionNumber, string $locale): void;
+
     public function get(RecipeId $id): ?Recipe;
 
     public function findPublishedBySlug(string $slug): ?Recipe;

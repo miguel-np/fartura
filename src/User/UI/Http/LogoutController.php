@@ -9,7 +9,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class LogoutController
 {
-    #[Route('/logout', name: 'app_logout', methods: ['GET'])]
+    #[Route(path: ['es' => '/es/salir', 'gl' => '/gl/sair'], name: 'app_logout', methods: ['GET'])]
     public function __invoke(): never
     {
         throw new \LogicException('The /logout route is intercepted by Symfony Security.');

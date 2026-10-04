@@ -1,5 +1,5 @@
 {% for label, messages in app.flashes %}
   {% for message in messages %}
-    <p class="flash flash-{{ label }}" role="{{ label == 'error' ? 'alert' : 'status' }}" aria-live="{{ label == 'error' ? 'assertive' : 'polite' }}">{{ message }}</p>
+    <p class="flash flash-{{ label }}" role="{{ label == 'error' ? 'alert' : 'status' }}" aria-live="{{ label == 'error' ? 'assertive' : 'polite' }}">{{ message|trans }}</p>
   {% endfor %}
 {% endfor %}

@@ -27,7 +27,7 @@ final class AccountSecurityRecoveryTest extends WebTestCase
 
         $email = 'verify-' . bin2hex(random_bytes(4)) . '@example.test';
 
-        $crawler = $client->request('GET', '/registro');
+        $crawler = $client->request('GET', '/es/registro');
         $form = $crawler->selectButton('Crear cuenta')->form([
             'email' => $email,
             'password' => 'a-very-long-password',
@@ -121,18 +121,18 @@ final class AccountSecurityRecoveryTest extends WebTestCase
         ]);
         $client->submit($resetForm);
 
-        self::assertResponseRedirects('/login');
+        self::assertResponseRedirects('/es/acceder');
 
         $client->request('GET', '/recuperar-contrasena/' . $rawToken);
         self::assertResponseStatusCodeSame(410);
 
-        $loginCrawler = $client->request('GET', '/login');
+        $loginCrawler = $client->request('GET', '/es/acceder');
         $loginForm = $loginCrawler->selectButton('Acceder')->form([
             '_username' => $user->email(),
             '_password' => 'new-password-123',
         ]);
         $client->submit($loginForm);
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects('/es');
     }
 
     public function testTokenBearingRoutesDoNotSendReferrerInformation(): void

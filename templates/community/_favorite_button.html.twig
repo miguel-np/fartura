@@ -3,9 +3,9 @@
     <input type="hidden" name="_token" value="{{ csrf_token('favorite_' ~ recipe_id) }}">
     <input type="hidden" name="_return" value="{{ return }}">
     <button type="submit" class="button-secondary">
-      {% if is_favorite %}★ Guardada en favoritos{% else %}☆ Guardar en favoritos{% endif %}
+      {% if is_favorite %}★ {{ 'community.saved_favorite'|trans }}{% else %}☆ {{ 'community.save_favorite'|trans }}{% endif %}
     </button>
   </form>
 {% else %}
-  <p><a href="{{ path('app_login') }}">Accede para guardar esta receta en favoritos</a></p>
+  <p><a href="{{ path('app_login') }}">{{ 'community.login_to_favorite'|trans }}</a></p>
 {% endif %}
