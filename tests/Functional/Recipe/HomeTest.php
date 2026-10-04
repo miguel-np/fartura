@@ -115,20 +115,20 @@ final class HomeTest extends WebTestCase
         $crawler = $client->request('GET', '/es');
 
         self::assertResponseIsSuccessful();
-        self::assertSame(6, $crawler->filter('#latest-recipes .recipe-card')->count());
-        self::assertSame(1, $crawler->filter('#top-rated-recipes .recipe-card')->count());
-        self::assertSame(3, $crawler->filter('#different-recipes .recipe-card')->count());
+        self::assertSame(6, $crawler->filterXPath('//*[@id="latest-recipes"]//*[contains(concat(" ", normalize-space(@class), " "), " recipe-card ")]')->count());
+        self::assertSame(1, $crawler->filterXPath('//*[@id="top-rated-recipes"]//*[contains(concat(" ", normalize-space(@class), " "), " recipe-card ")]')->count());
+        self::assertSame(3, $crawler->filterXPath('//*[@id="different-recipes"]//*[contains(concat(" ", normalize-space(@class), " "), " recipe-card ")]')->count());
 
-        $links = $crawler->filter('.recipe-card a')->each(
+        $links = $crawler->filterXPath('//*[contains(concat(" ", normalize-space(@class), " "), " recipe-card ")]//a')->each(
             static fn($node): string => (string) $node->attr('href'),
         );
         self::assertCount(count(array_unique($links)), $links);
 
-        self::assertStringContainsString('Receta homepage 10', (string) $crawler->filter('#latest-recipes')->text());
-        self::assertStringContainsString('Receta homepage 4', (string) $crawler->filter('#top-rated-recipes')->text());
-        self::assertStringContainsString('4,7/5', (string) $crawler->filter('#top-rated-recipes')->text());
-        self::assertStringContainsString('Receta homepage 1', (string) $crawler->filter('#different-recipes')->text());
-        self::assertStringContainsString('Receta homepage 3', (string) $crawler->filter('#different-recipes')->text());
+        self::assertStringContainsString('Receta homepage 10', (string) $crawler->filterXPath('//*[@id="latest-recipes"]')->text());
+        self::assertStringContainsString('Receta homepage 4', (string) $crawler->filterXPath('//*[@id="top-rated-recipes"]')->text());
+        self::assertStringContainsString('4,7/5', (string) $crawler->filterXPath('//*[@id="top-rated-recipes"]')->text());
+        self::assertStringContainsString('Receta homepage 1', (string) $crawler->filterXPath('//*[@id="different-recipes"]')->text());
+        self::assertStringContainsString('Receta homepage 3', (string) $crawler->filterXPath('//*[@id="different-recipes"]')->text());
     }
 
     public function testHomePrioritizesRecentlyModifiedRecipes(): void
@@ -168,7 +168,7 @@ final class HomeTest extends WebTestCase
         $crawler = $client->request('GET', '/es');
 
         self::assertResponseIsSuccessful();
-        $latestLinks = $crawler->filter('#latest-recipes .recipe-card a')->each(
+        $latestLinks = $crawler->filterXPath('//*[@id="latest-recipes"]//*[contains(concat(" ", normalize-space(@class), " "), " recipe-card ")]//a')->each(
             static fn($node): string => (string) $node->attr('href'),
         );
 
@@ -198,7 +198,7 @@ final class HomeTest extends WebTestCase
     private function givenPublishedHomeRecipe(RecipeRepository $recipes, UserRecord $user, int $number): array
     {
         $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
-        $slug = 'home-discovery-' . $number . '-' . substr(str_replace('-', '', $recipeId->value()), 0, 8);
+        $slug = 'home-discovery-' . $number . '-' . substr(str_replace('-', '', $recipeId->value()), -12);
         $version = RecipeVersion::draft(
             1,
             'Receta homepage ' . $number,
