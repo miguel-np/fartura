@@ -39,7 +39,7 @@ final class SessionRevocationTest extends WebTestCase
 
         self::assertSame($user->getSessionVersion(), $client->getRequest()->getSession()->get('_fartura_session_version'));
 
-        $client->request('GET', '/admin');
+        $client->request('GET', '/es/admin');
         self::assertResponseIsSuccessful();
 
         $previousVersion = $user->getSessionVersion();

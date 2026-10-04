@@ -23,29 +23,29 @@ final class PublicRecipeSeoTest extends WebTestCase
     public function testLocalizedPagesExposeCanonicalAlternatesAndRecipeMetadata(): void
     {
         $client = static::createClient();
-        [$recipeId] = $this->givenPublishedRecipe();
+        [$recipeId, $spanishSlug, $galicianSlug] = $this->givenPublishedRecipe();
         $localizations = static::getContainer()->get(RecipeLocalizationRepository::class);
 
-        $client->request('GET', '/es/recetas/empanada-es');
+        $client->request('GET', '/es/recetas/' . $spanishSlug);
 
         self::assertResponseIsSuccessful();
         $crawler = $client->getCrawler();
-        self::assertSame('http://localhost/es/recetas/empanada-es', $crawler->filter('link[rel="canonical"]')->attr('href'));
-        self::assertSame('http://localhost/es/recetas/empanada-es', $crawler->filter('meta[property="og:url"]')->attr('content'));
-        self::assertSame('http://localhost/es/recetas/empanada-es', $crawler->filter('link[hreflang="es"]')->attr('href'));
-        self::assertSame('http://localhost/gl/receitas/empanada-gl', $crawler->filter('link[hreflang="gl"]')->attr('href'));
+        self::assertSame('http://localhost/es/recetas/' . $spanishSlug, $crawler->filter('link[rel="canonical"]')->attr('href'));
+        self::assertSame('http://localhost/es/recetas/' . $spanishSlug, $crawler->filter('meta[property="og:url"]')->attr('content'));
+        self::assertSame('http://localhost/es/recetas/' . $spanishSlug, $crawler->filter('link[hreflang="es"]')->attr('href'));
+        self::assertSame('http://localhost/gl/receitas/' . $galicianSlug, $crawler->filter('link[hreflang="gl"]')->attr('href'));
 
         /** @var array<string, mixed> $jsonLd */
         $jsonLd = json_decode($crawler->filter('script[type="application/ld+json"]')->text(), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame('Recipe', $jsonLd['@type']);
-        self::assertSame('http://localhost/es/recetas/empanada-es', $jsonLd['url']);
+        self::assertSame('http://localhost/es/recetas/' . $spanishSlug, $jsonLd['url']);
         self::assertSame(['@type' => 'Person', 'name' => 'Cocinera de prueba'], $jsonLd['author']);
         self::assertArrayHasKey('datePublished', $jsonLd);
         self::assertArrayHasKey('dateModified', $jsonLd);
 
-        $client->request('GET', '/gl/receitas/empanada-gl');
+        $client->request('GET', '/gl/receitas/' . $galicianSlug);
         self::assertResponseIsSuccessful();
-        self::assertSame('http://localhost/gl/receitas/empanada-gl', $client->getCrawler()->filter('link[rel="canonical"]')->attr('href'));
+        self::assertSame('http://localhost/gl/receitas/' . $galicianSlug, $client->getCrawler()->filter('link[rel="canonical"]')->attr('href'));
 
         $client->request('GET', '/sitemap.xml');
         self::assertResponseIsSuccessful();
@@ -60,11 +60,11 @@ final class PublicRecipeSeoTest extends WebTestCase
         }
 
         $this->publishNewSpanishSlug($recipeId, $localizations);
-        $client->request('GET', '/es/recetas/empanada-es');
+        $client->request('GET', '/es/recetas/' . $spanishSlug);
         self::assertResponseRedirects('/es/recetas/empanada-nueva', 301);
     }
 
-    /** @return array{string} */
+    /** @return array{string, string, string} */
     private function givenPublishedRecipe(): array
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
@@ -76,7 +76,10 @@ final class PublicRecipeSeoTest extends WebTestCase
 
         $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
         $version = $this->version(1, 'Empanada es');
-        $recipe = Recipe::create($recipeId, Slug::fromString('empanada-es'), $authorId, $version);
+        $suffix = substr(str_replace('-', '', $recipeId->value()), 0, 12);
+        $spanishSlug = 'empanada-es-' . $suffix;
+        $galicianSlug = 'empanada-gl-' . $suffix;
+        $recipe = Recipe::create($recipeId, Slug::fromString($spanishSlug), $authorId, $version);
         $recipes = static::getContainer()->get(RecipeRepository::class);
         $recipes->save($recipe);
         $recipe->publishVersion(1);
@@ -87,7 +90,7 @@ final class PublicRecipeSeoTest extends WebTestCase
             $recipeId,
             1,
             'gl',
-            Slug::fromString('empanada-gl'),
+            Slug::fromString($galicianSlug),
             'Empanada gl',
             'Receita galega.',
             [['position' => 1, 'reference' => 'fariña', 'preparation' => null]],
@@ -95,7 +98,7 @@ final class PublicRecipeSeoTest extends WebTestCase
         ));
         $recipes->publish($recipe, 1, 'gl');
 
-        return [$recipeId->value()];
+        return [$recipeId->value(), $spanishSlug, $galicianSlug];
     }
 
     private function publishNewSpanishSlug(string $recipeId, RecipeLocalizationRepository $localizations): void

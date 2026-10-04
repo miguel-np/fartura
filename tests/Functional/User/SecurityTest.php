@@ -17,7 +17,7 @@ final class SecurityTest extends WebTestCase
     {
         $client = static::createClient();
 
-        $client->request('GET', '/admin');
+        $client->request('GET', '/es/admin');
 
         self::assertResponseRedirects('/es/acceder');
     }
@@ -63,7 +63,7 @@ final class SecurityTest extends WebTestCase
         $client->submit($form);
         self::assertResponseRedirects('/admin');
 
-        $crawler = $client->request('GET', '/admin');
+        $crawler = $client->request('GET', '/es/admin');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Panel de administración', $crawler->filterXPath('//h1')->text());
     }

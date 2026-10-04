@@ -152,6 +152,7 @@ final class EditorialUiTest extends WebTestCase
             'placeholder',
             ['ROLE_EDITOR'],
         );
+        $user->changePublicDisplayName('Editora de prueba');
         $user->changePasswordHash(password_hash('correct-password', PASSWORD_BCRYPT));
 
         $entityManager->persist($user);

@@ -245,7 +245,7 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
               AND l.is_published = TRUE
             ORDER BY l.published_at DESC NULLS LAST, l.title ASC
             LIMIT :limit
-        SQL, ['locale' => $locale, 'limit' => ParameterType::INTEGER]);
+        SQL, ['locale' => $locale, 'limit' => $limit], ['limit' => ParameterType::INTEGER]);
 
         return array_map(fn(array $row): RecipeLocalization => $this->fromRow($row), $rows);
     }

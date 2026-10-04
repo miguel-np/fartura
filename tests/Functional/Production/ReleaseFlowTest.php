@@ -28,6 +28,7 @@ final class ReleaseFlowTest extends WebTestCase
             'placeholder',
             ['ROLE_ADMIN'],
         );
+        $user->changePublicDisplayName('Editora de CI');
         $user->changePasswordHash(password_hash($password, PASSWORD_BCRYPT));
         $totp = static::getContainer()->get(TotpService::class);
         $cipher = static::getContainer()->get(TwoFactorSecretCipher::class);
