@@ -26,11 +26,16 @@ search:
   results_for: 'Resultados para «%query%» (%count%)'
   no_results: Non atopamos receitas que coincidan coa procura. Proba con outra palabra.
 home:
-  title: Receitas profesionais
-  heading: Receitas para cociñar en serio
-  intro: Descubre receitas estruturadas con ingredientes precisos, tempos e pasos claros, creadas pola nosa comunidade de cociñeiros.
-  latest_recipes: Últimas receitas publicadas
-  empty: Aínda non hai receitas publicadas. Volve axiña.
+  title: Receitas para descubrir
+  heading: Que che apetece cociñar?
+  intro: Procura unha receita directamente ou descubre propostas novas sen saír da páxina de inicio.
+  latest_recipes: Últimas receitas
+  top_rated: Mellor valoradas
+  different: Descubre algo diferente
+  rating_summary: '★ %rating%/5 · %count% valoracións'
+  empty_latest: Aínda non hai receitas publicadas. Volve axiña.
+  empty_top_rated: Aínda non hai valoracións suficientes para destacar receitas.
+  empty_different: Agora mesmo non hai máis receitas por descubrir.
 recipe:
   recipe: Receita
   recipes: Receitas
