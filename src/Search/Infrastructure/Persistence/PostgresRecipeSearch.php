@@ -48,7 +48,7 @@ final class PostgresRecipeSearch implements SearchEngine
                 WHERE s.is_current = TRUE
                   AND s.is_public = TRUE
                   AND l.is_published = TRUE
-                  AND (position(lower(:query) in lower(l.title)) > 0 OR position(lower(:query) in lower(coalesce(l.description, '\'\'))) > 0)
+                  AND (position(lower(:query) in lower(l.title)) > 0 OR position(lower(:query) in lower(coalesce(l.description, \'\'))) > 0)
             )
             SELECT slug, title, description, locale
             FROM ranked
