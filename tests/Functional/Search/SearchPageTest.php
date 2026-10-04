@@ -59,6 +59,35 @@ final class SearchPageTest extends WebTestCase
         self::assertSame('/es/buscar/autocomplete', $crawler->filterXPath('//form[@data-autocomplete-url]')->first()->attr('data-autocomplete-url'));
     }
 
+    public function testAutocompleteReturnsLimitedSuggestions(): void
+    {
+        $client = static::createClient();
+        [$title] = $this->givenPublishedRecipe();
+
+        $client->request('GET', '/es/buscar/autocomplete', ['q' => substr($title, 0, 5)]);
+
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('content-type', 'application/json');
+
+        /** @var array{query: string, results: list<array{slug: string, title: string, description: ?string, locale: string}>} $payload */
+        $payload = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(substr($title, 0, 5), $payload['query']);
+        self::assertNotEmpty($payload['results']);
+        self::assertLessThanOrEqual(6, count($payload['results']));
+        self::assertSame('es', $payload['results'][0]['locale']);
+    }
+
+    public function testSearchEntryPointsExposeAutocompleteEndpoint(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/es');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(2, $crawler->filterXPath('//form[@data-autocomplete-url]')->count());
+        self::assertSame('/es/buscar/autocomplete', $crawler->filterXPath('//form[@data-autocomplete-url]')->first()->attr('data-autocomplete-url'));
+    }
+
     public function testSearchKeepsJsonContractWhenRequested(): void
     {
         $client = static::createClient();
