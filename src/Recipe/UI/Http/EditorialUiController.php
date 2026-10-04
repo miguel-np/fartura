@@ -15,7 +15,7 @@ use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use App\Recipe\Domain\Repository\RecipeRepository;
-use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
+use App\Shared\Security\PublicProfileUserInterface;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -39,7 +39,7 @@ final class EditorialUiController extends AbstractController
     ) {}
 
     #[Route(path: ['es' => '/es/editor/recetas', 'gl' => '/gl/editor/receitas'], name: 'editorial_recipe_list', methods: ['GET'])]
-    public function list(#[CurrentUser] UserRecord $user): Response
+    public function list(#[CurrentUser] PublicProfileUserInterface $user): Response
     {
         return $this->render('editorial/list.html.twig', [
             'recipes' => $this->editorialRecipeList->findByAuthor($user->getUserId()),
@@ -47,7 +47,7 @@ final class EditorialUiController extends AbstractController
     }
 
     #[Route(path: ['es' => '/es/editor/recetas/nueva', 'gl' => '/gl/editor/receitas/nova'], name: 'editorial_recipe_new', methods: ['GET', 'POST'])]
-    public function new(Request $request, #[CurrentUser] UserRecord $user): Response
+    public function new(Request $request, #[CurrentUser] PublicProfileUserInterface $user): Response
     {
         if (!$request->isMethod('POST')) {
             return $this->render('editorial/new.html.twig', ['errors' => [], 'old' => []]);
@@ -78,7 +78,7 @@ final class EditorialUiController extends AbstractController
     }
 
     #[Route(path: ['es' => '/es/editor/recetas/{id}/editar', 'gl' => '/gl/editor/receitas/{id}/editar'], name: 'editorial_recipe_edit', methods: ['GET', 'POST'])]
-    public function edit(string $id, Request $request, #[CurrentUser] UserRecord $user): Response
+    public function edit(string $id, Request $request, #[CurrentUser] PublicProfileUserInterface $user): Response
     {
         try {
             $recipe = $this->recipes->get(RecipeId::fromString($id));
@@ -146,7 +146,7 @@ final class EditorialUiController extends AbstractController
     }
 
     #[Route(path: ['es' => '/es/editor/recetas/{id}/publicar', 'gl' => '/gl/editor/receitas/{id}/publicar'], name: 'editorial_recipe_publish', methods: ['POST'])]
-    public function publish(string $id, Request $request, #[CurrentUser] UserRecord $user): Response
+    public function publish(string $id, Request $request, #[CurrentUser] PublicProfileUserInterface $user): Response
     {
         if (!$this->isCsrfTokenValid('editorial_recipe_publish', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
@@ -194,7 +194,7 @@ final class EditorialUiController extends AbstractController
     }
 
     #[Route(path: ['es' => '/es/editor/recetas/{id}/traduccion/{locale}', 'gl' => '/gl/editor/receitas/{id}/traducion/{locale}'], name: 'editorial_recipe_translation', requirements: ['locale' => 'es|gl'], methods: ['GET', 'POST'])]
-    public function translation(string $id, string $locale, Request $request, #[CurrentUser] UserRecord $user): Response
+    public function translation(string $id, string $locale, Request $request, #[CurrentUser] PublicProfileUserInterface $user): Response
     {
         [$recipe, $version] = $this->ownedLatestVersion($id, $user);
         if (null === $recipe || null === $version) {
@@ -250,7 +250,7 @@ final class EditorialUiController extends AbstractController
     }
 
     #[Route(path: ['es' => '/es/editor/recetas/{id}/traduccion/{locale}/publicar', 'gl' => '/gl/editor/receitas/{id}/traducion/{locale}/publicar'], name: 'editorial_recipe_translation_publish', requirements: ['locale' => 'es|gl'], methods: ['POST'])]
-    public function publishTranslation(string $id, string $locale, Request $request, #[CurrentUser] UserRecord $user): Response
+    public function publishTranslation(string $id, string $locale, Request $request, #[CurrentUser] PublicProfileUserInterface $user): Response
     {
         if (null === $user->publicDisplayName()) {
             $this->addFlash('error', 'profile.name_required_before_publish');
@@ -288,7 +288,7 @@ final class EditorialUiController extends AbstractController
     }
 
     /** @return array{?Recipe, ?RecipeVersion} */
-    private function ownedLatestVersion(string $id, UserRecord $user): array
+    private function ownedLatestVersion(string $id, PublicProfileUserInterface $user): array
     {
         try {
             $recipe = $this->recipes->get(RecipeId::fromString($id));

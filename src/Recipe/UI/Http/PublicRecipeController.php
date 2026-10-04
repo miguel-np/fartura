@@ -9,8 +9,7 @@ use App\Recipe\Domain\Model\RecipeLocalization;
 use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use App\Recipe\Domain\Repository\RecipeRepository;
-use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Shared\Security\PublicUserProfileReader;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,7 +22,7 @@ final class PublicRecipeController extends AbstractController
     public function __construct(
         private readonly RecipeRepository $recipes,
         private readonly RecipeLocalizationRepository $localizations,
-        private readonly EntityManagerInterface $entityManager,
+        private readonly PublicUserProfileReader $publicUserProfiles,
     ) {}
 
     #[Route(path: ['es' => '/es/recetas/{slug}', 'gl' => '/gl/receitas/{slug}'], name: 'recipe_public', methods: ['GET'])]
@@ -59,8 +58,7 @@ final class PublicRecipeController extends AbstractController
             $alternates[$translationLocale] = $url($translationLocale, $translation->slug()->value());
         }
 
-        $author = $this->entityManager->find(UserRecord::class, $recipe->authorId());
-        $authorName = $author instanceof UserRecord ? $author->publicDisplayName() : null;
+        $authorName = $this->publicUserProfiles->publicDisplayNameFor($recipe->authorId());
         $view = $this->localizedView($localization, $version);
         $jsonLd = $this->recipeJsonLd($view, $canonical, $localization, $authorName);
 

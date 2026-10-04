@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\User\Infrastructure\Persistence\Doctrine\Entity;
 
-use App\Shared\Security\IdentifiableUserInterface;
+use App\Shared\Security\PublicProfileUserInterface;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -14,7 +14,7 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 #[ORM\Entity]
 #[ORM\Table(name: 'app_user')]
 #[ORM\UniqueConstraint(name: 'uniq_app_user_email', columns: ['email'])]
-class UserRecord implements IdentifiableUserInterface, PasswordAuthenticatedUserInterface
+class UserRecord implements PublicProfileUserInterface, PasswordAuthenticatedUserInterface
 {
     /** @var list<string> */
     #[ORM\Column(type: 'json')]

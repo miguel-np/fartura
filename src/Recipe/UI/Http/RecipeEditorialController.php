@@ -13,7 +13,7 @@ use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Recipe\UI\Http\Request\RecipeCreateRequest;
-use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
+use App\Shared\Security\PublicProfileUserInterface;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -48,7 +48,7 @@ final class RecipeEditorialController
         #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
         RecipeCreateRequest $payload,
         #[CurrentUser]
-        UserRecord $user,
+        PublicProfileUserInterface $user,
     ): JsonResponse {
         if (!$this->isValidCsrfToken($request, 'editor_recipe_create')) {
             throw new AccessDeniedHttpException('Invalid CSRF token.');
@@ -85,7 +85,7 @@ final class RecipeEditorialController
         string $locale,
         Request $request,
         #[CurrentUser]
-        UserRecord $user,
+        PublicProfileUserInterface $user,
     ): JsonResponse {
         if (!$this->isValidCsrfToken($request, 'editor_recipe_translation_save')) {
             return new JsonResponse(['error' => 'Invalid CSRF token.'], 403);
@@ -112,7 +112,7 @@ final class RecipeEditorialController
     }
 
     #[Route('/api/editor/recipes/{id}/publish', name: 'editor_recipe_publish', methods: ['POST'], format: 'json')]
-    public function publish(string $id, Request $request, #[CurrentUser] UserRecord $user): JsonResponse
+    public function publish(string $id, Request $request, #[CurrentUser] PublicProfileUserInterface $user): JsonResponse
     {
         if (null === $user->publicDisplayName()) {
             return new JsonResponse(['error' => 'A public display name is required before publishing recipes.'], 409);
@@ -149,7 +149,7 @@ final class RecipeEditorialController
         string $locale,
         Request $request,
         #[CurrentUser]
-        UserRecord $user,
+        PublicProfileUserInterface $user,
     ): JsonResponse {
         if (null === $user->publicDisplayName()) {
             return new JsonResponse(['error' => 'A public display name is required before publishing recipes.'], 409);
@@ -184,7 +184,7 @@ final class RecipeEditorialController
         return new JsonResponse(['id' => $id, 'status' => 'published', 'locale' => $locale]);
     }
 
-    private function ownedRecipe(string $id, UserRecord $user): Recipe
+    private function ownedRecipe(string $id, PublicProfileUserInterface $user): Recipe
     {
         try {
             $recipe = $this->recipes->get(RecipeId::fromString($id));
