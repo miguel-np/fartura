@@ -26,7 +26,7 @@
   <header class="recipe-header">
     <h1 itemprop="name">{{ recipe.title }}</h1>
     <p class="recipe-language"><strong>{{ 'recipe.language'|trans }}:</strong> {{ ('locale.' ~ recipe_locale)|trans }}</p>
-    {% if recipe.description %}<p itemprop="description">{{ recipe.description }}</p>{% endif>
+    {% if recipe.description %}<p itemprop="description">{{ recipe.description }}</p>{% endif %}
     {% if author_name %}<p class="recipe-author">{{ 'recipe.by_author'|trans({'%name%': author_name}) }}</p>{% endif %}
 
     <ul class="recipe-meta">
