@@ -23,35 +23,38 @@
   </div>
 </section>
 
-<section class="discovery-section" aria-labelledby="latest-recipes">
-  <div class="section-header">
-    <div>
-      <span class="section-kicker">{{ 'home.latest_kicker'|trans }}</span>
-      <h2 id="latest-recipes">{{ 'home.latest_recipes'|trans }}</h2>
-      <p>{{ 'home.latest_intro'|trans }}</p>
-    </div>
-  </div>
+{{ include('components/_home_discovery_section.html.twig', {
+  id: 'latest-recipes',
+  kicker: 'home.latest_kicker'|trans,
+  title: 'home.latest_recipes'|trans,
+  intro: 'home.latest_intro'|trans,
+  empty_message: 'home.empty'|trans,
+  empty_link_url: path('search_recipes'),
+  empty_link_label: 'home.explore_catalog'|trans,
+  recipes: latest
+}) }}
 
-  {% if recipes is empty %}
-    {{ include('components/_empty_state.html.twig', {message: 'home.empty'|trans, link_url: path('search_recipes'), link_label: 'home.explore_catalog'|trans}) }}
-  {% else %}
-    <ul class="recipe-grid">
-      {% for item in recipes %}
-        {% set version = item.version %}
-        {{ include('components/_recipe_card.html.twig', {
-          title: item.title,
-          url: path('recipe_public', {slug: item.slug}),
-          description: item.description,
-          meta: [
-            (version.prepMinutes is not null or version.cookMinutes is not null) ? ((version.prepMinutes ?? 0) + (version.cookMinutes ?? 0)) ~ ' ' ~ 'common.minutes'|trans : null,
-            version.servings is not null ? version.servings ~ ' ' ~ 'recipe.servings_short'|trans : null,
-            version.difficulty ? ('difficulty.' ~ version.difficulty)|trans : null
-          ]|filter(value => value is not null)
-        }) }}
-      {% endfor %}
-    </ul>
-  {% endif %}
-</section>
+{{ include('components/_home_discovery_section.html.twig', {
+  id: 'top-rated-recipes',
+  kicker: 'home.top_rated_kicker'|trans,
+  title: 'home.top_rated'|trans,
+  intro: 'home.top_rated_intro'|trans,
+  empty_message: 'home.empty_top_rated'|trans,
+  empty_link_url: path('search_recipes'),
+  empty_link_label: 'home.explore_catalog'|trans,
+  recipes: top_rated
+}) }}
+
+{{ include('components/_home_discovery_section.html.twig', {
+  id: 'different-recipes',
+  kicker: 'home.different_kicker'|trans,
+  title: 'home.different'|trans,
+  intro: 'home.different_intro'|trans,
+  empty_message: 'home.empty_different'|trans,
+  empty_link_url: path('search_recipes'),
+  empty_link_label: 'home.explore_catalog'|trans,
+  recipes: different
+}) }}
 
 <section class="discovery-actions" aria-labelledby="continue-discovering">
   <div class="section-header">
