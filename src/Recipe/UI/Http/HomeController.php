@@ -22,7 +22,7 @@ final class HomeController extends AbstractController
     public function __invoke(Request $request): Response
     {
         $items = [];
-        foreach ($this->localizations->findLatestPublished($request->getLocale()) as $localization) {
+        foreach ($this->localizations->findLatestPublishedForInterfaceLocale($request->getLocale()) as $localization) {
             $recipe = $this->recipes->get($localization->recipeId());
             $version = $recipe?->publishedVersion();
             if (null === $version || $version->versionNumber() !== $localization->versionNumber()) {
@@ -33,6 +33,7 @@ final class HomeController extends AbstractController
                 'slug' => $localization->slug()->value(),
                 'title' => $localization->title(),
                 'description' => $localization->description(),
+                'content_locale' => $localization->locale(),
                 'version' => $version,
             ];
         }

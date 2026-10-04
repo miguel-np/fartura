@@ -44,6 +44,7 @@ recipe:
   optional: Opcional
   additional_information: Información adicional
   meta_fallback: Receita de Fartura
+  language: Lingua
   by_author: 'Por %name%'
 editorial:
   my_recipes: As miñas receitas

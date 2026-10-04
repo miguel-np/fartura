@@ -28,6 +28,10 @@ Catálogo canónico con sinónimos, alérgenos, nutrientes y unidades compatible
 
 El modelo prepara español y gallego mediante traducciones separadas del contenido canónico.
 
+El locale de la interfaz no restringe el catálogo público. Las consultas de homepage y búsqueda seleccionan como máximo una traducción publicada por receta, priorizando el locale de interfaz cuando existe y recurriendo a cualquier otro idioma publicado cuando no existe. La receta conserva su idioma de contenido y este se muestra en la interfaz.
+
+Las URLs públicas canónicas y sus alternates siguen siendo específicas del idioma de contenido; una consulta desde otra interfaz puede conservar el idioma de UI sin duplicar la receta ni cambiar su canonical.
+
 ## Integridad y lectura
 
 Las relaciones críticas con usuarios se refuerzan con claves foráneas en PostgreSQL. Las consultas de listados públicos deben usar proyecciones ligeras y paginadas; la reconstitución completa del agregado queda reservada a los casos de uso que la necesitan.

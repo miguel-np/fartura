@@ -47,6 +47,13 @@ final class PublicRecipeSeoTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('http://localhost/gl/receitas/' . $galicianSlug, $client->getCrawler()->filterXPath('//link[@rel="canonical"]')->attr('href'));
 
+        $client->request('GET', '/gl/receitas/' . $spanishSlug);
+        self::assertResponseIsSuccessful();
+        self::assertSame('gl', $client->getCrawler()->filterXPath('//html')->attr('lang'));
+        self::assertSame('http://localhost/es/recetas/' . $spanishSlug, $client->getCrawler()->filterXPath('//link[@rel="canonical"]')->attr('href'));
+        self::assertStringContainsString('Empanada es', (string) $client->getResponse()->getContent());
+        self::assertStringContainsString('Lingua: Castelán', (string) $client->getResponse()->getContent());
+
         $client->request('GET', '/sitemap.xml');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('/sitemap-es-1.xml', (string) $client->getResponse()->getContent());
