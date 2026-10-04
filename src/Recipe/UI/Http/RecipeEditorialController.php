@@ -84,7 +84,8 @@ final class RecipeEditorialController
         string $id,
         string $locale,
         Request $request,
-        #[CurrentUser] UserRecord $user,
+        #[CurrentUser]
+        UserRecord $user,
     ): JsonResponse {
         if (!$this->isValidCsrfToken($request, 'editor_recipe_translation_save')) {
             return new JsonResponse(['error' => 'Invalid CSRF token.'], 403);
@@ -153,7 +154,8 @@ final class RecipeEditorialController
         string $id,
         string $locale,
         Request $request,
-        #[CurrentUser] UserRecord $user,
+        #[CurrentUser]
+        UserRecord $user,
     ): JsonResponse {
         if (null === $user->publicDisplayName()) {
             return new JsonResponse(['error' => 'A public display name is required before publishing recipes.'], 409);

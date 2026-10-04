@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Recipe\Infrastructure\Persistence\Doctrine;
 
 use App\Recipe\Domain\Model\Recipe;
-use App\Recipe\Domain\Model\RecipeLocalization;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\RecipeIngredient;
+use App\Recipe\Domain\Model\RecipeLocalization;
 use App\Recipe\Domain\Model\RecipeStatus;
 use App\Recipe\Domain\Model\RecipeStep;
 use App\Recipe\Domain\Model\RecipeVersion;
