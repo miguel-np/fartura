@@ -16,7 +16,7 @@ La base funcional del MVP está implementada. Las P0 de integridad, runtime comp
 - Symfony Messenger
 - Twig + mejora progresiva; Symfony UX/Stimulus cuando una interacción lo justifique
 - Object storage + CDN
-- PHPUnit, PHPStan, PHP-CS-Fixer y Deptrac
+- PHPUnit, PHPStan, PHP-CS-Fixer, Deptrac y Playwright para pruebas de navegador
 - GitHub Actions
 
 ## Módulos
@@ -44,7 +44,7 @@ vendor/bin/phpunit
 vendor/bin/deptrac analyse --config-file=deptrac.yaml
 ```
 
-Consulta `AGENTS.md` y `docs/` antes de modificar el proyecto.
+Consulta `AGENTS.md` y `docs/` antes de modificar el proyecto. El contrato HTTP de la API está documentado en `docs/api-contracts.md`.
 
 ## Producción
 
@@ -59,4 +59,6 @@ El primer entorno productivo se despliega en un VPS mediante Docker Compose:
 
 El procedimiento real está en `docs/operations.md` y los scripts de release en `ops/`.
 
-La persistencia de media en object storage sigue siendo la dependencia descrita en #8 antes de escalar la capa web a múltiples nodos. El flujo de CI/CD está documentado en docs/ci-cd.md.
+La persistencia de media en object storage sigue siendo la dependencia descrita en #8 antes de escalar la capa web a múltiples nodos. El flujo de CI/CD está documentado en docs/ci-cd.md. Las pruebas de navegador y accesibilidad están documentadas en `docs/frontend-testing.md`.
+
+La autenticación incluye verificación de correo y recuperación de contraseña mediante tokens persistidos, hasheados, de un solo uso y con expiración. Para producción configura `MAILER_FROM` y el MTA/agente de correo que PHP utilice para la entrega.

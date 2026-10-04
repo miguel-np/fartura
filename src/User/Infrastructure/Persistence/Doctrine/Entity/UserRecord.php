@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\User\Infrastructure\Persistence\Doctrine\Entity;
 
 use App\Shared\Security\IdentifiableUserInterface;
+use DateTimeImmutable;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use InvalidArgumentException;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -12,7 +14,7 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 #[ORM\Entity]
 #[ORM\Table(name: 'app_user')]
 #[ORM\UniqueConstraint(name: 'uniq_app_user_email', columns: ['email'])]
-final class UserRecord implements IdentifiableUserInterface, PasswordAuthenticatedUserInterface
+class UserRecord implements IdentifiableUserInterface, PasswordAuthenticatedUserInterface
 {
     /** @var list<string> */
     #[ORM\Column(type: 'json')]
@@ -35,9 +37,23 @@ final class UserRecord implements IdentifiableUserInterface, PasswordAuthenticat
         private bool $active = true,
         #[ORM\Column(name: 'public_display_name', type: 'string', length: 80, nullable: true)]
         private ?string $publicDisplayName = null,
+        /** @var array{nonce:string,ciphertext:string}|null */
+        #[ORM\Column(name: 'two_factor_secret', type: 'json', nullable: true)]
+        private ?array $twoFactorSecret = null,
+        /** @var array<int,string> */
+        #[ORM\Column(name: 'two_factor_recovery_codes', type: 'json')]
+        private array $twoFactorRecoveryCodes = [],
+        #[ORM\Column(name: 'two_factor_enabled', type: 'boolean')]
+        private bool $twoFactorEnabled = false,
+        #[ORM\Column(name: 'email_verified_at', type: Types::DATETIME_IMMUTABLE, nullable: true)]
+        private ?DateTimeImmutable $emailVerifiedAt = null,
+        bool $emailVerified = true,
+        #[ORM\Column(name: 'session_version', type: 'integer')]
+        private int $sessionVersion = 1,
     ) {
         $this->email = self::normalizeEmail($email);
         $this->roles = array_values(array_unique(array_merge(['ROLE_USER'], $roles)));
+        $this->emailVerifiedAt = $emailVerified ? new DateTimeImmutable() : null;
     }
 
     public function getUserId(): string
@@ -74,9 +90,84 @@ final class UserRecord implements IdentifiableUserInterface, PasswordAuthenticat
         return $this->active;
     }
 
+    public function isEmailVerified(): bool
+    {
+        return null !== $this->emailVerifiedAt;
+    }
+
+    public function markEmailUnverified(): void
+    {
+        $this->emailVerifiedAt = null;
+    }
+
+    public function verifyEmail(): void
+    {
+        $this->emailVerifiedAt ??= new DateTimeImmutable();
+    }
+
+    public function isAdmin(): bool
+    {
+        return in_array('ROLE_ADMIN', $this->roles, true);
+    }
+
+    public function isTwoFactorEnabled(): bool
+    {
+        return $this->twoFactorEnabled;
+    }
+
+    public function getSessionVersion(): int
+    {
+        return $this->sessionVersion;
+    }
+
+    /**
+     * @param array{nonce:string,ciphertext:string} $encryptedSecret
+     * @param list<string> $recoveryCodes
+     */
+    public function enableTwoFactor(array $encryptedSecret, array $recoveryCodes): void
+    {
+        $this->twoFactorSecret = $encryptedSecret;
+        $this->twoFactorRecoveryCodes = $recoveryCodes;
+        $this->twoFactorEnabled = true;
+        $this->revokeSessions();
+    }
+
+    /** @return array{nonce:string,ciphertext:string} */
+    public function getTwoFactorSecret(): array
+    {
+        if (null === $this->twoFactorSecret) {
+            throw new \LogicException('2FA is not configured.');
+        }
+
+        return $this->twoFactorSecret;
+    }
+
+    public function consumeRecoveryCode(string $code): bool
+    {
+        foreach ($this->twoFactorRecoveryCodes as $index => $hash) {
+            if (password_verify(strtoupper($code), $hash)) {
+                unset($this->twoFactorRecoveryCodes[$index]);
+                $this->twoFactorRecoveryCodes = array_values($this->twoFactorRecoveryCodes);
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function disableTwoFactor(): void
+    {
+        $this->twoFactorSecret = null;
+        $this->twoFactorRecoveryCodes = [];
+        $this->twoFactorEnabled = false;
+        $this->revokeSessions();
+    }
+
     public function deactivate(): void
     {
         $this->active = false;
+        $this->revokeSessions();
     }
 
     public function email(): string
@@ -87,6 +178,12 @@ final class UserRecord implements IdentifiableUserInterface, PasswordAuthenticat
     public function changePasswordHash(string $passwordHash): void
     {
         $this->passwordHash = $passwordHash;
+        $this->revokeSessions();
+    }
+
+    public function revokeSessions(): void
+    {
+        ++$this->sessionVersion;
     }
 
     public function publicDisplayName(): ?string

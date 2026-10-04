@@ -6,34 +6,33 @@
 <section class="hero">
   <h1>{{ 'home.heading'|trans }}</h1>
   <p>{{ 'home.intro'|trans }}</p>
-
   <form action="{{ path('search_recipes') }}" method="get" role="search">
     <label class="visually-hidden" for="home-search-q">{{ 'search.label'|trans }}</label>
     <input id="home-search-q" type="search" name="q" placeholder="{{ 'search.placeholder_home'|trans }}">
     <button type="submit">{{ 'search.submit'|trans }}</button>
   </form>
 </section>
-
 <section aria-labelledby="latest-recipes">
   <div class="page-header">
     <h2 id="latest-recipes">{{ 'home.latest_recipes'|trans }}</h2>
   </div>
 
   {% if recipes is empty %}
-    <p class="empty-state">{{ 'home.empty'|trans }}</p>
+    {{ include('components/_empty_state.html.twig', {message: 'home.empty'|trans, link_url: null, link_label: null}) }}
   {% else %}
     <ul class="recipe-grid">
       {% for item in recipes %}
         {% set version = item.version %}
-        <li class="recipe-card">
-          <h3><a href="{{ path('recipe_public', {slug: item.slug}) }}">{{ item.title }}</a></h3>
-          {% if item.description %}<p>{{ item.description|length > 140 ? item.description|slice(0, 140) ~ '…' : item.description }}</p>{% endif %}
-          <p class="meta">
-            {% if version.prepMinutes is not null or version.cookMinutes is not null %}<span>{{ (version.prepMinutes ?? 0) + (version.cookMinutes ?? 0) }} {{ 'common.minutes'|trans }}</span>{% endif %}
-            {% if version.servings is not null %}<span>{{ version.servings }} {{ 'recipe.servings_short'|trans }}</span>{% endif %}
-            {% if version.difficulty %}<span>{{ ('difficulty.' ~ version.difficulty)|trans }}</span>{% endif %}
-          </p>
-        </li>
+        {{ include('components/_recipe_card.html.twig', {
+          title: item.title,
+          url: path('recipe_public', {slug: item.slug}),
+          description: item.description,
+          meta: [
+            (version.prepMinutes is not null or version.cookMinutes is not null) ? ((version.prepMinutes ?? 0) + (version.cookMinutes ?? 0)) ~ ' ' ~ 'common.minutes'|trans : null,
+            version.servings is not null ? version.servings ~ ' ' ~ 'recipe.servings_short'|trans : null,
+            version.difficulty ? ('difficulty.' ~ version.difficulty)|trans : null
+          ]|filter(value => value is not null)
+        }) }}
       {% endfor %}
     </ul>
   {% endif %}

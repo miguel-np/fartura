@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\User;
 
+use App\Tests\Support\InMemoryMailer;
+use App\User\Application\Notification\Mailer;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -14,20 +16,26 @@ final class RegistrationTest extends WebTestCase
     public function testRegistrationFormIsRendered(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
 
-        $client->request('GET', '/registro');
+        $client->request('GET', '/es/registro');
 
         self::assertResponseIsSuccessful();
         $crawler = $client->getCrawler();
         self::assertStringContainsString('Crear cuenta', $crawler->filterXPath('//h1')->text());
     }
 
-    public function testUserCanRegisterAndIsRedirectedToLogin(): void
+    public function testUserCanRegisterAndMustVerifyEmail(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
+        $mailer = static::getContainer()->get(Mailer::class);
+        self::assertInstanceOf(InMemoryMailer::class, $mailer);
+        $mailer->reset();
+
         $email = 'register-' . bin2hex(random_bytes(4)) . '@example.test';
 
-        $crawler = $client->request('GET', '/registro');
+        $crawler = $client->request('GET', '/es/registro');
         $form = $crawler->selectButton('Crear cuenta')->form([
             'email' => $email,
             'password' => 'a-very-long-password',
@@ -35,20 +43,24 @@ final class RegistrationTest extends WebTestCase
 
         $client->submit($form);
 
-        self::assertResponseRedirects('/login');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Comprueba tu correo', (string) $client->getResponse()->getContent());
 
         $user = static::getContainer()->get(EntityManagerInterface::class)
             ->getRepository(UserRecord::class)
             ->findOneBy(['email' => $email]);
 
         self::assertNotNull($user);
+        self::assertFalse($user->isEmailVerified());
+        self::assertSame($email, $mailer->lastMessage()['recipient']);
     }
 
     public function testRegistrationRejectsShortPassword(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
 
-        $crawler = $client->request('GET', '/registro');
+        $crawler = $client->request('GET', '/es/registro');
         $form = $crawler->selectButton('Crear cuenta')->form([
             'email' => 'short-' . bin2hex(random_bytes(4)) . '@example.test',
             'password' => 'short',
@@ -64,6 +76,7 @@ final class RegistrationTest extends WebTestCase
     public function testRegistrationRejectsDuplicateEmail(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
         $email = 'duplicate-' . bin2hex(random_bytes(4)) . '@example.test';
 
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
@@ -72,7 +85,7 @@ final class RegistrationTest extends WebTestCase
         $entityManager->persist($user);
         $entityManager->flush();
 
-        $crawler = $client->request('GET', '/registro');
+        $crawler = $client->request('GET', '/es/registro');
         $form = $crawler->selectButton('Crear cuenta')->form([
             'email' => $email,
             'password' => 'a-very-long-password',

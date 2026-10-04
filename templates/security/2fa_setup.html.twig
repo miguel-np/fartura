@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+{% block title %}Configurar 2FA{% endblock %}
+{% block body %}
+  <main>
+    <h1>Configura la autenticación de dos factores</h1>
+    <p>Escanea el URI de aprovisionamiento con tu aplicación TOTP o introduce manualmente el secreto.</p>
+    <p><code>{{ secret }}</code></p>
+    <p><a href="{{ provisioning_uri }}">{{ provisioning_uri }}</a></p>
+    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+    <form method="post">
+      <input type="hidden" name="_token" value="{{ csrf_token('2fa_setup') }}">
+      <label for="code">Código de 6 dígitos</label>
+      <input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required>
+      <button type="submit">Activar 2FA</button>
+    </form>
+  </main>
+{% endblock %}

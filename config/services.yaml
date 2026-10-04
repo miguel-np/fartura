@@ -18,6 +18,8 @@ services:
     alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineRecipeRepository
   App\Recipe\Domain\Repository\RecipeLocalizationRepository:
     alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineRecipeLocalizationRepository
+  App\Recipe\Application\Query\EditorialRecipeListQuery:
+    alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineEditorialRecipeListQuery
   App\Search\Application\Port\SearchEngine:
     alias: App\Search\Infrastructure\Persistence\PostgresRecipeSearch
 
@@ -41,8 +43,32 @@ services:
     arguments:
       - '%env(REDIS_URL)%'
 
+  App\Shared\Infrastructure\Session\RedisSessionHandler:
+    arguments:
+      $redis: '@Redis'
+      $prefix: 'fartura_session:'
+
+  fartura.session.handler:
+    alias: App\Shared\Infrastructure\Session\RedisSessionHandler
+
+  App\User\Application\Notification\Mailer:
+    alias: App\User\Infrastructure\Notification\PhpMailMailer
+
+  App\User\UI\Http\SessionRevocationSubscriber:
+    tags: ['kernel.event_subscriber']
+
+  App\User\Application\Security\TwoFactorSecretCipher:
+    arguments:
+      $appSecret: '%kernel.secret%'
+
 when@test:
   services:
+    App\Tests\Support\InMemoryMailer:
+      public: true
+    App\User\Infrastructure\Notification\PhpMailMailer:
+      alias: App\Tests\Support\InMemoryMailer
+    App\User\Application\Notification\Mailer:
+      alias: App\Tests\Support\InMemoryMailer
     App\Media\Application\Port\ObjectStorage:
       alias: App\Media\Infrastructure\Storage\LocalObjectStorage
     App\Media\Infrastructure\Storage\LocalObjectStorage:

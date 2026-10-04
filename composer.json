@@ -32,7 +32,9 @@
     "twig/extra-bundle": "^3.20",
     "symfony/yaml": "^7.4",
     "aws/aws-sdk-php": "^3.398",
-    "ext-gd": "*"
+    "ext-gd": "*",
+    "symfony/asset-mapper": "^7.4",
+    "symfony/stimulus-bundle": "^2.36"
   },
   "require-dev": {
     "friendsofphp/php-cs-fixer": "^3.80",
@@ -59,7 +61,13 @@
     "stan": "vendor/bin/phpstan analyse",
     "test": "vendor/bin/phpunit",
     "architecture": "vendor/bin/deptrac analyse --config-file=deptrac.yaml",
-    "worker": "php bin/console messenger:consume async --keepalive --time-limit=3600 --memory-limit=256M"
+    "worker": "php bin/console messenger:consume async --keepalive --time-limit=3600 --memory-limit=256M",
+    "post-install-cmd": [
+      "@php bin/importmap-install.php"
+    ],
+    "post-update-cmd": [
+      "@php bin/importmap-install.php"
+    ]
   },
   "extra": {
     "symfony": {

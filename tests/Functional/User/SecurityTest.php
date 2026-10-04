@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\User;
 
+use App\User\Application\Security\TotpService;
+use App\User\Application\Security\TwoFactorSecretCipher;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -17,7 +19,7 @@ final class SecurityTest extends WebTestCase
 
         $client->request('GET', '/admin');
 
-        self::assertResponseRedirects('/login');
+        self::assertResponseRedirects('/es/acceder');
     }
 
     public function testAdminCanAuthenticateAndAccessProtectedRoute(): void
@@ -32,12 +34,18 @@ final class SecurityTest extends WebTestCase
         );
 
         $user->changePasswordHash(password_hash('correct-password', PASSWORD_BCRYPT));
+        $totp = static::getContainer()->get(TotpService::class);
+        $cipher = static::getContainer()->get(TwoFactorSecretCipher::class);
+        $secret = $totp->generateSecret();
+        $user->enableTwoFactor($cipher->encrypt($secret), [password_hash('AAAAA-BBBBB', PASSWORD_DEFAULT)]);
 
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $entityManager->persist($user);
         $entityManager->flush();
+        $entityManager->refresh($user);
+        self::assertTrue($user->isTwoFactorEnabled());
 
-        $crawler = $client->request('GET', '/login');
+        $crawler = $client->request('GET', '/es/acceder');
         $form = $crawler->selectButton('Acceder')->form([
             '_username' => $user->getUserIdentifier(),
             '_password' => 'correct-password',
@@ -45,7 +53,15 @@ final class SecurityTest extends WebTestCase
 
         $client->submit($form);
 
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects('/admin/2fa/verify');
+
+        $crawler = $client->request('GET', '/admin/2fa/verify');
+        $form = $crawler->selectButton('Verificar')->form([
+            '_token' => $crawler->filterXPath('//input[@name="_token"]')->attr('value'),
+            'code' => $totp->code($secret, intdiv(time(), 30)),
+        ]);
+        $client->submit($form);
+        self::assertResponseRedirects('/admin');
 
         $crawler = $client->request('GET', '/admin');
         self::assertResponseIsSuccessful();
@@ -56,7 +72,7 @@ final class SecurityTest extends WebTestCase
     {
         $client = static::createClient();
 
-        $client->request('GET', '/login');
+        $client->request('GET', '/es/acceder');
 
         self::assertSame('nosniff', $client->getResponse()->headers->get('X-Content-Type-Options'));
         self::assertSame('strict-origin-when-cross-origin', $client->getResponse()->headers->get('Referrer-Policy'));

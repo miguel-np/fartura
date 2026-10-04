@@ -1,7 +1,42 @@
 {% extends 'base.html.twig' %}
-{% block title %}{{ 'errors.title'|trans }} | Fartura{% endblock %}
+
+{% block title %}{{ status_code|default(500) }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
+
 {% block body %}
-<div class="page-header"><h1>{{ 'errors.heading'|trans }}</h1></div>
-<p class="empty-state">{{ 'errors.unexpected'|trans }} <a href="{{ path('home') }}">{{ 'errors.home'|trans }}</a>.</p>
+{% set code = status_code|default(500) %}
+<section class="error-page" aria-labelledby="error-title">
+  <p class="error-code">{{ code }}</p>
+  <h1 id="error-title">
+    {% if code == 403 %}
+      {{ 'errors.e403'|trans }}
+    {% elseif code == 404 %}
+      {{ 'errors.e404'|trans }}
+    {% elseif code == 409 %}
+      {{ 'errors.e409'|trans }}
+    {% elseif code == 422 %}
+      {{ 'errors.e422'|trans }}
+    {% elseif code == 429 %}
+      {{ 'errors.e429'|trans }}
+    {% elseif code == 401 %}
+      {{ 'errors.e401'|trans }}
+    {% else %}
+      {{ 'errors.e500'|trans }}
+    {% endif %}
+  </h1>
+  <p class="error-message">
+    {% if code == 429 %}
+      {{ 'errors.e429_hint'|trans }}
+    {% elseif code >= 500 %}
+      {{ 'errors.e5xx_hint'|trans }}
+    {% elseif code == 422 %}
+      {{ 'errors.e422_hint'|trans }}
+    {% else %}
+      {{ 'errors.e_other_hint'|trans }}
+    {% endif %}
+  </p>
+  <p class="form-actions">
+    <a class="button" href="{{ path('home') }}">{{ 'errors.home'|trans }}</a>
+  </p>
+</section>
 {% endblock %}

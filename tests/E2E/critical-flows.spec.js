@@ -1,0 +1,163 @@
+const { test, expect } = require('@playwright/test');
+
+const editorEmail = process.env.E2E_EDITOR_EMAIL || 'e2e-editor@example.test';
+const editorPassword = process.env.E2E_EDITOR_PASSWORD || 'E2eEditor!123456';
+const adminEmail = process.env.E2E_ADMIN_EMAIL || 'e2e-admin@example.test';
+const communityFixtureEmail = process.env.E2E_COMMUNITY_EMAIL || 'e2e-community@example.test';
+const communityFixturePassword = process.env.E2E_COMMUNITY_PASSWORD || 'E2eCommunity!123456';
+const adminPassword = process.env.E2E_ADMIN_PASSWORD || 'E2eAdmin!123456';
+const adminRecoveryCodes = (process.env.E2E_ADMIN_RECOVERY_CODES || 'AAAAA-BBBBB,CCCCC-DDDDD,EEEEE-FFFFF').split(',');
+const communityPassword = 'E2eCommunity!123456';
+let recipeTitle = '';
+let recipeSlug = '';
+let communityEmail = '';
+let reviewBody = '';
+let modifiedReviewBody = '';
+
+test.describe.serial('critical browser flows', () => {
+  test('editorial create, edit and publish', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByLabel('Correo electrónico').fill(editorEmail);
+    await page.getByLabel('Contraseña').fill(editorPassword);
+    await page.getByRole('button', { name: 'Acceder' }).click();
+    await page.waitForURL('**/');
+
+    const suffix = Date.now().toString();
+    recipeTitle = `Receta E2E ${suffix}`;
+    recipeSlug = `receta-e2e-${suffix}`;
+
+    await page.goto('/editor/recetas/nueva');
+    await page.getByRole('textbox', { name: 'Título', exact: true }).fill(recipeTitle);
+    await page.getByRole('textbox', { name: /Slug/ }).fill(recipeSlug);
+    await page.locator('input[name="ingredients[0][reference]"]').fill('harina');
+    await page.locator('input[name="ingredients[0][quantity]"]').fill('500');
+    await page.locator('input[name="ingredients[0][unit]"]').fill('g');
+    await page.locator('textarea[name="steps[0][instruction]"]').fill('Mezclar los ingredientes.');
+    await page.getByRole('button', { name: 'Guardar borrador' }).click();
+    await page.waitForURL('**/editor/recetas');
+
+    const row = page.getByRole('row').filter({ hasText: recipeTitle });
+    await expect(row).toBeVisible();
+    await row.getByRole('link', { name: 'Editar' }).click();
+
+    recipeTitle = `${recipeTitle} Editada`;
+    await page.getByRole('textbox', { name: 'Título', exact: true }).fill(recipeTitle);
+    await page.getByRole('button', { name: 'Guardar nueva versión' }).click();
+    await page.waitForURL('**/editor/recetas');
+
+    const editedRow = page.getByRole('row').filter({ hasText: recipeTitle });
+    await expect(editedRow).toBeVisible();
+    await editedRow.getByRole('button', { name: 'Publicar' }).click();
+    await page.waitForURL('**/editor/recetas');
+
+    const publishedRow = page.getByRole('row').filter({ hasText: recipeTitle });
+    await expect(publishedRow.getByText('published')).toBeVisible();
+    await publishedRow.getByRole('link', { name: 'Ver pública' }).click();
+    await expect(page.getByRole('heading', { name: recipeTitle })).toBeVisible();
+
+    await page.getByRole('link', { name: 'Salir' }).click();
+    await page.waitForURL('**/');
+  });
+
+  test('login, search, favorite, collection and review', async ({ browser }, testInfo) => {
+    const context = await browser.newContext({
+      extraHTTPHeaders: {
+        'X-Forwarded-For': `198.51.100.${testInfo.retry + 1}`,
+      },
+    });
+    const page = await context.newPage();
+    communityEmail = communityFixtureEmail;
+    reviewBody = `Opinión E2E pendiente ${Date.now()}.`;
+    modifiedReviewBody = `Opinión E2E modificada ${Date.now()}.`;
+    const collectionName = `Colección E2E ${Date.now()}`;
+
+    await page.goto('/login');
+    await page.getByLabel('Correo electrónico').fill(communityFixtureEmail);
+    await page.getByLabel('Contraseña').fill(communityFixturePassword);
+    await page.getByRole('button', { name: 'Acceder' }).click();
+    await page.waitForURL('**/');
+
+    await page.goto(`/buscar?q=${encodeURIComponent(recipeTitle)}`);
+    await expect(page.getByRole('link', { name: recipeTitle, exact: true })).toBeVisible();
+
+    await page.getByRole('link', { name: recipeTitle }).click();
+    await expect(page.getByRole('heading', { name: recipeTitle })).toBeVisible();
+
+    await page.getByRole('button', { name: /Guardar en favoritos/ }).click();
+    await page.waitForURL('**/receitas/**');
+    await page.getByRole('link', { name: 'Favoritos' }).click();
+    await expect(page.getByRole('link', { name: recipeTitle })).toBeVisible();
+
+    await page.getByRole('link', { name: 'Colecciones' }).click();
+    await page.getByLabel('Nueva colección').fill(collectionName);
+    await page.getByRole('button', { name: 'Crear colección' }).click();
+    await expect(page.getByRole('heading', { name: collectionName, exact: true })).toBeVisible();
+
+    await page.goto(`/receitas/${recipeSlug}`);
+    await page.getByLabel('Valoración').selectOption('5');
+    await page.getByLabel('Comentario (opcional)').fill(reviewBody);
+    await page.getByRole('button', { name: 'Enviar opinión' }).click();
+    await expect(page.getByRole('status')).toContainText('Gracias por tu opinión');
+
+    await page.getByLabel('Comentario', { exact: true }).fill(modifiedReviewBody);
+    await page.getByRole('button', { name: 'Modificar opinión' }).click();
+    await expect(page.getByRole('status')).toContainText('Opinión modificada');
+
+    await page.getByRole('button', { name: 'Eliminar opinión' }).click();
+    await page.waitForURL('**/receitas/' + recipeSlug);
+    await expect(page.getByText(modifiedReviewBody)).toHaveCount(0);
+
+    await page.getByLabel('Valoración').selectOption('5');
+    await page.getByLabel('Comentario (opcional)').fill(reviewBody);
+    await page.getByRole('button', { name: 'Enviar opinión' }).click();
+    await expect(page.getByRole('status')).toContainText('Gracias por tu opinión');
+
+    await page.getByRole('link', { name: 'Salir' }).click();
+    await page.waitForURL('**/');
+    await context.close();
+  });
+
+  test('admin moderation and authorization failures', async ({ browser }, testInfo) => {
+    const community = await browser.newContext();
+    const communityPage = await community.newPage();
+    await communityPage.goto('/login');
+    await communityPage.getByLabel('Correo electrónico').fill(communityEmail);
+    await communityPage.getByLabel('Contraseña').fill(communityPassword);
+    await communityPage.getByRole('button', { name: 'Acceder' }).click();
+    await communityPage.waitForURL('**/');
+
+    const editorialResponse = await communityPage.goto('/editor/recetas');
+    expect(editorialResponse.status()).toBe(403);
+    const adminResponse = await communityPage.goto('/admin');
+    expect(adminResponse.status()).toBe(403);
+
+    await community.close();
+
+    const admin = await browser.newContext();
+    const adminPage = await admin.newPage();
+    await adminPage.goto('/login');
+    await adminPage.getByLabel('Correo electrónico').fill(adminEmail);
+    await adminPage.getByLabel('Contraseña').fill(adminPassword);
+    await adminPage.getByRole('button', { name: 'Acceder' }).click();
+    await adminPage.waitForURL('**/admin/2fa/verify');
+    await adminPage.getByLabel('Código').fill(adminRecoveryCodes[testInfo.retry] || adminRecoveryCodes[0]);
+    await adminPage.getByRole('button', { name: 'Verificar' }).click();
+    await adminPage.waitForURL('**/admin');
+
+    await adminPage.goto('/admin/opiniones');
+    const pending = adminPage.getByRole('row').filter({ hasText: reviewBody });
+    await expect(pending).toBeVisible();
+    await pending.getByRole('button', { name: 'Aprobar' }).click();
+    await adminPage.waitForURL('**/admin/opiniones');
+    await expect(adminPage.getByText(reviewBody)).toHaveCount(0);
+
+    await adminPage.getByRole('link', { name: 'Salir' }).click();
+    await admin.close();
+
+    const verified = await browser.newContext();
+    const verifiedPage = await verified.newPage();
+    await verifiedPage.goto('/receitas/' + recipeSlug);
+    await expect(verifiedPage.getByText(reviewBody)).toBeVisible();
+    await verified.close();
+  });
+});

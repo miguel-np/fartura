@@ -1,21 +1,22 @@
 {% extends 'base.html.twig' %}
+
 {% block title %}{{ 'community.my_favorites'|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
+
 {% block body %}
 <div class="page-header"><h1>{{ 'community.my_favorites'|trans }}</h1></div>
 {% if favorites is empty %}
-  <p class="empty-state">{{ 'community.favorites_empty'|trans }} <a href="{{ path('home') }}">{{ 'community.explore_recipes'|trans }}</a>.</p>
+  {{ include('components/_empty_state.html.twig', {message: 'community.favorites_empty'|trans, link_url: path('home'), link_label: 'community.explore_recipes'|trans}) }}
 {% else %}
   <ul class="recipe-grid">
     {% for favorite in favorites %}
-      <li class="recipe-card">
-        <h2><a href="{{ path('recipe_public', {slug: favorite.slug}) }}">{{ favorite.title }}</a></h2>
-        <form class="inline-form" method="post" action="{{ path('community_favorite_toggle', {recipeId: favorite.recipe_id}) }}">
-          <input type="hidden" name="_token" value="{{ csrf_token('favorite_' ~ favorite.recipe_id) }}">
-          <input type="hidden" name="_return" value="{{ path('community_favorites') }}">
-          <button type="submit" class="button-secondary button-small">{{ 'community.remove_favorite'|trans }}</button>
-        </form>
-      </li>
+      {{ include('components/_recipe_card.html.twig', {
+        title: favorite.title,
+        url: path('recipe_public', {slug: favorite.slug}),
+        description: null,
+        meta: [],
+        footer: include('community/_favorite_button.html.twig', {recipe_id: favorite.recipe_id, return: path('community_favorites'), is_favorite: true})
+      }) }}
     {% endfor %}
   </ul>
 {% endif %}

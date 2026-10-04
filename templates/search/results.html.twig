@@ -14,20 +14,16 @@
   </p>
   <p class="form-actions"><button type="submit">{{ 'search.submit'|trans }}</button></p>
 </form>
-
 {% if query is not empty %}
   <section aria-labelledby="search-results-title">
     <h2 id="search-results-title">{{ 'search.results_for'|trans({'%query%': query, '%count%': results|length}) }}</h2>
 
     {% if results is empty %}
-      <p class="empty-state">{{ 'search.no_results'|trans }}</p>
+      {{ include('components/_empty_state.html.twig', {message: 'search.no_results'|trans, link_url: null, link_label: null}) }}
     {% else %}
       <ul class="recipe-grid">
         {% for result in results %}
-          <li class="recipe-card">
-            <h3><a href="{{ path('recipe_public', {slug: result.slug}) }}">{{ result.title }}</a></h3>
-            {% if result.description %}<p>{{ result.description|length > 140 ? result.description|slice(0, 140) ~ '…' : result.description }}</p>{% endif %}
-          </li>
+          {{ include('components/_recipe_card.html.twig', {title: result.title, url: path('recipe_public', {slug: result.slug}), description: result.description, meta: []}) }}
         {% endfor %}
       </ul>
     {% endif %}

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Recipe\UI\Http;
 
+use App\Recipe\Application\Query\EditorialRecipeListQuery;
 use App\Recipe\Application\RecipeLocalizationFactory;
 use App\Recipe\Application\RecipeVersionFactory;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\RecipeLocalization;
 use App\Recipe\Domain\Model\RecipeStatus;
+use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use App\Recipe\Domain\Repository\RecipeRepository;
@@ -33,40 +35,15 @@ final class EditorialUiController extends AbstractController
         private readonly RecipeLocalizationRepository $localizations,
         private readonly RecipeVersionFactory $versionFactory,
         private readonly RecipeLocalizationFactory $localizationFactory,
+        private readonly EditorialRecipeListQuery $editorialRecipeList,
     ) {}
 
     #[Route(path: ['es' => '/es/editor/recetas', 'gl' => '/gl/editor/receitas'], name: 'editorial_recipe_list', methods: ['GET'])]
     public function list(#[CurrentUser] UserRecord $user): Response
     {
-        $recipes = [];
-        foreach ($this->recipes->findByAuthor($user->getUserId()) as $recipe) {
-            $versions = $recipe->versions();
-            $latest = [] === $versions ? null : $versions[count($versions) - 1];
-            $translations = [];
-            $spanishSlug = null;
-            if (null !== $latest) {
-                foreach (['es', 'gl'] as $locale) {
-                    $translation = $this->localizations->findForVersionAndLocale($recipe->id(), $latest->versionNumber(), $locale);
-                    $translations[$locale] = null !== $translation && $translation->isPublished();
-                    if ('es' === $locale && null !== $translation && $translation->isPublished()) {
-                        $spanishSlug = $translation->slug()->value();
-                    }
-                }
-            }
-
-            $recipes[] = [
-                'id' => $recipe->id()->value(),
-                'slug' => $recipe->slug()->value(),
-                'title' => $latest?->title() ?? '(sin título)',
-                'latest_status' => $latest?->status(),
-                'published' => null !== $recipe->publishedVersion(),
-                'translations' => $translations,
-                'spanish_slug' => $spanishSlug,
-                'version_editable' => null !== $latest && RecipeStatus::Draft === $latest->status(),
-            ];
-        }
-
-        return $this->render('editorial/list.html.twig', ['recipes' => $recipes]);
+        return $this->render('editorial/list.html.twig', [
+            'recipes' => $this->editorialRecipeList->findByAuthor($user->getUserId()),
+        ]);
     }
 
     #[Route(path: ['es' => '/es/editor/recetas/nueva', 'gl' => '/gl/editor/receitas/nova'], name: 'editorial_recipe_new', methods: ['GET', 'POST'])]
@@ -96,6 +73,122 @@ final class EditorialUiController extends AbstractController
         }
 
         $this->addFlash('success', 'editorial.draft_created');
+
+        return $this->redirectToRoute('editorial_recipe_list', [], 303);
+    }
+
+    #[Route(path: ['es' => '/es/editor/recetas/{id}/editar', 'gl' => '/gl/editor/receitas/{id}/editar'], name: 'editorial_recipe_edit', methods: ['GET', 'POST'])]
+    public function edit(string $id, Request $request, #[CurrentUser] UserRecord $user): Response
+    {
+        try {
+            $recipe = $this->recipes->get(RecipeId::fromString($id));
+        } catch (InvalidArgumentException) {
+            throw $this->createNotFoundException('editorial.edit_not_found');
+        }
+
+        if (null === $recipe) {
+            throw $this->createNotFoundException('editorial.edit_not_found');
+        }
+
+        if ($recipe->authorId() !== $user->getUserId()) {
+            throw $this->createAccessDeniedException('editorial.edit_forbidden');
+        }
+
+        $versions = $recipe->versions();
+        if ([] === $versions) {
+            throw $this->createNotFoundException('editorial.edit_not_found');
+        }
+
+        $latest = $versions[count($versions) - 1];
+        $old = $this->payloadFromVersion($latest, $recipe->slug()->value());
+
+        if (!$request->isMethod('POST')) {
+            return $this->render('editorial/new.html.twig', [
+                'errors' => [],
+                'old' => $old,
+                'edit_mode' => true,
+                'form_action' => $this->generateUrl('editorial_recipe_edit', ['id' => $id]),
+                'form_token_id' => 'editorial_recipe_edit_' . $id,
+            ]);
+        }
+
+        if (!$this->isCsrfTokenValid('editorial_recipe_edit_' . $id, (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        $payload = $this->normalizePayload($request->request->all());
+        $payload['slug'] = $recipe->slug()->value();
+
+        try {
+            $recipe->addVersion($this->versionFactory->draftVersion($payload, $latest->versionNumber() + 1));
+            $this->recipes->save($recipe);
+        } catch (InvalidArgumentException $exception) {
+            return $this->render('editorial/new.html.twig', [
+                'errors' => ['editorial.invalid_recipe'],
+                'old' => $payload,
+                'edit_mode' => true,
+                'form_action' => $this->generateUrl('editorial_recipe_edit', ['id' => $id]),
+                'form_token_id' => 'editorial_recipe_edit_' . $id,
+            ], new Response('', 422));
+        } catch (UniqueConstraintViolationException) {
+            return $this->render('editorial/new.html.twig', [
+                'errors' => ['editorial.publish_conflict'],
+                'old' => $payload,
+                'edit_mode' => true,
+                'form_action' => $this->generateUrl('editorial_recipe_edit', ['id' => $id]),
+                'form_token_id' => 'editorial_recipe_edit_' . $id,
+            ], new Response('', 409));
+        }
+
+        $this->addFlash('success', 'editorial.version_saved');
+
+        return $this->redirectToRoute('editorial_recipe_list', [], 303);
+    }
+
+    #[Route(path: ['es' => '/es/editor/recetas/{id}/publicar', 'gl' => '/gl/editor/receitas/{id}/publicar'], name: 'editorial_recipe_publish', methods: ['POST'])]
+    public function publish(string $id, Request $request, #[CurrentUser] UserRecord $user): Response
+    {
+        if (!$this->isCsrfTokenValid('editorial_recipe_publish', (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        try {
+            $recipe = $this->recipes->get(RecipeId::fromString($id));
+        } catch (InvalidArgumentException) {
+            throw $this->createNotFoundException('editorial.edit_not_found');
+        }
+
+        if (null === $recipe) {
+            throw $this->createNotFoundException('editorial.edit_not_found');
+        }
+
+        if ($recipe->authorId() !== $user->getUserId()) {
+            throw $this->createAccessDeniedException('editorial.edit_forbidden');
+        }
+
+        $versions = $recipe->versions();
+        if ([] === $versions) {
+            $this->addFlash('error', 'editorial.recipe_no_versions');
+
+            return $this->redirectToRoute('editorial_recipe_list', [], 303);
+        }
+
+        $latest = $versions[count($versions) - 1];
+
+        try {
+            $recipe->publishVersion($latest->versionNumber());
+            $this->recipes->publish($recipe, $latest->versionNumber(), 'es');
+        } catch (InvalidArgumentException) {
+            $this->addFlash('error', 'editorial.recipe_not_ready');
+
+            return $this->redirectToRoute('editorial_recipe_list', [], 303);
+        } catch (UniqueConstraintViolationException) {
+            $this->addFlash('error', 'editorial.publish_conflict');
+
+            return $this->redirectToRoute('editorial_recipe_list', [], 303);
+        }
+
+        $this->addFlash('success', 'Receta publicada correctamente.');
 
         return $this->redirectToRoute('editorial_recipe_list', [], 303);
     }
@@ -194,6 +287,7 @@ final class EditorialUiController extends AbstractController
         return $this->redirectToRoute('editorial_recipe_translation', ['id' => $id, 'locale' => $locale], 303);
     }
 
+    /** @return array{?Recipe, ?RecipeVersion} */
     private function ownedLatestVersion(string $id, UserRecord $user): array
     {
         try {
@@ -210,7 +304,7 @@ final class EditorialUiController extends AbstractController
     }
 
     /** @return array<string, mixed> */
-    private function translationPayload(?RecipeLocalization $localization, Recipe $recipe, \App\Recipe\Domain\Model\RecipeVersion $version): array
+    private function translationPayload(?RecipeLocalization $localization, Recipe $recipe, RecipeVersion $version): array
     {
         $ingredients = [];
         $textByPosition = [];
@@ -239,8 +333,10 @@ final class EditorialUiController extends AbstractController
         ];
     }
 
-    /** @param array<string,mixed> $input
-     * @return array<string,mixed>
+    /**
+     * @param array<string, mixed> $input
+     *
+     * @return array<string, mixed>
      */
     private function normalizeTranslationPayload(array $input): array
     {
@@ -264,7 +360,37 @@ final class EditorialUiController extends AbstractController
         return $payload;
     }
 
-    /** @param array<string, mixed> $input
+    /**
+     * @return array<string, mixed>
+     */
+    private function payloadFromVersion(RecipeVersion $version, string $slug): array
+    {
+        return [
+            'title' => $version->title(),
+            'slug' => $slug,
+            'description' => $version->description() ?? '',
+            'prepMinutes' => $version->prepMinutes(),
+            'cookMinutes' => $version->cookMinutes(),
+            'servings' => $version->servings(),
+            'difficulty' => $version->difficulty() ?? '',
+            'ingredients' => array_map(static fn($ingredient): array => [
+                'reference' => $ingredient->ingredientReference(),
+                'quantity' => $ingredient->quantity() ?? '',
+                'unit' => $ingredient->unit(),
+                'preparation' => $ingredient->preparation() ?? '',
+                'optional' => $ingredient->optional(),
+            ], $version->ingredients()),
+            'steps' => array_map(static fn($step): array => [
+                'instruction' => $step->instruction(),
+                'durationSeconds' => $step->durationSeconds() ?? '',
+                'temperatureCelsius' => $step->temperatureCelsius() ?? '',
+            ], $version->steps()),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     *
      * @return array<string, mixed>
      */
     private function normalizePayload(array $input): array
@@ -275,22 +401,27 @@ final class EditorialUiController extends AbstractController
             'ingredients' => [],
             'steps' => [],
         ];
+
         foreach (['description', 'difficulty'] as $field) {
             $value = trim((string) ($input[$field] ?? ''));
             if ('' !== $value) {
                 $payload[$field] = $value;
             }
         }
+
         foreach (['prepMinutes', 'cookMinutes', 'servings'] as $field) {
             $value = trim((string) ($input[$field] ?? ''));
             if ('' !== $value) {
                 $payload[$field] = (int) $value;
             }
         }
-        foreach (is_array($input['ingredients'] ?? null) ? $input['ingredients'] : [] as $ingredient) {
+
+        $ingredients = is_array($input['ingredients'] ?? null) ? $input['ingredients'] : [];
+        foreach ($ingredients as $ingredient) {
             if (!is_array($ingredient) || '' === trim((string) ($ingredient['reference'] ?? ''))) {
                 continue;
             }
+
             $payload['ingredients'][] = [
                 'reference' => trim((string) $ingredient['reference']),
                 'quantity' => trim((string) ($ingredient['quantity'] ?? '')),
@@ -299,10 +430,13 @@ final class EditorialUiController extends AbstractController
                 'optional' => !empty($ingredient['optional']),
             ];
         }
-        foreach (is_array($input['steps'] ?? null) ? $input['steps'] : [] as $step) {
+
+        $steps = is_array($input['steps'] ?? null) ? $input['steps'] : [];
+        foreach ($steps as $step) {
             if (!is_array($step) || '' === trim((string) ($step['instruction'] ?? ''))) {
                 continue;
             }
+
             $payload['steps'][] = [
                 'instruction' => trim((string) $step['instruction']),
                 'durationSeconds' => trim((string) ($step['durationSeconds'] ?? '')),
@@ -313,10 +447,13 @@ final class EditorialUiController extends AbstractController
         return $payload;
     }
 
-    /** @param array<string, mixed> $payload */
+    /**
+     * @param array<string, mixed> $payload
+     */
     private function resolveSlug(array $payload): Slug
     {
         $slug = (string) ($payload['slug'] ?? '');
+
         if ('' === $slug) {
             $slug = (new AsciiSlugger('es'))->slug((string) ($payload['title'] ?? ''))->lower()->toString();
         }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Production;
 
+use App\User\Application\Security\TotpService;
+use App\User\Application\Security\TwoFactorSecretCipher;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -27,19 +29,31 @@ final class ReleaseFlowTest extends WebTestCase
             ['ROLE_ADMIN'],
         );
         $user->changePasswordHash(password_hash($password, PASSWORD_BCRYPT));
+        $totp = static::getContainer()->get(TotpService::class);
+        $cipher = static::getContainer()->get(TwoFactorSecretCipher::class);
+        $secret = $totp->generateSecret();
+        $user->enableTwoFactor($cipher->encrypt($secret), [password_hash('AAAAA-BBBBB', PASSWORD_DEFAULT)]);
 
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $entityManager->persist($user);
         $entityManager->flush();
 
-        $crawler = $client->request('GET', '/login');
+        $crawler = $client->request('GET', '/es/acceder');
         $form = $crawler->selectButton('Acceder')->form([
             '_username' => $email,
             '_password' => $password,
         ]);
         $client->submit($form);
 
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects('/admin/2fa/verify');
+
+        $crawler = $client->request('GET', '/admin/2fa/verify');
+        $form = $crawler->selectButton('Verificar')->form([
+            '_token' => $crawler->filterXPath('//input[@name="_token"]')->attr('value'),
+            'code' => $totp->code($secret, intdiv(time(), 30)),
+        ]);
+        $client->submit($form);
+        self::assertResponseRedirects('/admin');
         $client->followRedirect();
 
         $createCsrfToken = $this->csrfToken($client, 'editor_recipe_create');
@@ -94,14 +108,14 @@ final class ReleaseFlowTest extends WebTestCase
         $published = json_decode($client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame('published', $published['status']);
 
-        $client->request('GET', '/receitas/' . $slug);
+        $client->request('GET', '/es/recetas/' . $slug);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString($title, $client->getResponse()->getContent());
         self::assertStringContainsString('application/ld+json', $client->getResponse()->getContent());
 
         $client->request(
             'GET',
-            '/buscar?q=' . rawurlencode($title),
+            '/es/buscar?q=' . rawurlencode($title),
             server: ['HTTP_ACCEPT' => 'application/json'],
         );
         self::assertResponseIsSuccessful();

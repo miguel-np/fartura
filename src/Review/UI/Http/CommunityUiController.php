@@ -45,12 +45,15 @@ final class CommunityUiController extends AbstractController
     }
 
     #[Route(path: ['es' => '/es/recetas/{recipeId}/opiniones', 'gl' => '/gl/receitas/{recipeId}/opinions'], name: 'community_reviews', methods: ['GET'])]
-    public function reviews(string $recipeId, Request $request): Response
+    public function reviews(string $recipeId, Request $request, #[CurrentUser] ?UserInterface $user): Response
     {
         return $this->render('community/_reviews.html.twig', [
             'recipe_id' => $recipeId,
             'return' => $this->safeReturnUrl($request->query->get('return')),
             'reviews' => $this->community->approvedReviewsForRecipe($recipeId),
+            'my_reviews' => null !== $user
+                ? $this->community->myReviewsForRecipe($user->getUserIdentifier(), $recipeId)
+                : [],
         ]);
     }
 
@@ -79,6 +82,53 @@ final class CommunityUiController extends AbstractController
         }
 
         $this->addFlash('success', 'community.review_submitted');
+
+        return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
+    }
+
+    #[Route(path: ['es' => '/es/recetas/{recipeId}/opiniones/{reviewId}/editar', 'gl' => '/gl/receitas/{recipeId}/opinions/{reviewId}/editar'], name: 'community_review_edit', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function editReview(string $recipeId, string $reviewId, Request $request, #[CurrentUser] UserInterface $user): Response
+    {
+        if (!$this->isCsrfTokenValid('review_edit_' . $reviewId, (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        $rating = (int) $request->request->get('rating', 0);
+        $body = trim((string) $request->request->get('body', ''));
+
+        try {
+            $this->community->updateReview(
+                $user->getUserIdentifier(),
+                $reviewId,
+                $recipeId,
+                $rating,
+                '' === $body ? null : $body,
+            );
+        } catch (InvalidArgumentException) {
+            $this->addFlash('error', 'community.review_edit_failed');
+
+            return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
+        }
+
+        $this->addFlash('success', 'community.review_edited');
+
+        return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
+    }
+
+    #[Route(path: ['es' => '/es/recetas/{recipeId}/opiniones/{reviewId}/eliminar', 'gl' => '/gl/receitas/{recipeId}/opinions/{reviewId}/eliminar'], name: 'community_review_delete', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function deleteReview(string $recipeId, string $reviewId, Request $request, #[CurrentUser] UserInterface $user): Response
+    {
+        if (!$this->isCsrfTokenValid('review_delete_' . $reviewId, (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        try {
+            $this->community->deleteReview($user->getUserIdentifier(), $reviewId, $recipeId);
+        } catch (InvalidArgumentException) {
+            $this->addFlash('error', 'community.review_delete_failed');
+        }
 
         return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
     }

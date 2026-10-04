@@ -1,0 +1,18 @@
+{% macro action_link(label, href, variant='primary', size='default', attrs={}) %}
+<a class="button{% if variant != 'primary' %} button-{{ variant }}{% endif %}{% if size == 'small' %} button-small{% endif %}" href="{{ href }}"{% for name, value in attrs %} {{ name }}="{{ value|e('html_attr') }}"{% endfor %}>{{ label }}</a>
+{% endmacro %}
+
+{% macro button(label, type='submit', variant='primary', size='default', attrs={}) %}
+<button type="{{ type }}"{% if variant != 'primary' %} class="button-{{ variant }}{% if size == 'small' %} button-small{% endif %}"{% elseif size == 'small' %} class="button-small"{% endif %}{% for name, value in attrs %} {{ name }}="{{ value|e('html_attr') }}"{% endfor %}>{{ label }}</button>
+{% endmacro %}
+
+{% macro field(id, label, value='', type='text', name=null, required=false, help=null, error=null, autocomplete=null, attrs={}) %}
+<p>
+  <label for="{{ id }}">
+    {{ label }}
+    {% if help %}<span class="hint">{{ help }}</span>{% endif %}
+  </label>
+  <input id="{{ id }}" name="{{ name ?? id }}" type="{{ type }}" value="{{ value }}"{% if autocomplete %} autocomplete="{{ autocomplete }}"{% endif %}{% if required %} required{% endif %}{% if error %} aria-describedby="{{ id }}-error" aria-invalid="true"{% endif %}{% for attr, attrValue in attrs %} {{ attr }}="{{ attrValue|e('html_attr') }}"{% endfor %}>
+  {% if error %}<span id="{{ id }}-error" class="field-error" role="alert">{{ error }}</span>{% endif %}
+</p>
+{% endmacro %}

@@ -5,6 +5,13 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Recipe;
 
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
+use App\Recipe\Domain\Model\Recipe;
+use App\Recipe\Domain\Model\RecipeId;
+use App\Recipe\Domain\Model\RecipeIngredient;
+use App\Recipe\Domain\Model\RecipeStep;
+use App\Recipe\Domain\Model\RecipeVersion;
+use App\Recipe\Domain\Model\Slug;
+use App\Recipe\Domain\Repository\RecipeRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Uid\Uuid;
@@ -16,8 +23,6 @@ final class HomeTest extends WebTestCase
         $client = static::createClient();
 
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
-        $connection = $entityManager->getConnection();
-
         $userId = Uuid::v7()->toRfc4122();
         $entityManager->persist(new UserRecord(
             $userId,
@@ -26,23 +31,18 @@ final class HomeTest extends WebTestCase
         ));
         $entityManager->flush();
 
-        $recipeId = Uuid::v7()->toRfc4122();
-        $title = 'Filloas ' . substr(str_replace('-', '', $recipeId), 0, 8);
-        $connection->insert('recipe', [
-            'id' => $recipeId,
-            'slug' => 'home-' . substr(str_replace('-', '', $recipeId), 0, 10),
-            'author_id' => $userId,
-        ]);
-        $connection->insert('recipe_version', [
-            'id' => Uuid::v7()->toRfc4122(),
-            'recipe_id' => $recipeId,
-            'version_number' => 1,
-            'status' => 'published',
-            'title' => $title,
-            'description' => 'Receta tradicional gallega.',
-        ]);
+        $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
+        $title = 'Filloas ' . substr(str_replace('-', '', $recipeId->value()), 0, 8);
+        $version = RecipeVersion::draft(1, $title);
+        $version->addIngredient(new RecipeIngredient('harina', '250', 'g', null, 1, false));
+        $version->addStep(new RecipeStep(1, 'Mezclar y cocinar.'));
+        $recipe = Recipe::create($recipeId, Slug::fromString('home-' . substr(str_replace('-', '', $recipeId->value()), 0, 10)), $userId, $version);
+        $recipes = static::getContainer()->get(RecipeRepository::class);
+        $recipes->save($recipe);
+        $recipe->publishVersion(1);
+        $recipes->publish($recipe, 1, 'es');
 
-        $client->request('GET', '/');
+        $client->request('GET', '/es');
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
@@ -52,10 +52,10 @@ final class HomeTest extends WebTestCase
     {
         $client = static::createClient();
 
-        $client->request('GET', '/');
+        $client->request('GET', '/es');
 
         self::assertResponseIsSuccessful();
         $crawler = $client->getCrawler();
-        self::assertGreaterThan(0, $crawler->filterXPath('//form[@action="/buscar"]')->count());
+        self::assertGreaterThan(0, $crawler->filterXPath('//form[@action="/es/buscar"]')->count());
     }
 }

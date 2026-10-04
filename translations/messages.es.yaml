@@ -57,6 +57,15 @@ editorial:
   translations: Traducciones
   view_public: Ver pública
   publish: Publicar
+  edit: Editar
+  edit_recipe: Editar receta
+  save_new_version: Guardar nueva versión
+  edit_not_found: La receta no existe o no tiene una versión editable.
+  edit_forbidden: No puedes editar la receta de otra persona.
+  recipe_no_versions: La receta no tiene versiones que publicar.
+  recipe_not_ready: La receta necesita al menos un ingrediente y un paso para publicarse.
+  publish_conflict: La publicación ha entrado en conflicto con otra publicación concurrente. Inténtalo de nuevo.
+  version_saved: Nueva versión guardada como borrador.
   back_to_list: Volver al listado
   slug_help: Se genera a partir del título si lo dejas vacío (minúsculas, números y guiones).
   description: Descripción
@@ -149,11 +158,15 @@ registration:
   account_conflict: No se ha podido crear la cuenta con ese correo electrónico.
   session_expired: La sesión ha caducado. Vuelve a intentarlo.
   created: Cuenta creada correctamente. Ya puedes acceder.
+  verify_email_subject: Verifica tu correo electrónico | Fartura
+  verify_email_body: "Confirma tu cuenta de Fartura abriendo este enlace:\n\n%url%\n\nEl enlace caduca en 24 horas.\n\nSi no has creado esta cuenta, ignora este mensaje."
 login:
   title: Acceder
   heading: Acceder
   submit: Acceder
   no_account: ¿No tienes cuenta? Regístrate
+  forgot_password: ¿Has olvidado tu contraseña?
+  verify_email: ¿Necesitas verificar tu correo?
 profile:
   title: Mi perfil
   public_name: Nombre público
@@ -183,3 +196,14 @@ errors:
   not_found: Página no encontrada
   not_found_help: La página que buscas no existe o ha sido movida.
   home: Volver al inicio
+  e403: No tienes permiso para realizar esta acción.
+  e404: No hemos encontrado este recurso.
+  e409: La operación entra en conflicto con el estado actual.
+  e422: Los datos enviados no son válidos.
+  e429: Has realizado demasiadas solicitudes.
+  e401: Necesitas iniciar sesión para continuar.
+  e500: No se ha podido completar la solicitud.
+  e429_hint: Espera un momento antes de volver a intentarlo.
+  e5xx_hint: Se ha producido un error inesperado. Vuelve a intentarlo más tarde.
+  e422_hint: Revisa los datos del formulario y vuelve a intentarlo.
+  e_other_hint: La operación no se ha completado. Puedes volver al inicio y continuar desde allí.

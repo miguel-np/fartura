@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Known historical TOTP test vector false positives. The file was removed from the runtime tree; keep this path narrowly excluded from history scans."
+paths = ['''tests/Unit/User/Application/TotpServiceTest\.php''']

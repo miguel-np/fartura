@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\User\UI\Http;
 
+use App\User\Application\Notification\Mailer;
+use App\User\Application\Security\UserSecurityTokenService;
+use App\User\Domain\Model\UserSecurityTokenType;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -14,6 +17,7 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Uid\Uuid;
@@ -24,6 +28,8 @@ final class RegistrationController extends AbstractController
         private readonly EntityManagerInterface $entityManager,
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly CsrfTokenManagerInterface $csrfTokens,
+        private readonly UserSecurityTokenService $tokenService,
+        private readonly Mailer $mailer,
         #[Target('registration')]
         private readonly RateLimiterFactoryInterface $registrationLimiter,
     ) {}
@@ -49,7 +55,7 @@ final class RegistrationController extends AbstractController
 
             $password = (string) $request->request->get('password');
 
-            if ('' === $publicName || mb_strlen($publicName) > 80) {
+            if ('' !== $publicName && mb_strlen($publicName) > 80) {
                 $error = 'registration.display_name_required';
             } elseif ('' === $email || false === filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 $error = 'registration.valid_email';
@@ -63,14 +69,24 @@ final class RegistrationController extends AbstractController
                 }
 
                 $user = new UserRecord(Uuid::v7()->toRfc4122(), $email, 'placeholder');
-                $user->changePublicDisplayName($publicName);
+                if ('' !== $publicName) {
+                    $user->changePublicDisplayName($publicName);
+                }
+                $user->markEmailUnverified();
                 $user->changePasswordHash($this->passwordHasher->hashPassword($user, $password));
                 $this->entityManager->persist($user);
                 $this->entityManager->flush();
 
-                $this->addFlash('success', 'registration.created');
+                $verificationToken = $this->tokenService->issue($user, UserSecurityTokenType::EmailVerification, new \DateInterval('P1D'));
+                $verificationUrl = $this->generateUrl('app_email_verify', ['token' => $verificationToken], UrlGeneratorInterface::ABSOLUTE_URL);
 
-                return $this->redirectToRoute('app_login', [], 303);
+                $this->mailer->send(
+                    $user->email(),
+                    $this->trans('registration.verify_email_subject'),
+                    $this->trans('registration.verify_email_body', ['%url%' => $verificationUrl]),
+                );
+
+                return $this->render('registration/check_email.html.twig', ['email' => $user->email()]);
             }
 
             return $this->renderRegistrationForm($email, $publicName, $error, 422);

@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Search;
 
+use App\Recipe\Domain\Model\Recipe;
+use App\Recipe\Domain\Model\RecipeId;
+use App\Recipe\Domain\Model\RecipeIngredient;
+use App\Recipe\Domain\Model\RecipeStep;
+use App\Recipe\Domain\Model\RecipeVersion;
+use App\Recipe\Domain\Model\Slug;
+use App\Recipe\Domain\Repository\RecipeRepository;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -16,7 +23,7 @@ final class SearchPageTest extends WebTestCase
         $client = static::createClient();
         $title = $this->givenPublishedRecipe();
 
-        $crawler = $client->request('GET', '/buscar', ['q' => $title]);
+        $crawler = $client->request('GET', '/es/buscar', ['q' => $title]);
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Buscar recetas', $crawler->filterXPath('//h1')->text());
@@ -28,7 +35,7 @@ final class SearchPageTest extends WebTestCase
         $client = static::createClient();
         $title = $this->givenPublishedRecipe();
 
-        $client->request('GET', '/buscar', ['q' => $title], [], ['HTTP_ACCEPT' => 'application/json']);
+        $client->request('GET', '/es/buscar', ['q' => $title], [], ['HTTP_ACCEPT' => 'application/json']);
 
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('content-type', 'application/json');
@@ -43,7 +50,6 @@ final class SearchPageTest extends WebTestCase
     private function givenPublishedRecipe(): string
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
-        $connection = $entityManager->getConnection();
 
         $userId = Uuid::v7()->toRfc4122();
         $entityManager->persist(new UserRecord(
@@ -53,21 +59,16 @@ final class SearchPageTest extends WebTestCase
         ));
         $entityManager->flush();
 
-        $recipeId = Uuid::v7()->toRfc4122();
-        $title = 'Lacon ' . substr(str_replace('-', '', $recipeId), -12);
-        $connection->insert('recipe', [
-            'id' => $recipeId,
-            'slug' => 'search-' . substr(str_replace('-', '', $recipeId), -12),
-            'author_id' => $userId,
-        ]);
-        $connection->insert('recipe_version', [
-            'id' => Uuid::v7()->toRfc4122(),
-            'recipe_id' => $recipeId,
-            'version_number' => 1,
-            'status' => 'published',
-            'title' => $title,
-            'description' => 'Descripcion de busqueda.',
-        ]);
+        $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
+        $title = 'Lacon ' . substr(str_replace('-', '', $recipeId->value()), -12);
+        $version = RecipeVersion::draft(1, $title);
+        $version->addIngredient(new RecipeIngredient('lacón', '300', 'g', null, 1, false));
+        $version->addStep(new RecipeStep(1, 'Cocer lentamente.'));
+        $recipe = Recipe::create($recipeId, Slug::fromString('search-' . substr(str_replace('-', '', $recipeId->value()), -12)), $userId, $version);
+        $recipes = static::getContainer()->get(RecipeRepository::class);
+        $recipes->save($recipe);
+        $recipe->publishVersion(1);
+        $recipes->publish($recipe, 1, 'es');
 
         return $title;
     }
