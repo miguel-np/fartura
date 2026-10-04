@@ -69,9 +69,12 @@ test.describe('critical SSR accessibility and responsive checks', () => {
     await expect(page.locator('.site-nav').getByRole('link', { name: 'Acceder', exact: true })).toBeVisible();
   });
 
-  test('navigation is compact and keyboard-friendly on mobile', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 812 });
+  test('navigation is compact and keyboard-friendly on mobile', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    const page = await context.newPage();
+
     await page.goto('/buscar');
+    await expect(page.evaluate(() => window.innerWidth)).toBe(375);
 
     const mobileNav = page.locator('nav.mobile-nav');
     await expect(mobileNav).toBeVisible();
@@ -82,6 +85,8 @@ test.describe('critical SSR accessibility and responsive checks', () => {
     await expect(page.locator('.nav-primary-links')).toBeHidden();
     await expect(page.locator('.nav-account-actions')).toBeHidden();
     await expect(page.locator('.nav-search')).toBeVisible();
+
+    await context.close();
   });
 
 
