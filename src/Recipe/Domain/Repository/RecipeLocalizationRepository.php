@@ -16,6 +16,12 @@ interface RecipeLocalizationRepository
 
     public function findPublishedBySlug(string $locale, string $slug): ?RecipeLocalization;
 
+    /**
+     * Resolve a public recipe URL from the interface locale, optionally pinning
+     * the content locale to disambiguate same-slug translations.
+     */
+    public function findPublishedBySlugForAccess(string $interfaceLocale, string $slug, ?string $contentLocale = null): ?RecipeLocalization;
+
     public function findForVersionAndLocale(RecipeId $recipeId, int $versionNumber, string $locale): ?RecipeLocalization;
 
     /** @return array<string, RecipeLocalization> keyed by locale */
@@ -23,6 +29,16 @@ interface RecipeLocalizationRepository
 
     /** @return list<RecipeLocalization> */
     public function findLatestPublished(string $locale, int $limit = 12): array;
+
+    /**
+     * Select one published translation per recipe for a UI locale.
+     *
+     * The preferred UI locale is used only to choose the best representation;
+     * it is never a visibility filter.
+     *
+     * @return list<RecipeLocalization>
+     */
+    public function findLatestPublishedForInterfaceLocale(string $interfaceLocale, int $limit = 12): array;
 
     /** Returns the current published slug for an old slug, without redirect chains. */
     public function currentPublishedSlugForAlias(string $locale, string $slug): ?string;

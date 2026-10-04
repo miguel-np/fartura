@@ -38,11 +38,16 @@
     <ul class="recipe-grid">
       {% for item in recipes %}
         {% set version = item.version %}
+        {% set recipe_url_params = {slug: item.slug} %}
+        {% if item.content_locale != app.request.locale %}
+          {% set recipe_url_params = recipe_url_params|merge({content_locale: item.content_locale}) %}
+        {% endif %}
         {{ include('components/_recipe_card.html.twig', {
           title: item.title,
-          url: path('recipe_public', {slug: item.slug}),
+          url: path('recipe_public', recipe_url_params),
           description: item.description,
           meta: [
+            ('recipe.language'|trans ~ ': ' ~ ('locale.' ~ item.content_locale)|trans),
             (version.prepMinutes is not null or version.cookMinutes is not null) ? ((version.prepMinutes ?? 0) + (version.cookMinutes ?? 0)) ~ ' ' ~ 'common.minutes'|trans : null,
             version.servings is not null ? version.servings ~ ' ' ~ 'recipe.servings_short'|trans : null,
             version.difficulty ? ('difficulty.' ~ version.difficulty)|trans : null
