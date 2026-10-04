@@ -4,7 +4,10 @@
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
-<div class="page-header"><h1>{{ 'community.my_favorites'|trans }}</h1></div>
+<div class="page-header">
+  <div><span class="section-kicker">{{ 'community.favorites_kicker'|trans }}</span><h1>{{ 'community.my_favorites'|trans }}</h1><p class="page-intro">{{ 'community.favorites_intro'|trans }}</p></div>
+  <a class="button button-secondary" href="{{ path('home') }}">{{ 'community.explore_recipes'|trans }}</a>
+</div>
 {% if favorites is empty %}
   {{ include('components/_empty_state.html.twig', {message: 'community.favorites_empty'|trans, link_url: path('home'), link_label: 'community.explore_recipes'|trans}) }}
 {% else %}
