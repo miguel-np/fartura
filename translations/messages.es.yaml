@@ -1,6 +1,13 @@
 nav:
   skip_to_content: Saltar al contenido
   main: Navegación principal
+  brand: Fartura
+  catalog: Catálogo
+  recipes: Recetas
+  home: Inicio
+  explore: Explorar
+  mobile: Navegación móvil
+  language: Idioma
   favorites: Favoritos
   collections: Colecciones
   profile: Mi perfil
