@@ -11,6 +11,7 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 ENV PHP_INI_SCAN_DIR="/usr/local/etc/php/conf.d:/tmp/fartura-conf.d"
+ENV APP_ENV=prod APP_DEBUG=0
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --no-progress --prefer-dist --no-autoloader
 
@@ -18,6 +19,7 @@ COPY docker/entrypoint.sh /usr/local/bin/fartura-entrypoint
 RUN chmod +x /usr/local/bin/fartura-entrypoint
 
 COPY . .
+RUN touch .env
 RUN composer dump-autoload --no-dev --classmap-authoritative --optimize
 RUN export APP_ENV=prod \
     APP_DEBUG=0 \
@@ -30,6 +32,7 @@ RUN export APP_ENV=prod \
     REDIS_SESSION_PORT=6379 \
     REDIS_SESSION_DATABASE=1 \
     REDIS_SESSION_AUTH='' \
+    && php bin/console importmap:install \
     && php bin/console cache:clear --no-warmup \
     && mkdir -p /tmp/fartura-conf.d /var/cache /var/log /var/private/media \
     && chown -R www-data:www-data /tmp/fartura-conf.d var
