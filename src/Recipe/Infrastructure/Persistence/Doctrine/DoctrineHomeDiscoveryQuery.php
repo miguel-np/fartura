@@ -89,25 +89,25 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                         ORDER BY p.discovery_at DESC NULLS LAST, p.title ASC, p.id ASC
                     ) AS position
                 FROM published p
-                ORDER BY p.published_at DESC NULLS LAST, p.title ASC, p.id ASC
+                ORDER BY p.discovery_at DESC NULLS LAST, p.title ASC, p.id ASC
                 LIMIT :latest_limit
             ),
             top_rated AS (
                 SELECT
                     p.*,
                     ROW_NUMBER() OVER (
-                        ORDER BY p.average_rating DESC, p.rating_count DESC, p.published_at DESC NULLS LAST, p.title ASC, p.id ASC
+                        ORDER BY p.average_rating DESC, p.rating_count DESC, p.discovery_at DESC NULLS LAST, p.title ASC, p.id ASC
                     ) AS position
                 FROM published p
                 WHERE p.rating_count >= :minimum_ratings
-                ORDER BY p.average_rating DESC, p.rating_count DESC, p.published_at DESC NULLS LAST, p.title ASC, p.id ASC
+                ORDER BY p.average_rating DESC, p.rating_count DESC, p.discovery_at DESC NULLS LAST, p.title ASC, p.id ASC
                 LIMIT :top_rated_limit
             ),
             different AS (
                 SELECT
                     p.*,
                     ROW_NUMBER() OVER (
-                        ORDER BY p.rating_count ASC, p.published_at DESC NULLS LAST, p.title ASC, p.id ASC
+                        ORDER BY p.rating_count ASC, p.discovery_at DESC NULLS LAST, p.title ASC, p.id ASC
                     ) AS position
                 FROM published p
                 WHERE NOT EXISTS (
@@ -120,7 +120,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                       FROM top_rated tr
                       WHERE tr.id = p.id
                   )
-                ORDER BY p.rating_count ASC, p.published_at DESC NULLS LAST, p.title ASC, p.id ASC
+                ORDER BY p.rating_count ASC, p.discovery_at DESC NULLS LAST, p.title ASC, p.id ASC
                 LIMIT :different_limit
             )
             SELECT 'latest' AS section, id, slug, title, description, prep_minutes, cook_minutes, servings, difficulty, average_rating, rating_count, position
