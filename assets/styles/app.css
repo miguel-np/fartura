@@ -738,7 +738,7 @@ fieldset:focus-within {
   }
 
   .nav-primary-links {
-    display: none;
+    display: none !important;
   }
 
   .nav-search-wrap {
