@@ -11,6 +11,7 @@ nav:
   favorites: Favoritos
   collections: Colecciones
   profile: Mi perfil
+  mobile_profile: Perfil
   my_recipes: Mis recetas
   admin: Administración
   logout: Salir
