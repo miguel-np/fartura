@@ -7,7 +7,18 @@
   <title>{% block title %}Fartura{% endblock %}</title>
   <link rel="stylesheet" href="/styles/app.css">
   {% block head %}{% endblock %}
-  <script src="/js/form-feedback.js" defer></script>
+  {% set form_feedback_routes = [
+    'app_login',
+    'app_register',
+    'app_password_reset_request',
+    'app_password_reset',
+    'app_email_verification_request',
+    'app_admin_2fa_setup',
+    'app_admin_2fa_verify'
+  ] %}
+  {% if app.user or app.request.attributes.get('_route') in form_feedback_routes %}
+    <script src="/js/form-feedback.js" defer></script>
+  {% endif %}
 </head>
 <body>
   <a class="skip-link" href="#main-content">Saltar al contenido</a>
