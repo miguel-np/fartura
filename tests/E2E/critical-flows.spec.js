@@ -86,10 +86,10 @@ test.describe.serial('critical browser flows', () => {
 
     await page.getByRole('button', { name: /Guardar en favoritos/ }).click();
     await expect(page).toHaveURL(/\/es\/recetas\//);
-    await page.getByRole('link', { name: 'Favoritos' }).click();
+    await page.locator('nav.site-nav').getByRole('link', { name: 'Favoritos', exact: true }).click();
     await expect(page.getByRole('link', { name: recipeTitle })).toBeVisible();
 
-    await page.getByRole('link', { name: 'Colecciones' }).click();
+    await page.locator('nav.site-nav').getByRole('link', { name: 'Colecciones', exact: true }).click();
     await page.getByLabel('Nueva colección').fill(collectionName);
     await page.getByRole('button', { name: 'Crear colección' }).click();
     await expect(page.getByRole('heading', { name: collectionName, exact: true })).toBeVisible();
@@ -153,7 +153,7 @@ test.describe.serial('critical browser flows', () => {
     await adminPage.waitForURL('**/admin/opiniones');
     await expect(adminPage.getByText(reviewBody)).toHaveCount(0);
 
-    await adminPage.getByRole('link', { name: 'Salir' }).click();
+    await adminPage.locator('nav.site-nav').getByRole('link', { name: 'Salir', exact: true }).click();
     await admin.close();
 
     const verified = await browser.newContext();
