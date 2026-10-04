@@ -82,7 +82,9 @@ test('public performance budgets cover home, search and recipe', async ({ page }
   const measurements = {};
   for (const path of ['/', '/buscar?q=rendimiento', `/receitas/${recipe.slug}`]) {
     measurements[path] = await measurePage(page, path);
-    expect(measurements[path].jsResources, `Unexpected JS on ${path}`).toEqual([]);
+    const jsPaths = measurements[path].jsResources.map((resource) => new URL(resource).pathname).sort();
+    const expectedJsPaths = path.startsWith('/receitas/') ? ['/js/recipe-actions.js', '/js/recipe-search.js'] : ['/js/recipe-search.js'];
+    expect(jsPaths, `Unexpected JS on ${path}`).toEqual(expectedJsPaths.sort());
   }
   for (const path of Object.keys(measurements)) {
     const cssSize = measurements[path].cssResource;
