@@ -20,6 +20,7 @@ final class AccountSecurityRecoveryTest extends WebTestCase
     public function testRegistrationRequiresEmailVerificationAndTokenIsSingleUse(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
         $mailer = static::getContainer()->get(Mailer::class);
         self::assertInstanceOf(InMemoryMailer::class, $mailer);
         $mailer->reset();
@@ -55,9 +56,9 @@ final class AccountSecurityRecoveryTest extends WebTestCase
         $client->request('GET', $path);
         self::assertResponseIsSuccessful();
 
-        $verifiedUser = $entityManager->getRepository(UserRecord::class)->findOneBy(['email' => $email]);
-        self::assertInstanceOf(UserRecord::class, $verifiedUser);
-        self::assertTrue($verifiedUser->isEmailVerified());
+        $user = $entityManager->getRepository(UserRecord::class)->findOneBy(['email' => $email]);
+        self::assertNotNull($user);
+        self::assertTrue($user->isEmailVerified());
 
         $client->request('GET', $path);
         self::assertResponseStatusCodeSame(410);
@@ -66,6 +67,7 @@ final class AccountSecurityRecoveryTest extends WebTestCase
     public function testPasswordResetDoesNotEnumerateAccountsAndIsSingleUse(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
         $mailer = static::getContainer()->get(Mailer::class);
         self::assertInstanceOf(InMemoryMailer::class, $mailer);
         $mailer->reset();
@@ -136,6 +138,7 @@ final class AccountSecurityRecoveryTest extends WebTestCase
     public function testTokenBearingRoutesDoNotSendReferrerInformation(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
         $user = $this->createUser('headers-' . bin2hex(random_bytes(4)) . '@example.test', 'old-password-123');
         $service = static::getContainer()->get(UserSecurityTokenService::class);
         $passwordToken = $service->issue($user, UserSecurityTokenType::PasswordReset, new DateInterval('PT1H'));
@@ -158,6 +161,7 @@ final class AccountSecurityRecoveryTest extends WebTestCase
     public function testExpiredPasswordResetTokenIsRejected(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
         $user = $this->createUser('expired-' . bin2hex(random_bytes(4)) . '@example.test', 'old-password-123');
         $service = static::getContainer()->get(UserSecurityTokenService::class);
         $token = $service->issue($user, UserSecurityTokenType::PasswordReset, new DateInterval('PT0S'));
@@ -172,7 +176,7 @@ final class AccountSecurityRecoveryTest extends WebTestCase
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $user = new UserRecord(Uuid::v7()->toRfc4122(), $email, 'placeholder');
         $hasher = static::getContainer()->get(\Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface::class);
-        $user->changePasswordHash(password_hash($password, PASSWORD_BCRYPT));
+        $user->changePasswordHash($hasher->hashPassword($user, $password));
         $entityManager->persist($user);
         $entityManager->flush();
 

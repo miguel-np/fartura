@@ -12,7 +12,9 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
 
-/** @extends ServiceEntityRepository<UserSecurityTokenRecord> */
+/**
+ * @extends ServiceEntityRepository<UserSecurityTokenRecord>
+ */
 final class UserSecurityTokenRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)
@@ -38,12 +40,18 @@ final class UserSecurityTokenRepository extends ServiceEntityRepository
 
     public function findUsable(UserSecurityTokenType $type, string $tokenHash, DateTimeImmutable $now): ?UserSecurityTokenRecord
     {
-        $token = $this->findOneBy([
-            'type' => $type->value,
-            'tokenHash' => $tokenHash,
-            'usedAt' => null,
-            'revokedAt' => null,
-        ]);
+        $token = $this->createQueryBuilder('token')
+            ->addSelect('user')
+            ->innerJoin('token.user', 'user')
+            ->andWhere('token.type = :type')
+            ->andWhere('token.tokenHash = :hash')
+            ->andWhere('token.usedAt IS NULL')
+            ->andWhere('token.revokedAt IS NULL')
+            ->setParameter('type', $type->value)
+            ->setParameter('hash', $tokenHash)
+            ->getQuery()
+            ->getOneOrNullResult();
+
 
         return $token instanceof UserSecurityTokenRecord && $token->isUsableAt($now) ? $token : null;
     }
@@ -51,6 +59,8 @@ final class UserSecurityTokenRepository extends ServiceEntityRepository
     public function findUsableForUpdate(UserSecurityTokenType $type, string $tokenHash, DateTimeImmutable $now): ?UserSecurityTokenRecord
     {
         $query = $this->createQueryBuilder('token')
+            ->addSelect('user')
+            ->innerJoin('token.user', 'user')
             ->andWhere('token.type = :type')
             ->andWhere('token.tokenHash = :hash')
             ->andWhere('token.usedAt IS NULL')

@@ -3,5 +3,8 @@
 
     root * /var/www/html/public
     php_fastcgi app:9000
+    @static path /styles/* /js/*
+    header @static Cache-Control "public, max-age=3600, stale-while-revalidate=86400"
+
     file_server
 }
