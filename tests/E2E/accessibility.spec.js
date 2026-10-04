@@ -68,7 +68,7 @@ test.describe('critical SSR accessibility and responsive checks', () => {
     await page.goto('/editor/recetas/nueva', { waitUntil: 'networkidle' });
 
     await assertAccessiblePage(page);
-    await expect(page.getByRole('group', { name: 'Ingredientes' })).toBeVisible();
-    await expect(page.getByRole('group', { name: 'Pasos' })).toBeVisible();
+    await expect(page.locator('fieldset').filter({ has: page.locator('[data-dynamic-list="ingredients"]') })).toHaveCount(1);
+    await expect(page.locator('fieldset').filter({ has: page.locator('[data-dynamic-list="steps"]') })).toHaveCount(1);
   });
 });
