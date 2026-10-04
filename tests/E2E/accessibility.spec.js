@@ -78,7 +78,7 @@ test.describe('critical SSR accessibility and responsive checks', () => {
     const page = await context.newPage();
 
     await page.goto('/buscar', { waitUntil: 'networkidle' });
-    await expect(page.evaluate(() => window.innerWidth)).toBe(375);
+    expect(await page.evaluate(() => window.innerWidth)).toBe(375);
 
     const mobileNav = page.locator('nav.mobile-nav');
     await expect(mobileNav).toBeVisible();
