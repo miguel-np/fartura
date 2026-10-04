@@ -12,29 +12,25 @@
     <button type="submit">{{ 'search.submit'|trans }}</button>
   </form>
 </section>
-<section aria-labelledby="latest-recipes">
-  <div class="page-header">
-    <h2 id="latest-recipes">{{ 'home.latest_recipes'|trans }}</h2>
-  </div>
 
-  {% if recipes is empty %}
-    {{ include('components/_empty_state.html.twig', {message: 'home.empty'|trans, link_url: null, link_label: null}) }}
-  {% else %}
-    <ul class="recipe-grid">
-      {% for item in recipes %}
-        {% set version = item.version %}
-        {{ include('components/_recipe_card.html.twig', {
-          title: item.title,
-          url: path('recipe_public', {slug: item.slug}),
-          description: item.description,
-          meta: [
-            (version.prepMinutes is not null or version.cookMinutes is not null) ? ((version.prepMinutes ?? 0) + (version.cookMinutes ?? 0)) ~ ' ' ~ 'common.minutes'|trans : null,
-            version.servings is not null ? version.servings ~ ' ' ~ 'recipe.servings_short'|trans : null,
-            version.difficulty ? ('difficulty.' ~ version.difficulty)|trans : null
-          ]|filter(value => value is not null)
-        }) }}
-      {% endfor %}
-    </ul>
-  {% endif %}
-</section>
+{{ include('components/_home_recipe_section.html.twig', {
+  id: 'latest-recipes',
+  title: 'home.latest_recipes'|trans,
+  empty_message: 'home.empty_latest'|trans,
+  recipes: latest
+}) }}
+
+{{ include('components/_home_recipe_section.html.twig', {
+  id: 'top-rated-recipes',
+  title: 'home.top_rated'|trans,
+  empty_message: 'home.empty_top_rated'|trans,
+  recipes: top_rated
+}) }}
+
+{{ include('components/_home_recipe_section.html.twig', {
+  id: 'different-recipes',
+  title: 'home.different'|trans,
+  empty_message: 'home.empty_different'|trans,
+  recipes: different
+}) }}
 {% endblock %}
