@@ -65,7 +65,7 @@ test.describe('critical SSR accessibility and responsive checks', () => {
 
     await expect(page.locator('.site-nav-primary').getByRole('link', { name: 'Recetas', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('.site-nav-primary').getByRole('link', { name: 'Colecciones', exact: true })).toHaveAttribute('href', /acceder|login/);
-    await expect(page.getByRole('search')).toBeVisible();
+    await expect(page.locator('nav.site-nav').getByRole('search')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Acceder', exact: true })).toBeVisible();
   });
 
