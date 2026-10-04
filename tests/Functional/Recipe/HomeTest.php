@@ -89,7 +89,7 @@ final class HomeTest extends WebTestCase
             [$recipeId, $slug] = $this->givenPublishedHomeRecipe($recipes, $user, $number);
             $created[$number] = ['id' => $recipeId, 'slug' => $slug];
 
-            $timestamp = sprintf('2026-01-01 %02d:00:00', $number);
+            $timestamp = sprintf('2099-01-01 %02d:00:00', $number);
             $connection->update(
                 'recipe_localization',
                 [
@@ -108,7 +108,7 @@ final class HomeTest extends WebTestCase
                 'rating' => $rating,
                 'body' => null,
                 'status' => 'approved',
-                'created_at' => '2026-01-01 12:00:00',
+                'created_at' => '2099-01-01 12:00:00',
             ]);
         }
 
@@ -151,16 +151,16 @@ final class HomeTest extends WebTestCase
         $connection->update(
             'recipe_localization',
             [
-                'published_at' => '2026-01-01 10:00:00',
-                'modified_at' => '2026-01-01 10:00:00',
+                'published_at' => '2099-01-01 10:00:00',
+                'modified_at' => '2099-01-01 10:00:00',
             ],
             ['recipe_id' => $olderId, 'locale' => 'es'],
         );
         $connection->update(
             'recipe_localization',
             [
-                'published_at' => '2026-01-01 09:00:00',
-                'modified_at' => '2026-01-01 11:00:00',
+                'published_at' => '2099-01-01 09:00:00',
+                'modified_at' => '2099-01-01 11:00:00',
             ],
             ['recipe_id' => $modifiedId, 'locale' => 'es'],
         );
