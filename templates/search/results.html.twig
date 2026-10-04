@@ -7,7 +7,7 @@
   <h1>{{ 'search.heading'|trans }}</h1>
 </div>
 
-<form class="form-card form-wide js-recipe-search" action="{{ path('search_recipes') }}" method="get" role="search" data-recipe-url-template="{{ path('recipe_public', {slug: '__SLUG__'}) }}" data-empty-label="{{ 'search.autocomplete_empty'|trans }}" data-error-label="{{ 'search.autocomplete_error'|trans }}">
+<form class="form-card form-wide js-recipe-search" action="{{ path('search_recipes') }}" method="get" role="search" data-recipe-url-template="{{ path('recipe_public', {slug: '__SLUG__'}) }}" data-autocomplete-url="{{ path('search_autocomplete') }}" data-empty-label="{{ 'search.autocomplete_empty'|trans }}" data-error-label="{{ 'search.autocomplete_error'|trans }}">
   <p>
     <label for="search-q">{{ 'search.question'|trans }}</label>
     <input id="search-q" type="search" name="q" value="{{ query }}" placeholder="{{ 'search.placeholder_examples'|trans }}" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="search-suggestions" aria-expanded="false">
