@@ -16,6 +16,7 @@ final class RegistrationTest extends WebTestCase
     public function testRegistrationFormIsRendered(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
 
         $client->request('GET', '/registro');
 
@@ -57,6 +58,7 @@ final class RegistrationTest extends WebTestCase
     public function testRegistrationRejectsShortPassword(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
 
         $crawler = $client->request('GET', '/registro');
         $form = $crawler->selectButton('Crear cuenta')->form([
@@ -74,6 +76,7 @@ final class RegistrationTest extends WebTestCase
     public function testRegistrationRejectsDuplicateEmail(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
         $email = 'duplicate-' . bin2hex(random_bytes(4)) . '@example.test';
 
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
