@@ -10,6 +10,7 @@ final readonly class HomeRecipeCard
         public string $id,
         public string $slug,
         public string $title,
+        public string $contentLocale,
         public ?string $description,
         public ?int $prepMinutes,
         public ?int $cookMinutes,
