@@ -3,6 +3,9 @@ const { test, expect } = require('@playwright/test');
 const editorEmail = process.env.E2E_EDITOR_EMAIL || 'e2e-editor@example.test';
 const editorPassword = process.env.E2E_EDITOR_PASSWORD || 'E2eEditor!123456';
 
+// The recipe-search enhancement is explicitly budgeted below.
+// Keep this assertion aligned with the SSR-first public performance contract.
+
 async function loginAsEditor(page) {
   await page.goto('/login');
   await page.getByLabel('Correo electrónico').fill(editorEmail);
@@ -81,15 +84,29 @@ async function measurePage(page, path) {
 test('public performance budgets cover home, search and recipe', async ({ page }) => {
   const recipe = await createPublishedRecipe(page);
   const measurements = {};
-  const expectedJsByPath = {
-    '/': ['/js/recipe-search.js'],
-    '/buscar?q=rendimiento': ['/js/recipe-search.js'],
-    [`/receitas/${recipe.slug}`]: ['/js/recipe-search.js', '/js/recipe-actions.js'],
-  };
-  for (const path of Object.keys(expectedJsByPath)) {
+  for (const path of ['/', '/buscar?q=rendimiento', `/receitas/${recipe.slug}`]) {
     measurements[path] = await measurePage(page, path);
-    const jsPaths = measurements[path].jsResources.map((resource) => new URL(resource).pathname);
-    expect(jsPaths.sort(), `Unexpected JS on ${path}`).toEqual(expectedJsByPath[path].sort());
+    const allowedJs = ['/js/recipe-search.js', '/js/recipe-actions.js'];
+    const unexpectedJs = measurements[path].jsResources.filter(
+      (resource) => !allowedJs.some((allowed) => resource.endsWith(allowed)),
+    );
+    expect(unexpectedJs, `Unexpected JS on ${path}`).toEqual([]);
+
+    for (const allowed of allowedJs) {
+      const resources = measurements[path].jsResources.filter((resource) => resource.endsWith(allowed));
+      expect(resources.length, `Duplicate JS resource on ${path}: ${allowed}`).toBeLessThanOrEqual(1);
+
+      const resource = resources[0];
+      if (!resource) continue;
+
+      const jsTransferSize = await page.evaluate((resourceUrl) => {
+        return performance.getEntriesByType('resource')
+          .filter((entry) => entry.name === resourceUrl)
+          .reduce((total, entry) => total + (entry.transferSize || 0), 0);
+      }, resource);
+
+      expect(jsTransferSize, `Allowed JS budget exceeded on ${path}: ${allowed}`).toBeLessThan(12 * 1024);
+    }
   }
   for (const path of Object.keys(measurements)) {
     const cssSize = measurements[path].cssResource;

@@ -61,6 +61,15 @@ home:
   intro: Descubre receitas estruturadas con ingredientes precisos, tempos e pasos claros, creadas pola nosa comunidade de cociñeiros.
   latest_recipes: Últimas receitas publicadas
   empty: Aínda non hai receitas publicadas. Volve axiña.
+  top_rated_kicker: O mellor valorado
+  top_rated: Mellor valoradas
+  top_rated_intro: Receitas con valoracións suficientes para que unha boa recomendación non dependa dunha soa opinión.
+  different_kicker: Para saír da rutina
+  different: Descubre algo diferente
+  different_intro: Receitas menos exploradas para ampliar as túas opcións e atopar algo novo.
+  rating_summary: '★ %rating%/5 · %count% valoracións'
+  empty_top_rated: Aínda non hai valoracións suficientes para destacar receitas.
+  empty_different: Agora mesmo non hai máis receitas por descubrir.
 recipe:
   total_time: Tempo total
   actions: Accións da receita

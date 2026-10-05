@@ -1,0 +1,42 @@
+{% set section_id = id %}
+<section class="discovery-section" aria-labelledby="{{ section_id }}">
+  <div class="section-header">
+    <div>
+      {% if kicker %}<span class="section-kicker">{{ kicker }}</span>{% endif %}
+      <h2 id="{{ section_id }}">{{ title }}</h2>
+      {% if intro %}<p>{{ intro }}</p>{% endif %}
+    </div>
+  </div>
+
+  {% if recipes is empty %}
+    {{ include('components/_empty_state.html.twig', {
+      message: empty_message,
+      link_url: empty_link_url,
+      link_label: empty_link_label
+    }) }}
+  {% else %}
+    <ul class="recipe-grid">
+      {% for item in recipes %}
+        {% set recipe_url_params = {slug: item.slug} %}
+        {% if item.contentLocale is defined and item.contentLocale != app.request.locale %}
+          {% set recipe_url_params = recipe_url_params|merge({content_locale: item.contentLocale}) %}
+        {% endif %}
+        {{ include('components/_recipe_card.html.twig', {
+          title: item.title,
+          url: path('recipe_public', recipe_url_params),
+          description: item.description,
+          meta: [
+            item.totalMinutes is not null ? item.totalMinutes ~ ' ' ~ 'common.minutes'|trans : null,
+            item.servings is not null ? item.servings ~ ' ' ~ 'recipe.servings_short'|trans : null,
+            item.difficulty ? ('difficulty.' ~ item.difficulty)|trans : null,
+            item.contentLocale != app.request.locale ? ('recipe.language'|trans ~ ': ' ~ ('locale.' ~ item.contentLocale)|trans) : null,
+            item.averageRating is not null ? ('home.rating_summary'|trans({
+              '%rating%': item.averageRating|number_format(1, ',', '.'),
+              '%count%': item.ratingCount
+            })) : null
+          ]|filter(value => value is not null)
+        }) }}
+      {% endfor %}
+    </ul>
+  {% endif %}
+</section>
