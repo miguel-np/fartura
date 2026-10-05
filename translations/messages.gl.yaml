@@ -11,6 +11,13 @@ nav:
   logout: Saír
   login: Entrar
   register: Crear conta
+  more: Máis
+  mobile: Navegación móbil
+  home: Inicio
+  explore: Explorar
+  mobile_profile: Perfil
+  catalog: Catálogo
+  language: Idioma
 footer:
   description: Fartura — Plataforma profesional de receitas
 common:

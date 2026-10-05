@@ -59,6 +59,40 @@ test.describe('critical SSR accessibility and responsive checks', () => {
   }
 
 
+
+  test('navigation keeps discovery and search visible for anonymous users', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+
+    await page.goto('/es', { waitUntil: 'networkidle' });
+    await expect(page.locator('nav.site-nav').getByRole('link', { name: 'Recetas', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('nav.site-nav').getByRole('link', { name: 'Colecciones', exact: true })).toHaveAttribute('href', /acceder|login/);
+    await expect(page.locator('nav.site-nav').getByRole('search')).toBeVisible();
+    await expect(page.locator('nav.site-nav').getByRole('link', { name: 'Acceder', exact: true })).toBeVisible();
+
+    await context.close();
+  });
+
+  test('navigation is compact and keyboard-friendly on mobile', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    const page = await context.newPage();
+
+    await page.goto('/buscar', { waitUntil: 'networkidle' });
+    expect(await page.evaluate(() => window.innerWidth)).toBe(375);
+
+    const mobileNav = page.locator('nav.mobile-nav');
+    await expect(mobileNav).toBeVisible();
+    await expect(mobileNav.getByRole('link', { name: 'Inicio', exact: true })).toBeVisible();
+    await expect(mobileNav.getByRole('link', { name: 'Explorar', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(mobileNav.getByRole('link', { name: 'Favoritos', exact: true })).toBeVisible();
+    await expect(mobileNav.getByRole('link', { name: 'Perfil', exact: true })).toBeVisible();
+    await expect(page.locator('.nav-primary-links')).toBeHidden();
+    await expect(page.locator('.nav-account-actions')).toBeHidden();
+    await expect(page.locator('nav.site-nav').getByRole('search')).toBeVisible();
+
+    await context.close();
+  });
+
   test('editorial page is keyboard and form accessible', async ({ page }) => {
     await page.goto('/login');
     await page.getByLabel('Correo electrónico').fill(editorEmail);
