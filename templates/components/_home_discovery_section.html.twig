@@ -17,9 +17,13 @@
   {% else %}
     <ul class="recipe-grid">
       {% for item in recipes %}
+        {% set recipe_url_params = {slug: item.slug} %}
+        {% if item.contentLocale is defined and item.contentLocale != app.request.locale %}
+          {% set recipe_url_params = recipe_url_params|merge({content_locale: item.contentLocale}) %}
+        {% endif %}
         {{ include('components/_recipe_card.html.twig', {
           title: item.title,
-          url: path('recipe_public', {slug: item.slug}),
+          url: path('recipe_public', recipe_url_params),
           description: item.description,
           meta: [
             item.totalMinutes is not null ? item.totalMinutes ~ ' ' ~ 'common.minutes'|trans : null,
