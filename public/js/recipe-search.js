@@ -17,7 +17,8 @@
     const input = form.querySelector('input[type="search"]');
     const listbox = form.querySelector('[role="listbox"]');
     const template = form.dataset.recipeUrlTemplate;
-    if (!input || !listbox || !template) return;
+    const autocompleteUrl = form.dataset.autocompleteUrl;
+    if (!input || !listbox || !template || !autocompleteUrl) return;
 
     let activeIndex = -1;
     let controller = null;
@@ -66,7 +67,7 @@
       }
 
       controller = new AbortController();
-      const url = new URL(form.action, window.location.href);
+      const url = new URL(autocompleteUrl, window.location.href);
       url.searchParams.set('q', query);
 
       try {

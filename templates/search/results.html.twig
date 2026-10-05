@@ -7,7 +7,7 @@
   <h1>{{ 'search.heading'|trans }}</h1>
 </div>
 
-<form class="form-card form-wide js-recipe-search" action="{{ path('search_recipes') }}" method="get" role="search" data-recipe-url-template="{{ path('recipe_public', {slug: '__SLUG__'}) }}" data-empty-label="{{ 'search.autocomplete_empty'|trans }}" data-error-label="{{ 'search.autocomplete_error'|trans }}">
+<form class="form-card form-wide js-recipe-search" action="{{ path('search_recipes') }}" method="get" role="search" data-recipe-url-template="{{ path('recipe_public', {slug: '__SLUG__'}) }}" data-autocomplete-url="{{ path('search_autocomplete') }}" data-empty-label="{{ 'search.autocomplete_empty'|trans }}" data-error-label="{{ 'search.autocomplete_error'|trans }}">
   <p>
     <label for="search-q">{{ 'search.question'|trans }}</label>
     <input id="search-q" type="search" name="q" value="{{ query }}" placeholder="{{ 'search.placeholder_examples'|trans }}" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="search-suggestions" aria-expanded="false">
@@ -24,7 +24,16 @@
     {% else %}
       <ul class="recipe-grid">
         {% for result in results %}
-          {{ include('components/_recipe_card.html.twig', {title: result.title, url: path('recipe_public', {slug: result.slug}), description: result.description, meta: []}) }}
+          {% set recipe_url_params = {slug: result.slug} %}
+          {% if result.locale != app.request.locale %}
+            {% set recipe_url_params = recipe_url_params|merge({content_locale: result.locale}) %}
+          {% endif %}
+          {{ include('components/_recipe_card.html.twig', {
+            title: result.title,
+            url: path('recipe_public', recipe_url_params),
+            description: result.description,
+            meta: [('recipe.language'|trans ~ ': ' ~ ('locale.' ~ result.locale)|trans)]
+          }) }}
         {% endfor %}
       </ul>
     {% endif %}

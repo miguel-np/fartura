@@ -21,7 +21,7 @@ final class SearchPageTest extends WebTestCase
     public function testSearchRendersHtmlResults(): void
     {
         $client = static::createClient();
-        $title = $this->givenPublishedRecipe();
+        [$title] = $this->givenPublishedRecipe();
 
         $crawler = $client->request('GET', '/es/buscar', ['q' => $title]);
 
@@ -30,24 +30,68 @@ final class SearchPageTest extends WebTestCase
         self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
     }
 
+    public function testAutocompleteReturnsLimitedSuggestions(): void
+    {
+        $client = static::createClient();
+        [$title] = $this->givenPublishedRecipe();
+
+        $client->request('GET', '/es/buscar/autocomplete', ['q' => substr($title, 0, 5)]);
+
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('content-type', 'application/json');
+
+        /** @var array{query: string, results: list<array{slug: string, title: string, description: ?string, locale: string}>} $payload */
+        $payload = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(substr($title, 0, 5), $payload['query']);
+        self::assertNotEmpty($payload['results']);
+        self::assertLessThanOrEqual(6, count($payload['results']));
+        self::assertSame('es', $payload['results'][0]['locale']);
+    }
+
+    public function testSearchEntryPointsExposeAutocompleteEndpoint(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/es');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(2, $crawler->filterXPath('//form[@data-autocomplete-url]')->count());
+        self::assertSame('/es/buscar/autocomplete', $crawler->filterXPath('//form[@data-autocomplete-url]')->first()->attr('data-autocomplete-url'));
+    }
+
     public function testSearchKeepsJsonContractWhenRequested(): void
     {
         $client = static::createClient();
-        $title = $this->givenPublishedRecipe();
+        [$title] = $this->givenPublishedRecipe();
 
         $client->request('GET', '/es/buscar', ['q' => $title], [], ['HTTP_ACCEPT' => 'application/json']);
 
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('content-type', 'application/json');
 
-        /** @var array{query: string, results: list<array{slug: string, title: string}>} $payload */
+        /** @var array{query: string, results: list<array{slug: string, title: string, description: ?string, locale: string}>} $payload */
         $payload = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
         self::assertSame($title, $payload['query']);
         self::assertNotEmpty($payload['results']);
+        self::assertSame('es', $payload['results'][0]['locale']);
     }
 
-    private function givenPublishedRecipe(): string
+    /** @return array{string, string} */
+    public function testGalicianInterfaceFindsSpanishRecipeAndKeepsInterfaceLocaleInLink(): void
+    {
+        $client = static::createClient();
+        [$title, $slug] = $this->givenPublishedRecipe();
+
+        $crawler = $client->request('GET', '/gl/procurar', ['q' => $title]);
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
+        self::assertSame(1, $crawler->filterXPath('//a[@href="/gl/receitas/' . $slug . '?content_locale=es"]')->count());
+        self::assertStringContainsString('Lingua: Castelán', (string) $client->getResponse()->getContent());
+    }
+
+    private function givenPublishedRecipe(): array
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
 
@@ -70,6 +114,6 @@ final class SearchPageTest extends WebTestCase
         $recipe->publishVersion(1);
         $recipes->publish($recipe, 1, 'es');
 
-        return $title;
+        return [$title, $recipe->slug()->value()];
     }
 }
