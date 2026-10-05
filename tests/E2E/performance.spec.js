@@ -35,7 +35,8 @@ async function createPublishedRecipe(page) {
   const publishedRow = page.getByRole('row').filter({ hasText: title });
   await publishedRow.getByRole('button', { name: 'Publicar' }).click();
   await page.waitForURL('**/editor/recetas');
-  await page.getByRole('link', { name: 'Salir' }).click();
+  await page.locator('.account-menu-trigger').click();
+  await page.locator('.account-menu-panel').getByRole('link', { name: 'Salir', exact: true }).click();
   await page.waitForURL('**/');
   return { title, slug };
 }
