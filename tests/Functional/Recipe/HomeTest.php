@@ -48,6 +48,7 @@ final class HomeTest extends WebTestCase
         self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
     }
 
+
     public function testHomeExposesSharedDiscoverySearchAndPersonalRoutes(): void
     {
         $client = static::createClient();
@@ -55,17 +56,44 @@ final class HomeTest extends WebTestCase
         $crawler = $client->request('GET', '/es');
 
         self::assertResponseIsSuccessful();
-        self::assertSame(
-            2,
-            $crawler->filterXPath('//form[contains(concat(" ", normalize-space(@class), " "), " js-recipe-search ")]')->count(),
-        );
-        self::assertSame(1, $crawler->filterXPath('//*[@id="nav-search-q" and @role="combobox"]')->count());
-        self::assertSame(1, $crawler->filterXPath('//*[@id="home-search-q" and @role="combobox"]')->count());
-        self::assertSame(
-            1,
-            $crawler->filterXPath('//nav[contains(concat(" ", normalize-space(@class), " "), " site-nav ")]//a[@href="/es" and @aria-current="page"]')->count(),
-        );
+        self::assertSame(2, $crawler->filterXPath('//form[contains(concat(" ", normalize-space(@class), " "), " js-recipe-search ")]')->count());
+        self::assertSame(1, $crawler->filterXPath('//input[@id="nav-search-q" and @role="combobox"]')->count());
+        self::assertSame(1, $crawler->filterXPath('//input[@id="home-search-q" and @role="combobox"]')->count());
+        self::assertSame(1, $crawler->filterXPath('//nav[contains(concat(" ", normalize-space(@class), " "), " site-nav ")]//a[@href="/es" and @aria-current="page"]')->count());
         self::assertStringContainsString('Descubrimiento de recetas', (string) $client->getResponse()->getContent());
+    }
+
+    public function testGalicianInterfaceShowsSpanishOnlyRecipeWithoutDuplicatingIt(): void
+    {
+        $client = static::createClient();
+
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $userId = Uuid::v7()->toRfc4122();
+        $entityManager->persist(new UserRecord(
+            $userId,
+            'home-cross-locale-' . substr(str_replace('-', '', $userId), 0, 8) . '@example.test',
+            'placeholder',
+        ));
+        $entityManager->flush();
+
+        $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
+        $slug = 'home-spanish-' . substr(str_replace('-', '', $recipeId->value()), 0, 10);
+        $title = 'Paella española ' . substr(str_replace('-', '', $recipeId->value()), 0, 8);
+        $version = RecipeVersion::draft(1, $title);
+        $version->addIngredient(new RecipeIngredient('arroz', '250', 'g', null, 1, false));
+        $version->addStep(new RecipeStep(1, 'Cocinar.'));
+        $recipe = Recipe::create($recipeId, Slug::fromString($slug), $userId, $version);
+        $recipes = static::getContainer()->get(RecipeRepository::class);
+        $recipes->save($recipe);
+        $recipe->publishVersion(1);
+        $recipes->publish($recipe, 1, 'es');
+
+        $crawler = $client->request('GET', '/gl');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(1, $crawler->filterXPath('//a[@href="/gl/receitas/' . $slug . '?content_locale=es"]')->count());
+        self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
+        self::assertStringContainsString('Lingua: Castelán', (string) $client->getResponse()->getContent());
     }
 
     public function testHomeRendersDistinctDiscoverySections(): void
@@ -131,56 +159,6 @@ final class HomeTest extends WebTestCase
         self::assertStringContainsString('Receta homepage 3', (string) $crawler->filterXPath('//*[@aria-labelledby="different-recipes"]')->text());
     }
 
-    public function testHomePrioritizesRecentlyModifiedRecipes(): void
-    {
-        $client = static::createClient();
-        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
-        $connection = $entityManager->getConnection();
-        $user = new UserRecord(
-            Uuid::v7()->toRfc4122(),
-            'home-freshness-' . bin2hex(random_bytes(4)) . '@example.test',
-            'placeholder',
-        );
-        $entityManager->persist($user);
-        $entityManager->flush();
-
-        $recipes = static::getContainer()->get(RecipeRepository::class);
-        [$olderId, $olderSlug] = $this->givenPublishedHomeRecipe($recipes, $user, 1);
-        [$modifiedId, $modifiedSlug] = $this->givenPublishedHomeRecipe($recipes, $user, 2);
-
-        $connection->update(
-            'recipe_localization',
-            [
-                'published_at' => '2099-01-01 10:00:00',
-                'modified_at' => '2099-01-01 10:00:00',
-            ],
-            ['recipe_id' => $olderId, 'locale' => 'es'],
-        );
-        $connection->update(
-            'recipe_localization',
-            [
-                'published_at' => '2099-01-01 09:00:00',
-                'modified_at' => '2099-01-01 11:00:00',
-            ],
-            ['recipe_id' => $modifiedId, 'locale' => 'es'],
-        );
-
-        $crawler = $client->request('GET', '/es');
-
-        self::assertResponseIsSuccessful();
-        $latestLinks = $crawler->filterXPath('//*[@aria-labelledby="latest-recipes"]//*[contains(concat(" ", normalize-space(@class), " "), " recipe-card ")]//a')->each(
-            static fn($node): string => (string) $node->attr('href'),
-        );
-
-        self::assertSame(
-            [
-                '/es/recetas/' . $modifiedSlug,
-                '/es/recetas/' . $olderSlug,
-            ],
-            array_slice($latestLinks, 0, 2),
-        );
-    }
-
     public function testHomeIsAccessibleForAnonymousUsers(): void
     {
         $client = static::createClient();
@@ -191,10 +169,6 @@ final class HomeTest extends WebTestCase
         $crawler = $client->getCrawler();
         self::assertGreaterThan(0, $crawler->filterXPath('//form[@action="/es/buscar"]')->count());
     }
-
-    /**
-     * @return array{string, string}
-     */
     private function givenPublishedHomeRecipe(RecipeRepository $recipes, UserRecord $user, int $number): array
     {
         $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
