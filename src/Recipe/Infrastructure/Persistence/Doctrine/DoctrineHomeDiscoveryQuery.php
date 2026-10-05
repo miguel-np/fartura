@@ -33,6 +33,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
          *     id: string,
          *     slug: string,
          *     title: string,
+         *     content_locale: string,
          *     description: string|null,
          *     prep_minutes: int|string|null,
          *     cook_minutes: int|string|null,
@@ -56,6 +57,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                 SELECT
                     r.id,
                     s.slug,
+                    l.locale AS content_locale,
                     l.title,
                     l.description,
                     COALESCE(l.modified_at, l.published_at) AS discovery_at,
@@ -66,11 +68,19 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                     rs.average_rating,
                     COALESCE(rs.rating_count, 0) AS rating_count
                 FROM recipe r
-                INNER JOIN recipe_localized_slug s
+                INNER JOIN (
+                    SELECT
+                        s.*,
+                        ROW_NUMBER() OVER (
+                            PARTITION BY s.recipe_id
+                            ORDER BY CASE WHEN s.locale = :locale THEN 0 ELSE 1 END, s.locale ASC
+                        ) AS locale_rank
+                    FROM recipe_localized_slug s
+                    WHERE s.is_current = TRUE
+                      AND s.is_public = TRUE
+                ) s
                     ON s.recipe_id = r.id
-                   AND s.locale = :locale
-                   AND s.is_current = TRUE
-                   AND s.is_public = TRUE
+                   AND s.locale_rank = 1
                 INNER JOIN recipe_localization l
                     ON l.recipe_id = s.recipe_id
                    AND l.locale = s.locale
@@ -172,6 +182,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                 id: (string) $row['id'],
                 slug: (string) $row['slug'],
                 title: (string) $row['title'],
+                contentLocale: (string) $row['content_locale'],
                 description: null === $row['description'] ? null : (string) $row['description'],
                 prepMinutes: null === $row['prep_minutes'] ? null : (int) $row['prep_minutes'],
                 cookMinutes: null === $row['cook_minutes'] ? null : (int) $row['cook_minutes'],
