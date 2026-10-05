@@ -11,6 +11,13 @@ nav:
   logout: Salir
   login: Acceder
   register: Crear cuenta
+  more: Más
+  mobile: Navegación móvil
+  home: Inicio
+  explore: Explorar
+  mobile_profile: Perfil
+  catalog: Catálogo
+  language: Idioma
 footer:
   description: Fartura — Plataforma profesional de recetas
 common:
@@ -53,6 +60,7 @@ home:
   heading: Recetas para cocinar en serio
   intro: Descubre recetas estructuradas con ingredientes precisos, tiempos y pasos claros, creadas por nuestra comunidad de cocineros.
   latest_recipes: Últimas recetas publicadas
+  empty: Aún no hay recetas publicadas. Vuelve pronto.
   top_rated_kicker: Lo mejor valorado
   top_rated: Más valoradas
   top_rated_intro: Recetas con valoraciones suficientes para que una buena recomendación no dependa de una sola opinión.
@@ -60,7 +68,6 @@ home:
   different: Descubre algo diferente
   different_intro: Recetas menos exploradas para ampliar tus opciones y encontrar algo nuevo.
   rating_summary: '★ %rating%/5 · %count% valoraciones'
-  empty: Aún no hay recetas publicadas. Vuelve pronto.
   empty_top_rated: Todavía no hay suficientes valoraciones para destacar recetas.
   empty_different: Ahora mismo no hay más recetas por descubrir.
 recipe:
@@ -86,6 +93,7 @@ recipe:
   optional: Opcional
   additional_information: Información adicional
   meta_fallback: Receta de Fartura
+  language: Idioma
   by_author: 'Por %name%'
 editorial:
   my_recipes: Mis recetas
