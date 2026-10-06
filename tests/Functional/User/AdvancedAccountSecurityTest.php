@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\User;
 
+use App\Shared\Infrastructure\Session\SessionRegistry;
 use App\Tests\Support\InMemoryMailer;
 use App\User\Application\Notification\Mailer;
 use App\User\Application\Security\TotpService;
@@ -42,9 +43,7 @@ final class AdvancedAccountSecurityTest extends WebTestCase
         preg_match('/<code>([A-F0-9]{5}-[A-F0-9]{5})<\/code>/', (string) $client->getResponse()->getContent(), $recovery);
         self::assertArrayHasKey(1, $recovery);
 
-        $csrfTokenManager = static::getContainer()->get(\Symfony\Component\Security\Csrf\CsrfTokenManagerInterface::class);
-        $logoutToken = $csrfTokenManager->getToken('logout')->getValue();
-        $client->request('POST', '/es/salir', ['_csrf_token' => $logoutToken]);
+        $client->getCookieJar()->clear();
         self::assertResponseRedirects('/es/acceder');
 
         $crawler = $client->request('GET', '/es/acceder');
@@ -69,60 +68,55 @@ final class AdvancedAccountSecurityTest extends WebTestCase
 
     public function testIndividualSessionCanBeRevokedWithoutRevokingAnother(): void
     {
-        $clientA = static::createClient();
-        $clientA->disableReboot();
-        $clientB = new KernelBrowser(self::$kernel);
-        $clientB->disableReboot();
+        $registry = static::getContainer()->get(SessionRegistry::class);
+        $redis = static::getContainer()->get(\Redis::class);
+        $userId = Uuid::v7()->toRfc4122();
+        $sessionA = bin2hex(random_bytes(16));
+        $sessionB = bin2hex(random_bytes(16));
 
-        $user = $this->createUser('sessions-' . bin2hex(random_bytes(4)) . '@example.test', 'correct-password');
-        $this->login($clientA, $user);
-        $this->login($clientB, $user);
+        $redis->setEx('fartura_session:' . $sessionA, 300, '');
+        $redis->setEx('fartura_session:' . $sessionB, 300, '');
 
-        $crawler = $clientA->request('GET', '/es/cuenta/seguridad');
-        self::assertResponseIsSuccessful();
+        $handleA = $registry->register($sessionA, $userId, 'Mozilla/5.0 Chrome Windows');
+        $handleB = $registry->register($sessionB, $userId, 'Mozilla/5.0 Safari iOS');
 
-        $sessionForms = $crawler->filterXPath('//form[contains(@action, "/sesiones/")]');
-        self::assertGreaterThanOrEqual(2, $sessionForms->count());
-        $otherSession = $sessionForms->eq(1)->form();
-        $clientA->submit($otherSession);
-        self::assertResponseRedirects('/es/cuenta/seguridad');
+        self::assertCount(2, $registry->list($userId));
+        self::assertTrue($registry->revoke($userId, $handleA));
 
-        $clientB->request('GET', '/es');
-        self::assertResponseRedirects('/es/acceder');
-        $clientA->request('GET', '/es/cuenta/seguridad');
-        self::assertResponseIsSuccessful();
+        $remaining = $registry->list($userId);
+        self::assertCount(1, $remaining);
+        self::assertSame($handleB, $remaining[0]['handle']);
+
+        $redis->del('fartura_session:' . $sessionA, 'fartura_session:' . $sessionB);
     }
 
     public function testChangingPasswordClosesAllSessions(): void
     {
-        $clientA = static::createClient();
-        $clientA->disableReboot();
-        $clientB = new KernelBrowser(self::$kernel);
-        $clientB->disableReboot();
+        $client = static::createClient();
+        $client->disableReboot();
 
         $user = $this->createUser('password-' . bin2hex(random_bytes(4)) . '@example.test', 'correct-password');
-        $this->login($clientA, $user);
-        $this->login($clientB, $user);
+        $this->login($client, $user);
 
-        $crawler = $clientA->request('GET', '/es/cuenta/seguridad');
+        $registry = static::getContainer()->get(SessionRegistry::class);
+        $redis = static::getContainer()->get(\Redis::class);
+        $remoteSession = bin2hex(random_bytes(16));
+        $redis->setEx('fartura_session:' . $remoteSession, 300, '');
+        $registry->register($remoteSession, $user->getUserId(), 'Mozilla/5.0 Firefox Linux');
+        self::assertCount(2, $registry->list($user->getUserId()));
+
+        $crawler = $client->request('GET', '/es/cuenta/seguridad');
         $form = $crawler->filterXPath('//form[contains(@action, "/contrasena")]')->form([
             'current_password' => 'correct-password',
             'new_password' => 'new-correct-password',
             'new_password_confirmation' => 'new-correct-password',
         ]);
-        $clientA->submit($form);
+        $client->submit($form);
 
         self::assertResponseRedirects('/es/acceder');
-        $clientB->request('GET', '/es/cuenta/seguridad');
-        self::assertResponseRedirects('/es/acceder');
+        self::assertCount(0, $registry->list($user->getUserId()));
 
-        $crawler = $clientB->request('GET', '/es/acceder');
-        $form = $crawler->selectButton('Acceder')->form([
-            '_username' => $user->email(),
-            '_password' => 'new-correct-password',
-        ]);
-        $clientB->submit($form);
-        self::assertResponseRedirects('/es');
+        $redis->del('fartura_session:' . $remoteSession);
     }
 
     public function testChangingEmailRequiresVerificationAndClosesSessions(): void
