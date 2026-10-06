@@ -56,16 +56,21 @@ final class AbuseProtectionSubscriber implements EventSubscriberInterface
             return;
         }
 
-        $ipKey = $this->hashKey($surface, 'ip', $request->getClientIp() ?? 'unknown');
+        $ip = $request->getClientIp() ?? 'unknown';
+        $surfaceIpKey = $this->hashKey($surface, 'ip', $ip);
+        $globalIpKey = $this->hashKey('global', 'ip', $ip);
         $principal = $this->principal();
-        $principalKey = null !== $principal
+        $surfacePrincipalKey = null !== $principal
             ? $this->hashKey($surface, 'principal', $principal->getUserIdentifier())
             : null;
+        $globalPrincipalKey = null !== $principal
+            ? $this->hashKey('global', 'principal', $principal->getUserIdentifier())
+            : null;
 
-        $this->consume($surface, 'ip', $this->globalIpLimiter, $ipKey, $request, $principal?->getUserIdentifier());
+        $this->consume($surface, 'ip', $this->globalIpLimiter, $globalIpKey, $request, $principal?->getUserIdentifier());
 
-        if (null !== $principalKey) {
-            $this->consume($surface, 'principal', $this->globalPrincipalLimiter, $principalKey, $request, $principal->getUserIdentifier());
+        if (null !== $globalPrincipalKey) {
+            $this->consume($surface, 'principal', $this->globalPrincipalLimiter, $globalPrincipalKey, $request, $principal->getUserIdentifier());
         }
 
         [$ipLimiter, $principalLimiter] = match ($surface) {
@@ -74,10 +79,10 @@ final class AbuseProtectionSubscriber implements EventSubscriberInterface
             'mutation' => [$this->mutationIpLimiter, $this->mutationPrincipalLimiter],
         };
 
-        $this->consume($surface, 'ip', $ipLimiter, $ipKey, $request, $principal?->getUserIdentifier());
+        $this->consume($surface, 'ip', $ipLimiter, $surfaceIpKey, $request, $principal?->getUserIdentifier());
 
-        if (null !== $principalKey) {
-            $this->consume($surface, 'principal', $principalLimiter, $principalKey, $request, $principal->getUserIdentifier());
+        if (null !== $surfacePrincipalKey) {
+            $this->consume($surface, 'principal', $principalLimiter, $surfacePrincipalKey, $request, $principal->getUserIdentifier());
         }
     }
 
