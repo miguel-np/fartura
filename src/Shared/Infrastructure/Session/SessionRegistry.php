@@ -6,6 +6,7 @@ namespace App\Shared\Infrastructure\Session;
 
 use Redis;
 
+/** Keeps opaque session handles separate from Symfony's raw session identifiers. */
 final class SessionRegistry
 {
     public function __construct(
