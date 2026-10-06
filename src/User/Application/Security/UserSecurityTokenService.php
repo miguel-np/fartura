@@ -41,6 +41,17 @@ final class UserSecurityTokenService
         return $rawToken;
     }
 
+    public function findUser(UserSecurityTokenType $type, string $rawToken): ?UserRecord
+    {
+        if (!preg_match('/\A[a-f0-9]{64}\z/', $rawToken)) {
+            return null;
+        }
+
+        $token = $this->tokens->findUsable($type, hash('sha256', $rawToken), new DateTimeImmutable());
+
+        return $token?->user();
+    }
+
     public function isUsable(UserSecurityTokenType $type, string $rawToken): bool
     {
         if (!preg_match('/\A[a-f0-9]{64}\z/', $rawToken)) {
