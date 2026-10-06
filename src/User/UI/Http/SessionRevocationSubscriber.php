@@ -21,10 +21,10 @@ final class SessionRevocationSubscriber implements EventSubscriberInterface
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly TokenStorageInterface $tokenStorage,
-        private readonly SessionRegistry $sessionRegistry,
         private readonly UrlGeneratorInterface $urlGenerator,
         #[Autowire(service: 'monolog.logger.security')]
         private readonly LoggerInterface $securityLogger,
+        private readonly ?SessionRegistry $sessionRegistry = null,
     ) {}
 
     public function onResponse(ResponseEvent $event): void
@@ -45,11 +45,14 @@ final class SessionRevocationSubscriber implements EventSubscriberInterface
         }
 
         $session = $request->getSession();
-        $this->sessionRegistry->register(
-            $session->getId(),
-            $user->getUserId(),
-            $request->headers->get('User-Agent'),
-        );
+        $handle = null;
+        if (null !== $this->sessionRegistry) {
+            $handle = $this->sessionRegistry->register(
+                $session->getId(),
+                $user->getUserId(),
+                $request->headers->get('User-Agent'),
+            );
+        }
 
         $version = $session->get('_fartura_session_version');
         if (!is_int($version)) {
@@ -64,6 +67,10 @@ final class SessionRevocationSubscriber implements EventSubscriberInterface
         $this->securityLogger->notice('security.session_invalidated', [
             'user_id' => $user->getUserId(),
         ]);
+
+        if (null !== $handle && null !== $this->sessionRegistry) {
+            $this->sessionRegistry->revoke($user->getUserId(), $handle);
+        }
 
         $session->clear();
         $this->tokenStorage->setToken(null);
