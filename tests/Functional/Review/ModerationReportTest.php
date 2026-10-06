@@ -30,7 +30,7 @@ final class ModerationReportTest extends WebTestCase
             ], JSON_THROW_ON_ERROR),
         );
 
-        self::assertResponseStatusCodeSame(401);
+        self::assertResponseStatusCodeSame(403);
     }
 
     public function testUserCanReportOnlyOncePerTarget(): void
@@ -98,7 +98,8 @@ final class ModerationReportTest extends WebTestCase
         ]);
 
         $community = static::getContainer()->get(CommunityService::class);
-        $reportId = $community->createReport($reporter->getUserIdentifier(), 'review', $reviewId, 'spam');
+        $reportResult = $community->createReport($reporter->getUserIdentifier(), 'review', $reviewId, 'spam');
+        $reportId = $reportResult['id'];
         self::assertTrue($community->isPubliclyVisible('review', $reviewId));
         self::assertCount(1, $community->approvedReviewsForRecipe($recipeId));
 
@@ -155,12 +156,13 @@ final class ModerationReportTest extends WebTestCase
             'status' => 'approved',
             'created_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
         ]);
-        $secondReportId = $community->createReport(
+        $secondReportResult = $community->createReport(
             $reporter->getUserIdentifier(),
             'review',
             $secondReviewId,
             'other',
         );
+        $secondReportId = $secondReportResult['id'];
 
         $client->request(
             'POST',
