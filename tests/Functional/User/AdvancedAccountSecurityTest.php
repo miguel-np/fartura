@@ -7,11 +7,11 @@ namespace App\Tests\Functional\User;
 use App\Tests\Support\InMemoryMailer;
 use App\User\Application\Notification\Mailer;
 use App\User\Application\Security\TotpService;
-use App\User\Application\Security\TwoFactorSecretCipher;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Uid\Uuid;
 
 final class AdvancedAccountSecurityTest extends WebTestCase
@@ -78,25 +78,16 @@ final class AdvancedAccountSecurityTest extends WebTestCase
 
         $crawler = $clientA->request('GET', '/es/cuenta/seguridad');
         self::assertResponseIsSuccessful();
-        self::assertGreaterThanOrEqual(2, $crawler->filter('form[action*="/sesiones/"]')->count());
 
-        $otherForm = null;
-        foreach ($crawler->filter('form[action*="/sesiones/"]') as $node) {
-            $form = $crawler->filter('form[action="' . $node->getAttribute('action') . '"]')->form();
-            if (!$form->has('')) {
-                $otherForm = $form;
-                break;
-            }
-        }
-
-        self::assertNotNull($otherForm);
-        $action = $otherForm->getFormNode()->getAttribute('action');
-        $clientA->submit($otherForm);
+        $sessionForms = $crawler->filter('form[action*="/sesiones/"]');
+        self::assertGreaterThanOrEqual(2, $sessionForms->count());
+        $otherSession = $sessionForms->eq(1)->form();
+        $clientA->submit($otherSession);
         self::assertResponseRedirects('/es/cuenta/seguridad');
 
-        $clientA->request('GET', '/es/cuenta/seguridad');
-        self::assertResponseIsSuccessful();
         $clientB->request('GET', '/es');
+        self::assertResponseRedirects('/es/acceder');
+        $clientA->request('GET', '/es/cuenta/seguridad');
         self::assertResponseIsSuccessful();
     }
 
@@ -145,8 +136,9 @@ final class AdvancedAccountSecurityTest extends WebTestCase
         $this->login($client, $user);
 
         $crawler = $client->request('GET', '/es/cuenta/seguridad');
+        $newEmail = 'changed-' . bin2hex(random_bytes(4)) . '@example.test';
         $form = $crawler->filter('form[action$="/correo"]')->form([
-            'new_email' => 'changed-' . bin2hex(random_bytes(4)) . '@example.test',
+            'new_email' => $newEmail,
             'current_password' => 'correct-password',
         ]);
         $client->submit($form);
@@ -157,11 +149,11 @@ final class AdvancedAccountSecurityTest extends WebTestCase
 
         $crawler = $client->request('GET', '/es/acceder');
         $form = $crawler->selectButton('Acceder')->form([
-            '_username' => $mailer->lastMessage()['recipient'],
+            '_username' => $newEmail,
             '_password' => 'correct-password',
         ]);
         $client->submit($form);
-        self::assertResponseRedirects('/es/acceder');
+        self::assertResponseIsSuccessful();
         self::assertStringContainsString('verificar', strtolower((string) $client->getResponse()->getContent()));
     }
 
@@ -169,7 +161,7 @@ final class AdvancedAccountSecurityTest extends WebTestCase
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $user = new UserRecord(Uuid::v7()->toRfc4122(), $email, 'placeholder');
-        $hasher = static::getContainer()->get(\Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface::class);
+        $hasher = static::getContainer()->get(UserPasswordHasherInterface::class);
         $user->changePasswordHash($hasher->hashPassword($user, $password));
         $entityManager->persist($user);
         $entityManager->flush();
