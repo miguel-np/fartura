@@ -1,5 +1,7 @@
 admin:
   reports: Denuncias de contido
+  reports_help: Revisa denuncias de receitas, opinións, usuarios e media sen alterar a autoría orixinal.
+  view_report_queue: Ver denuncias
   no_reports: Non hai denuncias rexistradas.
   target: Contido denunciado
   reason: Motivo
