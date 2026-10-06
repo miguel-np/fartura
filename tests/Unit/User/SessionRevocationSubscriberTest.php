@@ -52,7 +52,7 @@ final class SessionRevocationSubscriberTest extends TestCase
         $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
         $urlGenerator->method('generate')->with('app_login')->willReturn('/login');
 
-        $subscriber = new SessionRevocationSubscriber($entityManager, $tokenStorage, $urlGenerator);
+        $subscriber = new SessionRevocationSubscriber($entityManager, $tokenStorage, $urlGenerator, $this->createMock(\Psr\Log\LoggerInterface::class));
         $event = new ResponseEvent(
             $this->createMock(HttpKernelInterface::class),
             $request,
