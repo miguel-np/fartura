@@ -27,6 +27,10 @@ Fartura aplica defensa en profundidad, mínimo privilegio, validación server-si
 - Acciones de comunidad y moderación sensibles se emiten al canal de auditoría estructurado.
 - 2FA TOTP obligatorio para cuentas administrativas, con secreto cifrado en reposo, códigos de recuperación de un solo uso y bloqueo del perímetro `/admin` hasta verificar el segundo factor.
 
+## Protección global contra abuso
+
+La política transversal de rate limiting está documentada en [docs/abuse-protection.md](abuse-protection.md). Aplica límites por IP y por cuenta a búsqueda/autocomplete, media y mutaciones sensibles, con respuestas HTTP 429 homogéneas, `Retry-After` y señales de auditoría. Los controles específicos de autenticación se mantienen como una capa independiente.
+
 ## Autorización
 
 - ROLE_USER, ROLE_EDITOR y ROLE_ADMIN.
