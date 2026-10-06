@@ -20,13 +20,13 @@ services:
     alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineRecipeLocalizationRepository
   App\Recipe\Application\Query\EditorialRecipeListQuery:
     alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineEditorialRecipeListQuery
-  App\Media\Application\Port\MediaAssetRepository:
-    alias: App\Media\Infrastructure\Storage\S3ObjectStorage
-  App\Media\Application\Port\ObjectStorage:
-    alias: App\Media\Infrastructure\Storage\S3ObjectStorage
   App\Search\Application\Port\SearchEngine:
     alias: App\Search\Infrastructure\Persistence\PostgresRecipeSearch
 
+  App\Media\Application\Port\MediaAssetRepository:
+    alias: App\Media\Infrastructure\Persistence\Doctrine\DoctrineMediaAssetRepository
+  App\Media\Application\Port\ObjectStorage:
+    alias: App\Media\Infrastructure\Storage\S3ObjectStorage
   App\Media\Infrastructure\Storage\S3ObjectStorage:
     arguments:
       $bucket: '%env(AWS_S3_BUCKET)%'
