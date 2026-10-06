@@ -6,7 +6,7 @@ namespace App\Shared\Infrastructure\Session;
 
 use Redis;
 
-class SessionRegistry
+final class SessionRegistry
 {
     public function __construct(
         private readonly Redis $redis,
