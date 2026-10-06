@@ -17,6 +17,18 @@ Every pull request runs the production-oriented quality path:
 
 The production image is built from Dockerfile using the committed composer.lock, the same build entry point used by the VPS release procedure.
 
+## Main branch protection
+
+The `main` branch is protected by repository rules. The current policy requires:
+
+- all changes to enter through a pull request;
+- the `quality` GitHub Actions status check to pass before merging;
+- no bypass of the configured protection rules, including for administrators;
+- force-pushes to `main` are disabled;
+- deletion of `main` is disabled.
+
+Pull-request approvals and Code Owners are not required by the current policy. This is intentional for the current maintainer workflow. The protection policy should be reviewed if the project adds additional maintainers or contributors.
+
 ## Production deployment
 
 .github/workflows/deploy-production.yml is a manual deployment gate.
