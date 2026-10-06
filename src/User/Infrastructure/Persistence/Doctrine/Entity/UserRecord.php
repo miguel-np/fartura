@@ -136,7 +136,7 @@ class UserRecord implements PublicProfileUserInterface, PasswordAuthenticatedUse
     public function getTwoFactorSecret(): array
     {
         if (null === $this->twoFactorSecret) {
-            throw new LogicException('2FA is not configured.');
+            throw new \LogicException('2FA is not configured.');
         }
 
         return $this->twoFactorSecret;
