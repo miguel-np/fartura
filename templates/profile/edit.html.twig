@@ -30,6 +30,15 @@
       </form>
     </section>
 
+    <section class="profile-activity" aria-labelledby="profile-security-title">
+      <div class="section-header section-header--compact">
+        <div><span class="section-kicker">Seguridad</span><h2 id="profile-security-title">Cuenta y seguridad</h2><p>Gestiona contraseña, correo, 2FA y sesiones activas desde el área de seguridad.</p></div>
+      </div>
+      <div class="profile-action-grid">
+        <a class="profile-action" href="{{ path('account_security') }}"><strong>Gestionar seguridad</strong><span>Accede a los controles de cuenta, autenticación y sesiones.</span></a>
+      </div>
+    </section>
+
     <section class="profile-activity" aria-labelledby="profile-activity-title">
       <div class="section-header section-header--compact">
         <div><span class="section-kicker">{{ 'profile.activity_kicker'|trans }}</span><h2 id="profile-activity-title">{{ 'profile.activity'|trans }}</h2><p>{{ 'profile.activity_intro'|trans }}</p></div>
