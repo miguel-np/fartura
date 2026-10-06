@@ -31,7 +31,7 @@ final class TwoFactorAccessSubscriber implements EventSubscriberInterface
             return;
         }
 
-        if ($request->attributes->get('_route') === 'account_2fa_verify') {
+        if (in_array($request->attributes->get('_route'), ['account_2fa_verify', 'app_logout'], true)) {
             return;
         }
 
