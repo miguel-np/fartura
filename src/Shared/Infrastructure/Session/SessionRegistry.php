@@ -84,7 +84,7 @@ final class SessionRegistry
             ];
         }
 
-        usort($sessions, static fn (array $left, array $right): int => strcmp($right['last_seen_at'], $left['last_seen_at']));
+        usort($sessions, static fn(array $left, array $right): int => strcmp($right['last_seen_at'], $left['last_seen_at']));
 
         return $sessions;
     }
