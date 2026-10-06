@@ -339,11 +339,11 @@ jobs:
           test "$ready" -eq 1
           docker compose --project-name fartura-ci -f compose.prod.yaml exec -T web wget -qO- --header='Host: localhost' http://127.0.0.1/ >/dev/null
           running_services="$(docker compose --project-name fartura-ci -f compose.prod.yaml ps --status running --services)"
-          printf '%s\n' "$running_services" | grep -qx app
-          printf '%s\n' "$running_services" | grep -qx worker
-          printf '%s\n' "$running_services" | grep -qx web
-          printf '%s\n' "$running_services" | grep -qx database
-          printf '%s\n' "$running_services" | grep -qx redis
+          grep -Fxq app <<< "$running_services"
+          grep -Fxq worker <<< "$running_services"
+          grep -Fxq web <<< "$running_services"
+          grep -Fxq database <<< "$running_services"
+          grep -Fxq redis <<< "$running_services"
 
           probe_token="$(openssl rand -hex 12)"
           docker compose --project-name fartura-ci -f compose.prod.yaml exec -T app php bin/console runtime:probe "$probe_token"
