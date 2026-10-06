@@ -103,7 +103,7 @@ final class AbuseProtectionSubscriber implements EventSubscriberInterface
             'route' => $request->attributes->get('_route'),
             'method' => $request->getMethod(),
             'ip_hash' => $this->hashKey('request', 'ip', $request->getClientIp() ?? 'unknown'),
-            'user_id' => $userIdentifier,
+            'user_hash' => null === $userIdentifier ? null : $this->hashKey('request', 'user', $userIdentifier),
             'retry_after' => $retryAfter,
         ]);
 
