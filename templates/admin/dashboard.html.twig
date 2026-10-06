@@ -6,5 +6,6 @@
 <ul class="dashboard-grid">
   <li class="dashboard-card"><h2>{{ 'admin.moderation'|trans }}</h2><p>{{ 'admin.moderation_help'|trans }}</p><a class="button" href="{{ path('admin_review_queue') }}">{{ 'admin.view_moderation_queue'|trans }}</a></li>
   <li class="dashboard-card"><h2>{{ 'recipe.recipes'|trans }}</h2><p>{{ 'admin.editorial_help'|trans }}</p><a class="button" href="{{ path('editorial_recipe_list') }}">{{ 'editorial.my_recipes'|trans }}</a></li>
+  <li class="dashboard-card"><h2>{{ 'admin.reports'|trans({}, 'moderation') }}</h2><p>{{ 'admin.reports_help'|trans({}, 'moderation') }}</p><a class="button" href="{{ path('admin_report_queue') }}">{{ 'admin.view_report_queue'|trans({}, 'moderation') }}</a></li>
 </ul>
 {% endblock %}

@@ -1,0 +1,34 @@
+admin:
+  reports: Denuncias de contido
+  reports_help: Revisa denuncias de receitas, opinións, usuarios e media sen alterar a autoría orixinal.
+  view_report_queue: Ver denuncias
+  no_reports: Non hai denuncias rexistradas.
+  target: Contido denunciado
+  reason: Motivo
+  reporter: Denunciante
+  status: Estado
+  mark_reviewing: Marcar en revisión
+  resolve_hide: Resolver e ocultar
+  reject_keep_visible: Rexeitar e manter visible
+reason:
+  spam: Spam
+  abuse: Abuso ou acoso
+  offensive: Contido ofensivo
+  impersonation: Suplantación
+  illegal: Contido ilegal
+  advertising: Publicidade non permitida
+  other: Outro
+status:
+  reported: Denunciada
+  reviewing: En revisión
+  resolved: Resolta · contido oculto
+  rejected: Rexeitada · contido visible
+report:
+  submit: Denunciar contido
+  reason: Motivo da denuncia
+  recipe: receita
+  review: opinión
+  submitted: Denuncia rexistrada.
+  duplicate: Xa denunciaches este contido.
+  failed: Non se puido rexistrar a denuncia.
+  select: Selecciona un motivo

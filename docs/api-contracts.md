@@ -89,6 +89,21 @@ Request fields:
 - `rating` is required and must be an integer from 1 to 5.
 - `body` is optional and has a maximum length of 5000 characters.
 
+`POST /api/community/reports`
+
+- Requires an authenticated user and valid `X-CSRF-TOKEN`.
+- `targetType` must be one of `recipe`, `review`, `user` or `media`.
+- `targetId` must be a UUID.
+- `reason` must be one of `spam`, `abuse`, `offensive`, `impersonation`, `illegal`, `advertising` or `other`.
+- Repeating the same report by the same user for the same target returns `200` with `duplicate: true`; the first report returns `201`.
+
+`POST /api/admin/reports/{reportId}`
+
+- `{reportId}` must be a UUID.
+- `status` must be `reviewing`, `resolved` or `rejected`.
+- Requires `ROLE_ADMIN` and a valid `X-CSRF-TOKEN`.
+- `resolved` applies the global hidden visibility policy; `rejected` keeps the target publicly visible.
+
 `POST /api/admin/reviews/{reviewId}`
 
 - `{reviewId}` must be a UUID.

@@ -1,0 +1,65 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ 'admin.reports'|trans({}, 'moderation') }} | Fartura{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+{% block body %}
+<div class="page-header">
+  <div>
+    <span class="section-kicker">{{ 'admin.moderation'|trans }}</span>
+    <h1>{{ 'admin.reports'|trans({}, 'moderation') }}</h1>
+  </div>
+  <a href="{{ path('admin_dashboard') }}">{{ 'admin.back_to_dashboard'|trans }}</a>
+</div>
+
+{% if reports is empty %}
+  <p class="empty-state">{{ 'admin.no_reports'|trans({}, 'moderation') }}</p>
+{% else %}
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{{ 'admin.target'|trans({}, 'moderation') }}</th>
+          <th scope="col">{{ 'admin.reason'|trans({}, 'moderation') }}</th>
+          <th scope="col">{{ 'admin.reporter'|trans({}, 'moderation') }}</th>
+          <th scope="col">{{ 'admin.status'|trans({}, 'moderation') }}</th>
+          <th scope="col">{{ 'admin.date'|trans }}</th>
+          <th scope="col">{{ 'editorial.actions'|trans }}</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for report in reports %}
+        <tr>
+          <td><code>{{ report.target_type }}</code><br><small>{{ report.target_id }}</small></td>
+          <td>{{ ('reason.' ~ report.reason)|trans({}, 'moderation') }}</td>
+          <td>{{ report.reporter_email }}</td>
+          <td>{{ ('status.' ~ report.status)|trans({}, 'moderation') }}</td>
+          <td>{{ report.created_at|date('d/m/Y H:i') }}</td>
+          <td>
+            {% if report.status != 'reviewing' %}
+              <form class="inline-form" method="post" action="{{ path('admin_report_resolve', {reportId: report.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('moderate_report_' ~ report.id) }}">
+                <input type="hidden" name="status" value="reviewing">
+                <button type="submit" class="button-small">{{ 'admin.mark_reviewing'|trans({}, 'moderation') }}</button>
+              </form>
+            {% endif %}
+            {% if report.status != 'resolved' %}
+              <form class="inline-form" method="post" action="{{ path('admin_report_resolve', {reportId: report.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('moderate_report_' ~ report.id) }}">
+                <input type="hidden" name="status" value="resolved">
+                <button type="submit" class="button-danger button-small">{{ 'admin.resolve_hide'|trans({}, 'moderation') }}</button>
+              </form>
+            {% endif %}
+            {% if report.status != 'rejected' %}
+              <form class="inline-form" method="post" action="{{ path('admin_report_resolve', {reportId: report.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('moderate_report_' ~ report.id) }}">
+                <input type="hidden" name="status" value="rejected">
+                <button type="submit" class="button-small">{{ 'admin.reject_keep_visible'|trans({}, 'moderation') }}</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}

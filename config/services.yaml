@@ -23,6 +23,9 @@ services:
   App\Search\Application\Port\SearchEngine:
     alias: App\Search\Infrastructure\Persistence\PostgresRecipeSearch
 
+  App\Shared\Security\PublicContentVisibility:
+    alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrineContentVisibility
+
   App\Media\Application\Port\MediaAssetRepository:
     alias: App\Media\Infrastructure\Persistence\Doctrine\DoctrineMediaAssetRepository
   App\Media\Application\Port\ObjectStorage:

@@ -133,6 +133,35 @@ final class CommunityUiController extends AbstractController
         return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
     }
 
+    #[Route(path: ['es' => '/es/denunciar/{targetType}/{targetId}', 'gl' => '/gl/denunciar/{targetType}/{targetId}'], name: 'community_report', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function report(string $targetType, string $targetId, Request $request, #[CurrentUser] UserInterface $user): Response
+    {
+        if (!$this->isCsrfTokenValid('report_' . $targetType . '_' . $targetId, (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        try {
+            $result = $this->community->createReport(
+                $user->getUserIdentifier(),
+                $targetType,
+                $targetId,
+                (string) $request->request->get('reason', ''),
+            );
+        } catch (InvalidArgumentException) {
+            $this->addFlash('error', 'moderation.report.failed');
+
+            return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
+        }
+
+        $this->addFlash(
+            $result['created'] ? 'success' : 'error',
+            $result['created'] ? 'moderation.report.submitted' : 'moderation.report.duplicate',
+        );
+
+        return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
+    }
+
     #[Route(path: ['es' => '/es/favoritos', 'gl' => '/gl/favoritos'], name: 'community_favorites', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
     public function favorites(#[CurrentUser] UserInterface $user): Response

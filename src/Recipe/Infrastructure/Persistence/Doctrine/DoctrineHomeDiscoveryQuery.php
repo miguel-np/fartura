@@ -51,6 +51,13 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                     COUNT(*) AS rating_count
                 FROM recipe_review
                 WHERE status = 'approved'
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM content_moderation cm
+                      WHERE cm.target_type = 'review'
+                        AND cm.target_id = recipe_review.id
+                        AND cm.visibility = 'hidden'
+                  )
                 GROUP BY recipe_id
             ),
             published AS (
@@ -91,6 +98,13 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                    AND v.status = 'published'
                 LEFT JOIN review_stats rs
                     ON rs.recipe_id = r.id
+                WHERE NOT EXISTS (
+                    SELECT 1
+                    FROM content_moderation cm
+                    WHERE cm.target_type = 'recipe'
+                      AND cm.target_id = r.id
+                      AND cm.visibility = 'hidden'
+                )
             ),
             latest AS (
                 SELECT

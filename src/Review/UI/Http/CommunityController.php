@@ -6,6 +6,8 @@ namespace App\Review\UI\Http;
 
 use App\Review\Application\CommunityService;
 use App\Review\UI\Http\Request\CollectionCreateRequest;
+use App\Review\UI\Http\Request\ReportCreateRequest;
+use App\Review\UI\Http\Request\ReportResolveRequest;
 use App\Review\UI\Http\Request\ReviewCreateRequest;
 use App\Review\UI\Http\Request\ReviewModerationRequest;
 use Psr\Log\LoggerInterface;
@@ -87,6 +89,38 @@ final class CommunityController
         return new JsonResponse(['id' => $id, 'status' => 'pending'], 201);
     }
 
+    #[Route('/api/community/reports', name: 'community_report_create', methods: ['POST'], format: 'json')]
+    #[IsCsrfTokenValid('community_report', tokenKey: 'X-CSRF-TOKEN', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
+    public function createReport(
+        Request $request,
+        #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
+        ReportCreateRequest $payload,
+        #[CurrentUser]
+        UserInterface $user,
+    ): JsonResponse {
+        $this->consumeLimit($request, $user);
+        $this->assertUuid($payload->targetId, 'Report target id');
+
+        $result = $this->community->createReport(
+            $user->getUserIdentifier(),
+            $payload->targetType,
+            $payload->targetId,
+            $payload->reason,
+        );
+        $this->auditLogger->notice('community.report.created', [
+            'user_id' => $user->getUserIdentifier(),
+            'target_type' => $payload->targetType,
+            'target_id' => $payload->targetId,
+            'reason' => $payload->reason,
+            'duplicate' => !$result['created'],
+        ]);
+
+        return new JsonResponse(
+            ['id' => $result['id'], 'duplicate' => !$result['created'], 'status' => 'reported'],
+            $result['created'] ? Response::HTTP_CREATED : Response::HTTP_OK,
+        );
+    }
+
     #[Route('/api/admin/reviews/{reviewId}', name: 'community_review_moderate', methods: ['POST'], format: 'json')]
     #[IsCsrfTokenValid('community_review_moderate', tokenKey: 'X-CSRF-TOKEN', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     #[IsGranted('ROLE_ADMIN')]
@@ -103,6 +137,30 @@ final class CommunityController
         $this->community->moderateReview($reviewId, $payload->status);
 
         $this->auditLogger->notice('community.review.moderated', ['admin_id' => $user->getUserIdentifier(), 'review_id' => $reviewId, 'status' => $payload->status]);
+
+        return new JsonResponse(['status' => $payload->status]);
+    }
+
+    #[Route('/api/admin/reports/{reportId}', name: 'community_report_resolve', methods: ['POST'], format: 'json')]
+    #[IsCsrfTokenValid('community_report_resolve', tokenKey: 'X-CSRF-TOKEN', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
+    #[IsGranted('ROLE_ADMIN')]
+    public function resolveReport(
+        string $reportId,
+        Request $request,
+        #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
+        ReportResolveRequest $payload,
+        #[CurrentUser]
+        UserInterface $user,
+    ): JsonResponse {
+        $this->assertUuid($reportId, 'Report id');
+        $this->consumeLimit($request, $user);
+        $this->community->resolveReport($user->getUserIdentifier(), $reportId, $payload->status);
+
+        $this->auditLogger->notice('community.report.resolved', [
+            'admin_id' => $user->getUserIdentifier(),
+            'report_id' => $reportId,
+            'status' => $payload->status,
+        ]);
 
         return new JsonResponse(['status' => $payload->status]);
     }
