@@ -43,7 +43,9 @@ final class AdvancedAccountSecurityTest extends WebTestCase
         preg_match('/<code>([A-F0-9]{5}-[A-F0-9]{5})<\/code>/', (string) $client->getResponse()->getContent(), $recovery);
         self::assertArrayHasKey(1, $recovery);
 
-        $client->getCookieJar()->clear();
+        $logoutUrl = $crawler = $client->request('GET', '/es')->filterXPath('//a[contains(@href, "/salir")]')->attr('href');
+        self::assertNotNull($logoutUrl);
+        $client->request('GET', $logoutUrl);
         self::assertResponseRedirects('/es/acceder');
 
         $crawler = $client->request('GET', '/es/acceder');
@@ -149,6 +151,8 @@ final class AdvancedAccountSecurityTest extends WebTestCase
             '_password' => 'correct-password',
         ]);
         $client->submit($form);
+        self::assertResponseRedirects('/es/acceder');
+        $client->request('GET', '/es/acceder');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('verificar', strtolower((string) $client->getResponse()->getContent()));
     }
