@@ -57,7 +57,7 @@ final class AbuseProtectionSubscriber implements EventSubscriberInterface
         }
 
         $ipKey = $this->hashKey($surface, 'ip', $request->getClientIp() ?? 'unknown');
-        $principal = $this->principal($request);
+        $principal = $this->principal();
         $principalKey = null !== $principal
             ? $this->hashKey($surface, 'principal', $principal->getUserIdentifier())
             : null;
@@ -160,7 +160,7 @@ final class AbuseProtectionSubscriber implements EventSubscriberInterface
         return null;
     }
 
-    private function principal(Request $request): ?UserInterface
+    private function principal(): ?UserInterface
     {
         $user = $this->tokenStorage->getToken()?->getUser();
 
