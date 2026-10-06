@@ -73,11 +73,16 @@ final class AbuseProtectionSubscriber implements EventSubscriberInterface
             $this->consume($surface, 'principal', $this->globalPrincipalLimiter, $globalPrincipalKey, $request, $principal->getUserIdentifier());
         }
 
-        [$ipLimiter, $principalLimiter] = match ($surface) {
-            'search' => [$this->searchIpLimiter, $this->searchPrincipalLimiter],
-            'media' => [$this->mediaIpLimiter, $this->mediaPrincipalLimiter],
-            'mutation' => [$this->mutationIpLimiter, $this->mutationPrincipalLimiter],
-        };
+        if ('search' === $surface) {
+            $ipLimiter = $this->searchIpLimiter;
+            $principalLimiter = $this->searchPrincipalLimiter;
+        } elseif ('media' === $surface) {
+            $ipLimiter = $this->mediaIpLimiter;
+            $principalLimiter = $this->mediaPrincipalLimiter;
+        } else {
+            $ipLimiter = $this->mutationIpLimiter;
+            $principalLimiter = $this->mutationPrincipalLimiter;
+        }
 
         $this->consume($surface, 'ip', $ipLimiter, $surfaceIpKey, $request, $principal?->getUserIdentifier());
 
