@@ -63,6 +63,7 @@ final class TwoFactorController extends AbstractController
                     'secret' => $pending,
                     'provisioning_uri' => $totp->provisioningUri($pending, $user->email()),
                     'error' => 'Has realizado demasiados intentos. Inténtalo más tarde.',
+                    'csrf_token_id' => 'account_2fa_setup',
                 ], new Response('', Response::HTTP_TOO_MANY_REQUESTS));
             }
 
@@ -72,6 +73,7 @@ final class TwoFactorController extends AbstractController
                     'secret' => $pending,
                     'provisioning_uri' => $totp->provisioningUri($pending, $user->email()),
                     'error' => 'La contraseña actual no es válida.',
+                    'csrf_token_id' => 'account_2fa_setup',
                 ], new Response('', Response::HTTP_UNPROCESSABLE_ENTITY));
             }
 
@@ -80,6 +82,7 @@ final class TwoFactorController extends AbstractController
                     'secret' => $pending,
                     'provisioning_uri' => $totp->provisioningUri($pending, $user->email()),
                     'error' => 'El código no es válido.',
+                    'csrf_token_id' => 'account_2fa_setup',
                 ], new Response('', Response::HTTP_UNPROCESSABLE_ENTITY));
             }
 
@@ -109,6 +112,7 @@ final class TwoFactorController extends AbstractController
             'secret' => $pending,
             'provisioning_uri' => $totp->provisioningUri($pending, $user->email()),
             'error' => null,
+            'csrf_token_id' => 'account_2fa_setup',
         ]);
     }
 
@@ -132,7 +136,7 @@ final class TwoFactorController extends AbstractController
             if (!$limit->isAccepted()) {
                 return $this->render(
                     'security/2fa_verify.html.twig',
-                    ['error' => 'Has realizado demasiados intentos. Inténtalo más tarde.'],
+                    ['error' => 'Has realizado demasiados intentos. Inténtalo más tarde.', 'csrf_token_id' => 'account_2fa_verify'],
                     new Response('', Response::HTTP_TOO_MANY_REQUESTS),
                 );
             }
@@ -155,7 +159,7 @@ final class TwoFactorController extends AbstractController
 
                 return $this->render(
                     'security/2fa_verify.html.twig',
-                    ['error' => 'Código no válido.'],
+                    ['error' => 'Código no válido.', 'csrf_token_id' => 'account_2fa_verify'],
                     new Response('', Response::HTTP_UNPROCESSABLE_ENTITY),
                 );
             }
@@ -175,7 +179,7 @@ final class TwoFactorController extends AbstractController
             return $this->redirectToRoute('home');
         }
 
-        return $this->render('security/2fa_verify.html.twig', ['error' => null]);
+        return $this->render('security/2fa_verify.html.twig', ['error' => null, 'csrf_token_id' => 'account_2fa_verify']);
     }
 
     #[Route(path: ['es' => '/es/cuenta/seguridad/2fa/desactivar', 'gl' => '/gl/conta/seguridade/2fa/desactivar'], name: 'account_2fa_disable', methods: ['POST'])]
