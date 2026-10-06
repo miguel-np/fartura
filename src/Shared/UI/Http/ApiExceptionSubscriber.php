@@ -47,10 +47,12 @@ final class ApiExceptionSubscriber implements EventSubscriberInterface
             ],
         ];
 
+        $responseHeaders = [];
         if ($exception instanceof HttpExceptionInterface && $exception->getHeaders() !== []) {
             $retryAfter = $exception->getHeaders()['Retry-After'] ?? null;
             if (null !== $retryAfter) {
                 $payload['error']['retryAfter'] = (string) $retryAfter;
+                $responseHeaders['Retry-After'] = (string) $retryAfter;
             }
         }
 
@@ -74,7 +76,7 @@ final class ApiExceptionSubscriber implements EventSubscriberInterface
             ]);
         }
 
-        $event->setResponse(new JsonResponse($payload, $status));
+        $event->setResponse(new JsonResponse($payload, $status, $responseHeaders));
     }
 
     private function statusCode(\Throwable $exception): int
