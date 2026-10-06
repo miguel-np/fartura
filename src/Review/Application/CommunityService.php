@@ -292,7 +292,7 @@ final class CommunityService
                         'resolution_note' => 'resolved' === $status
                             ? 'Global moderation hid the reported content.'
                             : 'Report rejected; content remains publicly visible.',
-                        'resolved_at' => new DateTimeImmutable(),
+                        'resolved_at' => (new DateTimeImmutable())->format('Y-m-d H:i:s'),
                     ],
                     ['id' => $reportId],
                 );
@@ -357,12 +357,12 @@ final class CommunityService
         );
     }
 
-    /** @return list<array{rating: int, body: ?string, created_at: string}> */
+    /** @return list<array{id: string, rating: int, body: ?string, created_at: string}> */
     public function approvedReviewsForRecipe(string $recipeId): array
     {
-        /** @var list<array{rating: int, body: ?string, created_at: string}> */
+        /** @var list<array{id: string, rating: int, body: ?string, created_at: string}> */
         return $this->connection->fetchAllAssociative(
-            "SELECT rating, body, created_at
+            "SELECT id, rating, body, created_at
              FROM recipe_review
              WHERE recipe_id = :recipe
                AND status = 'approved'
