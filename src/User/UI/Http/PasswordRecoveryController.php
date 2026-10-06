@@ -148,6 +148,16 @@ final class PasswordRecoveryController extends AbstractController
         );
     }
 
+    private function rateLimitedResponse(int $retryAfter): Response
+    {
+        $retryAfter = max(1, $retryAfter);
+
+        $response = new Response('', Response::HTTP_TOO_MANY_REQUESTS);
+        $response->headers->set('Retry-After', (string) $retryAfter);
+
+        return $response;
+    }
+
     private function rateLimitKey(string $email, Request $request): string
     {
         return hash('sha256', mb_strtolower($email) . '|' . ($request->getClientIp() ?? 'unknown'));
