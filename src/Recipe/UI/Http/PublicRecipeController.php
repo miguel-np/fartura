@@ -9,6 +9,7 @@ use App\Recipe\Domain\Model\RecipeLocalization;
 use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use App\Recipe\Domain\Repository\RecipeRepository;
+use App\Shared\Security\PublicContentVisibility;
 use App\Shared\Security\PublicUserProfileReader;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -23,6 +24,7 @@ final class PublicRecipeController extends AbstractController
         private readonly RecipeRepository $recipes,
         private readonly RecipeLocalizationRepository $localizations,
         private readonly PublicUserProfileReader $publicUserProfiles,
+        private readonly PublicContentVisibility $publicContentVisibility,
     ) {}
 
     #[Route(path: ['es' => '/es/recetas/{slug}', 'gl' => '/gl/receitas/{slug}'], name: 'recipe_public', methods: ['GET'])]
@@ -56,6 +58,10 @@ final class PublicRecipeController extends AbstractController
         $recipe = $this->recipes->get($localization->recipeId());
         $version = $recipe?->publishedVersion();
         if (null === $recipe || null === $version || $version->versionNumber() !== $localization->versionNumber()) {
+            throw new NotFoundHttpException();
+        }
+
+        if (!$this->publicContentVisibility->isVisible('recipe', $recipe->id()->value())) {
             throw new NotFoundHttpException();
         }
 
