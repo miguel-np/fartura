@@ -6,6 +6,8 @@ namespace App\Tests\Functional\User;
 
 use App\Tests\Support\InMemoryMailer;
 use App\User\Application\Notification\Mailer;
+use App\User\Application\Security\TotpService;
+use App\User\Application\Security\TwoFactorSecretCipher;
 use App\User\Application\Security\UserSecurityTokenService;
 use App\User\Domain\Model\UserSecurityTokenType;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
@@ -133,6 +135,46 @@ final class AccountSecurityRecoveryTest extends WebTestCase
         ]);
         $client->submit($loginForm);
         self::assertResponseRedirects('/es');
+    }
+
+    public function testPasswordResetForTwoFactorAccountRequiresSecondFactor(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+
+        $user = $this->createUser('reset-2fa-' . bin2hex(random_bytes(4)) . '@example.test', 'old-password-123');
+        $totp = static::getContainer()->get(TotpService::class);
+        $cipher = static::getContainer()->get(TwoFactorSecretCipher::class);
+        $secret = $totp->generateSecret();
+        $user->enableTwoFactor($cipher->encrypt($secret), []);
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $service = static::getContainer()->get(UserSecurityTokenService::class);
+        $token = $service->issue($user, UserSecurityTokenType::PasswordReset, new DateInterval('PT1H'));
+
+        $crawler = $client->request('GET', '/recuperar-contrasena/' . $token);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Código TOTP o de recuperación', (string) $client->getResponse()->getContent());
+
+        $form = $crawler->selectButton('Cambiar contraseña')->form([
+            'second_factor' => '000000',
+            'password' => 'new-password-123',
+            'password_confirmation' => 'new-password-123',
+        ]);
+        $client->submit($form);
+        self::assertResponseStatusCodeSame(422);
+
+        $crawler = $client->request('GET', '/recuperar-contrasena/' . $token);
+        $form = $crawler->selectButton('Cambiar contraseña')->form([
+            'second_factor' => $totp->code($secret, intdiv(time(), 30)),
+            'password' => 'new-password-123',
+            'password_confirmation' => 'new-password-123',
+        ]);
+        $client->submit($form);
+
+        self::assertResponseRedirects('/es/acceder');
+        $client->request('GET', '/recuperar-contrasena/' . $token);
+        self::assertResponseStatusCodeSame(410);
     }
 
     public function testTokenBearingRoutesDoNotSendReferrerInformation(): void
