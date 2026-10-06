@@ -37,7 +37,8 @@ final class TwoFactorController extends AbstractController
     #[Route(path: ['es' => '/es/cuenta/seguridad/2fa/configurar', 'gl' => '/gl/conta/seguridade/2fa/configurar'], name: 'account_2fa_setup', methods: ['GET', 'POST'])]
     public function setup(
         Request $request,
-        #[CurrentUser] UserRecord $user,
+        #[CurrentUser]
+        UserRecord $user,
         TotpService $totp,
         TwoFactorSecretCipher $cipher,
     ): Response {
@@ -88,7 +89,7 @@ final class TwoFactorController extends AbstractController
 
             $codes = $this->generateRecoveryCodes();
             $hashes = array_map(
-                static fn (string $code): string => password_hash($code, PASSWORD_DEFAULT),
+                static fn(string $code): string => password_hash($code, PASSWORD_DEFAULT),
                 $codes,
             );
 
@@ -119,7 +120,8 @@ final class TwoFactorController extends AbstractController
     #[Route(path: ['es' => '/es/cuenta/seguridad/2fa/verificar', 'gl' => '/gl/conta/seguridade/2fa/verificar'], name: 'account_2fa_verify', methods: ['GET', 'POST'])]
     public function verify(
         Request $request,
-        #[CurrentUser] UserRecord $user,
+        #[CurrentUser]
+        UserRecord $user,
         TotpService $totp,
         TwoFactorSecretCipher $cipher,
     ): Response {
@@ -185,7 +187,8 @@ final class TwoFactorController extends AbstractController
     #[Route(path: ['es' => '/es/cuenta/seguridad/2fa/desactivar', 'gl' => '/gl/conta/seguridade/2fa/desactivar'], name: 'account_2fa_disable', methods: ['POST'])]
     public function disable(
         Request $request,
-        #[CurrentUser] UserRecord $user,
+        #[CurrentUser]
+        UserRecord $user,
         TotpService $totp,
         TwoFactorSecretCipher $cipher,
     ): Response {
