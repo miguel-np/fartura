@@ -51,6 +51,13 @@ services:
       $redis: '@Redis'
       $prefix: 'fartura_session:'
 
+  App\Shared\Infrastructure\Session\SessionRegistry:
+    arguments:
+      $redis: '@Redis'
+      $sessionHandler: '@App\Shared\Infrastructure\Session\RedisSessionHandler'
+      $prefix: 'fartura_session_registry:'
+      $sessionPrefix: 'fartura_session:'
+
   fartura.session.handler:
     alias: App\Shared\Infrastructure\Session\RedisSessionHandler
 
