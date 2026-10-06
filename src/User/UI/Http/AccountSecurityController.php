@@ -130,6 +130,7 @@ final class AccountSecurityController extends AbstractController
             return $this->redirectToRoute('account_security', [], 303);
         }
 
+        $revoked = $this->sessionRegistry->revokeAll($user->getUserId());
         $user->changeEmail($newEmail);
         $this->entityManager->flush();
 
@@ -146,6 +147,7 @@ final class AccountSecurityController extends AbstractController
 
         $this->securityLogger->notice('security.email_changed', [
             'user_id' => $user->getUserId(),
+            'revoked_sessions' => $revoked,
         ]);
 
         $request->getSession()->clear();
