@@ -42,10 +42,9 @@ final class AdvancedAccountSecurityTest extends WebTestCase
         preg_match('/<code>([A-F0-9]{5}-[A-F0-9]{5})<\/code>/', (string) $client->getResponse()->getContent(), $recovery);
         self::assertArrayHasKey(1, $recovery);
 
-        $crawler = $client->request('GET', '/es');
-        $logoutUrl = $crawler->filterXPath('//a[contains(@href, "/salir")]')->attr('href');
-        self::assertNotNull($logoutUrl);
-        $client->request('GET', $logoutUrl);
+        $csrfTokenManager = static::getContainer()->get(\Symfony\Component\Security\Csrf\CsrfTokenManagerInterface::class);
+        $logoutToken = $csrfTokenManager->getToken('logout')->getValue();
+        $client->request('POST', '/es/salir', ['_csrf_token' => $logoutToken]);
         self::assertResponseRedirects('/es/acceder');
 
         $crawler = $client->request('GET', '/es/acceder');
@@ -98,7 +97,7 @@ final class AdvancedAccountSecurityTest extends WebTestCase
     {
         $clientA = static::createClient();
         $clientA->disableReboot();
-        $clientB = static::createClient();
+        $clientB = new KernelBrowser(self::$kernel);
         $clientB->disableReboot();
 
         $user = $this->createUser('password-' . bin2hex(random_bytes(4)) . '@example.test', 'correct-password');
