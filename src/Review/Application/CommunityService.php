@@ -264,7 +264,20 @@ final class CommunityService
                     ['id' => $reportId],
                 );
             } else {
-                $visibility = 'resolved' === $status ? 'hidden' : 'visible';
+                $resolvedReports = (int) $this->connection->fetchOne(
+                    "SELECT COUNT(*)
+                     FROM content_report
+                     WHERE target_type = :target_type
+                       AND target_id = :target_id
+                       AND status = 'resolved'
+                       AND id <> :report_id",
+                    [
+                        'target_type' => $report['target_type'],
+                        'target_id' => $report['target_id'],
+                        'report_id' => $reportId,
+                    ],
+                );
+                $visibility = 'resolved' === $status || $resolvedReports > 0 ? 'hidden' : 'visible';
                 $this->connection->executeStatement(
                     "INSERT INTO content_moderation (
                         target_type, target_id, visibility, reason, moderated_by, updated_at
