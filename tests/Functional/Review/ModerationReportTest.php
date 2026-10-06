@@ -104,7 +104,7 @@ final class ModerationReportTest extends WebTestCase
 
         $client->loginUser($reporter);
         $client->request('GET', '/');
-        $token = $this->csrfToken($client, 'community_report_resolve_' . $reportId);
+        $token = $this->csrfToken($client, 'community_report_resolve');
         $client->request(
             'POST',
             '/api/admin/reports/' . $reportId,
@@ -118,7 +118,7 @@ final class ModerationReportTest extends WebTestCase
 
         $client->loginUser($admin);
         $client->request('GET', '/');
-        $token = $this->csrfToken($client, 'community_report_resolve_' . $reportId);
+        $token = $this->csrfToken($client, 'community_report_resolve');
 
         $client->request(
             'POST',
