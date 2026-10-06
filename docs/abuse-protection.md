@@ -4,7 +4,7 @@ Fartura aplica controles server-side por superficie sensible. La capa global com
 
 ## Política global
 
-Los nuevos limitadores usan el pool `cache.rate_limiter`, que en el runtime de Fartura se apoya en Redis.
+Los limitadores usan el pool compartido `cache.abuse_rate_limiter`, configurado sobre `cache.app` y, por tanto, respaldado por el Redis del runtime de Fartura.
 
 | Superficie | Alcance IP | Alcance cuenta autenticada | Política |
 |---|---:|---:|---|
