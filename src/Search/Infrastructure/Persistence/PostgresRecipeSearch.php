@@ -51,9 +51,9 @@ final class PostgresRecipeSearch implements SearchEngine
                   AND NOT EXISTS (
                       SELECT 1
                       FROM content_moderation cm
-                      WHERE cm.target_type = 'recipe'
+                      WHERE cm.target_type = \'recipe\'
                         AND cm.target_id = l.recipe_id
-                        AND cm.visibility = 'hidden'
+                        AND cm.visibility = \'hidden\'
                   )
                   AND (position(lower(:query) in lower(l.title)) > 0 OR position(lower(:query) in lower(coalesce(l.description, \'\'))) > 0)
             )
