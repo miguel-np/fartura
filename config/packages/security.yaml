@@ -24,6 +24,7 @@ security:
       login_throttling:
         max_attempts: 5
         interval: '15 minutes'
+        cache_pool: cache.abuse_rate_limiter
       form_login:
         login_path: app_login
         check_path: app_login

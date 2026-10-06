@@ -46,7 +46,7 @@ final class RegistrationController extends AbstractController
         if ($request->isMethod('POST')) {
             $limit = $this->registrationLimiter->create($request->getClientIp() ?? 'unknown')->consume(1);
             if (!$limit->isAccepted()) {
-                throw new TooManyRequestsHttpException(max(1, $limit->getRetryAfter()->getTimestamp() - time()), 'Too many registration attempts.');
+                throw new TooManyRequestsHttpException(max(1, $limit->getRetryAfter()->getTimestamp() - time()), 'Too many requests. Try again later.');
             }
 
             $token = new CsrfToken('registration', (string) $request->request->get('_token'));

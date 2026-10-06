@@ -36,3 +36,52 @@ framework:
       policy: sliding_window
       limit: 5
       interval: '15 minutes'
+
+    abuse_global_ip:
+      policy: sliding_window
+      limit: 240
+      interval: '1 minute'
+      cache_pool: cache.abuse_rate_limiter
+    abuse_global_principal:
+      policy: sliding_window
+      limit: 120
+      interval: '1 minute'
+      cache_pool: cache.abuse_rate_limiter
+    abuse_search_ip:
+      policy: sliding_window
+      limit: 60
+      interval: '1 minute'
+      cache_pool: cache.abuse_rate_limiter
+    abuse_search_principal:
+      policy: sliding_window
+      limit: 30
+      interval: '1 minute'
+      cache_pool: cache.abuse_rate_limiter
+    abuse_media_ip:
+      policy: token_bucket
+      limit: 10
+      rate:
+        interval: '1 minute'
+        amount: 5
+      cache_pool: cache.abuse_rate_limiter
+    abuse_media_principal:
+      policy: token_bucket
+      limit: 5
+      rate:
+        interval: '1 minute'
+        amount: 3
+      cache_pool: cache.abuse_rate_limiter
+    abuse_mutation_ip:
+      policy: token_bucket
+      limit: 60
+      rate:
+        interval: '1 minute'
+        amount: 20
+      cache_pool: cache.abuse_rate_limiter
+    abuse_mutation_principal:
+      policy: token_bucket
+      limit: 30
+      rate:
+        interval: '1 minute'
+        amount: 10
+      cache_pool: cache.abuse_rate_limiter

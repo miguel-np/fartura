@@ -62,7 +62,7 @@ final class EmailVerificationController extends AbstractController
                 return $this->render(
                     'security/email_verification_request.html.twig',
                     ['email' => $email, 'message' => 'Has realizado demasiadas solicitudes. Inténtalo de nuevo más tarde.'],
-                    new Response('', Response::HTTP_TOO_MANY_REQUESTS),
+                    $this->rateLimitedResponse($limit->getRetryAfter()->getTimestamp() - time()),
                 );
             }
 
@@ -108,6 +108,16 @@ El enlace caduca en 24 horas y solo puede utilizarse una vez.",
             'email' => $email,
             'message' => $message,
         ]);
+    }
+
+    private function rateLimitedResponse(int $retryAfter): Response
+    {
+        $retryAfter = max(1, $retryAfter);
+
+        $response = new Response('', Response::HTTP_TOO_MANY_REQUESTS);
+        $response->headers->set('Retry-After', (string) $retryAfter);
+
+        return $response;
     }
 
     private function rateLimitKey(string $email, Request $request): string
