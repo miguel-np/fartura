@@ -10,6 +10,24 @@
         </p>
         {% if review.body %}<p>{{ review.body }}</p>{% endif %}
         <time datetime="{{ review.created_at|date('c') }}">{{ review.created_at|date('d/m/Y') }}</time>
+        {% if app.user %}
+          <form class="inline-form" method="post" action="{{ path('community_report', {targetType: 'review', targetId: review.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('report_review_' ~ review.id) }}">
+            <input type="hidden" name="_return" value="{{ return }}">
+            <label class="visually-hidden" for="review-report-reason-{{ review.id }}">{{ 'report.reason'|trans({}, 'moderation') }}</label>
+            <select id="review-report-reason-{{ review.id }}" name="reason" required>
+              <option value="">{{ 'report.select'|trans({}, 'moderation') }}</option>
+              <option value="spam">{{ 'reason.spam'|trans({}, 'moderation') }}</option>
+              <option value="abuse">{{ 'reason.abuse'|trans({}, 'moderation') }}</option>
+              <option value="offensive">{{ 'reason.offensive'|trans({}, 'moderation') }}</option>
+              <option value="impersonation">{{ 'reason.impersonation'|trans({}, 'moderation') }}</option>
+              <option value="illegal">{{ 'reason.illegal'|trans({}, 'moderation') }}</option>
+              <option value="advertising">{{ 'reason.advertising'|trans({}, 'moderation') }}</option>
+              <option value="other">{{ 'reason.other'|trans({}, 'moderation') }}</option>
+            </select>
+            <button type="submit" class="button button-ghost">{{ 'report.submit'|trans({}, 'moderation') }}</button>
+          </form>
+        {% endif %}
       </article>
     {% endfor %}
   {% endif %}
