@@ -42,7 +42,10 @@ final class AdvancedAccountSecurityTest extends WebTestCase
         preg_match('/<code>([A-F0-9]{5}-[A-F0-9]{5})<\/code>/', (string) $client->getResponse()->getContent(), $recovery);
         self::assertArrayHasKey(1, $recovery);
 
-        $client->request('GET', '/es/salir');
+        $crawler = $client->request('GET', '/es');
+        $logoutUrl = $crawler->filterXPath('//a[contains(@href, "/salir")]')->attr('href');
+        self::assertNotNull($logoutUrl);
+        $client->request('GET', $logoutUrl);
         self::assertResponseRedirects('/es/acceder');
 
         $crawler = $client->request('GET', '/es/acceder');
@@ -69,7 +72,7 @@ final class AdvancedAccountSecurityTest extends WebTestCase
     {
         $clientA = static::createClient();
         $clientA->disableReboot();
-        $clientB = static::createClient();
+        $clientB = new KernelBrowser(self::$kernel);
         $clientB->disableReboot();
 
         $user = $this->createUser('sessions-' . bin2hex(random_bytes(4)) . '@example.test', 'correct-password');
@@ -79,7 +82,7 @@ final class AdvancedAccountSecurityTest extends WebTestCase
         $crawler = $clientA->request('GET', '/es/cuenta/seguridad');
         self::assertResponseIsSuccessful();
 
-        $sessionForms = $crawler->filter('form[action*="/sesiones/"]');
+        $sessionForms = $crawler->filterXPath('//form[contains(@action, "/sesiones/")]');
         self::assertGreaterThanOrEqual(2, $sessionForms->count());
         $otherSession = $sessionForms->eq(1)->form();
         $clientA->submit($otherSession);
@@ -103,7 +106,7 @@ final class AdvancedAccountSecurityTest extends WebTestCase
         $this->login($clientB, $user);
 
         $crawler = $clientA->request('GET', '/es/cuenta/seguridad');
-        $form = $crawler->filter('form[action$="/contrasena"]')->form([
+        $form = $crawler->filterXPath('//form[contains(@action, "/contrasena")]')->form([
             'current_password' => 'correct-password',
             'new_password' => 'new-correct-password',
             'new_password_confirmation' => 'new-correct-password',
@@ -137,7 +140,7 @@ final class AdvancedAccountSecurityTest extends WebTestCase
 
         $crawler = $client->request('GET', '/es/cuenta/seguridad');
         $newEmail = 'changed-' . bin2hex(random_bytes(4)) . '@example.test';
-        $form = $crawler->filter('form[action$="/correo"]')->form([
+        $form = $crawler->filterXPath('//form[contains(@action, "/correo")]')->form([
             'new_email' => $newEmail,
             'current_password' => 'correct-password',
         ]);
