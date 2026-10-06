@@ -121,7 +121,7 @@ final class CommunityController
         if (!$limit->isAccepted()) {
             throw new TooManyRequestsHttpException(
                 max(1, $limit->getRetryAfter()->getTimestamp() - time()),
-                'Too many community mutations. Try again later.',
+                'Too many requests. Try again later.',
             );
         }
     }
