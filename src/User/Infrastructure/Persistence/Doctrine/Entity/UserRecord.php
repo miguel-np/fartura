@@ -136,7 +136,7 @@ class UserRecord implements PublicProfileUserInterface, PasswordAuthenticatedUse
     public function getTwoFactorSecret(): array
     {
         if (null === $this->twoFactorSecret) {
-            throw new \LogicException('2FA is not configured.');
+            throw new LogicException('2FA is not configured.');
         }
 
         return $this->twoFactorSecret;
@@ -173,6 +173,18 @@ class UserRecord implements PublicProfileUserInterface, PasswordAuthenticatedUse
     public function email(): string
     {
         return $this->email;
+    }
+
+    public function changeEmail(string $email): void
+    {
+        $email = self::normalizeEmail($email);
+        if ($email === $this->email) {
+            return;
+        }
+
+        $this->email = $email;
+        $this->markEmailUnverified();
+        $this->revokeSessions();
     }
 
     public function changePasswordHash(string $passwordHash): void
