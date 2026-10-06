@@ -49,7 +49,7 @@ final class AdminTwoFactorController extends AbstractController
             $hashes = [];
             for ($i = 0; $i < 10; ++$i) {
                 $code = strtoupper(bin2hex(random_bytes(5)));
-                $codes[] = substr($code, 0, 5) . '-' . substr($code, 5);
+                $codes[] = substr($code, 0, 5) . '-' . substr($code, 5, 5);
                 $hashes[] = password_hash($codes[$i], PASSWORD_DEFAULT);
             }
 
