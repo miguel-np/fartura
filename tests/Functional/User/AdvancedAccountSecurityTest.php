@@ -43,7 +43,8 @@ final class AdvancedAccountSecurityTest extends WebTestCase
         preg_match('/<code>([A-F0-9]{5}-[A-F0-9]{5})<\/code>/', (string) $client->getResponse()->getContent(), $recovery);
         self::assertArrayHasKey(1, $recovery);
 
-        $logoutUrl = $crawler = $client->request('GET', '/es')->filterXPath('//a[contains(@href, "/salir")]')->attr('href');
+        $crawler = $client->request('GET', '/es');
+        $logoutUrl = $crawler->filterXPath('//a[contains(@href, "/salir")]')->attr('href');
         self::assertNotNull($logoutUrl);
         $client->request('GET', $logoutUrl);
         self::assertResponseRedirects('/es/acceder');
