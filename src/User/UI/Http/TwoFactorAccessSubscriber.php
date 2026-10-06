@@ -44,6 +44,6 @@ final class TwoFactorAccessSubscriber implements EventSubscriberInterface
 
     public static function getSubscribedEvents(): array
     {
-        return [KernelEvents::REQUEST => 5];
+        return [KernelEvents::REQUEST => ['onRequest', 5]];
     }
 }
