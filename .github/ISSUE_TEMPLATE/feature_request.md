@@ -1,6 +1,6 @@
 ---
 name: Feature request
-description: Proponer una mejora o funcionalidad con valor de producto definido.
+about: Proponer una mejora o funcionalidad con valor de producto definido.
 title: "[FEATURE] "
 labels: []
 assignees: []
