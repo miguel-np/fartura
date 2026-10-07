@@ -4,36 +4,74 @@
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
-<div class="page-header">
-  <div>
-    <span class="section-kicker">{{ 'community.favorites_kicker'|trans }}</span>
-    <h1>{{ 'community.my_favorites'|trans }}</h1>
-    <p class="page-intro">{{ 'community.favorites_intro'|trans }}</p>
+<section class="profile-page" aria-labelledby="favorites-title">
+  <div class="page-header">
+    <div>
+      <span class="section-kicker">{{ 'community.favorites_kicker'|trans }}</span>
+      <h1 id="favorites-title">{{ 'community.my_favorites'|trans }}</h1>
+      <p class="page-intro">{{ 'community.favorites_intro'|trans }}</p>
+    </div>
+    <div class="form-actions">
+      <a class="button button-secondary" href="{{ path('community_collections') }}">{{ 'profile.collections'|trans }}</a>
+      <a class="button button-secondary" href="{{ path('home') }}">{{ 'community.explore_recipes'|trans }}</a>
+    </div>
   </div>
-  <a class="button button-secondary" href="{{ path('home') }}">{{ 'community.explore_recipes'|trans }}</a>
-</div>
 
-{% if favorites is empty %}
-  {{ include('components/_empty_state.html.twig', {
-    message: 'community.favorites_empty'|trans,
-    link_url: path('home'),
-    link_label: 'community.explore_recipes'|trans
-  }) }}
-{% else %}
-  <ul class="recipe-grid">
-    {% for favorite in favorites %}
-      {{ include('components/_recipe_card.html.twig', {
-        title: favorite.title,
-        url: path('recipe_public', {slug: favorite.slug}),
-        description: null,
-        meta: [],
-        footer: include('community/_favorite_card_actions.html.twig', {
-          recipe_id: favorite.recipe_id,
-          collections: collections,
-          return: app.request.requestUri
-        })
-      }) }}
-    {% endfor %}
-  </ul>
-{% endif %}
+  <div class="personal-summary-grid">
+    <article class="personal-summary-card">
+      <span class="section-kicker">{{ 'profile.favorites'|trans }}</span>
+      <strong>{{ favorite_total }}</strong>
+      <span>{{ 'community.favorites_summary'|trans }}</span>
+    </article>
+    <article class="personal-summary-card">
+      <span class="section-kicker">{{ 'profile.collections'|trans }}</span>
+      <strong>{{ collections|length }}</strong>
+      <span>{{ 'community.collections_summary'|trans }}</span>
+    </article>
+  </div>
+
+  <form class="favorites-filter form-card" method="get" action="{{ path('community_favorites') }}" role="search">
+    <div>
+      <label for="favorites-query">{{ 'community.filter_favorites'|trans }}</label>
+      <span class="hint">{{ 'community.filter_favorites_hint'|trans }}</span>
+    </div>
+    <div class="form-actions">
+      <input id="favorites-query" name="q" value="{{ query }}" placeholder="{{ 'community.filter_favorites_placeholder'|trans }}" autocomplete="off">
+      <button type="submit">{{ 'search.submit'|trans }}</button>
+      {% if query %}
+        <a class="button button-secondary" href="{{ path('community_favorites') }}">{{ 'community.clear_filter'|trans }}</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if favorites is empty %}
+    {{ include('components/_empty_state.html.twig', {
+      message: query ? 'community.favorites_filter_empty'|trans : 'community.favorites_empty'|trans,
+      link_url: query ? path('community_favorites') : path('home'),
+      link_label: query ? 'community.clear_filter'|trans : 'community.explore_recipes'|trans
+    }) }}
+  {% else %}
+    <div class="section-header">
+      <div>
+        <span class="section-kicker">{{ 'community.favorites_kicker'|trans }}</span>
+        <h2>{{ 'community.favorites_results_title'|trans({'%count%': favorites|length}) }}</h2>
+      </div>
+    </div>
+    <ul class="recipe-grid">
+      {% for favorite in favorites %}
+        {{ include('components/_recipe_card.html.twig', {
+          title: favorite.title,
+          url: path('recipe_public', {slug: favorite.slug}),
+          description: 'community.favorite_card_hint'|trans,
+          meta: [],
+          footer: include('community/_favorite_card_actions.html.twig', {
+            recipe_id: favorite.recipe_id,
+            collections: collections,
+            return: app.request.requestUri
+          })
+        }) }}
+      {% endfor %}
+    </ul>
+  {% endif %}
+</section>
 {% endblock %}
