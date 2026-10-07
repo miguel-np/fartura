@@ -64,7 +64,7 @@ final class CommunityUiTest extends WebTestCase
 
         self::assertNotFalse($review);
         self::assertSame(5, (int) $review['rating']);
-        self::assertSame('pending', $review['status']);
+        self::assertSame('published', $review['status']);
     }
 
     public function testUserCanCreateCollection(): void
