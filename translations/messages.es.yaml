@@ -264,7 +264,6 @@ login:
   forgot_password: ¿Has olvidado tu contraseña?
   verify_email: ¿Necesitas verificar tu correo?
 profile:
-profile:
   kicker: Tu espacio
   intro: Organiza tu actividad de Fartura y modifica tu identidad pública sin mezclarla con tareas de cuenta.
   identity_kicker: Identidad
