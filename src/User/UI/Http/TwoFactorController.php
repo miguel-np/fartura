@@ -170,6 +170,7 @@ final class TwoFactorController extends AbstractController
                 $this->entityManager->flush();
             }
 
+            $request->getSession()->migrate(true);
             $request->getSession()->set('_fartura_2fa_verified', true);
             $request->getSession()->set('_fartura_session_version', $user->getSessionVersion());
 
