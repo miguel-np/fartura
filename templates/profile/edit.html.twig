@@ -37,6 +37,7 @@
       <div class="profile-action-grid">
         <a class="profile-action" href="{{ path('community_favorites') }}"><strong>{{ 'profile.favorites'|trans }}</strong><span>{{ 'profile.favorites_text'|trans }}</span></a>
         <a class="profile-action" href="{{ path('community_collections') }}"><strong>{{ 'profile.collections'|trans }}</strong><span>{{ 'profile.collections_text'|trans }}</span></a>
+        <a class="profile-action" href="{{ path('profile_reviews') }}"><strong>{{ 'profile.my_reviews'|trans }}</strong><span>{{ 'profile.my_reviews_text'|trans }}</span></a>
         {% if is_granted('ROLE_EDITOR') %}<a class="profile-action" href="{{ path('editorial_recipe_list') }}"><strong>{{ 'profile.my_recipes'|trans }}</strong><span>{{ 'profile.my_recipes_text'|trans }}</span></a>{% endif %}
         <a class="profile-action" href="{{ path('home') }}"><strong>{{ 'profile.explore'|trans }}</strong><span>{{ 'profile.explore_text'|trans }}</span></a>
       </div>
