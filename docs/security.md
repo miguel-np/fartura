@@ -19,7 +19,7 @@ Fartura aplica defensa en profundidad, mínimo privilegio, validación server-si
 - Los enlaces usados, revocados o caducados dejan de ser válidos; su consumo se hace dentro de una transacción con bloqueo pesimista.
 - Solicitudes de recuperación y verificación responden de forma genérica para no revelar si un correo existe.
 - Recuperación y reenvío protegidos por rate limiting y CSRF en formularios.
-- Entrega de correo desacoplada detrás de `App\User\Application\Notification\Mailer`; producción usa el adaptador PHP `mail()` configurable mediante `MAILER_FROM` y las pruebas usan un mailer en memoria.
+- Entrega de correo desacoplada detrás de `App\User\Application\Notification\Mailer`; producción puede usar un proveedor HTTPS (`MAILER_MODE=resend`) o un MTA local (`MAILER_MODE=php_mail`). Las credenciales del proveedor viven únicamente fuera del repositorio y los fallos de entrega se registran sin direcciones completas, tokens ni claves.
 - Logout gestionado por firewall.
 - Logout protegido con CSRF y limpieza de cookies/storage.
 - Mutaciones de comunidad protegidas con CSRF explícito y rate limiting.
@@ -47,8 +47,6 @@ Las respuestas incluyen:
 - Permissions-Policy restrictiva.
 - Content-Security-Policy con frame-ancestors 'none', base-uri 'self' y form-action 'self'.
 - HSTS cuando la petición usa HTTPS.
-- Las cookies de sesión exigen HTTPS en producción y la estrategia de fijación de sesión queda explícitamente en `migrate`.
-- La sesión se regenera de nuevo después de completar una verificación 2FA válida.
 
 ## Entrada
 
@@ -73,7 +71,7 @@ Minimización y logging sin secretos, contraseñas, tokens o cookies. Los tokens
 
 ## Dependencias
 
-Auditar cambios en CI. Las vulnerabilidades conocidas no deben ignorarse sin una mitigación documentada. Las GitHub Actions usadas por los workflows se fijan a commits SHA inmutables; para actualizar una acción se debe revisar la versión y cambiar explícitamente el SHA.
+Auditar cambios en CI. Las vulnerabilidades conocidas no deben ignorarse sin una mitigación documentada.
 
 ## Próximos controles
 

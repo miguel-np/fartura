@@ -70,7 +70,7 @@ services:
     alias: App\Shared\Infrastructure\Session\RedisSessionHandler
 
   App\User\Application\Notification\Mailer:
-    alias: App\User\Infrastructure\Notification\PhpMailMailer
+    alias: App\User\Infrastructure\Notification\TransactionalMailer
 
   App\User\UI\Http\SessionRevocationSubscriber:
     tags: ['kernel.event_subscriber']
@@ -83,7 +83,7 @@ when@test:
   services:
     App\Tests\Support\InMemoryMailer:
       public: true
-    App\User\Infrastructure\Notification\PhpMailMailer:
+    App\User\Infrastructure\Notification\TransactionalMailer:
       alias: App\Tests\Support\InMemoryMailer
     App\User\Application\Notification\Mailer:
       alias: App\Tests\Support\InMemoryMailer
