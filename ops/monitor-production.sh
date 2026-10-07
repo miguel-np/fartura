@@ -13,6 +13,8 @@ ALERT_RECIPIENT="$FARTURA_ALERT_RECIPIENT"
 QUEUE_WARN="$FARTURA_ALERT_QUEUE_WARN"
 DISK_WARN="$FARTURA_ALERT_DISK_WARN"
 BACKUP_MAX_AGE_SECONDS="$FARTURA_ALERT_BACKUP_MAX_AGE"
+METRICS_TOKEN="$FARTURA_METRICS_TOKEN"
+METRICS_TOKEN="$FARTURA_METRICS_TOKEN"
 
 mkdir -p "$STATE_DIR"
 
@@ -27,9 +29,11 @@ alert() {
 }
 
 [ -n "$DOMAIN" ] || { alert "FARTURA_DOMAIN is not configured."; exit 1; }
+[ -n "$METRICS_TOKEN" ] || { alert "FARTURA_METRICS_TOKEN is not configured."; exit 1; }
+[ -n "$METRICS_TOKEN" ] || { alert "FARTURA_METRICS_TOKEN is not configured."; exit 1; }
 [ -L "$CURRENT" ] || { alert "current release symlink is missing."; exit 1; }
 
-metrics="$(curl --fail --silent --show-error --max-time 10 "https://$DOMAIN/metrics")" || { alert "HTTPS /metrics is unavailable."; exit 1; }
+metrics="$(curl --fail --silent --show-error --max-time 10 -H "Authorization: Bearer $FARTURA_METRICS_TOKEN" "https://$DOMAIN/metrics")" || { alert "HTTPS /metrics is unavailable."; exit 1; }
 
 ready_status="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 "https://$DOMAIN/health/ready" || true)"
 [ "$ready_status" = "200" ] || alert "/health/ready returned HTTP $ready_status."

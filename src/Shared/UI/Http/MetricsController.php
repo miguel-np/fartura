@@ -6,6 +6,7 @@ namespace App\Shared\UI\Http;
 
 use Doctrine\DBAL\Connection;
 use Redis;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -14,11 +15,22 @@ final class MetricsController
     public function __construct(
         private readonly Connection $connection,
         private readonly Redis $redis,
+        private readonly string $metricsToken,
     ) {}
 
     #[Route('/metrics', name: 'metrics', methods: ['GET'])]
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response
     {
+        $authorization = (string) $request->headers->get('Authorization', '');
+        $prefix = 'Bearer ';
+        if (
+            '' === $this->metricsToken
+            || !str_starts_with($authorization, $prefix)
+            || !hash_equals($this->metricsToken, trim(substr($authorization, strlen($prefix))))
+        ) {
+            return new Response('', Response::HTTP_NOT_FOUND, ['Cache-Control' => 'no-store']);
+        }
+
         $postgresUp = 0;
         $redisUp = 0;
         $asyncMessages = 0;
@@ -45,7 +57,8 @@ final class MetricsController
         } catch (\Throwable) {
         }
 
-        $body = implode("\n", [
+        $body = implode("
+", [
             '# HELP fartura_up Application metrics endpoint availability.',
             '# TYPE fartura_up gauge',
             'fartura_up 1',

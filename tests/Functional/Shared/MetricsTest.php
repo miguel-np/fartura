@@ -8,11 +8,18 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class MetricsTest extends WebTestCase
 {
-    public function testMetricsExposeOperationalGauges(): void
+    public function testMetricsAreNotPubliclyAccessible(): void
     {
         $client = static::createClient();
-
         $client->request('GET', '/metrics');
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame('', (string) $client->getResponse()->getContent());
+    }
+
+    public function testMetricsExposeOperationalGaugesWithBearerToken(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/metrics', server: ['HTTP_AUTHORIZATION' => 'Bearer ci-metrics-token']);
 
         self::assertResponseIsSuccessful();
         self::assertSame(
@@ -27,5 +34,7 @@ final class MetricsTest extends WebTestCase
         self::assertStringContainsString("fartura_redis_up 1\n", $content);
         self::assertStringContainsString("fartura_messenger_async_messages ", $content);
         self::assertStringContainsString("fartura_messenger_failed_messages ", $content);
+        self::assertStringNotContainsString('ci-metrics-token', $content);
+        self::assertStringNotContainsString('ci-metrics-token', $content);
     }
 }
