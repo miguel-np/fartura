@@ -109,6 +109,40 @@ final class CommunityUiTest extends WebTestCase
         self::assertCount(1, $crawler->filterXPath('//*[@id="community-reviews"]//details[contains(concat(" ", normalize-space(@class), " "), " review-tools ")]'));
     }
 
+    public function testReviewWithoutCommentIsRejectedWithFeedback(): void
+    {
+        $client = static::createClient();
+        $user = $this->givenUser();
+        [$recipeId, $slug] = $this->givenPublishedRecipe($user);
+
+        $crawler = $client->request('GET', '/es/acceder');
+        $form = $crawler->selectButton('Acceder')->form([
+            '_username' => $user->getUserIdentifier(),
+            '_password' => 'correct-password',
+        ]);
+        $client->submit($form);
+
+        $crawler = $client->request('GET', '/es/recetas/' . $slug);
+        self::assertNotNull($crawler->filterXPath('//textarea[@id="review-body"]')->attr('required'));
+
+        $form = $crawler->selectButton('Enviar opinión')->form([
+            'rating' => '4',
+            'body' => '',
+        ]);
+        $client->submit($form);
+        self::assertResponseRedirects('/es/recetas/' . $slug . '#community-reviews', 303);
+
+        $client->followRedirect();
+        self::assertStringContainsString('Escribe un comentario', (string) $client->getResponse()->getContent());
+
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $count = $connection->fetchOne(
+            'SELECT COUNT(*) FROM recipe_review WHERE user_id = :user AND recipe_id = :recipe',
+            ['user' => $user->id(), 'recipe' => $recipeId],
+        );
+        self::assertSame(0, (int) $count);
+    }
+
     public function testUserCanCreateCollection(): void
     {
         $client = static::createClient();
