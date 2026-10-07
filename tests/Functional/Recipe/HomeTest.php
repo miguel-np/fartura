@@ -162,6 +162,38 @@ final class HomeTest extends WebTestCase
         self::assertStringNotContainsString('Receta homepage 4', $differentText);
     }
 
+    public function testAuthenticatedHomeRendersFavoriteActionsWithoutEscaping(): void
+    {
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+
+        $userId = Uuid::v7()->toRfc4122();
+        $user = new UserRecord(
+            $userId,
+            'home-auth-' . bin2hex(random_bytes(4)) . '@example.test',
+            'placeholder',
+        );
+        $entityManager->persist($user);
+        $entityManager->flush();
+
+        $recipes = static::getContainer()->get(RecipeRepository::class);
+        [$recipeId] = $this->givenPublishedHomeRecipe($recipes, $user, 1);
+
+        $entityManager->getConnection()->insert('recipe_favorite', [
+            'user_id' => $userId,
+            'recipe_id' => $recipeId,
+            'created_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
+        ]);
+
+        $client->loginUser($user);
+        $client->request('GET', '/es');
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Guardado en favoritos', (string) $client->getResponse()->getContent());
+        self::assertStringContainsString('class="inline-form"', (string) $client->getResponse()->getContent());
+        self::assertStringNotContainsString('&lt;form', (string) $client->getResponse()->getContent());
+    }
+
     public function testHomeIsAccessibleForAnonymousUsers(): void
     {
         $client = static::createClient();

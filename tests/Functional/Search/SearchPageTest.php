@@ -125,6 +125,36 @@ final class SearchPageTest extends WebTestCase
         self::assertSame('es', $payload['results'][0]['locale']);
     }
 
+    public function testAuthenticatedSearchRendersFavoriteActionsWithoutEscaping(): void
+    {
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+
+        $userId = Uuid::v7()->toRfc4122();
+        $user = new UserRecord(
+            $userId,
+            'search-auth-' . bin2hex(random_bytes(4)) . '@example.test',
+            'placeholder',
+        );
+        $entityManager->persist($user);
+        $entityManager->flush();
+
+        [$title, , $recipeId] = $this->givenPublishedRecipe();
+        $entityManager->getConnection()->insert('recipe_favorite', [
+            'user_id' => $userId,
+            'recipe_id' => $recipeId,
+            'created_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
+        ]);
+
+        $client->loginUser($user);
+        $client->request('GET', '/es/buscar', ['q' => $title]);
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Guardado en favoritos', (string) $client->getResponse()->getContent());
+        self::assertStringContainsString('class="inline-form"', (string) $client->getResponse()->getContent());
+        self::assertStringNotContainsString('&lt;form', (string) $client->getResponse()->getContent());
+    }
+
     /** @return array{string, string} */
     public function testGalicianInterfaceFindsSpanishRecipeAndKeepsInterfaceLocaleInLink(): void
     {
