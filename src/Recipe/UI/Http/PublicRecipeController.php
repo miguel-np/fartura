@@ -8,6 +8,7 @@ use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeLocalization;
 use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
+use App\Recipe\Application\Query\HomeDiscoveryQuery;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Shared\Security\PublicContentVisibility;
 use App\Shared\Security\PublicUserProfileReader;
@@ -25,6 +26,7 @@ final class PublicRecipeController extends AbstractController
         private readonly RecipeLocalizationRepository $localizations,
         private readonly PublicUserProfileReader $publicUserProfiles,
         private readonly PublicContentVisibility $publicContentVisibility,
+        private readonly HomeDiscoveryQuery $discovery,
     ) {}
 
     #[Route(path: ['es' => '/es/recetas/{slug}', 'gl' => '/gl/receitas/{slug}'], name: 'recipe_public', methods: ['GET'])]
@@ -80,6 +82,7 @@ final class PublicRecipeController extends AbstractController
         $authorName = $this->publicUserProfiles->publicDisplayNameFor($recipe->authorId());
         $view = $this->localizedView($localization, $version);
         $jsonLd = $this->recipeJsonLd($view, $canonical, $localization, $authorName);
+        $relatedRecipes = $this->discovery->related($request->getLocale(), $recipe->id()->value());
 
         return $this->render('recipe/show.html.twig', [
             'recipe' => $view,
@@ -89,6 +92,7 @@ final class PublicRecipeController extends AbstractController
             'alternates' => $alternates,
             'author_name' => $authorName,
             'json_ld' => json_encode($jsonLd, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+            'related_recipes' => $relatedRecipes,
         ]);
     }
 
