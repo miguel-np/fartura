@@ -64,10 +64,15 @@ final class AnalyticsController extends AbstractController
             throw new UnprocessableEntityHttpException('Invalid product analytics event payload.');
         }
 
+        $session = $request->getSession();
+        if (!$session->isStarted()) {
+            $session->start();
+        }
+
         try {
             $this->analytics->record(
                 $eventName,
-                $request->getSession()->getId(),
+                $session->getId(),
                 $user?->getUserId(),
                 $properties,
                 new \DateTimeImmutable('now', new \DateTimeZone('UTC')),
