@@ -495,9 +495,6 @@ final class CommunityService
     }
 
     /**
-     * @return array{created: bool, id: string}
-     */
-    /**
      * @return array{favorites: int, collections: int, reviews: int, recipes: int}
      */
     public function personalSummary(string $userEmail): array
@@ -524,6 +521,9 @@ final class CommunityService
         ];
     }
 
+    /**
+     * @return array{created: bool, id: string}
+     */
     public function createReport(string $userEmail, string $targetType, string $targetId, string $reason): array
     {
         if (!in_array($targetType, self::REPORTABLE_TARGET_TYPES, true)) {
