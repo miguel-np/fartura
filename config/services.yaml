@@ -53,6 +53,10 @@ services:
     arguments:
       - '%env(REDIS_URL)%'
 
+  App\Shared\UI\Http\MetricsController:
+    arguments:
+      $metricsToken: '%env(FARTURA_METRICS_TOKEN)%'
+
   App\Shared\Infrastructure\Session\RedisSessionHandler:
     arguments:
       $redis: '@Redis'
