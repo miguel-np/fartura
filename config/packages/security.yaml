@@ -6,6 +6,8 @@ security:
     ROLE_EDITOR: [ROLE_USER]
     ROLE_ADMIN: [ROLE_EDITOR, ROLE_USER]
 
+  session_fixation_strategy: migrate
+
   providers:
     users:
       entity:

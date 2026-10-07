@@ -1,7 +1,7 @@
 framework:
   fragments: true
   trusted_proxies: private_ranges
-  trusted_headers: ['x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-forwarded-port', 'x-forwarded-prefix']
+  trusted_headers: ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-port']
   test: true
   secret: '%env(APP_SECRET)%'
   csrf_protection: true
@@ -93,3 +93,8 @@ framework:
         interval: '1 minute'
         amount: 10
       cache_pool: cache.abuse_rate_limiter
+
+when@prod:
+  framework:
+    session:
+      cookie_secure: true
