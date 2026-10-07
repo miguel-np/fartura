@@ -186,9 +186,14 @@ final class CommunityUiController extends AbstractController
     #[IsGranted('ROLE_USER')]
     public function favorites(Request $request, #[CurrentUser] UserInterface $user): Response
     {
+        $query = trim((string) $request->query->get('q', ''));
+        $summary = $this->community->personalSummary($user->getUserIdentifier());
+
         return $this->render('community/favorites.html.twig', [
-            'favorites' => $this->community->listFavoriteRecipes($user->getUserIdentifier(), $request->getLocale()),
+            'favorites' => $this->community->listFavoriteRecipes($user->getUserIdentifier(), $request->getLocale(), $query),
             'collections' => $this->community->listCollectionsForRecipeManager($user->getUserIdentifier()),
+            'query' => $query,
+            'favorite_total' => $summary['favorites'],
         ]);
     }
 
@@ -196,8 +201,15 @@ final class CommunityUiController extends AbstractController
     #[IsGranted('ROLE_USER')]
     public function collections(#[CurrentUser] UserInterface $user): Response
     {
+        $collections = $this->community->listCollections($user->getUserIdentifier());
+        $totalCollectionItems = array_sum(array_map(
+            static fn (array $collection): int => (int) $collection['item_count'],
+            $collections,
+        ));
+
         return $this->render('community/collections.html.twig', [
-            'collections' => $this->community->listCollections($user->getUserIdentifier()),
+            'collections' => $collections,
+            'total_collection_items' => $totalCollectionItems,
         ]);
     }
 
