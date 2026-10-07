@@ -1,6 +1,6 @@
 ---
 name: Security hardening
-description: Mejora preventiva o reducción de superficie de ataque; no usar para vulnerabilidades explotables.
+about: Mejora preventiva o reducción de superficie de ataque; no usar para vulnerabilidades explotables.
 title: "[SECURITY] "
 labels: []
 assignees: []
