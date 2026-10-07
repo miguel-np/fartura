@@ -170,3 +170,49 @@ El pipeline de media es asíncrono:
 4. El worker actualiza el estado a `processing`, `ready` o `failed` y conserva metadatos de cada variante.
 
 El bucket debe mantener **Block Public Access**. Si se usa CDN, la distribución debe acceder al bucket de forma privada (por ejemplo, CloudFront con origin access control). Las credenciales o roles de AWS se proporcionan fuera del repositorio.
+
+## Correo transaccional
+
+Los flujos de verificación de correo y recuperación de contraseña usan el mismo puerto de aplicación `App\User\Application\Notification\Mailer`. En producción el transporte se selecciona mediante variables externas:
+
+```dotenv
+MAILER_MODE=resend
+MAILER_FROM=no-reply@example.com
+MAILER_API_URL=https://api.resend.com/emails
+MAILER_API_KEY=<clave-del-proveedor>
+```
+
+El modo `resend` envía mediante HTTPS y considera correcto únicamente un código HTTP 2xx del proveedor. La clave no debe aparecer en Git, imágenes, logs ni documentación pública; debe vivir únicamente en `/opt/fartura/.env` con permisos `0600`.
+
+Como alternativa para un MTA ya instalado en el VPS se puede usar:
+
+```dotenv
+MAILER_MODE=php_mail
+MAILER_FROM=no-reply@example.com
+```
+
+En este modo, un envío correcto significa que el MTA local aceptó el mensaje; no demuestra por sí mismo que el correo haya llegado al destinatario.
+
+### Configuración del dominio remitente
+
+Antes de activar el transporte de producción:
+
+1. Registrar el dominio remitente en el proveedor elegido.
+2. Publicar exactamente los registros SPF y DKIM proporcionados por el proveedor.
+3. Publicar un registro DMARC para el dominio remitente. Empezar con una política de monitorización (`p=none`) si el dominio aún no tiene un historial de entregabilidad controlado y endurecerla después.
+4. Esperar a que el proveedor marque el dominio como verificado antes de desplegar `MAILER_MODE=resend`.
+5. Mantener la identidad usada en `MAILER_FROM` dentro del dominio verificado.
+
+No se deben inventar valores de SPF/DKIM: copiar los registros exactos que entregue el proveedor.
+
+### Validación operativa
+
+Después del despliegue, validar con una cuenta real y una dirección de recuperación independiente:
+
+- registro nuevo → recepción y uso del enlace de verificación;
+- recuperación de contraseña → recepción, cambio y rechazo del enlace tras su primer uso;
+- enlaces bajo HTTPS y con el dominio esperado;
+- comprobación en el panel del proveedor del identificador de mensaje y estado de entrega;
+- logs de aplicación ante respuestas no 2xx o errores de conexión.
+
+Los errores de entrega se registran como `Transactional email delivery failed.` con el transporte, clase de excepción y hash de destinatario; nunca se registra la dirección completa, el token ni la clave del proveedor.
