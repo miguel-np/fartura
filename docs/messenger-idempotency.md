@@ -10,7 +10,7 @@ Los mensajes que implementen `App\Shared\Messenger\IdempotentMessage` deben devo
 - no se genera de nuevo en cada dispatch;
 - identifica la operación lógica, no la ejecución concreta.
 
-El middleware solo actúa al recibir el mensaje desde un transport. La entrega original puede encolarse varias veces; la decisión de deduplicar se toma justo antes del handler.
+El middleware solo actúa al recibir el mensaje desde un transport. La entrega original puede encolarse varias veces; la decisión de deduplicar se toma justo antes del handler. El contrato no intenta hacer idempotentes operaciones que no lo sean: obliga a declarar una clave estable antes de ponerlas en `async`.
 
 Cada operación guarda:
 
