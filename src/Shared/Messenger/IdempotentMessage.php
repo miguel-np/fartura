@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\\Shared\\Messenger;
+namespace App\Shared\Messenger;
 
 interface IdempotentMessage
 {
