@@ -53,7 +53,7 @@ final class SessionRevocationSubscriberTest extends TestCase
         $sessionRegistry = $this->createMock(SessionRegistry::class);
         $sessionRegistry->expects(self::once())
             ->method('register')
-            ->with($session->getId(), $user->getUserId(), null)
+            ->with($session->getId(), $user->getUserId(), 'Symfony')
             ->willReturn(bin2hex(random_bytes(18)));
 
         $sessionRegistry->expects(self::once())
