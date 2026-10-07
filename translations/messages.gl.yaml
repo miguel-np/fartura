@@ -251,6 +251,17 @@ community:
   collection_item_added: Receita engadida á colección.
   collection_item_failed: Non se puido actualizar a colección.
   remove_from_collection: Quitar da colección
+  favorites_summary: Receitas que gardaches para volver a elas.
+  collections_summary: Coleccións persoais para ordenar ideas de cociña.
+  collection_items_summary: Receitas organizadas nas túas coleccións.
+  filter_favorites: Buscar entre os teus favoritos
+  filter_favorites_hint: Filtra polo nome da receita sen saír do teu espazo.
+  filter_favorites_placeholder: 'Ex.: tortilla, pasta, curry'
+  clear_filter: Quitar filtro
+  favorites_filter_empty: Non hai receitas gardadas que coincidan con esa busca.
+  favorites_results_title: '%count% receitas atopadas'
+  favorite_card_hint: Volve á receita ou engádea a unha colección para cociñala despois.
+  collection_create_hint: Crea unha colección cando queiras agrupar receitas cunha intención concreta.
 registration:
   title: Crear conta
   heading: Crear conta
@@ -307,6 +318,22 @@ profile:
   my_reviews_intro: Un historial persoal do que valoraches, con acceso directo a cada receita.
   my_reviews_empty: Aínda non publicaches ningunha opinión. Explora receitas e comparte que che pareceu.
   back_to_profile: Volver ao meu perfil
+  summary_kicker: A túa actividade
+  summary_title: O que tes gardado
+  summary_intro: Unha vista rápida do que queres volver cociñar, organizar ou revisar.
+  stat_favorites: Receitas gardadas para máis tarde.
+  stat_collections: Coleccións para ordenar as túas ideas.
+  stat_reviews: Opinións que deixaches en Fartura.
+  stat_recipes: Receitas propias no teu espazo editorial.
+  space_title: O teu espazo persoal
+  space_intro: Usa favoritos e coleccións para decidir que cociñar despois sen converter este espazo nun planificador completo.
+  security_kicker: Conta
+  security_title: Conta e seguridade
+  security_intro: Mantén separados os controis de conta, seguridade e privacidade do teu espazo de cociña.
+  security_action: Xestionar seguridade
+  security_text: Contrasinal, 2FA e sesións activas.
+  privacy_action: Privacidade e datos
+  privacy_text: Exportación e xestión do ciclo de vida dos teus datos.
   review_status:
     published: Publicada
     approved: Publicada

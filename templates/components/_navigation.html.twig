@@ -1,8 +1,8 @@
 {% set current_route = app.request.attributes.get('_route') %}
 {% set recipes_active = current_route in ['home', 'search_recipes', 'recipe_public'] %}
-{% set collections_active = current_route == 'community_collections' %}
+{% set collections_active = current_route in ['community_collections', 'community_collection_show'] %}
 {% set favorites_active = current_route == 'community_favorites' %}
-{% set profile_active = current_route == 'profile_edit' %}
+{% set profile_active = current_route in ['profile_edit', 'profile_reviews'] %}
 {% set home_active = current_route in ['home', 'recipe_public'] %}
 {% set explore_active = current_route == 'search_recipes' %}
 

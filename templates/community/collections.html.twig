@@ -1,53 +1,82 @@
 {% extends 'base.html.twig' %}
+{% block head %}<link rel="stylesheet" href="/styles/personal-space.css">{% endblock %}
+
 {% block title %}{{ 'community.my_collections'|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
-<div class="page-header">
-  <div>
-    <span class="section-kicker">{{ 'community.collections_kicker'|trans }}</span>
-    <h1>{{ 'community.my_collections'|trans }}</h1>
-    <p class="page-intro">{{ 'community.collections_intro'|trans }}</p>
+<section class="profile-page" aria-labelledby="collections-title">
+  <div class="page-header">
+    <div>
+      <span class="section-kicker">{{ 'community.collections_kicker'|trans }}</span>
+      <h1 id="collections-title">{{ 'community.my_collections'|trans }}</h1>
+      <p class="page-intro">{{ 'community.collections_intro'|trans }}</p>
+    </div>
+    <div class="form-actions">
+      <a class="button button-secondary" href="{{ path('community_favorites') }}">{{ 'profile.favorites'|trans }}</a>
+      <a class="button button-secondary" href="{{ path('home') }}">{{ 'community.explore_recipes'|trans }}</a>
+    </div>
   </div>
-  <a class="button button-secondary" href="{{ path('community_favorites') }}">{{ 'community.back_to_favorites'|trans }}</a>
-</div>
 
-<div class="form-card">
-  <form method="post" action="{{ path('community_collection_create') }}">
-    <input type="hidden" name="_token" value="{{ csrf_token('collection') }}">
-    <p>
-      <label for="collection-name">{{ 'community.new_collection'|trans }}</label>
-      <input id="collection-name" name="name" maxlength="120" required placeholder="{{ 'community.collection_placeholder'|trans }}">
-    </p>
-    <p class="form-actions"><button type="submit">{{ 'community.create_collection'|trans }}</button></p>
-  </form>
-</div>
+  <div class="personal-summary-grid">
+    <article class="personal-summary-card">
+      <span class="section-kicker">{{ 'profile.collections'|trans }}</span>
+      <strong>{{ collections|length }}</strong>
+      <span>{{ 'community.collections_summary'|trans }}</span>
+    </article>
+    <article class="personal-summary-card">
+      <span class="section-kicker">{{ 'community.collection'|trans }}</span>
+      <strong>{{ total_collection_items }}</strong>
+      <span>{{ 'community.collection_items_summary'|trans }}</span>
+    </article>
+  </div>
 
-{% if collections is empty %}
-  {{ include('components/_empty_state.html.twig', {
-    message: 'community.collections_empty'|trans,
-    link_url: path('home'),
-    link_label: 'community.explore_recipes'|trans
-  }) }}
-{% else %}
-  <section class="discovery-section" aria-labelledby="collections-list-title">
-    <div class="section-header">
+  <section class="form-card">
+    <div class="section-header section-header--compact">
       <div>
         <span class="section-kicker">{{ 'community.collections_kicker'|trans }}</span>
-        <h2 id="collections-list-title">{{ 'community.collection_list_title'|trans }}</h2>
-        <p>{{ 'community.collection_list_intro'|trans }}</p>
+        <h2 id="new-collection-title">{{ 'community.new_collection'|trans }}</h2>
+        <p>{{ 'community.collection_create_hint'|trans }}</p>
       </div>
     </div>
-    <ul class="dashboard-grid">
-      {% for collection in collections %}
-        <li class="dashboard-card">
-          <span class="section-kicker">{{ 'community.collection'|trans }}</span>
-          <h3><a href="{{ path('community_collection_show', {collectionId: collection.id}) }}">{{ collection.name }}</a></h3>
-          <p>{{ 'community.collection_recipe_count'|trans({'%count%': collection.item_count}) }}</p>
-          <a class="button button-secondary" href="{{ path('community_collection_show', {collectionId: collection.id}) }}">{{ 'community.view_collection'|trans }}</a>
-        </li>
-      {% endfor %}
-    </ul>
+    <form method="post" action="{{ path('community_collection_create') }}">
+      <input type="hidden" name="_token" value="{{ csrf_token('collection') }}">
+      <div class="form-actions">
+        <label class="visually-hidden" for="collection-name">{{ 'community.new_collection'|trans }}</label>
+        <input id="collection-name" name="name" maxlength="120" required placeholder="{{ 'community.collection_placeholder'|trans }}">
+        <button type="submit">{{ 'community.create_collection'|trans }}</button>
+      </div>
+    </form>
   </section>
-{% endif %}
+
+  {% if collections is empty %}
+    {{ include('components/_empty_state.html.twig', {
+      message: 'community.collections_empty'|trans,
+      link_url: path('home'),
+      link_label: 'community.explore_recipes'|trans
+    }) }}
+  {% else %}
+    <section class="discovery-section" aria-labelledby="collections-list-title">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">{{ 'community.collections_kicker'|trans }}</span>
+          <h2 id="collections-list-title">{{ 'community.collection_list_title'|trans }}</h2>
+          <p>{{ 'community.collection_list_intro'|trans }}</p>
+        </div>
+      </div>
+      <ul class="personal-collection-grid">
+        {% for collection in collections %}
+          <li class="personal-collection-card">
+            <div>
+              <span class="section-kicker">{{ 'community.collection'|trans }}</span>
+              <h3><a href="{{ path('community_collection_show', {collectionId: collection.id}) }}">{{ collection.name }}</a></h3>
+              <p class="personal-collection-card__count">{{ 'community.collection_recipe_count'|trans({'%count%': collection.item_count}) }}</p>
+            </div>
+            <a class="button button-secondary" href="{{ path('community_collection_show', {collectionId: collection.id}) }}">{{ 'community.view_collection'|trans }}</a>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+</section>
 {% endblock %}

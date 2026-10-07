@@ -143,6 +143,37 @@ final class CommunityUiTest extends WebTestCase
         self::assertResponseRedirects('/es/acceder');
     }
 
+
+    public function testPersonalSpaceSummarizesSavedRecipesAndFiltersFavorites(): void
+    {
+        $client = static::createClient();
+        $user = $this->givenUser();
+        [, $slug] = $this->givenPublishedRecipe($user);
+
+        $crawler = $client->request('GET', '/es/acceder');
+        $form = $crawler->selectButton('Acceder')->form([
+            '_username' => $user->getUserIdentifier(),
+            '_password' => 'correct-password',
+        ]);
+        $client->submit($form);
+
+        $crawler = $client->request('GET', '/es/recetas/' . $slug);
+        $client->submit($crawler->selectButton('☆ Guardar en favoritos')->form());
+
+        $client->request('GET', '/es/perfil');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Lo que tienes guardado', (string) $client->getResponse()->getContent());
+        self::assertStringContainsString('Recetas guardadas para más tarde.', (string) $client->getResponse()->getContent());
+
+        $client->request('GET', '/es/favoritos?q=Receta%20comunitaria');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Receta comunitaria', (string) $client->getResponse()->getContent());
+
+        $client->request('GET', '/es/favoritos?q=sin-resultados');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('No hay recetas guardadas que coincidan con esa búsqueda.', (string) $client->getResponse()->getContent());
+    }
+
     private function givenUser(): UserRecord
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);

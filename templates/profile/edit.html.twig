@@ -1,5 +1,7 @@
 {% extends 'base.html.twig' %}
 
+{% block head %}<link rel="stylesheet" href="/styles/personal-space.css">{% endblock %}
+
 {% block title %}{{ 'profile.title'|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 
@@ -13,10 +15,47 @@
     </div>
   </div>
 
+  <section aria-labelledby="profile-summary-title">
+    <div class="section-header section-header--compact">
+      <div>
+        <span class="section-kicker">{{ 'profile.summary_kicker'|trans }}</span>
+        <h2 id="profile-summary-title">{{ 'profile.summary_title'|trans }}</h2>
+        <p>{{ 'profile.summary_intro'|trans }}</p>
+      </div>
+    </div>
+    <div class="personal-summary-grid">
+      <a class="personal-summary-card" href="{{ path('community_favorites') }}">
+        <span class="section-kicker">{{ 'profile.favorites'|trans }}</span>
+        <strong>{{ summary.favorites }}</strong>
+        <span>{{ 'profile.stat_favorites'|trans }}</span>
+      </a>
+      <a class="personal-summary-card" href="{{ path('community_collections') }}">
+        <span class="section-kicker">{{ 'profile.collections'|trans }}</span>
+        <strong>{{ summary.collections }}</strong>
+        <span>{{ 'profile.stat_collections'|trans }}</span>
+      </a>
+      <a class="personal-summary-card" href="{{ path('profile_reviews') }}">
+        <span class="section-kicker">{{ 'profile.my_reviews'|trans }}</span>
+        <strong>{{ summary.reviews }}</strong>
+        <span>{{ 'profile.stat_reviews'|trans }}</span>
+      </a>
+      {% if is_granted('ROLE_EDITOR') %}
+        <a class="personal-summary-card" href="{{ path('editorial_recipe_list') }}">
+          <span class="section-kicker">{{ 'profile.my_recipes'|trans }}</span>
+          <strong>{{ summary.recipes }}</strong>
+          <span>{{ 'profile.stat_recipes'|trans }}</span>
+        </a>
+      {% endif %}
+    </div>
+  </section>
+
   <div class="profile-layout">
     <section class="form-card profile-identity" aria-labelledby="profile-identity-title">
       <div class="section-header section-header--compact">
-        <div><span class="section-kicker">{{ 'profile.identity_kicker'|trans }}</span><h2 id="profile-identity-title">{{ 'profile.identity'|trans }}</h2></div>
+        <div>
+          <span class="section-kicker">{{ 'profile.identity_kicker'|trans }}</span>
+          <h2 id="profile-identity-title">{{ 'profile.identity'|trans }}</h2>
+        </div>
       </div>
       {% if error %}<p class="field-error" role="alert">{{ error|trans }}</p>{% endif %}
       <form method="post" action="{{ path('profile_edit') }}">
@@ -30,19 +69,13 @@
       </form>
     </section>
 
-    <section class="profile-activity" aria-labelledby="profile-security-title">
+    <section class="profile-activity" aria-labelledby="profile-space-title">
       <div class="section-header section-header--compact">
-        <div><span class="section-kicker">Seguridad</span><h2 id="profile-security-title">Cuenta y seguridad</h2><p>Gestiona contraseña, correo, 2FA y sesiones activas desde el área de seguridad.</p></div>
-      </div>
-      <div class="profile-action-grid">
-        <a class="profile-action" href="{{ path('account_security') }}"><strong>Gestionar seguridad</strong><span>Accede a los controles de cuenta, autenticación y sesiones.</span></a>
-        <a class="profile-action" href="{{ path('account_privacy') }}"><strong>Privacidad y datos</strong><span>Exporta tus datos y gestiona el cierre y anonimización de la cuenta.</span></a>
-      </div>
-    </section>
-
-    <section class="profile-activity" aria-labelledby="profile-activity-title">
-      <div class="section-header section-header--compact">
-        <div><span class="section-kicker">{{ 'profile.activity_kicker'|trans }}</span><h2 id="profile-activity-title">{{ 'profile.activity'|trans }}</h2><p>{{ 'profile.activity_intro'|trans }}</p></div>
+        <div>
+          <span class="section-kicker">{{ 'profile.activity_kicker'|trans }}</span>
+          <h2 id="profile-space-title">{{ 'profile.space_title'|trans }}</h2>
+          <p>{{ 'profile.space_intro'|trans }}</p>
+        </div>
       </div>
       <div class="profile-action-grid">
         <a class="profile-action" href="{{ path('community_favorites') }}"><strong>{{ 'profile.favorites'|trans }}</strong><span>{{ 'profile.favorites_text'|trans }}</span></a>
@@ -50,6 +83,16 @@
         <a class="profile-action" href="{{ path('profile_reviews') }}"><strong>{{ 'profile.my_reviews'|trans }}</strong><span>{{ 'profile.my_reviews_text'|trans }}</span></a>
         {% if is_granted('ROLE_EDITOR') %}<a class="profile-action" href="{{ path('editorial_recipe_list') }}"><strong>{{ 'profile.my_recipes'|trans }}</strong><span>{{ 'profile.my_recipes_text'|trans }}</span></a>{% endif %}
         <a class="profile-action" href="{{ path('home') }}"><strong>{{ 'profile.explore'|trans }}</strong><span>{{ 'profile.explore_text'|trans }}</span></a>
+      </div>
+    </section>
+
+    <section class="profile-activity" aria-labelledby="profile-security-title">
+      <div class="section-header section-header--compact">
+        <div><span class="section-kicker">{{ 'profile.security_kicker'|trans }}</span><h2 id="profile-security-title">{{ 'profile.security_title'|trans }}</h2><p>{{ 'profile.security_intro'|trans }}</p></div>
+      </div>
+      <div class="profile-action-grid">
+        <a class="profile-action" href="{{ path('account_security') }}"><strong>{{ 'profile.security_action'|trans }}</strong><span>{{ 'profile.security_text'|trans }}</span></a>
+        <a class="profile-action" href="{{ path('account_privacy') }}"><strong>{{ 'profile.privacy_action'|trans }}</strong><span>{{ 'profile.privacy_text'|trans }}</span></a>
       </div>
     </section>
   </div>

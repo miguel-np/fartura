@@ -251,6 +251,17 @@ community:
   collection_item_added: Receta añadida a la colección.
   collection_item_failed: No se ha podido actualizar la colección.
   remove_from_collection: Quitar de la colección
+  favorites_summary: Recetas que has guardado para volver a ellas.
+  collections_summary: Colecciones personales para ordenar ideas de cocina.
+  collection_items_summary: Recetas organizadas en tus colecciones.
+  filter_favorites: Buscar entre tus favoritos
+  filter_favorites_hint: Filtra por el nombre de la receta sin salir de tu espacio.
+  filter_favorites_placeholder: 'Ej.: tortilla, pasta, curry'
+  clear_filter: Quitar filtro
+  favorites_filter_empty: No hay recetas guardadas que coincidan con esa búsqueda.
+  favorites_results_title: '%count% recetas encontradas'
+  favorite_card_hint: Vuelve a la receta o añádela a una colección para cocinarla después.
+  collection_create_hint: Crea una colección cuando quieras agrupar recetas con una intención concreta.
 registration:
   title: Crear cuenta
   heading: Crear cuenta
@@ -307,6 +318,22 @@ profile:
   my_reviews_intro: Un historial personal de lo que has valorado, con acceso directo a cada receta.
   my_reviews_empty: Todavía no has publicado ninguna opinión. Explora recetas y comparte qué te ha parecido.
   back_to_profile: Volver a mi perfil
+  summary_kicker: Tu actividad
+  summary_title: Lo que tienes guardado
+  summary_intro: Un vistazo rápido a lo que quieres volver a cocinar, organizar o revisar.
+  stat_favorites: Recetas guardadas para más tarde.
+  stat_collections: Colecciones para ordenar tus ideas.
+  stat_reviews: Opiniones que has dejado en Fartura.
+  stat_recipes: Recetas propias en tu espacio editorial.
+  space_title: Tu espacio personal
+  space_intro: Usa favoritos y colecciones para decidir qué cocinar después sin convertir este espacio en un planificador completo.
+  security_kicker: Cuenta
+  security_title: Cuenta y seguridad
+  security_intro: Mantén separados tus controles de cuenta, seguridad y privacidad de tu espacio de cocina.
+  security_action: Gestionar seguridad
+  security_text: Contraseña, 2FA y sesiones activas.
+  privacy_action: Privacidad y datos
+  privacy_text: Exportación y gestión del ciclo de vida de tus datos.
   review_status:
     published: Publicada
     approved: Publicada

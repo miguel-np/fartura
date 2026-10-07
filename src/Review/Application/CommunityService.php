@@ -443,7 +443,7 @@ final class CommunityService
     }
 
     /** @return list<array{recipe_id: string, slug: string, title: string}> */
-    public function listFavoriteRecipes(string $userEmail, string $locale): array
+    public function listFavoriteRecipes(string $userEmail, string $locale, string $query = ''): array
     {
         /** @var list<array{recipe_id: string, slug: string, title: string}> */
         return $this->connection->fetchAllAssociative(
@@ -482,9 +482,15 @@ final class CommunityService
             SELECT recipe_id, slug, title
             FROM localized
             WHERE locale_rank = 1
+              AND (:query = '' OR title ILIKE :like_query)
             ORDER BY title ASC
             SQL,
-            ['user' => $this->userId($userEmail), 'locale' => $locale],
+            [
+                'user' => $this->userId($userEmail),
+                'locale' => $locale,
+                'query' => $query,
+                'like_query' => '%' . $query . '%',
+            ],
         );
     }
 
