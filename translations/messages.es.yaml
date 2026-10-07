@@ -204,34 +204,6 @@ community:
   review_delete_failed: No se ha podido eliminar la opinión.
   collection_name_invalid: El nombre de la colección es obligatorio y no puede superar los 120 caracteres.
   collection_created: Colección creada.
-registration:
-  title: Crear cuenta
-  heading: Crear cuenta
-  email: Correo electrónico
-  password: Contraseña
-  password_help: Mínimo 12 caracteres.
-  create: Crear cuenta
-  have_account: ¿Ya tienes cuenta? Accede
-  display_name_required: Introduce un nombre público de hasta 80 caracteres.
-  valid_email: Introduce una dirección de correo electrónico válida.
-  password_minimum: La contraseña debe tener al menos 12 caracteres.
-  account_conflict: No se ha podido crear la cuenta con ese correo electrónico.
-  session_expired: La sesión ha caducado. Vuelve a intentarlo.
-  created: Cuenta creada correctamente. Ya puedes acceder.
-  verify_email_subject: Verifica tu correo electrónico | Fartura
-  verify_email_body: "Confirma tu cuenta de Fartura abriendo este enlace:\n\n%url%\n\nEl enlace caduca en 24 horas.\n\nSi no has creado esta cuenta, ignora este mensaje."
-  check_email_title: Comprueba tu correo
-  check_email_heading: Comprueba tu correo
-  check_email_sent: Hemos enviado un enlace de verificación a
-  verify_before_access: Debes verificarlo antes de acceder a tu cuenta.
-  request_another_link: Solicitar otro enlace
-login:
-  title: Acceder
-  heading: Acceder
-  submit: Acceder
-  no_account: ¿No tienes cuenta? Regístrate
-  forgot_password: ¿Has olvidado tu contraseña?
-  verify_email: ¿Necesitas verificar tu correo?
   reviews_kicker: Comunidad
   reviews_title: Opiniones
   rating_summary: '★ %rating% · %count% opiniones'
@@ -263,16 +235,34 @@ login:
   collection_item_added: Receta añadida a la colección.
   collection_item_failed: No se ha podido actualizar la colección.
   remove_from_collection: Quitar de la colección
-  my_reviews: Mis opiniones
-  my_reviews_text: Revisa tus valoraciones y comentarios publicados en Fartura.
-  my_reviews_intro: Un historial personal de lo que has valorado, con acceso directo a cada receta.
-  my_reviews_empty: Todavía no has publicado ninguna opinión. Explora recetas y comparte qué te ha parecido.
-  back_to_profile: Volver a mi perfil
-  review_status:
-    published: Publicada
-    approved: Publicada
-    rejected: Rechazada
-    pending: Pendiente heredada
+registration:
+  title: Crear cuenta
+  heading: Crear cuenta
+  email: Correo electrónico
+  password: Contraseña
+  password_help: Mínimo 12 caracteres.
+  create: Crear cuenta
+  have_account: ¿Ya tienes cuenta? Accede
+  display_name_required: Introduce un nombre público de hasta 80 caracteres.
+  valid_email: Introduce una dirección de correo electrónico válida.
+  password_minimum: La contraseña debe tener al menos 12 caracteres.
+  account_conflict: No se ha podido crear la cuenta con ese correo electrónico.
+  session_expired: La sesión ha caducado. Vuelve a intentarlo.
+  created: Cuenta creada correctamente. Ya puedes acceder.
+  verify_email_subject: Verifica tu correo electrónico | Fartura
+  verify_email_body: "Confirma tu cuenta de Fartura abriendo este enlace:\n\n%url%\n\nEl enlace caduca en 24 horas.\n\nSi no has creado esta cuenta, ignora este mensaje."
+  check_email_title: Comprueba tu correo
+  check_email_heading: Comprueba tu correo
+  check_email_sent: Hemos enviado un enlace de verificación a
+  verify_before_access: Debes verificarlo antes de acceder a tu cuenta.
+  request_another_link: Solicitar otro enlace
+login:
+  title: Acceder
+  heading: Acceder
+  submit: Acceder
+  no_account: ¿No tienes cuenta? Regístrate
+  forgot_password: ¿Has olvidado tu contraseña?
+  verify_email: ¿Necesitas verificar tu correo?
 profile:
 profile:
   kicker: Tu espacio
@@ -297,6 +287,16 @@ profile:
   name_required_before_publish: Añade tu nombre público al perfil antes de publicar recetas.
   save: Guardar cambios
   saved: Perfil actualizado.
+  my_reviews: Mis opiniones
+  my_reviews_text: Revisa tus valoraciones y comentarios publicados en Fartura.
+  my_reviews_intro: Un historial personal de lo que has valorado, con acceso directo a cada receta.
+  my_reviews_empty: Todavía no has publicado ninguna opinión. Explora recetas y comparte qué te ha parecido.
+  back_to_profile: Volver a mi perfil
+  review_status:
+    published: Publicada
+    approved: Publicada
+    rejected: Rechazada
+    pending: Pendiente heredada
 difficulty:
   easy: Fácil
   medium: Media
