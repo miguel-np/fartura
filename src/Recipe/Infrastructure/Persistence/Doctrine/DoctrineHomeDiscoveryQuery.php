@@ -124,7 +124,25 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
      */
     private function fetchCandidateRows(string $locale): array
     {
-        return $this->connection->fetchAllAssociative(
+        /** @var list<array{
+         *     id: string,
+         *     slug: string,
+         *     title: string,
+         *     content_locale: string,
+         *     description: string|null,
+         *     prep_minutes: int|string|null,
+         *     cook_minutes: int|string|null,
+         *     servings: int|string|null,
+         *     difficulty: string|null,
+         *     average_rating: float|int|string|null,
+         *     rating_count: int|string,
+         *     quality_score: float|int|string,
+         *     popularity_score: float|int|string,
+         *     favorites_score: float|int|string,
+         *     freshness_score: float|int|string|null,
+         *     locale_match: float|int|string
+         * }> $rows */
+        $rows = $this->connection->fetchAllAssociative(
             <<<'SQL'
             WITH review_stats AS (
                 SELECT
@@ -287,6 +305,8 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                 'candidate_window' => ParameterType::INTEGER,
             ],
         );
+
+        return $rows;
     }
 
     /** @param array<string, mixed> $row */

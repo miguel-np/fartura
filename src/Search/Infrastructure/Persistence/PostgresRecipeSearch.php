@@ -226,9 +226,9 @@ final class PostgresRecipeSearch implements SearchEngine
             ];
         }
 
-        return array_values(array_map(
+        return array_map(
             static fn(RankingCandidate $candidate): array => $byId[$candidate->id],
             $ranked,
-        ));
+        );
     }
 }
