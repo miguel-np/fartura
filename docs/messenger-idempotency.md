@@ -1,0 +1,69 @@
+# Messenger: idempotencia y recuperación
+
+La cola `async` usa PostgreSQL y `failed` como failure transport. La protección adicional de Fartura se aplica en el worker mediante un registro persistente de procesamiento lógico.
+
+## Contrato
+
+Los mensajes que implementen `App\Shared\Messenger\IdempotentMessage` deben devolver una clave de negocio estable:
+
+- no cambia entre reintentos;
+- no se genera de nuevo en cada dispatch;
+- identifica la operación lógica, no la ejecución concreta.
+
+El middleware solo actúa al recibir el mensaje desde un transport. La entrega original puede encolarse varias veces; la decisión de deduplicar se toma justo antes del handler.
+
+Cada operación guarda:
+
+- clase del mensaje;
+- clave de idempotencia;
+- `correlation_id` estable para toda la vida de la operación;
+- `attempt_id` para cada intento efectivo;
+- contador de intentos;
+- estado `processing`, `completed` o `failed`;
+- lease de dos horas para recuperar trabajos cuyo worker haya muerto;
+- último error conocido.
+
+Una entrega duplicada mientras otra ejecución sigue dentro de su lease se confirma sin volver a ejecutar el handler. Una operación `completed` se ignora en futuras entregas. Una operación `failed` puede volver a ejecutarse en el siguiente retry o en un replay manual. Si un worker muere después del efecto externo y antes de marcar `completed`, el lease permite el replay; por eso los handlers deben usar claves estables y efectos externos deterministas o idempotentes.
+
+## Matriz actual
+
+| Mensaje / operación | Clave estable | Estrategia |
+| --- | --- | --- |
+| `GenerateImageVariantsMessage` | `assetId` | La fila de idempotencia serializa duplicados. Las rutas `recipes/variants/{assetId}/{name}.webp` son deterministas y se sobrescriben de forma segura al reintentar. El agregado `media_asset` termina en `ready` y los duplicados posteriores son no-op. |
+| `RuntimeProbeMessage` | No aplica | El probe solo escribe el mismo valor en caché bajo una clave derivada del token; se considera naturalmente idempotente y no necesita persistencia de procesamiento. |
+| Email transaccional asíncrono | No existe actualmente | Cuando se incorpore un mensaje, deberá adoptar una clave derivada del evento de negocio y un mecanismo de deduplicación del proveedor/outbox antes de producir efectos externos no reversibles. |
+| Mantenimiento / jobs futuros | No existe actualmente | Cada operación deberá definir una clave de negocio y documentar qué parte del efecto externo es idempotente antes de rutarse a `async`. |
+
+## Recuperación
+
+Para revisar jobs fallidos:
+
+```bash
+php bin/console messenger:failed:show
+```
+
+Para reintentarlos:
+
+```bash
+php bin/console messenger:failed:retry --force
+```
+
+El replay no borra el registro de `messenger_idempotency`. Una operación `failed` vuelve a `processing`, incrementa `attempts` y conserva el mismo `correlation_id`, lo que permite seguir la historia de todos los intentos.
+
+Si se necesita diagnosticar un job concreto:
+
+```sql
+SELECT idempotency_key,
+       message_class,
+       correlation_id,
+       attempt_id,
+       status,
+       attempts,
+       locked_until,
+       last_error,
+       updated_at
+FROM messenger_idempotency
+ORDER BY updated_at DESC;
+```
+
+No se debe borrar manualmente una fila `completed` para forzar un reprocesado salvo que el efecto externo esté diseñado para soportarlo. Para una operación realmente nueva se debe generar una nueva clave de negocio.
