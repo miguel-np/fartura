@@ -1,3 +1,4 @@
+// Product-level responsive, accessibility and interaction coverage for #143.
 const { test, expect } = require('@playwright/test');
 
 const editorEmail = process.env.E2E_EDITOR_EMAIL || 'e2e-editor@example.test';
