@@ -36,17 +36,18 @@ final class PrivacyService
 
         $recipeData = [];
         if ([] !== $recipeIds) {
-            $placeholders = implode(',', array_fill(0, count($recipeIds), '?'));
-            $localizations = $connection->fetchAllAssociative(
+            $localizations = $connection->executeQuery(
                 'SELECT recipe_id::text AS recipe_id, version_id::text AS version_id, locale, slug, title, description, ingredient_text, step_text, is_published, published_at, modified_at
-                 FROM recipe_localization WHERE recipe_id IN (' . $placeholders . ') ORDER BY recipe_id, locale, version_id',
-                $recipeIds,
-            );
-            $slugs = $connection->fetchAllAssociative(
+                 FROM recipe_localization WHERE recipe_id IN (:recipe_ids) ORDER BY recipe_id, locale, version_id',
+                ['recipe_ids' => $recipeIds],
+                ['recipe_ids' => ArrayParameterType::STRING],
+            )->fetchAllAssociative();
+            $slugs = $connection->executeQuery(
                 'SELECT recipe_id::text AS recipe_id, locale, slug, is_current, is_public, created_at
-                 FROM recipe_localized_slug WHERE recipe_id IN (' . $placeholders . ') ORDER BY recipe_id, locale, created_at',
-                $recipeIds,
-            );
+                 FROM recipe_localized_slug WHERE recipe_id IN (:recipe_ids) ORDER BY recipe_id, locale, created_at',
+                ['recipe_ids' => $recipeIds],
+                ['recipe_ids' => ArrayParameterType::STRING],
+            )->fetchAllAssociative();
 
             foreach ($recipes as $recipe) {
                 $id = (string) $recipe['id'];
