@@ -22,7 +22,6 @@ final readonly class S3ObjectStorage implements ObjectStorage
             'Key' => ltrim($path, '/'),
             'Body' => $contents,
             'ContentType' => $contentType,
-            'ServerSideEncryption' => 'AES256',
             'ChecksumAlgorithm' => 'SHA256',
         ]);
     }
