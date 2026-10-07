@@ -23,10 +23,6 @@ services:
   App\Search\Application\Port\SearchEngine:
     alias: App\Search\Infrastructure\Persistence\PostgresRecipeSearch
 
-  App\Analytics\Application\ProductAnalytics:
-    arguments:
-      $appSecret: '%kernel.secret%'
-
   App\Shared\Security\PublicContentVisibility:
     alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrineContentVisibility
 
