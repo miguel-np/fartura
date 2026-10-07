@@ -17,6 +17,9 @@ final class ProductAnalytics
         private readonly string $appSecret,
     ) {}
 
+    /**
+     * @param array<string, mixed> $properties
+     */
     public function record(
         string $eventName,
         string $sessionId,

@@ -93,6 +93,9 @@ final class ProductEventContract
 
     private const array LOCALES = ['es', 'gl'];
 
+    /**
+     * @return array<string, int|string>
+     */
     public static function normalize(string $eventName, int $schemaVersion, mixed $properties): array
     {
         if (self::SCHEMA_VERSION !== $schemaVersion) {

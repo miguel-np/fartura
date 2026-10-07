@@ -14,7 +14,7 @@ final class ProductAnalyticsPruner
 
     public function prune(\DateTimeImmutable $before): int
     {
-        return $this->connection->executeStatement(
+        return (int) $this->connection->executeStatement(
             'DELETE FROM product_analytics_event WHERE occurred_at < :before',
             ['before' => $before->format('Y-m-d H:i:s')],
         );

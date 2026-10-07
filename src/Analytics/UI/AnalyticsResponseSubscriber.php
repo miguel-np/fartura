@@ -94,7 +94,12 @@ final class AnalyticsResponseSubscriber implements EventSubscriberInterface
             return null;
         }
 
-        foreach ($request->getSession()->getFlashBag()->peekAll() as $messages) {
+        $session = $request->getSession();
+        if (!$session instanceof Session) {
+            return null;
+        }
+
+        foreach ($session->getFlashBag()->peekAll() as $messages) {
             foreach ($messages as $message) {
                 if (is_string($message)) {
                     return $message;

@@ -12,6 +12,9 @@ final class ProductAnalyticsReport
         private readonly Connection $connection,
     ) {}
 
+    /**
+     * @return array<string, int|float>
+     */
     public function summarize(\DateTimeImmutable $from, \DateTimeImmutable $to): array
     {
         $row = $this->connection->fetchAssociative(

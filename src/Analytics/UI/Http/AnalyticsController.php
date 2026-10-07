@@ -33,8 +33,9 @@ final class AnalyticsController extends AbstractController
         #[CurrentUser]
         ?IdentifiableUserInterface $user,
     ): JsonResponse {
-        if ($request->headers->getInt('Content-Length', 0) > 8192) {
-            throw new PayloadTooLargeHttpException('Product analytics payload is too large.');
+        $contentLength = $request->headers->get('Content-Length');
+        if (is_string($contentLength) && (int) $contentLength > 8192) {
+            throw new RequestEntityTooLargeHttpException('Product analytics payload is too large.');
         }
 
         $limit = $this->limiter->create(($request->getClientIp() ?? 'unknown') . '|' . ($user?->getUserId() ?? 'anonymous'))->consume(1);
@@ -46,9 +47,13 @@ final class AnalyticsController extends AbstractController
         }
 
         try {
-            $payload = $request->toArray();
+            $payload = json_decode($request->getContent(), true, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
             throw new UnprocessableEntityHttpException('Product analytics payload must be valid JSON.');
+        }
+
+        if (!is_array($payload) || array_is_list($payload)) {
+            throw new UnprocessableEntityHttpException('Product analytics payload must be a JSON object.');
         }
 
         $eventName = $payload['event'] ?? null;
