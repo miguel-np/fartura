@@ -30,7 +30,8 @@ final class AnalyticsController extends AbstractController
     #[Route('/api/analytics/events', name: 'product_analytics_events', methods: ['POST'], format: 'json')]
     public function __invoke(
         Request $request,
-        #[CurrentUser] ?IdentifiableUserInterface $user,
+        #[CurrentUser]
+        ?IdentifiableUserInterface $user,
     ): JsonResponse {
         if ($request->headers->getInt('Content-Length', 0) > 8192) {
             throw new PayloadTooLargeHttpException('Product analytics payload is too large.');
