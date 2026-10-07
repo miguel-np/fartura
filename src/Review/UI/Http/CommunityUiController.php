@@ -47,15 +47,28 @@ final class CommunityUiController extends AbstractController
     #[Route(path: ['es' => '/es/recetas/{recipeId}/opiniones', 'gl' => '/gl/receitas/{recipeId}/opinions'], name: 'community_reviews', methods: ['GET'])]
     public function reviews(string $recipeId, Request $request, #[CurrentUser] ?UserInterface $user): Response
     {
+        $myReviews = null !== $user
+            ? $this->community->myReviewsForRecipe($user->getUserIdentifier(), $recipeId)
+            : [];
+        $myReviewIds = [];
+        foreach ($myReviews as $myReview) {
+            $myReviewIds[$myReview['id']] = true;
+        }
+
+        $reviews = [];
+        foreach ($this->community->approvedReviewsForRecipe($recipeId) as $review) {
+            if (!isset($myReviewIds[$review['id']])) {
+                $reviews[] = $review;
+            }
+        }
+
         return $this->render('community/_reviews.html.twig', [
             'recipe_id' => $recipeId,
             'return' => $this->safeReturnUrl($request->query->get('return')),
-            'reviews' => $this->community->approvedReviewsForRecipe($recipeId),
+            'reviews' => $reviews,
             'review_summary' => $this->community->reviewSummary($recipeId),
             'is_recipe_owner' => null !== $user && $this->community->isRecipeOwner($user->getUserIdentifier(), $recipeId),
-            'my_reviews' => null !== $user
-                ? $this->community->myReviewsForRecipe($user->getUserIdentifier(), $recipeId)
-                : [],
+            'my_reviews' => $myReviews,
         ]);
     }
 
