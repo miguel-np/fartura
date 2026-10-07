@@ -2,7 +2,6 @@ framework:
   fragments: true
   trusted_proxies: private_ranges
   trusted_headers: ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-port']
-  test: true
   secret: '%env(APP_SECRET)%'
   csrf_protection: true
   http_method_override: false
@@ -103,3 +102,7 @@ when@prod:
   framework:
     session:
       cookie_secure: true
+
+when@test:
+  framework:
+    test: true
