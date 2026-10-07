@@ -6,6 +6,8 @@ security:
     ROLE_EDITOR: [ROLE_USER]
     ROLE_ADMIN: [ROLE_EDITOR, ROLE_USER]
 
+  session_fixation_strategy: migrate
+
   providers:
     users:
       entity:
@@ -19,7 +21,6 @@ security:
 
     main:
       lazy: true
-      session_fixation_strategy: migrate
       provider: users
       user_checker: App\User\Infrastructure\Security\FarturaUserChecker
       login_throttling:
