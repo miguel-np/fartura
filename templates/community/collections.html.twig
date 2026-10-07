@@ -1,8 +1,17 @@
 {% extends 'base.html.twig' %}
 {% block title %}{{ 'community.my_collections'|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
+
 {% block body %}
-<div class="page-header"><div><span class="section-kicker">{{ 'community.collections_kicker'|trans }}</span><h1>{{ 'community.my_collections'|trans }}</h1><p class="page-intro">{{ 'community.collections_intro'|trans }}</p></div></div>
+<div class="page-header">
+  <div>
+    <span class="section-kicker">{{ 'community.collections_kicker'|trans }}</span>
+    <h1>{{ 'community.my_collections'|trans }}</h1>
+    <p class="page-intro">{{ 'community.collections_intro'|trans }}</p>
+  </div>
+  <a class="button button-secondary" href="{{ path('community_favorites') }}">{{ 'community.back_to_favorites'|trans }}</a>
+</div>
+
 <div class="form-card">
   <form method="post" action="{{ path('community_collection_create') }}">
     <input type="hidden" name="_token" value="{{ csrf_token('collection') }}">
@@ -13,16 +22,32 @@
     <p class="form-actions"><button type="submit">{{ 'community.create_collection'|trans }}</button></p>
   </form>
 </div>
+
 {% if collections is empty %}
-  {{ include('components/_empty_state.html.twig', {message: 'community.collections_empty'|trans, link_url: path('home'), link_label: 'community.explore_recipes'|trans}) }}
+  {{ include('components/_empty_state.html.twig', {
+    message: 'community.collections_empty'|trans,
+    link_url: path('home'),
+    link_label: 'community.explore_recipes'|trans
+  }) }}
 {% else %}
-  <ul class="recipe-grid">
-    {% for collection in collections %}
-      <li class="recipe-card">
-        <h2>{{ collection.name }}</h2>
-        <p class="meta">{{ 'community.created_at'|trans({'%date%': collection.created_at|date('d/m/Y')}) }}</p>
-      </li>
-    {% endfor %}
-  </ul>
+  <section class="discovery-section" aria-labelledby="collections-list-title">
+    <div class="section-header">
+      <div>
+        <span class="section-kicker">{{ 'community.collections_kicker'|trans }}</span>
+        <h2 id="collections-list-title">{{ 'community.collection_list_title'|trans }}</h2>
+        <p>{{ 'community.collection_list_intro'|trans }}</p>
+      </div>
+    </div>
+    <ul class="dashboard-grid">
+      {% for collection in collections %}
+        <li class="dashboard-card">
+          <span class="section-kicker">{{ 'community.collection'|trans }}</span>
+          <h3><a href="{{ path('community_collection_show', {collectionId: collection.id}) }}">{{ collection.name }}</a></h3>
+          <p>{{ 'community.collection_recipe_count'|trans({'%count%': collection.item_count}) }}</p>
+          <a class="button button-secondary" href="{{ path('community_collection_show', {collectionId: collection.id}) }}">{{ 'community.view_collection'|trans }}</a>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
 {% endif %}
 {% endblock %}
