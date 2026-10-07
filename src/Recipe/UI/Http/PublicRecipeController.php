@@ -9,6 +9,7 @@ use App\Recipe\Domain\Model\RecipeLocalization;
 use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use App\Recipe\Application\Query\HomeDiscoveryQuery;
+use App\Recipe\Application\Query\HomeDiscoveryQuery;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Shared\Security\PublicContentVisibility;
 use App\Shared\Security\PublicUserProfileReader;
