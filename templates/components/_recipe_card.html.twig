@@ -1,4 +1,9 @@
-<li class="recipe-card">
+<li class="recipe-card"
+  data-analytics-impression="recipe_impression"
+  data-analytics-recipe-id="{{ analytics_recipe_id|default('') }}"
+  data-analytics-surface="{{ analytics_surface|default('') }}"
+  data-analytics-locale="{{ app.request.locale }}"
+>
   {% if image_url|default(null) %}
     <figure class="recipe-card__media">
       <img src="{{ image_url }}" alt="{{ image_alt|default(title|default('')) }}" loading="lazy" decoding="async">
@@ -6,7 +11,13 @@
   {% endif %}
   <div class="recipe-card__body">
     {% if eyebrow|default(null) %}<span class="section-kicker">{{ eyebrow }}</span>{% endif %}
-    <h{{ heading_level|default(3) }} class="recipe-card__title"><a href="{{ url }}">{{ title }}</a></h{{ heading_level|default(3) }}>
+    <h{{ heading_level|default(3) }} class="recipe-card__title"><a href="{{ url }}"
+      data-analytics-event="{{ analytics_event|default('') }}"
+      data-analytics-recipe-id="{{ analytics_recipe_id|default('') }}"
+      data-analytics-surface="{{ analytics_surface|default('') }}"
+      data-analytics-locale="{{ app.request.locale }}"
+      data-analytics-rank="{{ analytics_rank|default('') }}"
+    >{{ title }}</a></h{{ heading_level|default(3) }}>
     {% if description|default(null) %}
       <p class="recipe-card__description">{{ description|length > description_limit|default(140) ? description|slice(0, description_limit|default(140)) ~ '…' : description }}</p>
     {% endif %}

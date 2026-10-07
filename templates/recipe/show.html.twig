@@ -58,7 +58,10 @@
   data-cooking-exit-label="{{ 'recipe.cooking_exit'|trans|e('html_attr') }}"
   data-cooking-progress-label="{{ 'recipe.cooking_progress'|trans|e('html_attr') }}"
   data-cooking-mark-label="{{ 'recipe.cooking_mark_step'|trans|e('html_attr') }}"
-  data-cooking-unmark-label="{{ 'recipe.cooking_unmark_step'|trans|e('html_attr') }}">
+  data-cooking-unmark-label="{{ 'recipe.cooking_unmark_step'|trans|e('html_attr') }}"
+  data-analytics-event-on-load="recipe_opened"
+  data-analytics-recipe-id="{{ recipe_id }}"
+  data-analytics-locale="{{ app.request.locale }}">
   <header class="recipe-header">
     <div class="recipe-header__eyebrow">{{ 'recipe.recipe'|trans }} · {{ ('locale.' ~ recipe_locale)|trans }}</div>
     <h1 itemprop="name">{{ recipe.title }}</h1>
@@ -74,7 +77,8 @@
     </ul>
     <div class="recipe-actions" aria-label="{{ 'recipe.actions'|trans }}">
       {{ render(path('community_favorite_button', {recipeId: recipe_id, return: app.request.requestUri})) }}
-      <button type="button" class="button button-secondary" data-share-recipe data-share-url="{{ canonical }}" data-share-title="{{ recipe.title|e('html_attr') }}" data-share-copied-label="{{ 'recipe.share_copied'|trans }}" data-share-shared-label="{{ 'recipe.share_shared'|trans }}" data-share-error-label="{{ 'recipe.share_error'|trans }}">{{ 'recipe.share'|trans }}</button>
+      <button type="button" class="button button-secondary" data-share-recipe data-share-url="{{ canonical }}" data-share-title="{{ recipe.title|e('html_attr') }}" data-share-copied-label="{{ 'recipe.share_copied'|trans }}" data-share-shared-label="{{ 'recipe.share_shared'|trans }}" data-share-error-label="{{ 'recipe.share_error'|trans }}"
+        data-analytics-recipe-id="{{ recipe_id }}" data-analytics-locale="{{ app.request.locale }}">{{ 'recipe.share'|trans }}</button>
       <p class="recipe-action-status visually-hidden" data-share-status role="status" aria-live="polite" hidden></p>
       <button type="button" class="button" data-cooking-mode-open>{{ 'recipe.start_cooking'|trans }}</button>
       {% if app.user %}
@@ -199,6 +203,10 @@
             title: related.title,
             url: path('recipe_public', related.contentLocale != app.request.locale ? {slug: related.slug, content_locale: related.contentLocale, from: app.request.requestUri} : {slug: related.slug, from: app.request.requestUri}),
             description: related.description,
+            analytics_recipe_id: related.id,
+            analytics_event: 'related_recipe_clicked',
+            analytics_surface: 'related',
+            analytics_rank: loop.index,
             meta: related.averageRating is not null ? [('home.rating_summary'|trans({'%rating%': related.averageRating|number_format(1), '%count%': related.ratingCount}))] : []
           }) }}
         {% endfor %}

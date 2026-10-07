@@ -66,6 +66,8 @@
           url: path('recipe_public', {slug: favorite.slug}),
           description: 'community.favorite_card_hint'|trans,
           meta: [],
+          analytics_recipe_id: favorite.recipe_id,
+          analytics_surface: 'favorites',
           footer: include('community/_favorite_card_actions.html.twig', {
             recipe_id: favorite.recipe_id,
             collections: collections,

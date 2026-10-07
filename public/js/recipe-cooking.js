@@ -30,6 +30,9 @@
     updateProgress();
   };
 
+  const analyticsLocale = article.dataset.analyticsLocale || document.documentElement.lang || 'es';
+  const analyticsRecipeId = article.dataset.analyticsRecipeId;
+
   const setCookingMode = (enabled) => {
     document.body.classList.toggle('cooking-mode', enabled);
     toggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
@@ -38,6 +41,10 @@
     updateProgress();
 
     if (enabled) {
+      window.FarturaAnalytics?.track('cooking_mode_started', {
+        recipe_id: analyticsRecipeId,
+        locale: analyticsLocale,
+      });
       window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       toggle.focus();
     }
@@ -48,7 +55,15 @@
     updateStep(step, initialCompleted);
 
     step.addEventListener('click', () => {
-      updateStep(step, step.getAttribute('aria-pressed') !== 'true');
+      const completed = step.getAttribute('aria-pressed') !== 'true';
+      updateStep(step, completed);
+      if (completed) {
+        window.FarturaAnalytics?.track('cooking_step_completed', {
+          recipe_id: analyticsRecipeId,
+          locale: analyticsLocale,
+          step_number: Number(step.dataset.cookingStepNumber || 0),
+        });
+      }
     });
 
     step.addEventListener('keydown', (event) => {
@@ -59,7 +74,14 @@
   });
 
   toggle.addEventListener('click', () => {
-    setCookingMode(toggle.getAttribute('aria-pressed') !== 'true');
+    const enabled = toggle.getAttribute('aria-pressed') !== 'true';
+    setCookingMode(enabled);
+    if (!enabled) {
+      window.FarturaAnalytics?.track('cooking_mode_exited', {
+        recipe_id: analyticsRecipeId,
+        locale: analyticsLocale,
+      });
+    }
   });
 
   progress.hidden = true;

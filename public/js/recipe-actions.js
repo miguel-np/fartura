@@ -44,6 +44,10 @@
               url,
             });
             announce(button.dataset.shareSharedLabel || 'Receta compartida.');
+            window.FarturaAnalytics?.track('recipe_shared', {
+              recipe_id: button.dataset.analyticsRecipeId,
+              locale: button.dataset.analyticsLocale || document.documentElement.lang || 'es',
+            });
             return;
           } catch (error) {
             if (error && error.name === 'AbortError') {
@@ -54,6 +58,10 @@
         }
 
         await fallbackToClipboard();
+        window.FarturaAnalytics?.track('recipe_shared', {
+          recipe_id: button.dataset.analyticsRecipeId,
+          locale: button.dataset.analyticsLocale || document.documentElement.lang || 'es',
+        });
       } catch (error) {
         announce(button.dataset.shareErrorLabel || 'No se ha podido compartir ni copiar el enlace.');
       }
