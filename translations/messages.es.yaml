@@ -207,6 +207,17 @@ community:
   reviews_kicker: Comunidad
   reviews_title: Opiniones
   rating_summary: '★ %rating% · %count% opiniones'
+  rating_count_one: '1 opinión de la comunidad'
+  rating_count_many: '%count% opiniones de la comunidad'
+  public_reviews_title: Opiniones de la comunidad
+  reviews_trust: 'Autor y fecha visibles para dar contexto. Las denuncias y la moderación se mantienen disponibles sin abandonar la receta.'
+  review_community_member: Miembro de la comunidad
+  review_visibility_public: Visible para la comunidad
+  review_visibility_hidden: Retirada de la vista pública
+  review_actions: Acciones sobre esta opinión
+  report_review: Denunciar esta opinión
+  owner_moderation_hint: 'Como responsable de la receta, puedes retirar esta opinión de la vista pública.'
+  review_form_help: 'Comparte qué te funcionó, qué mejorarías o si volverías a cocinarla.'
   no_rating_yet: Aún no hay valoraciones.
   anonymous_author: Usuario de Fartura
   reject_review: Rechazar opinión
