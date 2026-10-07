@@ -1,0 +1,70 @@
+{% extends 'base.html.twig' %}
+{% block title %}Privacidad y datos | Fartura{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+
+{% block body %}
+<main class="profile-page" aria-labelledby="privacy-title">
+  <div class="page-header">
+    <div>
+      <span class="section-kicker">Privacidad</span>
+      <h1 id="privacy-title">Tus datos y su ciclo de vida</h1>
+      <p class="page-intro">Puedes descargar los datos que Fartura mantiene sobre tu cuenta o solicitar su eliminación.</p>
+    </div>
+  </div>
+
+  <div class="profile-layout">
+    <section class="form-card" aria-labelledby="export-title">
+      <div class="section-header section-header--compact">
+        <div>
+          <span class="section-kicker">Portabilidad</span>
+          <h2 id="export-title">Exportar tus datos</h2>
+        </div>
+      </div>
+      <p>La exportación incluye identidad, recetas propias, favoritos, colecciones, opiniones, denuncias realizadas y metadatos de imágenes. Nunca incluye contraseñas, secretos 2FA, identificadores de sesión ni tokens temporales.</p>
+      <p class="form-actions">
+        <a class="profile-action" href="{{ path('account_privacy_export') }}"><strong>Descargar JSON</strong><span>Genera una copia estructurada de tus datos soportados por Fartura.</span></a>
+      </p>
+    </section>
+
+    <section class="form-card" aria-labelledby="retention-title">
+      <div class="section-header section-header--compact">
+        <div>
+          <span class="section-kicker">Retención</span>
+          <h2 id="retention-title">Qué ocurre con tus datos</h2>
+        </div>
+      </div>
+      <ul>
+        <li>Favoritos y colecciones privadas se eliminan al cerrar la cuenta.</li>
+        <li>Recetas y opiniones públicas se conservan, pero su autor se anonimiza para preservar la integridad del catálogo y la conversación.</li>
+        <li>Imágenes privadas se eliminan del almacenamiento y de su registro.</li>
+        <li>Sesiones activas se revocan y los tokens temporales se eliminan.</li>
+        <li>Los registros de moderación y seguridad se conservan solo cuando son necesarios para integridad, abuso o auditoría, sin conservar el correo ni secretos de autenticación.</li>
+      </ul>
+    </section>
+
+    <section class="form-card" aria-labelledby="delete-title">
+      <div class="section-header section-header--compact">
+        <div>
+          <span class="section-kicker">Eliminación</span>
+          <h2 id="delete-title">Cerrar y anonimizar la cuenta</h2>
+        </div>
+      </div>
+      <p>Esta acción es irreversible para los datos privados. Necesitas tu contraseña actual y, si utilizas 2FA, un segundo factor válido.</p>
+      <form method="post" action="{{ path('account_privacy_delete') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('account_privacy_delete') }}">
+        <p>
+          <label for="privacy-password">Contraseña actual</label>
+          <input id="privacy-password" name="current_password" type="password" autocomplete="current-password" required>
+        </p>
+        {% if user.twoFactorEnabled %}
+          <p>
+            <label for="privacy-second-factor">Segundo factor</label>
+            <input id="privacy-second-factor" name="second_factor" autocomplete="one-time-code" required>
+          </p>
+        {% endif %}
+        <p class="form-actions"><button type="submit">Cerrar y anonimizar mi cuenta</button></p>
+      </form>
+    </section>
+  </div>
+</main>
+{% endblock %}

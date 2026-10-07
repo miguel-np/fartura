@@ -55,6 +55,10 @@ deptrac:
       collectors:
         - type: directory
           value: src/Audit/.*
+    - name: Privacy
+      collectors:
+        - type: directory
+          value: src/Privacy/.*
 
   ruleset:
     Recipe: [Shared]
@@ -69,3 +73,4 @@ deptrac:
     ShoppingList: [Shared]
     Seo: [Shared]
     Audit: [Shared]
+    Privacy: [Shared, User, Media]
