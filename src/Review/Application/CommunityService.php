@@ -33,6 +33,14 @@ final class CommunityService
         private readonly Connection $connection,
     ) {}
 
+    public function isFavorite(string $userEmail, string $recipeId): bool
+    {
+        return false !== $this->connection->fetchOne(
+            'SELECT 1 FROM recipe_favorite WHERE user_id = :user AND recipe_id = :recipe',
+            ['user' => $this->userId($userEmail), 'recipe' => $recipeId],
+        );
+    }
+
     public function toggleFavorite(string $userEmail, string $recipeId): bool
     {
         $userId = $this->userId($userEmail);
@@ -312,9 +320,13 @@ final class CommunityService
             ['recipe' => $recipeId],
         );
 
+        if (false === $row) {
+            return ['count' => 0, 'average' => null];
+        }
+
         return [
             'count' => (int) ($row['count'] ?? 0),
-            'average' => null === $row['average'] ? null : round((float) $row['average'], 1),
+            'average' => null === ($row['average'] ?? null) ? null : round((float) $row['average'], 1),
         ];
     }
 
@@ -531,7 +543,6 @@ final class CommunityService
     {
         $limit = max(1, min($limit, 500));
 
-        /** @var list<array{id: string, target_type: string, target_id: string, reason: string, status: string, reporter_email: string, created_at: string, resolved_by: ?string, resolved_at: ?string}> */
         $sql = <<<'SQL'
             SELECT
                 cr.id,
@@ -554,6 +565,7 @@ final class CommunityService
             LIMIT {$limit}
             SQL;
 
+        /** @var list<array{id: string, target_type: string, target_id: string, reason: string, status: string, reporter_email: string, created_at: string, resolved_by: ?string, resolved_at: ?string}> */
         return $this->connection->fetchAllAssociative($sql);
     }
 
