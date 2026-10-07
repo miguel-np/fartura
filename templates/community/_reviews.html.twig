@@ -1,52 +1,77 @@
 <section aria-labelledby="reviews-title">
-  <h2 id="reviews-title">{{ 'community.reviews_count'|trans({'%count%': reviews|length}) }}</h2>
+  <div class="section-header section-header--compact">
+    <div>
+      <span class="section-kicker">{{ 'community.reviews_kicker'|trans }}</span>
+      <h2 id="reviews-title">{{ 'community.reviews_title'|trans }}</h2>
+      <p class="rating">
+        {% if review_summary.average is not null %}
+          {{ ('community.rating_summary'|trans({'%rating%': review_summary.average, '%count%': review_summary.count})) }}
+        {% else %}
+          {{ 'community.no_rating_yet'|trans }}
+        {% endif %}
+      </p>
+    </div>
+  </div>
+
   {% if reviews is empty %}
     <p class="empty-state">{{ 'community.no_reviews'|trans }}</p>
   {% else %}
-    {% for review in reviews %}
-      <article class="review">
-        <p class="rating" aria-label="{{ 'community.rating_aria'|trans({'%rating%': review.rating}) }}">
-          {%- for i in 1..5 -%}{{- i <= review.rating ? '★' : '☆' -}}{%- endfor -%}
-        </p>
-        {% if review.body %}<p>{{ review.body }}</p>{% endif %}
-        <time datetime="{{ review.created_at|date('c') }}">{{ review.created_at|date('d/m/Y') }}</time>
-        {% if app.user %}
-          <form class="inline-form" method="post" action="{{ path('community_report', {targetType: 'review', targetId: review.id}) }}">
-            <input type="hidden" name="_token" value="{{ csrf_token('report_review_' ~ review.id) }}">
-            <input type="hidden" name="_return" value="{{ return }}">
-            <label class="visually-hidden" for="review-report-reason-{{ review.id }}">{{ 'report.reason'|trans({}, 'moderation') }}</label>
-            <select id="review-report-reason-{{ review.id }}" name="reason" required>
-              <option value="">{{ 'report.select'|trans({}, 'moderation') }}</option>
-              <option value="spam">{{ 'reason.spam'|trans({}, 'moderation') }}</option>
-              <option value="abuse">{{ 'reason.abuse'|trans({}, 'moderation') }}</option>
-              <option value="offensive">{{ 'reason.offensive'|trans({}, 'moderation') }}</option>
-              <option value="impersonation">{{ 'reason.impersonation'|trans({}, 'moderation') }}</option>
-              <option value="illegal">{{ 'reason.illegal'|trans({}, 'moderation') }}</option>
-              <option value="advertising">{{ 'reason.advertising'|trans({}, 'moderation') }}</option>
-              <option value="other">{{ 'reason.other'|trans({}, 'moderation') }}</option>
-            </select>
-            <button type="submit" class="button button-ghost">{{ 'report.submit'|trans({}, 'moderation') }}</button>
-          </form>
-        {% endif %}
-      </article>
-    {% endfor %}
+    <div>
+      {% for review in reviews %}
+        <article class="review">
+          <p class="rating" aria-label="{{ 'community.rating_aria'|trans({'%rating%': review.rating}) }}">
+            {% for i in 1..5 %}{{ i <= review.rating ? '★' : '☆' }}{% endfor %}
+          </p>
+          {% if review.body %}<p>{{ review.body }}</p>{% endif %}
+          <p class="meta">
+            <span>{{ review.author_name|default('community.anonymous_author'|trans) }}</span>
+            <time datetime="{{ review.created_at|date('c') }}">{{ review.created_at|date('d/m/Y') }}</time>
+          </p>
+
+          {% if app.user %}
+            <form class="inline-form" method="post" action="{{ path('community_report', {targetType: 'review', targetId: review.id}) }}">
+              <input type="hidden" name="_token" value="{{ csrf_token('report_review_' ~ review.id) }}">
+              <input type="hidden" name="_return" value="{{ return }}">
+              <label class="visually-hidden" for="review-report-reason-{{ review.id }}">{{ 'report.reason'|trans({}, 'moderation') }}</label>
+              <select id="review-report-reason-{{ review.id }}" name="reason" required>
+                <option value="">{{ 'report.select'|trans({}, 'moderation') }}</option>
+                <option value="spam">{{ 'reason.spam'|trans({}, 'moderation') }}</option>
+                <option value="abuse">{{ 'reason.abuse'|trans({}, 'moderation') }}</option>
+                <option value="offensive">{{ 'reason.offensive'|trans({}, 'moderation') }}</option>
+                <option value="impersonation">{{ 'reason.impersonation'|trans({}, 'moderation') }}</option>
+                <option value="illegal">{{ 'reason.illegal'|trans({}, 'moderation') }}</option>
+                <option value="advertising">{{ 'reason.advertising'|trans({}, 'moderation') }}</option>
+                <option value="other">{{ 'reason.other'|trans({}, 'moderation') }}</option>
+              </select>
+              <button type="submit" class="button button-ghost">{{ 'report.submit'|trans({}, 'moderation') }}</button>
+            </form>
+          {% endif %}
+
+          {% if is_recipe_owner %}
+            <form class="inline-form" method="post" action="{{ path('community_review_reject', {recipeId: recipe_id, reviewId: review.id}) }}">
+              <input type="hidden" name="_token" value="{{ csrf_token('review_reject_' ~ review.id) }}">
+              <input type="hidden" name="_return" value="{{ return }}">
+              <button type="submit" class="button-danger button-small">{{ 'community.reject_review'|trans }}</button>
+            </form>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
   {% endif %}
 
   {% if app.user and my_reviews is not empty %}
-    <h3>Tu opinión</h3>
+    <h3>{{ 'community.my_review'|trans }}</h3>
     {% for review in my_reviews %}
       <article class="review review-own">
-        <p class="rating" aria-label="Valoración: {{ review.rating }} de 5">
-          {%- for i in 1..5 -%}
-            {{- i <= review.rating ? '★' : '☆' -}}
-          {%- endfor -%}
+        <p class="rating" aria-label="{{ 'community.rating_aria'|trans({'%rating%': review.rating}) }}">
+          {% for i in 1..5 %}{{ i <= review.rating ? '★' : '☆' }}{% endfor %}
         </p>
-        <p class="review-status">Estado: {{ review.status }}</p>
+        <p class="review-status">{{ ('community.review_status.' ~ review.status)|trans }}</p>
         <form method="post" action="{{ path('community_review_edit', {recipeId: recipe_id, reviewId: review.id}) }}">
           <input type="hidden" name="_token" value="{{ csrf_token('review_edit_' ~ review.id) }}">
           <input type="hidden" name="_return" value="{{ return }}">
           <p>
-            <label for="review-rating-{{ review.id }}">Valoración</label>
+            <label for="review-rating-{{ review.id }}">{{ 'community.rating'|trans }}</label>
             <select id="review-rating-{{ review.id }}" name="rating" required>
               {% for rating in 5..1 %}
                 <option value="{{ rating }}"{% if review.rating == rating %} selected{% endif %}>{{ rating }}</option>
@@ -54,44 +79,46 @@
             </select>
           </p>
           <p>
-            <label for="review-body-{{ review.id }}">Comentario</label>
+            <label for="review-body-{{ review.id }}">{{ 'community.comment_optional'|trans }}</label>
             <textarea id="review-body-{{ review.id }}" name="body" maxlength="2000">{{ review.body }}</textarea>
           </p>
           <p class="form-actions">
-            <button type="submit">Modificar opinión</button>
+            <button type="submit">{{ 'community.edit_review'|trans }}</button>
           </p>
         </form>
         <form method="post" action="{{ path('community_review_delete', {recipeId: recipe_id, reviewId: review.id}) }}">
           <input type="hidden" name="_token" value="{{ csrf_token('review_delete_' ~ review.id) }}">
           <input type="hidden" name="_return" value="{{ return }}">
-          <button type="submit" class="button-danger">Eliminar opinión</button>
+          <button type="submit" class="button-danger">{{ 'community.delete_review'|trans }}</button>
         </form>
       </article>
     {% endfor %}
   {% endif %}
 
-  {% if app.user %}
+  <div class="form-card">
     <h3>{{ 'community.leave_review'|trans }}</h3>
-    <form method="post" action="{{ path('community_review_create', {recipeId: recipe_id}) }}">
-      <input type="hidden" name="_token" value="{{ csrf_token('review_' ~ recipe_id) }}">
-      <input type="hidden" name="_return" value="{{ return }}">
-      <p>
-        <label for="review-rating">{{ 'community.rating'|trans }}</label>
-        <select id="review-rating" name="rating" required>
-          <option value="5">5 — {{ 'community.excellent'|trans }}</option>
-          <option value="4">4 — {{ 'community.very_good'|trans }}</option>
-          <option value="3">3 — {{ 'community.good'|trans }}</option>
-          <option value="2">2 — {{ 'community.fair'|trans }}</option>
-          <option value="1">1 — {{ 'community.poor'|trans }}</option>
-        </select>
-      </p>
-      <p>
-        <label for="review-body">{{ 'community.comment_optional'|trans }}</label>
-        <textarea id="review-body" name="body" maxlength="2000"></textarea>
-      </p>
-      <p class="form-actions"><button type="submit">{{ 'community.submit_review'|trans }}</button></p>
-    </form>
-  {% else %}
-    <p><a href="{{ path('app_login') }}">{{ 'community.login_to_review'|trans }}</a></p>
-  {% endif %}
+    {% if app.user %}
+      <form method="post" action="{{ path('community_review_create', {recipeId: recipe_id}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('review_' ~ recipe_id) }}">
+        <input type="hidden" name="_return" value="{{ return }}">
+        <p>
+          <label for="review-rating">{{ 'community.rating'|trans }}</label>
+          <select id="review-rating" name="rating" required>
+            <option value="5">5 — {{ 'community.excellent'|trans }}</option>
+            <option value="4">4 — {{ 'community.very_good'|trans }}</option>
+            <option value="3">3 — {{ 'community.good'|trans }}</option>
+            <option value="2">2 — {{ 'community.fair'|trans }}</option>
+            <option value="1">1 — {{ 'community.poor'|trans }}</option>
+          </select>
+        </p>
+        <p>
+          <label for="review-body">{{ 'community.comment_optional'|trans }}</label>
+          <textarea id="review-body" name="body" maxlength="2000"></textarea>
+        </p>
+        <p class="form-actions"><button type="submit">{{ 'community.submit_review'|trans }}</button></p>
+      </form>
+    {% else %}
+      <p><a href="{{ path('app_login') }}">{{ 'community.login_to_review'|trans }}</a></p>
+    {% endif %}
+  </div>
 </section>
