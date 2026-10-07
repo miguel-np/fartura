@@ -91,7 +91,7 @@ final class HomeTest extends WebTestCase
         $crawler = $client->request('GET', '/gl');
 
         self::assertResponseIsSuccessful();
-        self::assertSame(1, $crawler->filterXPath('//a[@href="/gl/receitas/' . $slug . '?content_locale=es"]')->count());
+        self::assertSame(1, $crawler->filterXPath('//a[contains(@href, "/gl/receitas/' . $slug . '?") and contains(@href, "content_locale=es") and contains(@href, "from=")]')->count());
         self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
         self::assertStringContainsString('Lingua: Castelán', (string) $client->getResponse()->getContent());
     }
@@ -151,6 +151,7 @@ final class HomeTest extends WebTestCase
             static fn($node): string => (string) $node->attr('href'),
         );
         self::assertCount(count(array_unique($links)), $links);
+        self::assertNotEmpty(array_filter($links, static fn(string $href): bool => str_contains($href, 'from=')));
 
         self::assertStringContainsString('Receta homepage 10', (string) $crawler->filterXPath('//*[@aria-labelledby="latest-recipes"]')->text());
         self::assertStringContainsString('Receta homepage 4', (string) $crawler->filterXPath('//*[@aria-labelledby="top-rated-recipes"]')->text());

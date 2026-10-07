@@ -3,8 +3,8 @@
 {% set collections_active = current_route in ['community_collections', 'community_collection_show'] %}
 {% set favorites_active = current_route == 'community_favorites' %}
 {% set profile_active = current_route in ['profile_edit', 'profile_reviews'] %}
-{% set home_active = current_route in ['home', 'recipe_public'] %}
-{% set explore_active = current_route == 'search_recipes' %}
+{% set home_active = current_route == 'home' %}
+{% set explore_active = current_route in ['search_recipes', 'recipe_public'] %}
 
 <header class="site-header">
   <nav class="site-nav" aria-label="{{ 'nav.main'|trans }}">
@@ -48,12 +48,11 @@
     </div>
 
     <div class="nav-search-wrap">
-      <form class="nav-search js-recipe-search" action="{{ path('search_recipes') }}" method="get" role="search" data-recipe-url-template="{{ path('recipe_public', {slug: '__SLUG__'}) }}" data-autocomplete-url="{{ path('search_autocomplete') }}" data-empty-label="{{ 'search.autocomplete_empty'|trans }}" data-error-label="{{ 'search.autocomplete_error'|trans }}" data-loading-label="{{ 'search.autocomplete_loading'|trans }}">
+      <form class="nav-search js-recipe-search" action="{{ path('search_recipes') }}" method="get" role="search" data-recipe-url-template="{{ path('recipe_public', {slug: '__SLUG__'}) }}" data-autocomplete-url="{{ path('search_autocomplete') }}" data-empty-label="{{ 'search.autocomplete_empty'|trans }}" data-error-label="{{ 'search.autocomplete_error'|trans }}">
         <label class="visually-hidden" for="nav-search-q">{{ 'search.label'|trans }}</label>
         <input id="nav-search-q" type="search" name="q" value="{{ app.request.query.get('q', '') }}" placeholder="{{ 'search.placeholder_short'|trans }}" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="nav-search-suggestions" aria-expanded="false">
         <button type="submit">{{ 'search.submit'|trans }}</button>
         <div id="nav-search-suggestions" class="search-suggestions" role="listbox" hidden></div>
-        <p class="search-suggestion-status visually-hidden" data-search-status role="status" aria-live="polite" hidden></p>
       </form>
     </div>
 

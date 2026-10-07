@@ -18,6 +18,9 @@ nav:
   mobile_profile: Perfil
   catalog: Catálogo
   language: Idioma
+  breadcrumbs: Migas de navegación
+  breadcrumb_home: Inicio
+  breadcrumb_explore: Explorar
 footer:
   description: Fartura — Plataforma profesional de receitas
 common:
@@ -41,6 +44,7 @@ search:
   question: Que queres cociñar?
   results_for: 'Resultados para «%query%» (%count%)'
   no_results: Non atopamos receitas que coincidan coa procura. Proba con outra palabra.
+  new_search: Nova procura
   autocomplete_loading: Cargando suxestións…
 home:
   eyebrow: Descubrimento de receitas
@@ -81,6 +85,7 @@ recipe:
   share: Compartir receita
   share_copied: Ligazón copiada
   back_to_discovery: Volver descubrir
+  back_to_results: Volver aos resultados
   ingredients_kicker: O que precisas
   steps_kicker: Como facelo
   next_kicker: Seguinte paso
