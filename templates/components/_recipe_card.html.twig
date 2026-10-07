@@ -6,7 +6,7 @@
   {% endif %}
   <div class="recipe-card__body">
     {% if eyebrow|default(null) %}<span class="section-kicker">{{ eyebrow }}</span>{% endif %}
-    <h{{ heading_level|default(3) }} class="recipe-card__title"><a href="{{ url }}">{{ title }}</a></h{{ heading_level|default(3) }}></h{{ heading_level|default(3) }}>
+    <h{{ heading_level|default(3) }} class="recipe-card__title"><a href="{{ url }}">{{ title }}</a></h{{ heading_level|default(3) }}>
     {% if description|default(null) %}
       <p class="recipe-card__description">{{ description|length > description_limit|default(140) ? description|slice(0, description_limit|default(140)) ~ '…' : description }}</p>
     {% endif %}

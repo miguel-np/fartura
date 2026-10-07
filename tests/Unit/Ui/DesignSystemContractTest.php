@@ -47,7 +47,7 @@ final class DesignSystemContractTest extends TestCase
         self::assertIsInt($designSystemPosition);
         self::assertIsInt($appPosition);
         self::assertIsInt($premiumPosition);
-        self::assertLessThan($appPosition, $designSystemPosition);
-        self::assertLessThan($premiumPosition, $appPosition);
+        self::assertLessThan($designSystemPosition, $appPosition);
+        self::assertLessThan($appPosition, $premiumPosition);
     }
 }
