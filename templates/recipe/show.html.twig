@@ -134,7 +134,7 @@
         {% for related in related_recipes %}
           {{ include('components/_recipe_card.html.twig', {
             title: related.title,
-            url: path('recipe_public', {slug: related.slug}),
+            url: path('recipe_public', related.contentLocale != app.request.locale ? {slug: related.slug, content_locale: related.contentLocale} : {slug: related.slug}),
             description: related.description,
             meta: related.averageRating is not null ? [('home.rating_summary'|trans({'%rating%': related.averageRating|number_format(1), '%count%': related.ratingCount}))] : []
           }) }}
