@@ -23,6 +23,7 @@ final class MetricsController
         $redisUp = 0;
         $asyncMessages = 0;
         $failedMessages = 0;
+        $http5xx = 0;
 
         try {
             $this->connection->executeQuery('SELECT 1')->fetchOne();
@@ -40,6 +41,7 @@ final class MetricsController
         try {
             $this->redis->ping();
             $redisUp = 1;
+            $http5xx = (int) ($this->redis->get('fartura:metrics:http:5xx') ?: 0);
         } catch (\Throwable) {
         }
 
@@ -59,6 +61,9 @@ final class MetricsController
             '# HELP fartura_messenger_failed_messages Messages currently in the failure queue.',
             '# TYPE fartura_messenger_failed_messages gauge',
             sprintf('fartura_messenger_failed_messages %d', $failedMessages),
+            '# HELP fartura_http_responses_total Total HTTP responses by status class.',
+            '# TYPE fartura_http_responses_total counter',
+            sprintf('fartura_http_responses_total{status_class="5xx"} %d', $http5xx),
             '',
         ]);
 
