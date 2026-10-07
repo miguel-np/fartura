@@ -170,6 +170,20 @@ class UserRecord implements PublicProfileUserInterface, PasswordAuthenticatedUse
         $this->revokeSessions();
     }
 
+    public function anonymizeForDeletion(): void
+    {
+        $this->email = 'deleted+' . $this->id . '@privacy.invalid';
+        $this->passwordHash = password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT);
+        $this->roles = ['ROLE_USER'];
+        $this->active = false;
+        $this->publicDisplayName = 'Usuario eliminado';
+        $this->twoFactorSecret = null;
+        $this->twoFactorRecoveryCodes = [];
+        $this->twoFactorEnabled = false;
+        $this->emailVerifiedAt = null;
+        $this->revokeSessions();
+    }
+
     public function email(): string
     {
         return $this->email;
