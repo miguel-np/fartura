@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace AppPrivacyUIHttp;
+namespace App\Privacy\UI\Http;
 
-use AppPrivacyApplicationPrivacyService;
-use AppUserApplicationSecurityTotpService;
-use AppUserApplicationSecurityTwoFactorSecretCipher;
-use AppUserInfrastructurePersistenceDoctrineEntityUserRecord;
-use PsrLogLoggerInterface;
-use SymfonyBundleFrameworkBundleControllerAbstractController;
-use SymfonyComponentDependencyInjectionAttributeAutowire;
-use SymfonyComponentDependencyInjectionAttributeTarget;
-use SymfonyComponentHttpFoundationJsonResponse;
-use SymfonyComponentHttpFoundationRequest;
-use SymfonyComponentHttpFoundationResponse;
-use SymfonyComponentPasswordHasherHasherUserPasswordHasherInterface;
-use SymfonyComponentRateLimiterRateLimiterFactoryInterface;
-use SymfonyComponentRoutingAttributeRoute;
-use SymfonyComponentSecurityCoreAuthenticationTokenStorageTokenStorageInterface;
-use SymfonyComponentSecurityHttpAttributeCurrentUser;
-use SymfonyComponentSecurityHttpAttributeIsGranted;
+use App\Privacy\Application\PrivacyService;
+use App\User\Application\Security\TotpService;
+use App\User\Application\Security\TwoFactorSecretCipher;
+use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
+use Psr\Log\LoggerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\Target;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[IsGranted('ROLE_USER')]
 final class PrivacyController extends AbstractController
