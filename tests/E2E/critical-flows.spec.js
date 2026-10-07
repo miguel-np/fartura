@@ -142,6 +142,11 @@ test.describe.serial('critical browser flows', () => {
     await expect(page.getByRole('heading', { name: collectionName, exact: true })).toBeVisible();
 
     await page.goto(`/es/recetas/${recipeSlug}`);
+    const existingReviewDelete = page.getByRole('button', { name: 'Eliminar opinión' });
+    if (await existingReviewDelete.count()) {
+      await existingReviewDelete.click();
+      await page.waitForURL(/recetas/);
+    }
     await page.getByLabel('Valoración').selectOption('5');
     await page.getByLabel('Comentario (opcional)').fill(reviewBody);
     await page.getByRole('button', { name: 'Enviar opinión' }).click();
