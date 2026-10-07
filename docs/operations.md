@@ -109,7 +109,25 @@ Caddy termina HTTPS y reenvía los headers necesarios. Symfony confía únicamen
 
 ### Media
 
-El primer despliegue sigue siendo de un solo VPS. La subida de media debe migrar a object storage/CDN antes de añadir múltiples nodos de aplicación; ese trabajo está trazado en #8.
+El primer despliegue sigue siendo de un solo VPS, pero las imágenes de receta no se almacenan en el disco del VPS.
+
+Producción usa **Cloudflare R2** como object storage mediante su API S3-compatible. La configuración de aplicación usa:
+
+- `AWS_REGION=auto`;
+- `AWS_ENDPOINT_URL=https://<ACCOUNT_ID>.r2.cloudflarestorage.com`;
+- `AWS_S3_BUCKET=<bucket privado de Fartura>`;
+- `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY` de un token R2 con permisos mínimos sobre ese bucket.
+
+Las credenciales viven únicamente en `/opt/fartura/.env` y no se versionan. El bucket debe permanecer privado y no debe habilitar acceso público. R2 cifra todos los objetos en reposo automáticamente con AES-256; por ello la aplicación no envía el header de SSE de AWS, que la API S3 de R2 no implementa. R2 sí admite checksums SHA-256, que el adapter de Fartura solicita en cada `PutObject`.
+
+El pipeline sigue siendo asíncrono:
+
+1. `POST /api/editor/media` valida tamaño, MIME y dimensiones.
+2. Se crea un `media_asset` en estado `pending` y se guarda el original privado.
+3. Messenger encola la generación de variantes `thumb`, `medium` y `large` en WebP.
+4. El worker actualiza el estado a `processing`, `ready` o `failed`.
+
+Para esta primera versión, Fartura mantiene las credenciales de R2 exclusivamente servidor-servidor. Si posteriormente se necesita entrega directa al navegador, se podrá añadir acceso temporal mediante URLs firmadas sin cambiar el backend de almacenamiento.
 
 
 ## CI/CD
