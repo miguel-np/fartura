@@ -103,7 +103,7 @@ recipe:
   related_kicker: Sigue descubriendo
   related_title: También te puede interesar
   related_text: Continúa desde esta receta hacia otras opciones del catálogo.
-  start_cooking: Comezar modo cociña
+  start_cooking: Empezar modo cocina
   exit_cooking: Salir del modo cocina
   cooking_mode_kicker: Modo cocina
   cooking_mode_hint: Sigue un paso cada vez. Tu posición se conserva al salir.
