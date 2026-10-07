@@ -33,6 +33,14 @@ final class CommunityService
         private readonly Connection $connection,
     ) {}
 
+    public function isFavorite(string $userEmail, string $recipeId): bool
+    {
+        return false !== $this->connection->fetchOne(
+            'SELECT 1 FROM recipe_favorite WHERE user_id = :user AND recipe_id = :recipe',
+            ['user' => $this->userId($userEmail), 'recipe' => $recipeId],
+        );
+    }
+
     public function toggleFavorite(string $userEmail, string $recipeId): bool
     {
         $userId = $this->userId($userEmail);
@@ -57,15 +65,68 @@ final class CommunityService
 
     public function createCollection(string $userEmail, string $name): string
     {
+        $name = trim($name);
+        if ('' === $name || mb_strlen($name) > 120) {
+            throw new InvalidArgumentException('Collection name is invalid.');
+        }
+
         $id = Uuid::v7()->toRfc4122();
         $this->connection->insert('recipe_collection', [
             'id' => $id,
             'user_id' => $this->userId($userEmail),
-            'name' => trim($name),
+            'name' => $name,
             'created_at' => (new DateTimeImmutable())->format('Y-m-d H:i:s'),
         ]);
 
         return $id;
+    }
+
+    public function addRecipeToCollection(string $userEmail, string $collectionId, string $recipeId): void
+    {
+        $updated = $this->connection->executeStatement(
+            'INSERT INTO recipe_collection_item (collection_id, recipe_id, created_at)
+             SELECT :collection, :recipe, CURRENT_TIMESTAMP
+             FROM recipe_collection
+             WHERE id = :collection AND user_id = :user
+             ON CONFLICT (collection_id, recipe_id) DO NOTHING',
+            [
+                'collection' => $collectionId,
+                'recipe' => $recipeId,
+                'user' => $this->userId($userEmail),
+            ],
+        );
+
+        if (1 !== $updated) {
+            $exists = $this->connection->fetchOne(
+                'SELECT 1 FROM recipe_collection WHERE id = :collection AND user_id = :user',
+                ['collection' => $collectionId, 'user' => $this->userId($userEmail)],
+            );
+            if (false === $exists) {
+                throw new InvalidArgumentException('Collection not found or not owned by the current user.');
+            }
+        }
+    }
+
+    public function removeRecipeFromCollection(string $userEmail, string $collectionId, string $recipeId): void
+    {
+        $deleted = $this->connection->executeStatement(
+            'DELETE FROM recipe_collection_item
+             WHERE collection_id = :collection
+               AND recipe_id = :recipe
+               AND EXISTS (
+                   SELECT 1 FROM recipe_collection
+                   WHERE id = :collection AND user_id = :user
+               )',
+            [
+                'collection' => $collectionId,
+                'recipe' => $recipeId,
+                'user' => $this->userId($userEmail),
+            ],
+        );
+
+        if (1 !== $deleted) {
+            throw new InvalidArgumentException('Collection item not found or collection not owned by the current user.');
+        }
     }
 
     public function addReview(string $userEmail, string $recipeId, int $rating, ?string $body): string
@@ -81,16 +142,14 @@ final class CommunityService
             'recipe_id' => $recipeId,
             'rating' => $rating,
             'body' => null === $body ? null : trim($body),
-            'status' => 'pending',
+            'status' => 'published',
             'created_at' => (new DateTimeImmutable())->format('Y-m-d H:i:s'),
         ]);
 
         return $id;
     }
 
-    /**
-     * @return list<array{id: string, rating: int, body: ?string, status: string, created_at: string}>
-     */
+    /** @return list<array{id: string, rating: int, body: ?string, status: string, created_at: string}> */
     public function myReviewsForRecipe(string $userEmail, string $recipeId): array
     {
         /** @var list<array{id: string, rating: int, body: ?string, status: string, created_at: string}> */
@@ -103,6 +162,59 @@ final class CommunityService
         );
     }
 
+    /**
+     * @return list<array{id: string, recipe_id: string, slug: string, title: string, rating: int, body: ?string, status: string, created_at: string}>
+     */
+    public function listUserReviews(string $userEmail, string $locale): array
+    {
+        /** @var list<array{id: string, recipe_id: string, slug: string, title: string, rating: int, body: ?string, status: string, created_at: string}> */
+        return $this->connection->fetchAllAssociative(
+            <<<'SQL'
+            WITH localized AS (
+                SELECT
+                    r.id AS recipe_id,
+                    s.slug,
+                    l.title,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY r.id
+                        ORDER BY CASE WHEN l.locale = :locale THEN 0 ELSE 1 END, l.locale ASC
+                    ) AS locale_rank
+                FROM recipe r
+                INNER JOIN recipe_localized_slug s
+                    ON s.recipe_id = r.id
+                   AND s.is_current = TRUE
+                   AND s.is_public = TRUE
+                INNER JOIN recipe_localization l
+                    ON l.recipe_id = s.recipe_id
+                   AND l.locale = s.locale
+                   AND l.slug = s.slug
+                   AND l.is_published = TRUE
+                INNER JOIN recipe_version v
+                    ON v.id = l.version_id
+                   AND v.status = 'published'
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM content_moderation cm
+                    WHERE cm.target_type = 'recipe'
+                      AND cm.target_id = r.id
+                      AND cm.visibility = 'hidden'
+                )
+            )
+            SELECT rv.id, rv.recipe_id, localized.slug, localized.title,
+                   rv.rating, rv.body, rv.status, rv.created_at
+            FROM recipe_review rv
+            INNER JOIN localized
+                ON localized.recipe_id = rv.recipe_id
+               AND localized.locale_rank = 1
+            WHERE rv.user_id = :user
+            ORDER BY rv.created_at DESC
+            SQL,
+            [
+                'user' => $this->userId($userEmail),
+                'locale' => $locale,
+            ],
+        );
+    }
+
     public function updateReview(string $userEmail, string $reviewId, string $recipeId, int $rating, ?string $body): void
     {
         if ($rating < 1 || $rating > 5) {
@@ -111,7 +223,9 @@ final class CommunityService
 
         $updated = $this->connection->executeStatement(
             "UPDATE recipe_review
-             SET rating = :rating, body = :body, status = 'pending'
+             SET rating = :rating,
+                 body = :body,
+                 status = CASE WHEN status = 'rejected' THEN 'rejected' ELSE 'published' END
              WHERE id = :id AND recipe_id = :recipe AND user_id = :user",
             [
                 'rating' => $rating,
@@ -143,6 +257,40 @@ final class CommunityService
         }
     }
 
+    public function isRecipeOwner(string $userEmail, string $recipeId): bool
+    {
+        return false !== $this->connection->fetchOne(
+            'SELECT 1 FROM recipe WHERE id = :recipe AND author_id = :owner',
+            ['recipe' => $recipeId, 'owner' => $this->userId($userEmail)],
+        );
+    }
+
+    public function rejectReviewAsRecipeOwner(string $ownerEmail, string $recipeId, string $reviewId): void
+    {
+        $updated = $this->connection->executeStatement(
+            "UPDATE recipe_review rv
+             SET status = 'rejected'
+             WHERE rv.id = :review
+               AND rv.recipe_id = :recipe
+               AND rv.status IN ('published', 'approved')
+               AND EXISTS (
+                   SELECT 1
+                   FROM recipe r
+                   WHERE r.id = rv.recipe_id
+                     AND r.author_id = :owner
+               )",
+            [
+                'review' => $reviewId,
+                'recipe' => $recipeId,
+                'owner' => $this->userId($ownerEmail),
+            ],
+        );
+
+        if (1 !== $updated) {
+            throw new InvalidArgumentException('Review not found or current user is not the recipe owner.');
+        }
+    }
+
     public function moderateReview(string $reviewId, string $status): void
     {
         if (!in_array($status, ['approved', 'rejected'], true)) {
@@ -150,6 +298,194 @@ final class CommunityService
         }
 
         $this->connection->update('recipe_review', ['status' => $status], ['id' => $reviewId]);
+    }
+
+    /**
+     * @return array{count: int, average: ?float}
+     */
+    public function reviewSummary(string $recipeId): array
+    {
+        $row = $this->connection->fetchAssociative(
+            "SELECT COUNT(*) AS count, AVG(rating) AS average
+             FROM recipe_review rv
+             WHERE rv.recipe_id = :recipe
+               AND rv.status IN ('published', 'approved')
+               AND NOT EXISTS (
+                   SELECT 1
+                   FROM content_moderation cm
+                   WHERE cm.target_type = 'review'
+                     AND cm.target_id = rv.id
+                     AND cm.visibility = 'hidden'
+               )",
+            ['recipe' => $recipeId],
+        );
+
+        if (false === $row) {
+            return ['count' => 0, 'average' => null];
+        }
+
+        return [
+            'count' => (int) ($row['count'] ?? 0),
+            'average' => null === ($row['average'] ?? null) ? null : round((float) $row['average'], 1),
+        ];
+    }
+
+    /**
+     * @return list<array{id: string, rating: int, body: ?string, created_at: string, author_name: ?string}>
+     */
+    public function approvedReviewsForRecipe(string $recipeId): array
+    {
+        /** @var list<array{id: string, rating: int, body: ?string, created_at: string, author_name: ?string}> */
+        return $this->connection->fetchAllAssociative(
+            "SELECT rv.id, rv.rating, rv.body, rv.created_at, u.public_display_name AS author_name
+             FROM recipe_review rv
+             INNER JOIN app_user u ON u.id = rv.user_id
+             WHERE rv.recipe_id = :recipe
+               AND rv.status IN ('published', 'approved')
+               AND NOT EXISTS (
+                   SELECT 1
+                   FROM content_moderation cm
+                   WHERE cm.target_type = 'review'
+                     AND cm.target_id = rv.id
+                     AND cm.visibility = 'hidden'
+               )
+             ORDER BY rv.created_at DESC
+             LIMIT 50",
+            ['recipe' => $recipeId],
+        );
+    }
+
+    /** @return list<array{id: string, name: string, created_at: string, item_count: int}> */
+    public function listCollections(string $userEmail): array
+    {
+        /** @var list<array{id: string, name: string, created_at: string, item_count: int}> */
+        return $this->connection->fetchAllAssociative(
+            'SELECT c.id, c.name, c.created_at, COUNT(i.recipe_id) AS item_count
+             FROM recipe_collection c
+             LEFT JOIN recipe_collection_item i ON i.collection_id = c.id
+             WHERE c.user_id = :user
+             GROUP BY c.id, c.name, c.created_at
+             ORDER BY c.created_at DESC',
+            ['user' => $this->userId($userEmail)],
+        );
+    }
+
+    /**
+     * @return array{id: string, name: string, created_at: string, items: list<array{recipe_id: string, slug: string, title: string}>}|null
+     */
+    public function getCollectionForUser(string $userEmail, string $collectionId, string $locale): ?array
+    {
+        $collection = $this->connection->fetchAssociative(
+            'SELECT id, name, created_at
+             FROM recipe_collection
+             WHERE id = :collection AND user_id = :user',
+            ['collection' => $collectionId, 'user' => $this->userId($userEmail)],
+        );
+
+        if (false === $collection) {
+            return null;
+        }
+
+        /** @var list<array{recipe_id: string, slug: string, title: string}> $items */
+        $items = $this->connection->fetchAllAssociative(
+            <<<'SQL'
+            WITH localized AS (
+                SELECT
+                    r.id AS recipe_id,
+                    s.slug,
+                    l.title,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY r.id
+                        ORDER BY CASE WHEN l.locale = :locale THEN 0 ELSE 1 END, l.locale ASC
+                    ) AS locale_rank
+                FROM recipe r
+                INNER JOIN recipe_collection_item i ON i.recipe_id = r.id
+                INNER JOIN recipe_localized_slug s
+                    ON s.recipe_id = r.id
+                   AND s.is_current = TRUE
+                   AND s.is_public = TRUE
+                INNER JOIN recipe_localization l
+                    ON l.recipe_id = s.recipe_id
+                   AND l.locale = s.locale
+                   AND l.slug = s.slug
+                   AND l.is_published = TRUE
+                INNER JOIN recipe_version v
+                    ON v.id = l.version_id
+                   AND v.status = 'published'
+                WHERE i.collection_id = :collection
+                  AND NOT EXISTS (
+                      SELECT 1 FROM content_moderation cm
+                      WHERE cm.target_type = 'recipe'
+                        AND cm.target_id = r.id
+                        AND cm.visibility = 'hidden'
+                  )
+            )
+            SELECT recipe_id, slug, title
+            FROM localized
+            WHERE locale_rank = 1
+            ORDER BY title ASC
+            SQL,
+            ['collection' => $collectionId, 'locale' => $locale],
+        );
+
+        return [
+            'id' => (string) $collection['id'],
+            'name' => (string) $collection['name'],
+            'created_at' => (string) $collection['created_at'],
+            'items' => $items,
+        ];
+    }
+
+    /** @return list<array{id: string, name: string, created_at: string, item_count: int}> */
+    public function listCollectionsForRecipeManager(string $userEmail): array
+    {
+        return $this->listCollections($userEmail);
+    }
+
+    /** @return list<array{recipe_id: string, slug: string, title: string}> */
+    public function listFavoriteRecipes(string $userEmail, string $locale): array
+    {
+        /** @var list<array{recipe_id: string, slug: string, title: string}> */
+        return $this->connection->fetchAllAssociative(
+            <<<'SQL'
+            WITH localized AS (
+                SELECT
+                    r.id AS recipe_id,
+                    s.slug,
+                    l.title,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY r.id
+                        ORDER BY CASE WHEN l.locale = :locale THEN 0 ELSE 1 END, l.locale ASC
+                    ) AS locale_rank
+                FROM recipe r
+                INNER JOIN recipe_favorite f ON f.recipe_id = r.id
+                INNER JOIN recipe_localized_slug s
+                    ON s.recipe_id = r.id
+                   AND s.is_current = TRUE
+                   AND s.is_public = TRUE
+                INNER JOIN recipe_localization l
+                    ON l.recipe_id = s.recipe_id
+                   AND l.locale = s.locale
+                   AND l.slug = s.slug
+                   AND l.is_published = TRUE
+                INNER JOIN recipe_version v
+                    ON v.id = l.version_id
+                   AND v.status = 'published'
+                WHERE f.user_id = :user
+                  AND NOT EXISTS (
+                      SELECT 1 FROM content_moderation cm
+                      WHERE cm.target_type = 'recipe'
+                        AND cm.target_id = r.id
+                        AND cm.visibility = 'hidden'
+                  )
+            )
+            SELECT recipe_id, slug, title
+            FROM localized
+            WHERE locale_rank = 1
+            ORDER BY title ASC
+            SQL,
+            ['user' => $this->userId($userEmail), 'locale' => $locale],
+        );
     }
 
     /**
@@ -207,9 +543,8 @@ final class CommunityService
     {
         $limit = max(1, min($limit, 500));
 
-        /** @var list<array{id: string, target_type: string, target_id: string, reason: string, status: string, reporter_email: string, created_at: string, resolved_by: ?string, resolved_at: ?string}> */
-        return $this->connection->fetchAllAssociative(
-            'SELECT
+        $sql = <<<'SQL'
+            SELECT
                 cr.id,
                 cr.target_type,
                 cr.target_id,
@@ -219,12 +554,19 @@ final class CommunityService
                 cr.created_at,
                 resolver.email AS resolved_by,
                 cr.resolved_at
-             FROM content_report cr
-             INNER JOIN app_user reporter ON reporter.id = cr.reporter_id
-             LEFT JOIN app_user resolver ON resolver.id = cr.resolved_by
-             ORDER BY CASE cr.status WHEN \'reported\' THEN 0 WHEN \'reviewing\' THEN 1 ELSE 2 END, cr.created_at ASC
-             LIMIT ' . $limit,
-        );
+            FROM content_report cr
+            INNER JOIN app_user reporter ON reporter.id = cr.reporter_id
+            LEFT JOIN app_user resolver ON resolver.id = cr.resolved_by
+            ORDER BY CASE cr.status
+                WHEN 'reported' THEN 0
+                WHEN 'reviewing' THEN 1
+                ELSE 2
+            END, cr.created_at ASC
+            LIMIT {$limit}
+            SQL;
+
+        /** @var list<array{id: string, target_type: string, target_id: string, reason: string, status: string, reporter_email: string, created_at: string, resolved_by: ?string, resolved_at: ?string}> */
+        return $this->connection->fetchAllAssociative($sql);
     }
 
     public function resolveReport(string $adminEmail, string $reportId, string $status): void
@@ -331,64 +673,6 @@ final class CommunityService
                 'target_type' => $targetType,
                 'target_id' => $targetId,
             ],
-        );
-    }
-
-    public function isFavorite(string $userEmail, string $recipeId): bool
-    {
-        return (bool) $this->connection->fetchOne(
-            'SELECT 1 FROM recipe_favorite WHERE user_id = :user AND recipe_id = :recipe',
-            ['user' => $this->userId($userEmail), 'recipe' => $recipeId],
-        );
-    }
-
-    /** @return list<array{recipe_id: string, slug: string, title: string}> */
-    public function listFavoriteRecipes(string $userEmail): array
-    {
-        /** @var list<array{recipe_id: string, slug: string, title: string}> */
-        return $this->connection->fetchAllAssociative(
-            "SELECT f.recipe_id, r.slug, v.title
-             FROM recipe_favorite f
-             INNER JOIN recipe r ON r.id = f.recipe_id
-             INNER JOIN recipe_version v ON v.recipe_id = r.id AND v.status = 'published'
-             WHERE f.user_id = :user
-             ORDER BY f.created_at DESC",
-            ['user' => $this->userId($userEmail)],
-        );
-    }
-
-    /** @return list<array{id: string, name: string, created_at: string}> */
-    public function listCollections(string $userEmail): array
-    {
-        /** @var list<array{id: string, name: string, created_at: string}> */
-        return $this->connection->fetchAllAssociative(
-            'SELECT id, name, created_at
-             FROM recipe_collection
-             WHERE user_id = :user
-             ORDER BY created_at DESC',
-            ['user' => $this->userId($userEmail)],
-        );
-    }
-
-    /** @return list<array{id: string, rating: int, body: ?string, created_at: string}> */
-    public function approvedReviewsForRecipe(string $recipeId): array
-    {
-        /** @var list<array{id: string, rating: int, body: ?string, created_at: string}> */
-        return $this->connection->fetchAllAssociative(
-            "SELECT id, rating, body, created_at
-             FROM recipe_review
-             WHERE recipe_id = :recipe
-               AND status = 'approved'
-               AND NOT EXISTS (
-                   SELECT 1
-                   FROM content_moderation cm
-                   WHERE cm.target_type = 'review'
-                     AND cm.target_id = recipe_review.id
-                     AND cm.visibility = 'hidden'
-               )
-             ORDER BY created_at DESC
-             LIMIT 50",
-            ['recipe' => $recipeId],
         );
     }
 

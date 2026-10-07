@@ -1,0 +1,17 @@
+{% if collections is not empty %}
+  <form method="post" action="{{ path('community_collection_add') }}" class="form-actions">
+    <input type="hidden" name="_token" value="{{ csrf_token('collection_item') }}">
+    <input type="hidden" name="recipe_id" value="{{ recipe_id }}">
+    <input type="hidden" name="_return" value="{{ return }}">
+    <label class="visually-hidden" for="favorite-collection-{{ recipe_id }}">{{ 'community.add_to_collection'|trans }}</label>
+    <select id="favorite-collection-{{ recipe_id }}" name="collection_id" required>
+      <option value="">{{ 'community.choose_collection'|trans }}</option>
+      {% for collection in collections %}
+        <option value="{{ collection.id }}">{{ collection.name }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">{{ 'community.add_to_collection'|trans }}</button>
+  </form>
+{% else %}
+  <a href="{{ path('community_collections') }}">{{ 'community.create_collection_first'|trans }}</a>
+{% endif %}

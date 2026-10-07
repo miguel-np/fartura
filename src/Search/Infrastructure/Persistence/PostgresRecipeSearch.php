@@ -30,6 +30,7 @@ final class PostgresRecipeSearch implements SearchEngine
         $rows = $this->connection->fetchAllAssociative(
             'WITH ranked AS (
                 SELECT
+                    l.recipe_id,
                     s.slug,
                     l.title,
                     l.description,
@@ -57,7 +58,7 @@ final class PostgresRecipeSearch implements SearchEngine
                   )
                   AND (position(lower(:query) in lower(l.title)) > 0 OR position(lower(:query) in lower(coalesce(l.description, \'\'))) > 0)
             )
-            SELECT slug, title, description, locale
+            SELECT recipe_id, slug, title, description, locale
             FROM ranked
             WHERE row_number = 1
             ORDER BY title ASC
@@ -66,6 +67,7 @@ final class PostgresRecipeSearch implements SearchEngine
         );
 
         return array_map(static fn(array $row): array => [
+            'recipe_id' => (string) $row['recipe_id'],
             'slug' => (string) $row['slug'],
             'title' => (string) $row['title'],
             'description' => null === $row['description'] ? null : (string) $row['description'],

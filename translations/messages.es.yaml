@@ -95,6 +95,9 @@ recipe:
   meta_fallback: Receta de Fartura
   language: Idioma
   by_author: 'Por %name%'
+  related_kicker: Sigue descubriendo
+  related_title: También te puede interesar
+  related_text: Continúa desde esta receta hacia otras opciones del catálogo.
 editorial:
   my_recipes: Mis recetas
   new_recipe: Nueva receta
@@ -146,7 +149,7 @@ editorial:
 admin:
   dashboard: Panel de administración
   moderation: Moderación de opiniones
-  moderation_help: Revisa las opiniones pendientes de los usuarios antes de que se publiquen.
+  moderation_help: Las opiniones nuevas se publican de inmediato; esta cola solo conserva casos pendientes heredados.
   view_moderation_queue: Ver cola de moderación
   editorial_help: Crea y publica recetas desde el panel editorial.
   pending_reviews: Opiniones pendientes
@@ -195,12 +198,43 @@ community:
   favorite_added: Receta guardada en tus favoritos.
   favorite_removed: Receta eliminada de tus favoritos.
   rating_invalid: La valoración debe estar entre 1 y 5.
-  review_submitted: Gracias por tu opinión. Se publicará cuando pase la moderación.
+  review_submitted: Gracias por tu opinión. Ya está publicada.
   review_edited: Opinión modificada.
   review_edit_failed: No se ha podido modificar la opinión.
   review_delete_failed: No se ha podido eliminar la opinión.
   collection_name_invalid: El nombre de la colección es obligatorio y no puede superar los 120 caracteres.
   collection_created: Colección creada.
+  reviews_kicker: Comunidad
+  reviews_title: Opiniones
+  rating_summary: '★ %rating% · %count% opiniones'
+  no_rating_yet: Aún no hay valoraciones.
+  anonymous_author: Usuario de Fartura
+  reject_review: Rechazar opinión
+  review_rejected: Opinión rechazada y retirada de la vista pública.
+  review_reject_forbidden: No puedes moderar esta opinión.
+  my_review: Tu opinión
+  edit_review: Modificar opinión
+  delete_review: Eliminar opinión
+  review_status:
+    published: Publicada
+    approved: Publicada
+    rejected: Rechazada
+    pending: Pendiente heredada
+  collection: Colección
+  collection_list_title: Tus colecciones
+  collection_list_intro: Entra en una colección para recorrer sus recetas y seguir cocinando desde el mismo contexto.
+  collection_recipe_count: '%count% recetas'
+  view_collection: Ver colección
+  back_to_favorites: Volver a favoritos
+  back_to_collections: Volver a colecciones
+  collection_empty: Esta colección todavía no contiene recetas.
+  explore_favorites: Explorar favoritos
+  add_to_collection: Añadir
+  choose_collection: Elige una colección
+  create_collection_first: Crea una colección para organizar tus recetas.
+  collection_item_added: Receta añadida a la colección.
+  collection_item_failed: No se ha podido actualizar la colección.
+  remove_from_collection: Quitar de la colección
 registration:
   title: Crear cuenta
   heading: Crear cuenta
@@ -252,6 +286,16 @@ profile:
   name_required_before_publish: Añade tu nombre público al perfil antes de publicar recetas.
   save: Guardar cambios
   saved: Perfil actualizado.
+  my_reviews: Mis opiniones
+  my_reviews_text: Revisa tus valoraciones y comentarios publicados en Fartura.
+  my_reviews_intro: Un historial personal de lo que has valorado, con acceso directo a cada receta.
+  my_reviews_empty: Todavía no has publicado ninguna opinión. Explora recetas y comparte qué te ha parecido.
+  back_to_profile: Volver a mi perfil
+  review_status:
+    published: Publicada
+    approved: Publicada
+    rejected: Rechazada
+    pending: Pendiente heredada
 difficulty:
   easy: Fácil
   medium: Media
