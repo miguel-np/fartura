@@ -150,7 +150,7 @@
             title: related.title,
             url: path('recipe_public', related.contentLocale != app.request.locale ? {slug: related.slug, content_locale: related.contentLocale} : {slug: related.slug}),
             description: related.description,
-            analytics_recipe_id: related.recipe_id,
+            analytics_recipe_id: related.id,
             analytics_event: 'related_recipe_clicked',
             analytics_surface: 'related',
             analytics_rank: loop.index,
