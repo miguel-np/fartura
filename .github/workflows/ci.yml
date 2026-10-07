@@ -17,6 +17,7 @@ jobs:
       AWS_S3_BUCKET: fartura-ci-media
       AWS_ACCESS_KEY_ID: ci-access-key
       AWS_SECRET_ACCESS_KEY: ci-secret-key
+      MAILER_MODE: php_mail
       MAILER_FROM: no-reply@localhost
       FARTURA_METRICS_TOKEN: ci-metrics-token
 
@@ -306,6 +307,7 @@ jobs:
           AWS_S3_BUCKET=${AWS_S3_BUCKET}
           AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
           AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+          MAILER_MODE=${MAILER_MODE}
           MAILER_FROM=${MAILER_FROM}
           FARTURA_METRICS_TOKEN=${FARTURA_METRICS_TOKEN}
           EOF
