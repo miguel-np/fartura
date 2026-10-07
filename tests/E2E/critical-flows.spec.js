@@ -133,8 +133,10 @@ test.describe.serial('critical browser flows', () => {
 
     await page.getByRole('button', { name: /Guardar en favoritos/ }).click();
     await expect(page).toHaveURL(/\/es\/recetas\//);
+    await expect(page.getByRole('button', { name: /Guardado en favoritos/ })).toBeVisible({ timeout: 10000 });
     await page.locator('nav.site-nav').getByRole('link', { name: 'Favoritos', exact: true }).click();
-    await expect(page.getByRole('link', { name: recipeTitle })).toBeVisible();
+    await expect(page).toHaveURL(/\/es\/favoritos/);
+    await expect(page.getByRole('link', { name: recipeTitle })).toBeVisible({ timeout: 10000 });
 
     await page.locator('nav.site-nav').getByRole('link', { name: 'Colecciones', exact: true }).click();
     await page.getByLabel('Nueva colección').fill(collectionName);
