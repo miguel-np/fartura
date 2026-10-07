@@ -43,17 +43,9 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
             $rows,
         );
 
-        $latestCandidates = array_slice(
-            $this->rankingPolicy->rank($candidates, RankingProfile::HomepageLatest),
-            0,
-            self::LATEST_LIMIT,
-        );
-        $latestIds = $this->ids($latestCandidates);
-
         $topRatedPool = array_values(array_filter(
             $candidates,
-            static fn(RankingCandidate $candidate): bool => !isset($latestIds[$candidate->id])
-                && (int) $rowsById[$candidate->id]['rating_count'] >= self::TOP_RATED_MINIMUM,
+            static fn(RankingCandidate $candidate): bool => (int) $rowsById[$candidate->id]['rating_count'] >= self::TOP_RATED_MINIMUM,
         ));
         $topRatedCandidates = array_slice(
             $this->rankingPolicy->rank($topRatedPool, RankingProfile::HomepageTopRated),
@@ -61,6 +53,17 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
             self::TOP_RATED_LIMIT,
         );
         $topRatedIds = $this->ids($topRatedCandidates);
+
+        $latestPool = array_values(array_filter(
+            $candidates,
+            static fn(RankingCandidate $candidate): bool => !isset($topRatedIds[$candidate->id]),
+        ));
+        $latestCandidates = array_slice(
+            $this->rankingPolicy->rank($latestPool, RankingProfile::HomepageLatest),
+            0,
+            self::LATEST_LIMIT,
+        );
+        $latestIds = $this->ids($latestCandidates);
 
         $differentPool = array_values(array_filter(
             $candidates,
