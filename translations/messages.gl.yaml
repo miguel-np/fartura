@@ -103,11 +103,15 @@ recipe:
   related_kicker: Continúa descubrindo
   related_title: Tamén che pode interesar
   related_text: Continúa desde esta receita cara a outras opcións do catálogo.
-  cooking_start: Comezar modo cociña
-  cooking_exit: Saír do modo cociña
-  cooking_progress: 'Progreso: %completed% de %total% pasos completados.'
-  cooking_mark_step: 'Marcar como completado'
-  cooking_unmark_step: 'Marcar como pendente'
+  start_cooking: Comezar modo cociña
+  exit_cooking: Salir del modo cocina
+  cooking_mode_kicker: Modo cocina
+  cooking_mode_hint: Sigue un paso cada vez. Tu posición se conserva al salir.
+  previous_step: Paso anterior
+  next_step: Siguiente paso
+  step_progress: '%current% de %total%'
+  decrease_servings: Reducir raciones
+  increase_servings: Aumentar raciones
   share_shared: Receita compartida.
   share_error: Non se puido compartir nin copiar a ligazón.
 editorial:

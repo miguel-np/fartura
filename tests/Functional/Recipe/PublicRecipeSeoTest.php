@@ -71,6 +71,26 @@ final class PublicRecipeSeoTest extends WebTestCase
         self::assertResponseRedirects('/es/recetas/empanada-nueva', 301);
     }
 
+
+    public function testRecipeExperienceExposesCookingModeProgressAndScalableServings(): void
+    {
+        $client = static::createClient();
+        [, $spanishSlug] = $this->givenPublishedRecipe();
+
+        $client->request('GET', '/es/recetas/' . $spanishSlug);
+
+        self::assertResponseIsSuccessful();
+        $crawler = $client->getCrawler();
+
+        self::assertCount(1, $crawler->filterXPath('//*[@data-cooking-mode-open]'));
+        self::assertSame('2', $crawler->filterXPath('//*[@data-servings-output]')->text());
+        self::assertSame('1', $crawler->filterXPath('//*[@data-recipe-step="1"]')->attr('data-recipe-step'));
+        self::assertSame('500', $crawler->filterXPath('//*[@data-ingredient-quantity]')->attr('data-ingredient-quantity'));
+        self::assertStringContainsString('1 de 1', $crawler->filterXPath('//*[@data-cooking-progress]')->text());
+        self::assertSame('Siguiente paso', $crawler->filterXPath('//*[@data-cooking-next]')->attr('data-next-label'));
+        self::assertStringContainsString('Empezar modo cocina', (string) $client->getResponse()->getContent());
+    }
+
     /** @return array{string, string, string} */
     private function givenPublishedRecipe(): array
     {
@@ -131,7 +151,7 @@ final class PublicRecipeSeoTest extends WebTestCase
 
     private function version(int $number, string $title): RecipeVersion
     {
-        $version = RecipeVersion::draft($number, $title);
+        $version = RecipeVersion::draft($number, $title, 'Descripción de prueba.', 10, 20, 2, 'easy');
         $version->addIngredient(new RecipeIngredient('harina', '500', 'g', null, 1, false));
         $version->addStep(new RecipeStep(1, 'Amasar y hornear.'));
 
