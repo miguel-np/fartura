@@ -240,10 +240,6 @@ final class CommunityUiController extends AbstractController
     #[IsGranted('ROLE_USER')]
     public function collectionAdd(Request $request, #[CurrentUser] UserInterface $user): Response
     {
-        if (!$this->isCsrfTokenValid('collection_item_' . $collectionId, (string) $request->request->get('_token'))) {
-            throw $this->createAccessDeniedException('Invalid CSRF token.');
-        }
-
         try {
             $collectionId = (string) $request->request->get('collection_id');
             if (!$this->isCsrfTokenValid('collection_item', (string) $request->request->get('_token'))) {
