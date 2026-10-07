@@ -12,7 +12,7 @@ use Symfony\Component\Uid\Uuid;
 
 final readonly class DoctrineIdempotencyStore implements IdempotencyStore
 {
-    private const LEASE_SECONDS = 7200;
+    private const LEASE_SECONDS = 3000;
 
     public function __construct(private Connection $connection) {}
 
