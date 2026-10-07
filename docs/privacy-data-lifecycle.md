@@ -1,0 +1,43 @@
+# Privacidad y ciclo de vida de datos
+
+## Inventario
+
+| Categoría | Finalidad | Retención | Tratamiento al cerrar la cuenta |
+| --- | --- | --- | --- |
+| Identidad (email, nombre público, estado) | Autenticación y perfil | Mientras la cuenta exista | El email se sustituye por un identificador no contactable y el nombre pasa a «Usuario eliminado» |
+| Credenciales | Autenticación | Mientras la cuenta exista | El hash se sustituye por un valor aleatorio inutilizable |
+| Verificación de email | Seguridad de cuenta | Mientras sea necesario | Se elimina |
+| Sesiones | Mantener sesiones autenticadas | Máximo TTL configurado del registro de sesión | Revocación inmediata |
+| Tokens temporales | Verificación y recuperación | Hasta caducidad; limpieza posterior a 30 días | Eliminación inmediata |
+| Favoritos | Funcionalidad personal | Mientras la cuenta exista | Eliminación |
+| Colecciones | Funcionalidad personal | Mientras la cuenta exista | Eliminación de colección e ítems |
+| Opiniones | Contenido público y confianza | Mientras el contenido sea útil para la comunidad | Se conserva el contenido; la cuenta autora queda anonimizada |
+| Recetas propias | Catálogo público y continuidad editorial | Mientras la receta esté publicada o sea necesaria para integridad | Se conserva; el autor queda anonimizado |
+| Imágenes privadas | Publicación y procesado de recetas | Mientras el asset exista | Eliminación del objeto y del registro |
+| Denuncias | Moderación, abuso e integridad | Hasta 24 meses si están resueltas | Se conserva mientras sea necesario y se elimina tras el plazo |
+| Auditoría y seguridad | Detección de abuso, seguridad y trazabilidad | Según necesidad operativa | Solo identificadores internos/pseudónimos; nunca secretos |
+| Analítica derivada | Métricas agregadas del producto | Solo mientras sea necesaria para métricas agregadas | No existe almacenamiento de perfiles analíticos personales en la aplicación actual |
+
+## Exportación
+
+La ruta /es/cuenta/privacidad/exportar genera un JSON con los datos soportados por el producto.
+
+La exportación incluye identidad, recetas propias, favoritos, colecciones, opiniones, denuncias realizadas y metadatos de imágenes. No incluye hashes de contraseña, secretos 2FA, identificadores de sesión ni tokens temporales.
+
+## Eliminación y anonimización
+
+La cuenta no se elimina físicamente porque recipe.author_id y otros registros de integridad necesitan una referencia estable. En su lugar se aplica una anonimización irreversible:
+
+- email no contactable y nombre público genérico;
+- cuenta desactivada;
+- credenciales y 2FA invalidados;
+- sesiones revocadas;
+- favoritos y colecciones eliminados;
+- contenido público mantenido sin identidad personal;
+- medios privados eliminados.
+
+La operación mantiene las referencias necesarias para integridad y auditoría.
+
+## Minimización de logs
+
+Los eventos de seguridad usan el identificador interno de usuario cuando necesitan correlación. No deben registrar email, contraseñas, tokens, códigos 2FA, identificadores de sesión ni cabeceras completas. Los logs de aplicación se emiten a stderr; la retención final de esos logs debe configurarse con el mismo o menor horizonte que la necesidad operativa.
