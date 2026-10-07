@@ -495,33 +495,6 @@ final class CommunityService
     }
 
     /**
-     * @return array{favorites: int, collections: int, reviews: int, recipes: int}
-     */
-    public function personalSummary(string $userEmail): array
-    {
-        $userId = $this->userId($userEmail);
-
-        return [
-            'favorites' => (int) $this->connection->fetchOne(
-                'SELECT COUNT(*) FROM recipe_favorite WHERE user_id = :user',
-                ['user' => $userId],
-            ),
-            'collections' => (int) $this->connection->fetchOne(
-                'SELECT COUNT(*) FROM recipe_collection WHERE user_id = :user',
-                ['user' => $userId],
-            ),
-            'reviews' => (int) $this->connection->fetchOne(
-                'SELECT COUNT(*) FROM recipe_review WHERE user_id = :user',
-                ['user' => $userId],
-            ),
-            'recipes' => (int) $this->connection->fetchOne(
-                'SELECT COUNT(*) FROM recipe WHERE author_id = :user',
-                ['user' => $userId],
-            ),
-        ];
-    }
-
-    /**
      * @return array{created: bool, id: string}
      */
     public function createReport(string $userEmail, string $targetType, string $targetId, string $reason): array
