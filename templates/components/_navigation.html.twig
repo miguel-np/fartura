@@ -3,8 +3,8 @@
 {% set collections_active = current_route in ['community_collections', 'community_collection_show'] %}
 {% set favorites_active = current_route == 'community_favorites' %}
 {% set profile_active = current_route in ['profile_edit', 'profile_reviews'] %}
-{% set home_active = current_route in ['home', 'recipe_public'] %}
-{% set explore_active = current_route == 'search_recipes' %}
+{% set home_active = current_route == 'home' %}
+{% set explore_active = current_route in ['search_recipes', 'recipe_public'] %}
 
 <header class="site-header">
   <nav class="site-nav" aria-label="{{ 'nav.main'|trans }}">

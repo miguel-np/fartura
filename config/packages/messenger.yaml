@@ -19,3 +19,7 @@ framework:
           auto_setup: false
           use_notify: true
     routing: { }
+    buses:
+      messenger.bus.default:
+        middleware:
+          - 'App\Shared\Messenger\IdempotencyMiddleware'

@@ -22,6 +22,9 @@
 <style>
 .recipe-ingredients-toolbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-block:0 .75rem}.servings-control{display:inline-flex;align-items:center;gap:.5rem}.servings-control span{min-width:2rem;text-align:center;font-weight:800}.recipe-progress{display:grid;gap:.5rem;margin-block:0 1rem;color:var(--color-muted);font-size:.9rem}.recipe-progress progress{width:100%;height:.5rem;accent-color:var(--color-primary)}.recipe-steps li.is-current{margin-inline:-.5rem;padding-inline:.5rem;border-radius:var(--radius);background:#fff8ed}.cooking-mode[hidden]{display:none}.cooking-mode{position:fixed;inset:0;z-index:100;overflow:auto;background:var(--color-bg);padding:clamp(1rem,4vw,3rem)}.cooking-mode__topbar,.cooking-mode__content{width:min(100%,62rem);margin-inline:auto}.cooking-mode__topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding-block-end:1.25rem;border-block-end:1px solid var(--color-border)}.cooking-mode__topbar h2{margin:0;font-size:clamp(1.5rem,4vw,2.5rem)}.cooking-mode__content{padding-block:clamp(2rem,7vw,5rem)}.cooking-mode__hint{color:var(--color-muted);margin-block:0 1rem}.cooking-mode__step{max-width:52rem;margin-inline:auto;font-size:clamp(1.35rem,3.5vw,2rem);line-height:1.45}.cooking-mode__step li{display:grid;grid-template-columns:2.5rem minmax(0,1fr);gap:.75rem;list-style:none}.cooking-mode__step .step-number{width:2.5rem;height:2.5rem}.cooking-mode__step p{margin:0}.cooking-mode__step .step-extra{display:block;margin-block-start:.75rem;color:var(--color-muted);font-size:1rem}.cooking-mode__controls{display:flex;justify-content:space-between;gap:1rem;max-width:52rem;margin:2.5rem auto 0}body.is-cooking{overflow:hidden}@media(max-width:640px){.recipe-ingredients-toolbar{align-items:flex-start;flex-direction:column}.servings-control{width:100%;justify-content:space-between}.servings-control button{flex:1}.cooking-mode{padding:1rem}.cooking-mode__topbar{position:sticky;top:0;padding-block:.5rem 1rem;background:var(--color-bg)}.cooking-mode__controls{position:sticky;bottom:0;padding-block:1rem;background:linear-gradient(transparent,var(--color-bg) 20%)}.cooking-mode__controls>*{flex:1}}
 </style>
+  <style>
+    .recipe-breadcrumbs{margin-block-end:1rem}.recipe-breadcrumbs ol{display:flex;flex-wrap:wrap;list-style:none;margin:0;padding:0}.recipe-breadcrumbs li+li::before{content:"›";margin-inline-end:.5rem}
+  </style>
 {% endblock %}
 
 {% block javascripts %}
@@ -31,13 +34,34 @@
 {% endblock %}
 
 {% block body %}
+{% set context_url = app.request.query.get('from') %}
+{% set back_url = path('home') %}
+{% set back_label = 'recipe.back_to_discovery'|trans %}
+{% if context_url == '/es' or context_url starts with '/es/' or context_url == '/gl' or context_url starts with '/gl/' %}
+  {% set back_url = context_url %}
+  {% if context_url == '/es/buscar' or context_url starts with '/es/buscar?' or context_url == '/gl/procurar' or context_url starts with '/gl/procurar?' %}
+    {% set back_label = 'recipe.back_to_results'|trans %}
+  {% endif %}
+{% endif %}
+
+<nav class="recipe-breadcrumbs" aria-label="{{ 'nav.breadcrumbs'|trans }}">
+  <ol>
+    <li><a href="{{ path('home') }}">{{ 'nav.breadcrumb_home'|trans }}</a></li>
+    <li><a href="{{ path('search_recipes') }}">{{ 'nav.breadcrumb_explore'|trans }}</a></li>
+    <li aria-current="page">{{ recipe.title }}</li>
+  </ol>
+</nav>
+
 <article class="recipe-page" itemscope itemtype="https://schema.org/Recipe"
   data-cooking-mode
   data-cooking-enter-label="{{ 'recipe.cooking_start'|trans|e('html_attr') }}"
   data-cooking-exit-label="{{ 'recipe.cooking_exit'|trans|e('html_attr') }}"
   data-cooking-progress-label="{{ 'recipe.cooking_progress'|trans|e('html_attr') }}"
   data-cooking-mark-label="{{ 'recipe.cooking_mark_step'|trans|e('html_attr') }}"
-  data-cooking-unmark-label="{{ 'recipe.cooking_unmark_step'|trans|e('html_attr') }}">
+  data-cooking-unmark-label="{{ 'recipe.cooking_unmark_step'|trans|e('html_attr') }}"
+  data-analytics-event-on-load="recipe_opened"
+  data-analytics-recipe-id="{{ recipe_id }}"
+  data-analytics-locale="{{ app.request.locale }}">
   <header class="recipe-header">
     <div class="recipe-header__eyebrow">{{ 'recipe.recipe'|trans }} · {{ ('locale.' ~ recipe_locale)|trans }}</div>
     <h1 itemprop="name">{{ recipe.title }}</h1>
@@ -53,7 +77,8 @@
     </ul>
     <div class="recipe-actions" aria-label="{{ 'recipe.actions'|trans }}">
       {{ render(path('community_favorite_button', {recipeId: recipe_id, return: app.request.requestUri})) }}
-      <button type="button" class="button button-secondary" data-share-recipe data-share-url="{{ canonical }}" data-share-title="{{ recipe.title|e('html_attr') }}" data-share-copied-label="{{ 'recipe.share_copied'|trans }}" data-share-shared-label="{{ 'recipe.share_shared'|trans }}" data-share-error-label="{{ 'recipe.share_error'|trans }}">{{ 'recipe.share'|trans }}</button>
+      <button type="button" class="button button-secondary" data-share-recipe data-share-url="{{ canonical }}" data-share-title="{{ recipe.title|e('html_attr') }}" data-share-copied-label="{{ 'recipe.share_copied'|trans }}" data-share-shared-label="{{ 'recipe.share_shared'|trans }}" data-share-error-label="{{ 'recipe.share_error'|trans }}"
+        data-analytics-recipe-id="{{ recipe_id }}" data-analytics-locale="{{ app.request.locale }}">{{ 'recipe.share'|trans }}</button>
       <p class="recipe-action-status visually-hidden" data-share-status role="status" aria-live="polite" hidden></p>
       <button type="button" class="button" data-cooking-mode-open>{{ 'recipe.start_cooking'|trans }}</button>
       {% if app.user %}
@@ -74,7 +99,7 @@
           <button type="submit" class="button button-ghost">{{ 'report.submit'|trans({}, 'moderation') }}</button>
         </form>
       {% endif %}
-      <a class="button button-ghost" href="{{ path('home') }}">{{ 'recipe.back_to_discovery'|trans }}</a>
+      <a class="button button-ghost" href="{{ back_url|default(path('home')) }}">{{ back_label|default('recipe.back_to_discovery'|trans) }}</a>
     </div>
   </header>
 
@@ -176,8 +201,12 @@
         {% for related in related_recipes %}
           {{ include('components/_recipe_card.html.twig', {
             title: related.title,
-            url: path('recipe_public', related.contentLocale != app.request.locale ? {slug: related.slug, content_locale: related.contentLocale} : {slug: related.slug}),
+            url: path('recipe_public', related.contentLocale != app.request.locale ? {slug: related.slug, content_locale: related.contentLocale, from: app.request.requestUri} : {slug: related.slug, from: app.request.requestUri}),
             description: related.description,
+            analytics_recipe_id: related.id,
+            analytics_event: 'related_recipe_clicked',
+            analytics_surface: 'related',
+            analytics_rank: loop.index,
             meta: related.averageRating is not null ? [('home.rating_summary'|trans({'%rating%': related.averageRating|number_format(1), '%count%': related.ratingCount}))] : []
           }) }}
         {% endfor %}

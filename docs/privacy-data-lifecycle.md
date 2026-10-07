@@ -16,13 +16,15 @@
 | Imágenes privadas | Publicación y procesado de recetas | Mientras el asset exista | Eliminación del objeto y del registro |
 | Denuncias | Moderación, abuso e integridad | Hasta 24 meses si están resueltas | Se conserva mientras sea necesario y se elimina tras el plazo |
 | Auditoría y seguridad | Detección de abuso, seguridad y trazabilidad | Según necesidad operativa | Solo identificadores internos/pseudónimos; nunca secretos |
-| Analítica derivada | Métricas agregadas del producto | Solo mientras sea necesaria para métricas agregadas | No existe almacenamiento de perfiles analíticos personales en la aplicación actual |
+| Analítica de producto | Métricas agregadas de descubrimiento y funnel | 90 días para eventos brutos | Se elimina el vínculo con la cuenta (\`user_id=NULL\`) al cerrar la cuenta |
 
 ## Exportación
 
 La ruta /es/cuenta/privacidad/exportar genera un JSON con los datos soportados por el producto.
 
 La exportación incluye identidad, recetas propias, favoritos, colecciones, opiniones, denuncias realizadas y metadatos de imágenes. No incluye hashes de contraseña, secretos 2FA, identificadores de sesión ni tokens temporales.
+
+La analítica de producto no contiene contenido libre ni datos de contacto; sus eventos se mantienen anonimizados al cerrar la cuenta.
 
 ## Eliminación y anonimización
 
@@ -34,10 +36,13 @@ La cuenta no se elimina físicamente porque recipe.author_id y otros registros d
 - sesiones revocadas;
 - favoritos y colecciones eliminados;
 - contenido público mantenido sin identidad personal;
-- medios privados eliminados.
+- medios privados eliminados;
+- eventos de analítica desvinculados de la cuenta.
 
 La operación mantiene las referencias necesarias para integridad y auditoría.
 
 ## Minimización de logs
 
 Los eventos de seguridad usan el identificador interno de usuario cuando necesitan correlación. No deben registrar email, contraseñas, tokens, códigos 2FA, identificadores de sesión ni cabeceras completas. Los logs de aplicación se emiten a stderr; la retención final de esos logs debe configurarse con el mismo o menor horizonte que la necesidad operativa.
+
+La analítica de producto está separada de los logs operativos y sigue el contrato documentado en \`docs/product-analytics.md\`.

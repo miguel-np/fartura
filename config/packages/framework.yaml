@@ -28,6 +28,11 @@ framework:
       rate:
         interval: '1 minute'
         amount: 10
+    analytics_ingest:
+      policy: sliding_window
+      limit: 120
+      interval: '1 minute'
+      cache_pool: cache.abuse_rate_limiter
     password_reset:
       policy: sliding_window
       limit: 5
