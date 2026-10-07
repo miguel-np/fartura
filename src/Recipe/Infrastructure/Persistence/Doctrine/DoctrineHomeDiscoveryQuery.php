@@ -224,7 +224,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                                         CURRENT_TIMESTAMP::timestamp
                                         - COALESCE(l.modified_at, l.published_at)
                                     )
-                                ) / 31557600.0
+                                ) / 2592000.0
                             )
                         )
                     END AS freshness_score,
