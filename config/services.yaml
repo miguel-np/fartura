@@ -34,6 +34,9 @@ services:
     arguments:
       $bucket: '%env(AWS_S3_BUCKET)%'
 
+  App\Shared\Messenger\IdempotencyStore:
+    alias: App\Shared\Messenger\Infrastructure\Doctrine\DoctrineIdempotencyStore
+
   Aws\S3\S3Client:
     arguments:
       - {
@@ -54,10 +57,6 @@ services:
     arguments:
       $redis: '@Redis'
       $prefix: 'fartura_session:'
-
-  App\Shared\UI\Http\MetricsController:
-    arguments:
-      $metricsToken: '%env(FARTURA_METRICS_TOKEN)%'
 
   App\Shared\Infrastructure\Session\SessionRegistry:
     arguments:
