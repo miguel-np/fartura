@@ -3,7 +3,13 @@
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
-<div class="page-header">
+<div class="page-header"
+  data-analytics-event-on-load="collection_entered"
+  data-analytics-collection-id="{{ collection.id }}"
+  data-analytics-surface="collection"
+  data-analytics-locale="{{ app.request.locale }}"
+  data-analytics-exit-event="collection_exited"
+>
   <div>
     <span class="section-kicker">{{ 'community.collection'|trans }}</span>
     <h1>{{ collection.name }}</h1>
@@ -21,8 +27,17 @@
 {% else %}
   <ul class="recipe-grid">
     {% for recipe in collection.items %}
-      <li class="recipe-card">
-        <h2><a href="{{ path('recipe_public', {slug: recipe.slug}) }}">{{ recipe.title }}</a></h2>
+      <li class="recipe-card" data-analytics-impression="recipe_impression"
+    data-analytics-recipe-id="{{ recipe.recipe_id }}"
+    data-analytics-surface="collection"
+    data-analytics-locale="{{ app.request.locale }}">
+        <h2><a href="{{ path('recipe_public', {slug: recipe.slug}) }}"
+          data-analytics-event="related_recipe_clicked"
+          data-analytics-recipe-id="{{ recipe.recipe_id }}"
+          data-analytics-surface="collection"
+          data-analytics-locale="{{ app.request.locale }}"
+          data-analytics-rank="{{ loop.index }}"
+        >{{ recipe.title }}</a></h2>
         <form method="post" action="{{ path('community_collection_remove', {collectionId: collection.id}) }}">
           <input type="hidden" name="_token" value="{{ csrf_token('collection_item_' ~ collection.id) }}">
           <input type="hidden" name="recipe_id" value="{{ recipe.recipe_id }}">

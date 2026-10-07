@@ -5,7 +5,12 @@
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
-<section class="profile-page" aria-labelledby="collections-title">
+<section class="profile-page" aria-labelledby="collections-title"
+  data-analytics-event-on-load="collection_entered"
+  data-analytics-surface="collections"
+  data-analytics-locale="{{ app.request.locale }}"
+  data-analytics-exit-event="collection_exited"
+>
   <div class="page-header">
     <div>
       <span class="section-kicker">{{ 'community.collections_kicker'|trans }}</span>

@@ -7,7 +7,7 @@
   <div class="hero__eyebrow">{{ 'home.eyebrow'|trans }}</div>
   <h1>{{ 'home.heading'|trans }}</h1>
   <p class="hero__intro">{{ 'home.intro'|trans }}</p>
-  <form class="hero-search js-recipe-search" action="{{ path('search_recipes') }}" method="get" role="search" data-recipe-url-template="{{ path('recipe_public', {slug: '__SLUG__'}) }}" data-autocomplete-url="{{ path('search_autocomplete') }}" data-empty-label="{{ 'search.autocomplete_empty'|trans }}" data-error-label="{{ 'search.autocomplete_error'|trans }}" data-loading-label="{{ 'search.autocomplete_loading'|trans }}">
+  <form class="hero-search js-recipe-search" action="{{ path('search_recipes') }}" method="get" role="search" data-recipe-url-template="{{ path('recipe_public', {slug: '__SLUG__'}) }}" data-autocomplete-url="{{ path('search_autocomplete') }}" data-empty-label="{{ 'search.autocomplete_empty'|trans }}" data-error-label="{{ 'search.autocomplete_error'|trans }}" data-loading-label="{{ 'search.autocomplete_loading'|trans }}" data-analytics-submit-event="search_started" data-analytics-surface="home" data-analytics-locale="{{ app.request.locale }}">
     <label class="visually-hidden" for="home-search-q">{{ 'search.label'|trans }}</label>
     <input id="home-search-q" type="search" name="q" placeholder="{{ 'search.placeholder_home'|trans }}" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="home-search-suggestions" aria-expanded="false">
     <button type="submit">{{ 'search.submit'|trans }}</button>

@@ -158,6 +158,10 @@ final class PrivacyService
             $connection->executeStatement('DELETE FROM recipe_favorite WHERE user_id = :user_id', ['user_id' => $userId]);
             $connection->executeStatement('DELETE FROM media_asset WHERE uploader_id = :user_id', ['user_id' => $userId]);
             $connection->executeStatement('DELETE FROM user_security_token WHERE user_id = :user_id', ['user_id' => $userId]);
+            $connection->executeStatement(
+                "UPDATE product_analytics_event SET user_id = NULL, actor_type = 'anonymous' WHERE user_id = :user_id",
+                ['user_id' => $userId],
+            );
 
             $user->anonymizeForDeletion();
             $this->entityManager->flush();

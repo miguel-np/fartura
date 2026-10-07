@@ -55,6 +55,10 @@ deptrac:
       collectors:
         - type: directory
           value: src/Audit/.*
+    - name: Analytics
+      collectors:
+        - type: directory
+          value: src/Analytics/.*
     - name: Privacy
       collectors:
         - type: directory
@@ -73,4 +77,5 @@ deptrac:
     ShoppingList: [Shared]
     Seo: [Shared]
     Audit: [Shared]
+    Analytics: [Shared]
     Privacy: [Shared, User, Media]

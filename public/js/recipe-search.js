@@ -63,6 +63,11 @@
         link.setAttribute('role', 'option');
         link.setAttribute('aria-selected', 'false');
         link.dataset.searchOptionIndex = String(index);
+        link.dataset.analyticsEvent = 'autocomplete_selected';
+        link.dataset.analyticsRecipeId = typeof result.recipe_id === 'string' ? result.recipe_id : '';
+        link.dataset.analyticsSurface = 'search';
+        link.dataset.analyticsLocale = input.closest('form')?.dataset.analyticsLocale || document.documentElement.lang || 'es';
+        link.dataset.analyticsRank = String(index + 1);
         link.textContent = result.title;
         listbox.appendChild(link);
       });
