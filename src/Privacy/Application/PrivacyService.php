@@ -63,7 +63,7 @@ final class PrivacyService
                     )),
                     'slug_history' => array_values(array_filter(
                         $slugs,
-                        static fn (array $row): bool => (string) $row['recipe_id'] === $id,
+                        static fn(array $row): bool => (string) $row['recipe_id'] === $id,
                     )),
                 ];
             }
