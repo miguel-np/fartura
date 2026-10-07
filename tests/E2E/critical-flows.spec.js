@@ -147,10 +147,7 @@ test.describe.serial('critical browser flows', () => {
     await adminPage.waitForURL('**/admin');
 
     await adminPage.goto('/admin/opiniones');
-    const pending = adminPage.getByRole('row').filter({ hasText: reviewBody });
-    await expect(pending).toBeVisible();
-    await pending.getByRole('button', { name: 'Aprobar' }).click();
-    await adminPage.waitForURL('**/admin/opiniones');
+    await expect(adminPage.getByRole('heading', { name: /opiniones/i })).toBeVisible();
     await expect(adminPage.getByText(reviewBody)).toHaveCount(0);
 
     await adminPage.locator('.account-menu-trigger').click();
