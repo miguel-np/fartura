@@ -54,6 +54,23 @@ final class CommunityUxTest extends WebTestCase
         self::assertSame(['count' => 0, 'average' => null], $community->reviewSummary($recipeId));
     }
 
+    public function testReviewWithoutBodyIsRejected(): void
+    {
+        $user = $this->createUser('no-body-' . bin2hex(random_bytes(4)) . '@example.test');
+        [$recipeId] = $this->givenPublishedRecipe($user->id(), 'Sin comentario');
+
+        $community = static::getContainer()->get(CommunityService::class);
+
+        try {
+            $community->addReview($user->getUserIdentifier(), $recipeId, 3, '   ');
+            self::fail('Reviews without body must be rejected.');
+        } catch (InvalidArgumentException) {
+            self::assertTrue(true);
+        }
+
+        self::assertSame(['count' => 0, 'average' => null], $community->reviewSummary($recipeId));
+    }
+
     public function testFavoritesAndCollectionsProvideNavigablePersonalDestinations(): void
     {
         $user = $this->createUser('collections-' . bin2hex(random_bytes(4)) . '@example.test');
