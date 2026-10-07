@@ -82,7 +82,7 @@ final class GenerateImageVariantsHandlerTest extends TestCase
 
         $putCalls = 0;
         $paths = [];
-        $storage->expects(self::exactly(6))
+        $storage->expects(self::exactly(5))
             ->method('putPrivate')
             ->willReturnCallback(
                 function (string $path, string $contents, string $mimeType) use (&$putCalls, &$paths): void {
@@ -112,13 +112,14 @@ final class GenerateImageVariantsHandlerTest extends TestCase
             [
                 'recipes/variants/cccccccc-cccc-7ccc-8ccc-cccccccccccc/thumb.webp',
                 'recipes/variants/cccccccc-cccc-7ccc-8ccc-cccccccccccc/medium.webp',
+                'recipes/variants/cccccccc-cccc-7ccc-8ccc-cccccccccccc/thumb.webp',
+                'recipes/variants/cccccccc-cccc-7ccc-8ccc-cccccccccccc/medium.webp',
                 'recipes/variants/cccccccc-cccc-7ccc-8ccc-cccccccccccc/large.webp',
             ],
             $paths,
         );
-        self::assertSame($paths[0], $paths[3]);
-        self::assertSame($paths[1], $paths[4]);
-        self::assertSame($paths[2], $paths[5]);
+        self::assertSame($paths[0], $paths[2]);
+        self::assertSame($paths[1], $paths[3]);
     }
 
     public function testAlreadyReadyAssetIsANoOpForDuplicateDelivery(): void
