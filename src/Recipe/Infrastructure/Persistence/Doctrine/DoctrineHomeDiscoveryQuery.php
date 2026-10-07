@@ -337,6 +337,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                 'freshness' => null === $row['freshness_score'] ? null : (float) $row['freshness_score'],
                 'popularity' => (float) $row['popularity_score'],
                 'favorites' => (float) $row['favorites_score'],
+                'exploration' => 1.0 / (1.0 + (int) $row['rating_count']),
                 'taxonomy_relation' => null,
                 'context' => null,
             ],

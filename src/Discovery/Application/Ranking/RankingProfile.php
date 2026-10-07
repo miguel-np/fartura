@@ -41,9 +41,10 @@ enum RankingProfile: string
                 RankingSignal::LocaleMatch->value => 0.05,
             ],
             self::HomepageDifferent => [
-                RankingSignal::Freshness->value => 0.55,
-                RankingSignal::Quality->value => 0.30,
-                RankingSignal::Favorites->value => 0.10,
+                RankingSignal::Exploration->value => 0.60,
+                RankingSignal::Freshness->value => 0.15,
+                RankingSignal::Quality->value => 0.15,
+                RankingSignal::Favorites->value => 0.05,
                 RankingSignal::LocaleMatch->value => 0.05,
             ],
             self::Related => [

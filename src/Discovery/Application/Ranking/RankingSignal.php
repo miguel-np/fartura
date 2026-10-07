@@ -15,4 +15,5 @@ enum RankingSignal: string
     case Interaction = 'interaction';
     case TaxonomyRelation = 'taxonomy_relation';
     case Context = 'context';
+    case Exploration = 'exploration';
 }

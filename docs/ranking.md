@@ -29,6 +29,7 @@ Todas las señales se normalizan a [0, 1].
 | freshness | decae linealmente durante aproximadamente un año y se acota a [0,1] |
 | popularity | número de valoraciones, con saturación en 20 |
 | favorites | número de favoritos, con saturación en 20 |
+| exploration | `1 / (1 + número de valoraciones)` para elevar recetas poco exploradas |
 | interaction | reservado para analítica de comportamiento; no se informa todavía |
 | taxonomy_relation | reservado para relaciones taxonómicas explícitas; no se informa todavía |
 | context | reservado para contexto de navegación; no se informa todavía |
@@ -40,7 +41,7 @@ Las señales no disponibles no aportan cero: se excluye su peso del denominador 
 - Search: texto primero; locale, calidad, popularidad, favoritos y actualidad actúan como factores ponderados.
 - Homepage latest: actualidad y calidad primero, con pequeñas correcciones por popularidad, favoritos y locale.
 - Homepage top-rated: valoración/calidad como señal principal y volumen de valoraciones como apoyo.
-- Homepage different: busca variedad excluyendo primero lo que ya ocupa las secciones principales; después prioriza actualidad y calidad.
+- Homepage different: busca variedad excluyendo primero lo que ya ocupa las secciones principales; después prioriza baja exploración, actualidad y calidad.
 - Related: reserva peso para taxonomía y contexto. En v1, al no disponer aún de esas señales, el peso restante se renormaliza entre calidad, popularidad, actualidad y locale.
 
 Todos los empates se resuelven por tieBreaker y, finalmente, por id, lo que hace el resultado reproducible.
