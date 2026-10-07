@@ -19,6 +19,7 @@ security:
 
     main:
       lazy: true
+      session_fixation_strategy: migrate
       provider: users
       user_checker: App\User\Infrastructure\Security\FarturaUserChecker
       login_throttling:
