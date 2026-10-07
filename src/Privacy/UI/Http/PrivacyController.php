@@ -49,7 +49,7 @@ final class PrivacyController extends AbstractController
         $response = new JsonResponse($this->privacy->export($user));
         $response->headers->set(
             'Content-Disposition',
-            sprintf('attachment; filename="fartura-data-%s.json"', $user->getUserId()),
+            'attachment; filename="fartura-data.json"',
         );
         $response->headers->set('Cache-Control', 'no-store, private');
         $response->headers->set('Pragma', 'no-cache');
