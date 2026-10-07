@@ -11,6 +11,7 @@ use App\Media\Application\Port\MediaAssetRepository;
 use App\Media\Application\Port\ObjectStorage;
 use App\Media\Domain\Model\MediaAsset;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 final class GenerateImageVariantsHandlerTest extends TestCase
 {
@@ -49,5 +50,115 @@ final class GenerateImageVariantsHandlerTest extends TestCase
 
         self::assertSame('ready', $asset->status()->value);
         self::assertCount(3, $asset->variants());
+    }
+
+    public function testRetryAfterPartialFailureReprocessesDeterministicVariantPaths(): void
+    {
+        $image = imagecreatetruecolor(640, 320);
+        imagefill($image, 0, 0, 0xFFFFFF);
+        ob_start();
+        imagewebp($image, null, 85);
+        $contents = ob_get_clean();
+        imagedestroy($image);
+
+        self::assertIsString($contents);
+
+        $asset = MediaAsset::pending(
+            'cccccccc-cccc-7ccc-8ccc-cccccccccccc',
+            'dddddddd-dddd-7ddd-8ddd-dddddddddddd',
+            'recipes/original/retry.webp',
+            'image/webp',
+            640,
+            320,
+            strlen($contents),
+        );
+
+        $repository = $this->createMock(MediaAssetRepository::class);
+        $repository->method('get')->willReturn($asset);
+        $repository->expects(self::exactly(4))->method('save');
+
+        $storage = $this->createMock(ObjectStorage::class);
+        $storage->expects(self::exactly(2))->method('get')->willReturn($contents);
+
+        $putCalls = 0;
+        $paths = [];
+        $storage->expects(self::exactly(5))
+            ->method('putPrivate')
+            ->willReturnCallback(
+                function (string $path, string $contents, string $mimeType) use (&$putCalls, &$paths): void {
+                    ++$putCalls;
+                    $paths[] = $path;
+
+                    if (2 === $putCalls) {
+                        throw new RuntimeException('temporary object-storage failure');
+                    }
+                },
+            );
+
+        $handler = new GenerateImageVariantsHandler($repository, $storage, new ImageVariantGenerator());
+
+        try {
+            $handler->__invoke(new GenerateImageVariantsMessage($asset->id()));
+            self::fail('The first processing attempt must fail.');
+        } catch (RuntimeException $exception) {
+            self::assertSame('temporary object-storage failure', $exception->getMessage());
+        }
+
+        $handler->__invoke(new GenerateImageVariantsMessage($asset->id()));
+
+        self::assertSame('ready', $asset->status()->value);
+        self::assertCount(3, $asset->variants());
+        self::assertSame(
+            [
+                'recipes/variants/cccccccc-cccc-7ccc-8ccc-cccccccccccc/thumb.webp',
+                'recipes/variants/cccccccc-cccc-7ccc-8ccc-cccccccccccc/medium.webp',
+                'recipes/variants/cccccccc-cccc-7ccc-8ccc-cccccccccccc/thumb.webp',
+                'recipes/variants/cccccccc-cccc-7ccc-8ccc-cccccccccccc/medium.webp',
+                'recipes/variants/cccccccc-cccc-7ccc-8ccc-cccccccccccc/large.webp',
+            ],
+            $paths,
+        );
+        self::assertSame($paths[0], $paths[2]);
+        self::assertSame($paths[1], $paths[3]);
+    }
+
+    public function testAlreadyReadyAssetIsANoOpForDuplicateDelivery(): void
+    {
+        $asset = MediaAsset::reconstitute(
+            'eeeeeeee-eeee-7eee-8eee-eeeeeeeeeeee',
+            'ffffffff-ffff-7fff-8fff-ffffffffffff',
+            'recipes/original/ready.webp',
+            'image/webp',
+            640,
+            320,
+            10,
+            \App\Media\Domain\Model\MediaAssetStatus::Ready,
+            [
+                'thumb' => [
+                    'path' => 'recipes/variants/eeeeeeee-eeee-7eee-8eee-eeeeeeeeeeee/thumb.webp',
+                    'width' => 320,
+                    'height' => 160,
+                    'bytes' => 10,
+                    'mimeType' => 'image/webp',
+                ],
+            ],
+            null,
+            new \DateTimeImmutable(),
+            new \DateTimeImmutable(),
+        );
+
+        $repository = $this->createMock(MediaAssetRepository::class);
+        $repository->method('get')->willReturn($asset);
+        $repository->expects(self::never())->method('save');
+
+        $storage = $this->createMock(ObjectStorage::class);
+        $storage->expects(self::never())->method('get');
+        $storage->expects(self::never())->method('putPrivate');
+
+        (new GenerateImageVariantsHandler($repository, $storage, new ImageVariantGenerator()))->__invoke(
+            new GenerateImageVariantsMessage($asset->id()),
+        );
+
+        self::assertSame('ready', $asset->status()->value);
     }
 }
