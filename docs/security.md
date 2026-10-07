@@ -47,6 +47,8 @@ Las respuestas incluyen:
 - Permissions-Policy restrictiva.
 - Content-Security-Policy con frame-ancestors 'none', base-uri 'self' y form-action 'self'.
 - HSTS cuando la petición usa HTTPS.
+- Las cookies de sesión exigen HTTPS en producción y la estrategia de fijación de sesión queda explícitamente en `migrate`.
+- La sesión se regenera de nuevo después de completar una verificación 2FA válida.
 
 ## Entrada
 
