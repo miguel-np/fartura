@@ -34,7 +34,8 @@
               '%rating%': item.averageRating|number_format(1, ',', '.'),
               '%count%': item.ratingCount
             })) : null
-          ]|filter(value => value is not null)
+          ]|filter(value => value is not null),
+          footer: app.user ? render(path('community_favorite_button', {recipeId: item.id, return: app.request.requestUri})) : null
         }) }}
       {% endfor %}
     </ul>
