@@ -153,7 +153,8 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
          *     popularity_score: float|int|string,
          *     favorites_score: float|int|string,
          *     freshness_score: float|int|string|null,
-         *     locale_match: float|int|string
+         *     locale_match: float|int|string,
+         *     publication_order_score: float|int|string
          * }> $rows */
         $rows = $this->connection->fetchAllAssociative(
             <<<SQL
