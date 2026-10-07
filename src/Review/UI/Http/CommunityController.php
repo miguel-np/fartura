@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Review\UI\Http;
 
 use App\Review\Application\CommunityService;
-use App\Shared\Security\IdentifiableUserInterface;
 use App\Review\UI\Http\Request\CollectionCreateRequest;
 use App\Review\UI\Http\Request\ReportCreateRequest;
 use App\Review\UI\Http\Request\ReportResolveRequest;
 use App\Review\UI\Http\Request\ReviewCreateRequest;
 use App\Review\UI\Http\Request\ReviewModerationRequest;
+use App\Shared\Security\IdentifiableUserInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\Target;
