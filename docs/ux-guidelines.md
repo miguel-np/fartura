@@ -82,6 +82,18 @@ Identity editing remains simple and separate from activity navigation. Existing 
 
 Favorites and collections provide direct return paths into the discovery loop.
 
+## Cooking mode
+
+The recipe can enter a focused cooking mode without changing the canonical recipe URL or server-side data.
+
+- The current recipe remains the source of truth.
+- Primary controls collapse to the minimum required for cooking.
+- Ingredients and steps stay readable on mobile and desktop.
+- Steps are keyboard-operable and expose their completion state.
+- Progress is communicated with a live status region.
+- The mode respects reduced-motion preferences.
+- Leaving cooking mode returns to the same recipe context.
+
 ## UI states
 
 Reusable patterns must define:

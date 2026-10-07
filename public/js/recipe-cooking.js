@@ -1,0 +1,67 @@
+(() => {
+  const article = document.querySelector('[data-cooking-mode]');
+  if (!article) return;
+
+  const toggle = article.querySelector('[data-cooking-toggle]');
+  const progress = article.querySelector('[data-cooking-progress]');
+  const steps = Array.from(article.querySelectorAll('[data-cooking-step]'));
+  if (!toggle || !progress || steps.length === 0) return;
+
+  const enterLabel = article.dataset.cookingEnterLabel || toggle.textContent.trim();
+  const exitLabel = article.dataset.cookingExitLabel || enterLabel;
+  const progressTemplate = article.dataset.cookingProgressLabel || '%completed%/%total%';
+  const markLabel = article.dataset.cookingMarkLabel || 'Marcar como completado';
+  const unmarkLabel = article.dataset.cookingUnmarkLabel || 'Marcar como pendiente';
+
+  const updateProgress = () => {
+    const completed = steps.filter((step) => step.getAttribute('aria-pressed') === 'true').length;
+    progress.textContent = progressTemplate
+      .replace('%completed%', String(completed))
+      .replace('%total%', String(steps.length));
+  };
+
+  const updateStep = (step, completed) => {
+    step.setAttribute('aria-pressed', completed ? 'true' : 'false');
+    const number = step.dataset.cookingStepNumber || '';
+    step.setAttribute(
+      'aria-label',
+      `Paso ${number}. ${completed ? unmarkLabel : markLabel}.`,
+    );
+    updateProgress();
+  };
+
+  const setCookingMode = (enabled) => {
+    document.body.classList.toggle('cooking-mode', enabled);
+    toggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    toggle.textContent = enabled ? exitLabel : enterLabel;
+    progress.hidden = !enabled;
+    updateProgress();
+
+    if (enabled) {
+      window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      toggle.focus();
+    }
+  };
+
+  steps.forEach((step) => {
+    const initialCompleted = step.getAttribute('aria-pressed') === 'true';
+    updateStep(step, initialCompleted);
+
+    step.addEventListener('click', () => {
+      updateStep(step, step.getAttribute('aria-pressed') !== 'true');
+    });
+
+    step.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      updateStep(step, step.getAttribute('aria-pressed') !== 'true');
+    });
+  });
+
+  toggle.addEventListener('click', () => {
+    setCookingMode(toggle.getAttribute('aria-pressed') !== 'true');
+  });
+
+  progress.hidden = true;
+  updateProgress();
+})();

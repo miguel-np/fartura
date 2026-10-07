@@ -84,6 +84,19 @@ test.describe.serial('critical browser flows', () => {
     await page.getByRole('link', { name: recipeTitle }).click();
     await expect(page.getByRole('heading', { name: recipeTitle })).toBeVisible();
 
+    const cookingToggle = page.getByRole('button', { name: 'Empezar modo cocina' });
+    await expect(cookingToggle).toBeVisible();
+    await cookingToggle.click();
+    await expect(page.locator('body')).toHaveClass(/cooking-mode/);
+
+    const cookingStep = page.locator('[data-cooking-step]').first();
+    await cookingStep.focus();
+    await cookingStep.press('Enter');
+    await expect(cookingStep).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-cooking-progress]')).toContainText('1 de 1');
+    await page.getByRole('button', { name: 'Salir del modo cocina' }).click();
+    await expect(page.locator('body')).not.toHaveClass(/cooking-mode/);
+
     await page.getByRole('button', { name: /Guardar en favoritos/ }).click();
     await expect(page).toHaveURL(/\/es\/recetas\//);
     await page.locator('nav.site-nav').getByRole('link', { name: 'Favoritos', exact: true }).click();

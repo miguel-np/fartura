@@ -98,6 +98,11 @@ recipe:
   related_kicker: Continúa descubrindo
   related_title: Tamén che pode interesar
   related_text: Continúa desde esta receita cara a outras opcións do catálogo.
+  cooking_start: Comezar modo cociña
+  cooking_exit: Saír do modo cociña
+  cooking_progress: 'Progreso: %completed% de %total% pasos completados.'
+  cooking_mark_step: 'Marcar como completado'
+  cooking_unmark_step: 'Marcar como pendente'
 editorial:
   my_recipes: As miñas receitas
   new_recipe: Nova receita

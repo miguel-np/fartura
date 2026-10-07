@@ -24,10 +24,17 @@
 {% block javascripts %}
   {{ parent() }}
   <script src="/js/recipe-actions.js" defer></script>
+  <script src="/js/recipe-cooking.js" defer></script>
 {% endblock %}
 
 {% block body %}
-<article class="recipe-page" itemscope itemtype="https://schema.org/Recipe">
+<article class="recipe-page" itemscope itemtype="https://schema.org/Recipe"
+  data-cooking-mode
+  data-cooking-enter-label="{{ 'recipe.cooking_start'|trans|e('html_attr') }}"
+  data-cooking-exit-label="{{ 'recipe.cooking_exit'|trans|e('html_attr') }}"
+  data-cooking-progress-label="{{ 'recipe.cooking_progress'|trans|e('html_attr') }}"
+  data-cooking-mark-label="{{ 'recipe.cooking_mark_step'|trans|e('html_attr') }}"
+  data-cooking-unmark-label="{{ 'recipe.cooking_unmark_step'|trans|e('html_attr') }}">
   <header class="recipe-header">
     <div class="recipe-header__eyebrow">{{ 'recipe.recipe'|trans }} · {{ ('locale.' ~ recipe_locale)|trans }}</div>
     <h1 itemprop="name">{{ recipe.title }}</h1>
@@ -44,6 +51,7 @@
     <div class="recipe-actions" aria-label="{{ 'recipe.actions'|trans }}">
       {{ render(path('community_favorite_button', {recipeId: recipe_id, return: app.request.requestUri})) }}
       <button type="button" class="button button-secondary" data-share-recipe data-share-url="{{ canonical }}" data-share-title="{{ recipe.title|e('html_attr') }}" data-share-copied-label="{{ 'recipe.share_copied'|trans }}">{{ 'recipe.share'|trans }}</button>
+      <button type="button" class="button button-secondary cooking-toggle" data-cooking-toggle aria-pressed="false">{{ 'recipe.cooking_start'|trans }}</button>
       {% if app.user %}
         <form class="inline-form" method="post" action="{{ path('community_report', {targetType: 'recipe', targetId: recipe_id}) }}">
           <input type="hidden" name="_token" value="{{ csrf_token('report_recipe_' ~ recipe_id) }}">
@@ -64,6 +72,7 @@
       {% endif %}
       <a class="button button-ghost" href="{{ path('home') }}">{{ 'recipe.back_to_discovery'|trans }}</a>
     </div>
+    <div class="cooking-progress" data-cooking-progress role="status" aria-live="polite" hidden></div>
   </header>
 
   <div class="recipe-layout">
@@ -93,7 +102,7 @@
         </div>
         <ol class="recipe-steps">
           {% for step in recipe.steps %}
-            <li>
+            <li tabindex="0" role="button" aria-pressed="false" data-cooking-step data-cooking-step-number="{{ loop.index }}" aria-label="{{ 'recipe.cooking_mark_step'|trans|e('html_attr') }}">
               <span class="step-number">{{ loop.index }}</span>
               <div>
                 <p>{{ step.instruction }}</p>
