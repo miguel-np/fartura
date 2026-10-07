@@ -1,4 +1,6 @@
 {% extends 'base.html.twig' %}
+{% block head %}<link rel="stylesheet" href="/styles/personal-space.css">{% endblock %}
+
 {% block title %}{{ 'community.my_collections'|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 
@@ -29,7 +31,7 @@
     </article>
   </div>
 
-  <section class="form-card" aria-labelledby="new-collection-title">
+  <section class="form-card">
     <div class="section-header section-header--compact">
       <div>
         <span class="section-kicker">{{ 'community.collections_kicker'|trans }}</span>
