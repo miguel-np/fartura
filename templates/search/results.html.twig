@@ -32,7 +32,8 @@
             title: result.title,
             url: path('recipe_public', recipe_url_params),
             description: result.description,
-            meta: [('recipe.language'|trans ~ ': ' ~ ('locale.' ~ result.locale)|trans)]
+            meta: [('recipe.language'|trans ~ ': ' ~ ('locale.' ~ result.locale)|trans)],
+            footer: app.user ? render(path('community_favorite_button', {recipeId: result.recipe_id, return: app.request.requestUri})) : null
           }) }}
         {% endfor %}
       </ul>
