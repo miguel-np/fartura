@@ -6,6 +6,14 @@
 <button type="{{ type }}"{% if variant != 'primary' %} class="button-{{ variant }}{% if size == 'small' %} button-small{% endif %}"{% elseif size == 'small' %} class="button-small"{% endif %}{% for name, value in attrs %} {{ name }}="{{ value|e('html_attr') }}"{% endfor %}>{{ label }}</button>
 {% endmacro %}
 
+{% macro badge(label, variant='neutral', attrs={}) %}
+<span class="badge badge-{{ variant }}"{% for name, value in attrs %} {{ name }}="{{ value|e('html_attr') }}"{% endfor %}>{{ label }}</span>
+{% endmacro %}
+
+{% macro status(message, variant='info', live='polite', attrs={}) %}
+<div class="status status-{{ variant }}" role="{{ variant == 'error' ? 'alert' : 'status' }}" aria-live="{{ variant == 'error' ? 'assertive' : live }}"{% for name, value in attrs %} {{ name }}="{{ value|e('html_attr') }}"{% endfor %}>{{ message }}</div>
+{% endmacro %}
+
 {% macro field(id, label, value='', type='text', name=null, required=false, help=null, error=null, autocomplete=null, attrs={}) %}
 <p>
   <label for="{{ id }}">

@@ -2,15 +2,15 @@
  * Kept separate from app.css so the existing visual baseline remains easy to audit.
  */
 :root {
-  --px-max-content: 78rem;
-  --px-radius-sm: .65rem;
-  --px-radius-md: 1rem;
-  --px-radius-lg: 1.35rem;
-  --px-shadow-sm: 0 2px 10px rgb(43 33 24 / .06);
-  --px-shadow-md: 0 18px 45px rgb(43 33 24 / .10);
-  --px-focus: 0 0 0 3px rgb(179 84 30 / .22);
-  --px-motion-fast: 140ms;
-  --px-motion: 180ms;
+  --px-max-content: var(--ds-content-max);
+  --px-radius-sm: var(--ds-radius-md);
+  --px-radius-md: var(--ds-radius-lg);
+  --px-radius-lg: var(--ds-radius-xl);
+  --px-shadow-sm: var(--ds-shadow-sm);
+  --px-shadow-md: var(--ds-shadow-md);
+  --px-focus: var(--ds-focus-ring);
+  --px-motion-fast: var(--ds-motion-fast-ms);
+  --px-motion: var(--ds-motion-base-ms);
 }
 
 html { scroll-behavior: smooth; }

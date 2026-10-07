@@ -1,10 +1,18 @@
 <li class="recipe-card">
-  <h{{ heading_level|default(3) }}><a href="{{ url }}">{{ title }}</a></h{{ heading_level|default(3) }}>
-  {% if description %}
-    <p>{{ description|length > description_limit|default(140) ? description|slice(0, description_limit|default(140)) ~ '…' : description }}</p>
+  {% if image_url|default(null) %}
+    <figure class="recipe-card__media">
+      <img src="{{ image_url }}" alt="{{ image_alt|default(title|default('')) }}" loading="lazy" decoding="async">
+    </figure>
   {% endif %}
-  {% if meta is not empty %}
-    <p class="meta">{% for item in meta %}<span>{{ item }}</span>{% endfor %}</p>
-  {% endif %}
-  {% if footer is defined and footer is not empty %}<div>{{ footer }}</div>{% endif %}
+  <div class="recipe-card__body">
+    {% if eyebrow|default(null) %}<span class="section-kicker">{{ eyebrow }}</span>{% endif %}
+    <h{{ heading_level|default(3) }} class="recipe-card__title"><a href="{{ url }}">{{ title }}</a></h{{ heading_level|default(3) }}>
+    {% if description|default(null) %}
+      <p class="recipe-card__description">{{ description|length > description_limit|default(140) ? description|slice(0, description_limit|default(140)) ~ '…' : description }}</p>
+    {% endif %}
+    {% if meta|default([]) is not empty %}
+      <p class="meta">{% for item in meta|default([]) %}<span>{{ item }}</span>{% endfor %}</p>
+    {% endif %}
+    {% if footer|default(null) is not empty %}<div class="recipe-card__footer">{{ footer }}</div>{% endif %}
+  </div>
 </li>
