@@ -16,7 +16,7 @@ use InvalidArgumentException;
 
 final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
 {
-    private const int CANDIDATE_WINDOW = 200;
+    private const int CANDIDATE_WINDOW = 1000;
     private const int TOP_RATED_MINIMUM = 3;
     private const int LATEST_LIMIT = 6;
     private const int TOP_RATED_LIMIT = 6;
