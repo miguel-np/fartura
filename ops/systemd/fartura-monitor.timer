@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Fartura production observability checks every minute
+
+[Timer]
+OnBootSec=2m
+OnUnitActiveSec=1m
+Persistent=true
+Unit=fartura-monitor.service
+
+[Install]
+WantedBy=timers.target
