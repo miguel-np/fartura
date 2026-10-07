@@ -281,6 +281,10 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                  LIMIT :candidate_window)
                 UNION
                 (SELECT id FROM published
+                 ORDER BY average_rating DESC NULLS LAST, rating_count DESC, discovery_at DESC NULLS LAST, title ASC, id ASC
+                 LIMIT :candidate_window)
+                UNION
+                (SELECT id FROM published
                  ORDER BY rating_count ASC, discovery_at DESC NULLS LAST, title ASC, id ASC
                  LIMIT :candidate_window)
             )

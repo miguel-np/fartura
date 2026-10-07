@@ -47,9 +47,11 @@ final class SearchPageTest extends WebTestCase
     public function testSearchExcludesUnpublishedAndHiddenRecipes(): void
     {
         $client = static::createClient();
-        $this->givenPublishedRecipe('Arroz visible');
-        [, , $hiddenId] = $this->givenPublishedRecipe('Arroz oculto');
-        $this->givenDraftRecipe('Arroz borrador');
+        $token = substr(str_replace('-', '', Uuid::v7()->toRfc4122()), -8);
+        $visibleTitle = 'Arroz visible ' . $token;
+        [, , $hiddenId] = $this->givenPublishedRecipe('Arroz oculto ' . $token);
+        $this->givenPublishedRecipe($visibleTitle);
+        $this->givenDraftRecipe('Arroz borrador ' . $token);
 
         static::getContainer()->get(EntityManagerInterface::class)->getConnection()->insert(
             'content_moderation',
@@ -63,11 +65,11 @@ final class SearchPageTest extends WebTestCase
             ],
         );
 
-        $client->request('GET', '/es/buscar', ['q' => 'Arroz'], [], ['HTTP_ACCEPT' => 'application/json']);
+        $client->request('GET', '/es/buscar', ['q' => 'Arroz ' . $token], [], ['HTTP_ACCEPT' => 'application/json']);
 
         self::assertResponseIsSuccessful();
         $payload = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
-        self::assertSame(['Arroz visible'], array_column($payload['results'], 'title'));
+        self::assertSame([$visibleTitle], array_column($payload['results'], 'title'));
     }
 
     public function testAutocompleteReturnsLimitedSuggestions(): void
