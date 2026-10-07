@@ -50,7 +50,8 @@
     </ul>
     <div class="recipe-actions" aria-label="{{ 'recipe.actions'|trans }}">
       {{ render(path('community_favorite_button', {recipeId: recipe_id, return: app.request.requestUri})) }}
-      <button type="button" class="button button-secondary" data-share-recipe data-share-url="{{ canonical }}" data-share-title="{{ recipe.title|e('html_attr') }}" data-share-copied-label="{{ 'recipe.share_copied'|trans }}">{{ 'recipe.share'|trans }}</button>
+      <button type="button" class="button button-secondary" data-share-recipe data-share-url="{{ canonical }}" data-share-title="{{ recipe.title|e('html_attr') }}" data-share-copied-label="{{ 'recipe.share_copied'|trans }}" data-share-shared-label="{{ 'recipe.share_shared'|trans }}" data-share-error-label="{{ 'recipe.share_error'|trans }}">{{ 'recipe.share'|trans }}</button>
+      <p class="recipe-action-status visually-hidden" data-share-status role="status" aria-live="polite" hidden></p>
       <button type="button" class="button button-secondary cooking-toggle" data-cooking-toggle aria-pressed="false">{{ 'recipe.cooking_start'|trans }}</button>
       {% if app.user %}
         <form class="inline-form" method="post" action="{{ path('community_report', {targetType: 'recipe', targetId: recipe_id}) }}">

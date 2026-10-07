@@ -37,6 +37,7 @@ search:
   question: Que queres cociñar?
   results_for: 'Resultados para «%query%» (%count%)'
   no_results: Non atopamos receitas que coincidan coa procura. Proba con outra palabra.
+  autocomplete_loading: Cargando suxestións…
 home:
   eyebrow: Descubrimento de receitas
   explore_catalog: Explorar receitas
@@ -103,6 +104,8 @@ recipe:
   cooking_progress: 'Progreso: %completed% de %total% pasos completados.'
   cooking_mark_step: 'Marcar como completado'
   cooking_unmark_step: 'Marcar como pendente'
+  share_shared: Receita compartida.
+  share_error: Non se puido compartir nin copiar a ligazón.
 editorial:
   my_recipes: As miñas receitas
   new_recipe: Nova receita
