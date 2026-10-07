@@ -55,7 +55,7 @@ final class CommunityUiTest extends WebTestCase
             'body' => 'Excelente receta.',
         ]);
         $client->submit($form);
-        self::assertResponseRedirects('/es/recetas/' . $slug, 303);
+        self::assertResponseRedirects('/es/recetas/' . $slug . '#community-reviews', 303);
 
         $review = $connection->fetchAssociative(
             'SELECT rating, status FROM recipe_review WHERE user_id = :user AND recipe_id = :recipe',
@@ -65,6 +65,48 @@ final class CommunityUiTest extends WebTestCase
         self::assertNotFalse($review);
         self::assertSame(5, (int) $review['rating']);
         self::assertSame('published', $review['status']);
+    }
+
+    public function testOwnReviewIsSeparatedFromPublicReviewsAndModerationStaysContextual(): void
+    {
+        $client = static::createClient();
+        $user = $this->givenUser();
+        [$recipeId, $slug] = $this->givenPublishedRecipe($user);
+        $otherUser = $this->givenUser();
+
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->insert('recipe_review', [
+            'id' => Uuid::v7()->toRfc4122(),
+            'user_id' => $user->id(),
+            'recipe_id' => $recipeId,
+            'rating' => 5,
+            'body' => 'Mi opinión propia.',
+            'status' => 'published',
+            'created_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
+        ]);
+        $connection->insert('recipe_review', [
+            'id' => Uuid::v7()->toRfc4122(),
+            'user_id' => $otherUser->id(),
+            'recipe_id' => $recipeId,
+            'rating' => 4,
+            'body' => 'Muy buena y fácil de seguir.',
+            'status' => 'published',
+            'created_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
+        ]);
+
+        $client->loginUser($user);
+        $crawler = $client->request('GET', '/es/recetas/' . $slug);
+        self::assertResponseIsSuccessful();
+
+        $ownReview = $crawler->filterXPath('//*[@id="community-reviews"]//*[contains(concat(" ", normalize-space(@class), " "), " review-own ")]');
+        $publicReview = $crawler->filterXPath('//*[@id="community-reviews"]//*[contains(concat(" ", normalize-space(@class), " "), " review-public ")]');
+
+        self::assertCount(1, $ownReview);
+        self::assertCount(1, $publicReview);
+        self::assertStringContainsString('Mi opinión propia.', $ownReview->text());
+        self::assertStringContainsString('Muy buena y fácil de seguir.', $publicReview->text());
+        self::assertStringNotContainsString('Mi opinión propia.', $publicReview->text());
+        self::assertCount(1, $crawler->filterXPath('//*[@id="community-reviews"]//details[contains(concat(" ", normalize-space(@class), " "), " review-tools ")]'));
     }
 
     public function testUserCanCreateCollection(): void
