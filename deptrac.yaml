@@ -7,6 +7,10 @@ deptrac:
       collectors:
         - type: directory
           value: src/Shared/.*
+    - name: Discovery
+      collectors:
+        - type: directory
+          value: src/Discovery/.*
     - name: Recipe
       collectors:
         - type: directory
@@ -61,15 +65,16 @@ deptrac:
           value: src/Privacy/.*
 
   ruleset:
-    Recipe: [Shared]
+    Discovery: [Shared]
+    Recipe: [Shared, Discovery]
     Ingredient: [Shared]
     Taxonomy: [Shared]
     User: [Shared]
     Editorial: [Shared]
     Media: [Shared]
-    Search: [Shared]
+    Search: [Shared, Discovery]
     Review: [Shared]
-    Collection: [Shared]
+    Collection: [Shared, Discovery]
     ShoppingList: [Shared]
     Seo: [Shared]
     Audit: [Shared]
