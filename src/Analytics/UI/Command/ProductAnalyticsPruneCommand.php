@@ -37,7 +37,7 @@ final class ProductAnalyticsPruneCommand extends Command
             return Command::INVALID;
         }
 
-        $before = new \DateTimeImmutable('now', new \DateTimeZone('UTC'))->modify(sprintf('-%d days', $days));
+        $before = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify(sprintf('-%d days', $days));
         $deleted = $this->pruner->prune($before);
         $output->writeln(sprintf('deleted=%d', $deleted));
 
