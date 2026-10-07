@@ -30,10 +30,10 @@ final class PrivacyService
             ['user_id' => $userId],
         );
 
-        $recipeIds = array_values(array_map(
+        $recipeIds = array_map(
             static fn(array $recipe): string => (string) $recipe['id'],
             $recipes,
-        ));
+        );
 
         $recipeData = [];
         if ([] !== $recipeIds) {
