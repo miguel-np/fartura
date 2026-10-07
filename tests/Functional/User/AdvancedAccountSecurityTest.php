@@ -65,8 +65,9 @@ final class AdvancedAccountSecurityTest extends WebTestCase
         self::assertResponseRedirects('/es');
 
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
-        $entityManager->refresh($user);
-        self::assertTrue($user->isTwoFactorEnabled());
+        $managedUser = $entityManager->getRepository(UserRecord::class)->find($user->getUserId());
+        self::assertInstanceOf(UserRecord::class, $managedUser);
+        self::assertTrue($managedUser->isTwoFactorEnabled());
     }
 
     public function testIndividualSessionCanBeRevokedWithoutRevokingAnother(): void
