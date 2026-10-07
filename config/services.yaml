@@ -36,7 +36,11 @@ services:
 
   Aws\S3\S3Client:
     arguments:
-      - { version: 'latest', region: '%env(AWS_REGION)%' }
+      - {
+          version: 'latest',
+          region: '%env(AWS_REGION)%',
+          endpoint: '%env(AWS_ENDPOINT_URL)%',
+        }
   Aws\S3\S3ClientInterface:
     alias: Aws\S3\S3Client
 
