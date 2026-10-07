@@ -37,7 +37,7 @@ final class S3ObjectStorageTest extends TestCase
         self::assertSame('fartura-test', $params['Bucket']);
         self::assertSame('recipes/test.webp', $params['Key']);
         self::assertSame('image/webp', $params['ContentType']);
-        self::assertSame('AES256', $params['ServerSideEncryption']);
         self::assertSame('SHA256', $params['ChecksumAlgorithm']);
+        self::assertArrayNotHasKey('ServerSideEncryption', $params);
     }
 }

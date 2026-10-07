@@ -12,8 +12,11 @@ jobs:
   quality:
     runs-on: ubuntu-latest
     env:
-      AWS_REGION: us-east-1
+      AWS_REGION: auto
+      AWS_ENDPOINT_URL: https://ci.invalid.r2.cloudflarestorage.com
       AWS_S3_BUCKET: fartura-ci-media
+      AWS_ACCESS_KEY_ID: ci-access-key
+      AWS_SECRET_ACCESS_KEY: ci-secret-key
       MAILER_FROM: no-reply@localhost
 
     services:
@@ -295,7 +298,10 @@ jobs:
           REDIS_SESSION_DATABASE=1
           REDIS_SESSION_AUTH=ci-redis-password
           AWS_REGION=${AWS_REGION}
+          AWS_ENDPOINT_URL=${AWS_ENDPOINT_URL}
           AWS_S3_BUCKET=${AWS_S3_BUCKET}
+          AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+          AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
           MAILER_FROM=${MAILER_FROM}
           EOF
 
