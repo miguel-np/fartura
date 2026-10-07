@@ -6,6 +6,7 @@ namespace App\Tests\Integration\Shared\Messenger;
 
 use App\Shared\Messenger\IdempotencyStore;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Types\Types;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class IdempotencyStoreTest extends KernelTestCase
@@ -46,27 +47,25 @@ final class IdempotencyStoreTest extends KernelTestCase
         self::assertSame($failed->correlationId, $replay->correlationId);
         self::assertNotSame($failed->attemptId, $replay->attemptId);
 
-        $connection->executeStatement(
-            'UPDATE messenger_idempotency SET locked_until = :expired WHERE idempotency_key = :key',
-            [
-                'expired' => new \DateTimeImmutable('-1 minute'),
-                'key' => $replayKey = 'test:lease:' . bin2hex(random_bytes(8)),
-            ],
-        );
-
-        $lease = $store->claim($replayKey, 'App\\Tests\\Messenger\\LeaseMessage');
+        $leaseKey = 'test:lease:' . bin2hex(random_bytes(8));
+        $lease = $store->claim($leaseKey, 'App\\Tests\\Messenger\\LeaseMessage');
         self::assertNotNull($lease);
+
         $connection->executeStatement(
             'UPDATE messenger_idempotency SET locked_until = :expired WHERE idempotency_key = :key',
             [
                 'expired' => new \DateTimeImmutable('-1 minute'),
-                'key' => $replayKey,
+                'key' => $leaseKey,
+            ],
+            [
+                'expired' => Types::DATETIME_IMMUTABLE,
             ],
         );
 
-        $leaseReplay = $store->claim($replayKey, 'App\\Tests\\Messenger\\LeaseMessage');
+        $leaseReplay = $store->claim($leaseKey, 'App\\Tests\\Messenger\\LeaseMessage');
         self::assertNotNull($leaseReplay);
         self::assertSame(2, $leaseReplay->attempt);
         self::assertSame($lease->correlationId, $leaseReplay->correlationId);
+        self::assertNotSame($lease->attemptId, $leaseReplay->attemptId);
     }
 }
