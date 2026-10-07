@@ -443,7 +443,7 @@ final class CommunityService
     }
 
     /** @return list<array{recipe_id: string, slug: string, title: string}> */
-    public function listFavoriteRecipes(string $userEmail, string $locale): array
+    public function listFavoriteRecipes(string $userEmail, string $locale, string $query = ''): array
     {
         /** @var list<array{recipe_id: string, slug: string, title: string}> */
         return $this->connection->fetchAllAssociative(
@@ -472,6 +472,7 @@ final class CommunityService
                     ON v.id = l.version_id
                    AND v.status = 'published'
                 WHERE f.user_id = :user
+                  AND (:query = '' OR l.title ILIKE :like_query)
                   AND NOT EXISTS (
                       SELECT 1 FROM content_moderation cm
                       WHERE cm.target_type = 'recipe'
@@ -484,13 +485,45 @@ final class CommunityService
             WHERE locale_rank = 1
             ORDER BY title ASC
             SQL,
-            ['user' => $this->userId($userEmail), 'locale' => $locale],
+            [
+                'user' => $this->userId($userEmail),
+                'locale' => $locale,
+                'query' => $query,
+                'like_query' => '%' . $query . '%',
+            ],
         );
     }
 
     /**
      * @return array{created: bool, id: string}
      */
+    /**
+     * @return array{favorites: int, collections: int, reviews: int, recipes: int}
+     */
+    public function personalSummary(string $userEmail): array
+    {
+        $userId = $this->userId($userEmail);
+
+        return [
+            'favorites' => (int) $this->connection->fetchOne(
+                'SELECT COUNT(*) FROM recipe_favorite WHERE user_id = :user',
+                ['user' => $userId],
+            ),
+            'collections' => (int) $this->connection->fetchOne(
+                'SELECT COUNT(*) FROM recipe_collection WHERE user_id = :user',
+                ['user' => $userId],
+            ),
+            'reviews' => (int) $this->connection->fetchOne(
+                'SELECT COUNT(*) FROM recipe_review WHERE user_id = :user',
+                ['user' => $userId],
+            ),
+            'recipes' => (int) $this->connection->fetchOne(
+                'SELECT COUNT(*) FROM recipe WHERE author_id = :user',
+                ['user' => $userId],
+            ),
+        ];
+    }
+
     public function createReport(string $userEmail, string $targetType, string $targetId, string $reason): array
     {
         if (!in_array($targetType, self::REPORTABLE_TARGET_TYPES, true)) {
