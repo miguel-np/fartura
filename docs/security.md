@@ -71,7 +71,7 @@ Minimización y logging sin secretos, contraseñas, tokens o cookies. Los tokens
 
 ## Dependencias
 
-Auditar cambios en CI. Las vulnerabilidades conocidas no deben ignorarse sin una mitigación documentada.
+Auditar cambios en CI. Las vulnerabilidades conocidas no deben ignorarse sin una mitigación documentada. Las GitHub Actions usadas por los workflows se fijan a commits SHA inmutables; para actualizar una acción se debe revisar la versión y cambiar explícitamente el SHA.
 
 ## Próximos controles
 
