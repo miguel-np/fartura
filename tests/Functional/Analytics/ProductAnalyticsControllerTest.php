@@ -39,9 +39,11 @@ final class ProductAnalyticsControllerTest extends WebTestCase
         self::assertSame('search_no_results', $row['event_name']);
         self::assertSame('anonymous', $row['actor_type']);
         self::assertNull($row['user_id']);
+        $properties = json_decode((string) $row['properties'], true, 512, JSON_THROW_ON_ERROR);
+        ksort($properties);
         self::assertSame(
-            ['surface' => 'search', 'locale' => 'es', 'result_count' => 0],
-            json_decode((string) $row['properties'], true, 512, JSON_THROW_ON_ERROR),
+            ['locale' => 'es', 'result_count' => 0, 'surface' => 'search'],
+            $properties,
         );
     }
 
