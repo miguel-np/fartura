@@ -87,8 +87,11 @@ final class SearchPageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
-        self::assertSame(1, $crawler->filterXPath('//a[@href="/gl/receitas/' . $slug . '?content_locale=es"]')->count());
-        self::assertStringContainsString('Lingua: Castelán', (string) $client->getResponse()->getContent());
+        self::assertSame(1, $crawler->filterXPath('//a[contains(@href, "/gl/receitas/' . $slug . '")]')->count());
+        $html = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('from=', $html);
+        self::assertStringContainsString('content_locale=es', $html);
+        self::assertStringContainsString('Lingua: Castelán', $html);
     }
 
     private function givenPublishedRecipe(): array

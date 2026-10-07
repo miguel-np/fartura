@@ -25,7 +25,7 @@
     {% else %}
       <ul class="recipe-grid">
         {% for result in results %}
-          {% set recipe_url_params = {slug: result.slug} %}
+          {% set recipe_url_params = {slug: result.slug, from: app.request.requestUri} %}
           {% if result.locale != app.request.locale %}
             {% set recipe_url_params = recipe_url_params|merge({content_locale: result.locale}) %}
           {% endif %}
