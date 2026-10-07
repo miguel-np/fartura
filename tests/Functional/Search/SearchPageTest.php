@@ -36,7 +36,7 @@ final class SearchPageTest extends WebTestCase
         $this->givenPublishedRecipe('Empanada de marisco');
         $this->givenPublishedRecipe('Empanada');
 
-        $client->request('GET', '/es/buscar', ['q' => 'Empanada']);
+        $client->request('GET', '/es/buscar', ['q' => 'Empanada'], [], ['HTTP_ACCEPT' => 'application/json']);
 
         self::assertResponseIsSuccessful();
         $payload = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
@@ -63,7 +63,7 @@ final class SearchPageTest extends WebTestCase
             ],
         );
 
-        $client->request('GET', '/es/buscar', ['q' => 'Arroz']);
+        $client->request('GET', '/es/buscar', ['q' => 'Arroz'], [], ['HTTP_ACCEPT' => 'application/json']);
 
         self::assertResponseIsSuccessful();
         $payload = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);

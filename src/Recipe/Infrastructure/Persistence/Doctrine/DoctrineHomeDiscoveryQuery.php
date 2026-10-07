@@ -31,7 +31,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
     public function find(string $locale): HomeDiscovery
     {
         $this->assertLocale($locale);
-        $rows = $this->fetchCandidateRows($locale);
+        $rows = $this->fetchCandidateRows($locale, false);
 
         $rowsById = [];
         foreach ($rows as $row) {
@@ -43,7 +43,11 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
             $rows,
         );
 
-        $latestCandidates = $this->rankingPolicy->rank($candidates, RankingProfile::HomepageLatest);
+        $latestCandidates = array_slice(
+            $this->rankingPolicy->rank($candidates, RankingProfile::HomepageLatest),
+            0,
+            self::LATEST_LIMIT,
+        );
         $latestIds = $this->ids($latestCandidates);
 
         $topRatedPool = array_values(array_filter(
@@ -51,7 +55,11 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
             static fn(RankingCandidate $candidate): bool => !isset($latestIds[$candidate->id])
                 && (int) $rowsById[$candidate->id]['rating_count'] >= self::TOP_RATED_MINIMUM,
         ));
-        $topRatedCandidates = $this->rankingPolicy->rank($topRatedPool, RankingProfile::HomepageTopRated);
+        $topRatedCandidates = array_slice(
+            $this->rankingPolicy->rank($topRatedPool, RankingProfile::HomepageTopRated),
+            0,
+            self::TOP_RATED_LIMIT,
+        );
         $topRatedIds = $this->ids($topRatedCandidates);
 
         $differentPool = array_values(array_filter(
@@ -71,7 +79,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
     public function related(string $locale, string $excludeRecipeId): array
     {
         $this->assertLocale($locale);
-        $rows = $this->fetchCandidateRows($locale);
+        $rows = $this->fetchCandidateRows($locale, true);
 
         $rowsById = [];
         foreach ($rows as $row) {
@@ -122,8 +130,9 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
      *     locale_match: float|int|string
      * }>
      */
-    private function fetchCandidateRows(string $locale): array
+    private function fetchCandidateRows(string $locale, bool $includePublishedReviews): array
     {
+        $reviewStatuses = $includePublishedReviews ? "'published', 'approved'" : "'approved'";
         /** @var list<array{
          *     id: string,
          *     slug: string,
@@ -143,14 +152,14 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
          *     locale_match: float|int|string
          * }> $rows */
         $rows = $this->connection->fetchAllAssociative(
-            <<<'SQL'
+            <<<SQL
             WITH review_stats AS (
                 SELECT
                     recipe_id,
                     AVG(rating) AS average_rating,
                     COUNT(*) AS rating_count
                 FROM recipe_review
-                WHERE status = 'approved'
+                WHERE status IN ($reviewStatuses)
                   AND NOT EXISTS (
                       SELECT 1
                       FROM content_moderation cm
