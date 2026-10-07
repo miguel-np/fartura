@@ -238,7 +238,7 @@ final class CommunityUiController extends AbstractController
 
     #[Route(path: ['es' => '/es/colecciones/recetas', 'gl' => '/gl/coleccions/receitas'], name: 'community_collection_add', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
-    public function collectionAdd(string $collectionId, Request $request, #[CurrentUser] UserInterface $user): Response
+    public function collectionAdd(Request $request, #[CurrentUser] UserInterface $user): Response
     {
         if (!$this->isCsrfTokenValid('collection_item_' . $collectionId, (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
