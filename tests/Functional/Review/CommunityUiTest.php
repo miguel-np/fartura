@@ -67,6 +67,37 @@ final class CommunityUiTest extends WebTestCase
         self::assertSame('published', $review['status']);
     }
 
+    public function testOwnReviewIsSeparatedFromPublicReviewsAndModerationStaysContextual(): void
+    {
+        $client = static::createClient();
+        $user = $this->givenUser();
+        [$recipeId, $slug] = $this->givenPublishedRecipe($user);
+        $otherUser = $this->givenUser();
+
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->insert('recipe_review', [
+            'id' => Uuid::v7()->toRfc4122(),
+            'user_id' => $otherUser->id(),
+            'recipe_id' => $recipeId,
+            'rating' => 4,
+            'body' => 'Muy buena y fácil de seguir.',
+            'status' => 'published',
+            'created_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
+        ]);
+
+        $client->loginUser($user);
+        $crawler = $client->request('GET', '/es/recetas/' . $slug);
+        self::assertResponseIsSuccessful();
+
+        $ownReview = $crawler->filter('#community-reviews .review-own');
+        $publicReview = $crawler->filter('#community-reviews .review-public');
+
+        self::assertCount(0, $ownReview);
+        self::assertCount(1, $publicReview);
+        self::assertStringContainsString('Muy buena y fácil de seguir.', $publicReview->textContent ?? $publicReview->text());
+        self::assertCount(1, $crawler->filter('#community-reviews details.review-tools'));
+    }
+
     public function testUserCanCreateCollection(): void
     {
         $client = static::createClient();
