@@ -113,7 +113,7 @@ final class CommunityUxTest extends WebTestCase
     private function givenPublishedRecipe(string $authorId, string $title): array
     {
         $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
-        $suffix = substr(str_replace('-', '', $recipeId->value()), 0, 10);
+        $suffix = bin2hex(random_bytes(4)) . '-' . substr(str_replace('-', '', $recipeId->value()), 0, 10);
         $slug = 'recipe-' . $suffix;
 
         $version = RecipeVersion::draft(1, $title);
