@@ -112,7 +112,7 @@
           <div><span class="section-kicker">{{ 'recipe.steps_kicker'|trans }}</span><h2 id="steps-title">{{ 'recipe.steps'|trans }}</h2></div>
         </div>
         <div class="recipe-progress" data-recipe-progress aria-live="polite">
-          <span data-cooking-progress data-progress-label data-template="{{ 'recipe.step_progress'|trans({'%current%': '%%current%%', '%total%': '%%total%%'})|e('html_attr') }}">{{ 'recipe.step_progress'|trans({'%current%': 1, '%total%': recipe.steps|length}) }}</span>
+          <span data-cooking-progress data-progress-label data-template="{{ 'recipe.step_progress'|trans|e('html_attr') }}">{{ 'recipe.step_progress'|trans({'%current%': 1, '%total%': recipe.steps|length}) }}</span>
           <progress value="1" max="{{ recipe.steps|length }}" data-progress-bar></progress>
         </div>
         <ol class="recipe-steps" data-recipe-steps>
