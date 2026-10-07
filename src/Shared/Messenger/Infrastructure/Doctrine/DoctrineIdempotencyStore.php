@@ -7,6 +7,7 @@ namespace App\Shared\Messenger\Infrastructure\Doctrine;
 use App\Shared\Messenger\IdempotencyClaim;
 use App\Shared\Messenger\IdempotencyStore;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Types\Types;
 use Symfony\Component\Uid\Uuid;
 
 final readonly class DoctrineIdempotencyStore implements IdempotencyStore
@@ -55,6 +56,11 @@ final readonly class DoctrineIdempotencyStore implements IdempotencyStore
                 'locked_until' => $lockedUntil,
                 'created_at' => $now,
                 'updated_at' => $now,
+            ],
+            [
+                'locked_until' => Types::DATETIME_IMMUTABLE,
+                'created_at' => Types::DATETIME_IMMUTABLE,
+                'updated_at' => Types::DATETIME_IMMUTABLE,
             ],
         );
 
@@ -112,6 +118,11 @@ final readonly class DoctrineIdempotencyStore implements IdempotencyStore
                 'updated_at' => $now,
                 'now' => $now,
             ],
+            [
+                'locked_until' => Types::DATETIME_IMMUTABLE,
+                'updated_at' => Types::DATETIME_IMMUTABLE,
+                'now' => Types::DATETIME_IMMUTABLE,
+            ],
         );
 
         if (1 !== $updated) {
@@ -140,6 +151,7 @@ final readonly class DoctrineIdempotencyStore implements IdempotencyStore
                 'idempotency_key' => $key,
                 'updated_at' => new \DateTimeImmutable(),
             ],
+            ['updated_at' => Types::DATETIME_IMMUTABLE],
         );
     }
 
@@ -159,6 +171,7 @@ final readonly class DoctrineIdempotencyStore implements IdempotencyStore
                 'last_error' => mb_substr(trim($reason), 0, 4000),
                 'updated_at' => new \DateTimeImmutable(),
             ],
+            ['updated_at' => Types::DATETIME_IMMUTABLE],
         );
     }
 }
