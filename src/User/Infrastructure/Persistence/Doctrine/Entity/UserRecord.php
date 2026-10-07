@@ -175,6 +175,18 @@ class UserRecord implements PublicProfileUserInterface, PasswordAuthenticatedUse
         return $this->email;
     }
 
+    public function changeEmail(string $email): void
+    {
+        $email = self::normalizeEmail($email);
+        if ($email === $this->email) {
+            return;
+        }
+
+        $this->email = $email;
+        $this->markEmailUnverified();
+        $this->revokeSessions();
+    }
+
     public function changePasswordHash(string $passwordHash): void
     {
         $this->passwordHash = $passwordHash;

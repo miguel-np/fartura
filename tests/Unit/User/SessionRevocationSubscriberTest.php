@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\User;
 
+use App\Shared\Infrastructure\Session\SessionRegistry;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use App\User\UI\Http\SessionRevocationSubscriber;
 use Doctrine\ORM\EntityManagerInterface;
@@ -49,10 +50,26 @@ final class SessionRevocationSubscriberTest extends TestCase
         $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->method('getRepository')->with(UserRecord::class)->willReturn($repository);
 
+        $sessionRegistry = $this->createMock(SessionRegistry::class);
+        $sessionRegistry->expects(self::once())
+            ->method('register')
+            ->with($session->getId(), $user->getUserId(), 'Symfony')
+            ->willReturn(bin2hex(random_bytes(18)));
+
+        $sessionRegistry->expects(self::once())
+            ->method('revoke')
+            ->with($user->getUserId(), self::isType('string'));
+
         $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
         $urlGenerator->method('generate')->with('app_login')->willReturn('/login');
 
-        $subscriber = new SessionRevocationSubscriber($entityManager, $tokenStorage, $urlGenerator);
+        $subscriber = new SessionRevocationSubscriber(
+            $entityManager,
+            $tokenStorage,
+            $urlGenerator,
+            $this->createMock(\Psr\Log\LoggerInterface::class),
+            $sessionRegistry,
+        );
         $event = new ResponseEvent(
             $this->createMock(HttpKernelInterface::class),
             $request,

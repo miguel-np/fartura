@@ -21,14 +21,20 @@ final class AdminTwoFactorLoginSubscriber implements EventSubscriberInterface
             return;
         }
 
-        $event->getRequest()->getSession()->set('_fartura_session_version', $user->getSessionVersion());
+        $session = $event->getRequest()->getSession();
+        $session->set('_fartura_session_version', $user->getSessionVersion());
 
-        if (!$user->isAdmin()) {
+        if (!$user->isTwoFactorEnabled()) {
+            if ($user->isAdmin()) {
+                $session->set('_fartura_2fa_verified', false);
+                $event->setResponse(new RedirectResponse($this->urlGenerator->generate('app_admin_2fa_setup')));
+            }
+
             return;
         }
 
-        $event->getRequest()->getSession()->set('_fartura_2fa_verified', false);
-        $route = $user->isTwoFactorEnabled() ? 'app_admin_2fa_verify' : 'app_admin_2fa_setup';
+        $session->set('_fartura_2fa_verified', false);
+        $route = $user->isAdmin() ? 'app_admin_2fa_verify' : 'account_2fa_verify';
         $event->setResponse(new RedirectResponse($this->urlGenerator->generate($route)));
     }
 

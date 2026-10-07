@@ -8,9 +8,17 @@
     <p><a href="{{ provisioning_uri }}">{{ provisioning_uri }}</a></p>
     {% if error %}<p role="alert">{{ error }}</p>{% endif %}
     <form method="post">
-      <input type="hidden" name="_token" value="{{ csrf_token('2fa_setup') }}">
-      <label for="code">Código de 6 dígitos</label>
-      <input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required>
+      <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id|default('2fa_setup')) }}">
+      {% if require_current_password|default(true) %}
+        <p>
+          <label for="current-password">Contraseña actual</label>
+          <input id="current-password" name="current_password" type="password" autocomplete="current-password" required>
+        </p>
+      {% endif %}
+      <p>
+        <label for="code">Código de 6 dígitos</label>
+        <input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required>
+      </p>
       <button type="submit">Activar 2FA</button>
     </form>
   </main>

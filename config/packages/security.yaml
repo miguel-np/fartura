@@ -35,6 +35,7 @@ security:
         enable_csrf: true
         csrf_token_id: logout
         clear_site_data: [cookies, storage]
+        target: /es/acceder
 
   access_control:
     - { path: '^/(?:es/acceder|gl/entrar)$', roles: PUBLIC_ACCESS }
