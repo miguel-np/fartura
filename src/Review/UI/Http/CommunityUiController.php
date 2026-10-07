@@ -52,6 +52,7 @@ final class CommunityUiController extends AbstractController
             'return' => $this->safeReturnUrl($request->query->get('return')),
             'reviews' => $this->community->approvedReviewsForRecipe($recipeId),
             'review_summary' => $this->community->reviewSummary($recipeId),
+            'is_recipe_owner' => null !== $user && $this->community->isRecipeOwner($user->getUserIdentifier(), $recipeId),
             'my_reviews' => null !== $user
                 ? $this->community->myReviewsForRecipe($user->getUserIdentifier(), $recipeId)
                 : [],
@@ -235,7 +236,7 @@ final class CommunityUiController extends AbstractController
         ]);
     }
 
-    #[Route(path: ['es' => '/es/colecciones/{collectionId}/recetas', 'gl' => '/gl/coleccions/{collectionId}/receitas'], name: 'community_collection_add', methods: ['POST'])]
+    #[Route(path: ['es' => '/es/colecciones/recetas', 'gl' => '/gl/coleccions/receitas'], name: 'community_collection_add', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
     public function collectionAdd(string $collectionId, Request $request, #[CurrentUser] UserInterface $user): Response
     {
@@ -244,6 +245,10 @@ final class CommunityUiController extends AbstractController
         }
 
         try {
+            $collectionId = (string) $request->request->get('collection_id');
+            if (!$this->isCsrfTokenValid('collection_item', (string) $request->request->get('_token'))) {
+                throw $this->createAccessDeniedException('Invalid CSRF token.');
+            }
             $this->community->addRecipeToCollection(
                 $user->getUserIdentifier(),
                 $collectionId,
@@ -257,7 +262,7 @@ final class CommunityUiController extends AbstractController
         return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
     }
 
-    #[Route(path: ['es' => '/es/colecciones/{collectionId}/recetas', 'gl' => '/gl/coleccions/{collectionId}/receitas'], name: 'community_collection_remove', methods: ['DELETE'])]
+    #[Route(path: ['es' => '/es/colecciones/{collectionId}/recetas', 'gl' => '/gl/coleccions/{collectionId}/receitas'], name: 'community_collection_remove', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
     public function collectionRemove(string $collectionId, Request $request, #[CurrentUser] UserInterface $user): Response
     {
