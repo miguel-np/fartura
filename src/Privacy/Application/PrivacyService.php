@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
-namespace AppPrivacyApplication;
+namespace App\Privacy\Application;
 
-use AppMediaApplicationPortObjectStorage;
-use AppSharedInfrastructureSessionSessionRegistry;
-use AppUserInfrastructurePersistenceDoctrineEntityUserRecord;
-use DoctrineDBALConnection;
-use DoctrineORMEntityManagerInterface;
+use App\Media\Application\Port\ObjectStorage;
+use App\Shared\Infrastructure\Session\SessionRegistry;
+use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 
 final class PrivacyService
 {
@@ -42,6 +43,7 @@ final class PrivacyService
                 ['recipe_ids' => $recipeIds],
                 ['recipe_ids' => ArrayParameterType::STRING],
             )->fetchAllAssociative();
+
             $slugs = $connection->executeQuery(
                 'SELECT recipe_id::text AS recipe_id, locale, slug, is_current, is_public, created_at
                  FROM recipe_localized_slug WHERE recipe_id IN (:recipe_ids) ORDER BY recipe_id, locale, created_at',
