@@ -117,9 +117,7 @@ final class HomeTest extends WebTestCase
             [$recipeId, $slug] = $this->givenPublishedHomeRecipe($recipes, $user, $number);
             $created[$number] = ['id' => $recipeId, 'slug' => $slug];
 
-            $timestamp = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))
-                ->modify(sprintf('-%d hours', 11 - $number))
-                ->format('Y-m-d H:i:s');
+            $timestamp = sprintf('2099-01-01 %02d:00:00', $number);
             $connection->update(
                 'recipe_localization',
                 [

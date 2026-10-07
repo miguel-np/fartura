@@ -16,4 +16,5 @@ enum RankingSignal: string
     case TaxonomyRelation = 'taxonomy_relation';
     case Context = 'context';
     case Exploration = 'exploration';
+    case PublicationOrder = 'publication_order';
 }

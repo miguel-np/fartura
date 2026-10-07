@@ -30,6 +30,7 @@ Todas las señales se normalizan a [0, 1].
 | popularity | número de valoraciones, con saturación en 20 |
 | favorites | número de favoritos, con saturación en 20 |
 | exploration | `1 / (1 + número de valoraciones)` para elevar recetas poco exploradas |
+| publication_order | posición exacta dentro del conjunto candidato ordenado por publicación; se usa en `homepage_latest` |
 | interaction | reservado para analítica de comportamiento; no se informa todavía |
 | taxonomy_relation | reservado para relaciones taxonómicas explícitas; no se informa todavía |
 | context | reservado para contexto de navegación; no se informa todavía |

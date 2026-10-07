@@ -130,7 +130,8 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
      *     popularity_score: float|int|string,
      *     favorites_score: float|int|string,
      *     freshness_score: float|int|string|null,
-     *     locale_match: float|int|string
+     *     locale_match: float|int|string,
+     *     publication_order_score: float|int|string
      * }>
      */
     private function fetchCandidateRows(string $locale, bool $includePublishedReviews): array
@@ -295,27 +296,43 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                  ORDER BY rating_count ASC, discovery_at ASC NULLS LAST, title ASC, id ASC
                  LIMIT :candidate_window)
             )
+            , candidate_pool AS (
+                SELECT
+                    p.*,
+                    ROW_NUMBER() OVER (
+                        ORDER BY p.discovery_at DESC NULLS LAST, p.title ASC, p.id ASC
+                    ) AS publication_position,
+                    COUNT(*) OVER () AS candidate_count
+                FROM published p
+                INNER JOIN candidate_ids c
+                    ON c.id = p.id
+            )
             SELECT
-                p.id,
-                p.slug,
-                p.title,
-                p.content_locale,
-                p.description,
-                p.prep_minutes,
-                p.cook_minutes,
-                p.servings,
-                p.difficulty,
-                p.average_rating,
-                p.rating_count,
-                p.quality_score,
-                p.popularity_score,
-                p.favorites_score,
-                p.freshness_score,
-                p.locale_match
-            FROM published p
-            INNER JOIN candidate_ids c
-                ON c.id = p.id
-            ORDER BY p.title ASC, p.id ASC
+                id,
+                slug,
+                title,
+                content_locale,
+                description,
+                prep_minutes,
+                cook_minutes,
+                servings,
+                difficulty,
+                average_rating,
+                rating_count,
+                quality_score,
+                popularity_score,
+                favorites_score,
+                freshness_score,
+                locale_match,
+                CASE
+                    WHEN candidate_count <= 1 THEN 1.0
+                    ELSE 1.0 - (
+                        (publication_position - 1)::numeric
+                        / NULLIF(candidate_count - 1, 0)
+                    )
+                END AS publication_order_score
+            FROM candidate_pool
+            ORDER BY title ASC, id ASC
             SQL,
             [
                 'locale' => $locale,
@@ -342,6 +359,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                 'popularity' => (float) $row['popularity_score'],
                 'favorites' => (float) $row['favorites_score'],
                 'exploration' => 1.0 / (1.0 + (int) $row['rating_count']),
+                'publication_order' => (float) $row['publication_order_score'],
                 'taxonomy_relation' => null,
                 'context' => null,
             ],

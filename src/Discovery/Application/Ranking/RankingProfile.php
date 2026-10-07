@@ -28,11 +28,12 @@ enum RankingProfile: string
                 RankingSignal::Interaction->value => 0.05,
             ],
             self::HomepageLatest => [
-                RankingSignal::Freshness->value => 0.995,
-                RankingSignal::Quality->value => 0.002,
+                RankingSignal::PublicationOrder->value => 0.995,
+                RankingSignal::Freshness->value => 0.002,
+                RankingSignal::Quality->value => 0.001,
                 RankingSignal::Popularity->value => 0.001,
-                RankingSignal::Favorites->value => 0.001,
-                RankingSignal::LocaleMatch->value => 0.001,
+                RankingSignal::Favorites->value => 0.0005,
+                RankingSignal::LocaleMatch->value => 0.0005,
             ],
             self::HomepageTopRated => [
                 RankingSignal::Quality->value => 0.60,
