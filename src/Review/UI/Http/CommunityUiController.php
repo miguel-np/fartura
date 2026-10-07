@@ -205,7 +205,7 @@ final class CommunityUiController extends AbstractController
     {
         $collections = $this->community->listCollections($user->getUserIdentifier());
         $totalCollectionItems = array_sum(array_map(
-            static fn (array $collection): int => (int) $collection['item_count'],
+            static fn(array $collection): int => (int) $collection['item_count'],
             $collections,
         ));
 
