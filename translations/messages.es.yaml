@@ -235,6 +235,11 @@ community:
   collection_item_added: Receta añadida a la colección.
   collection_item_failed: No se ha podido actualizar la colección.
   remove_from_collection: Quitar de la colección
+  cooking_start: Empezar modo cocina
+  cooking_exit: Salir del modo cocina
+  cooking_progress: 'Progreso: %completed% de %total% pasos completados.'
+  cooking_mark_step: 'Marcar como completado'
+  cooking_unmark_step: 'Marcar como pendiente'
 registration:
   title: Crear cuenta
   heading: Crear cuenta
