@@ -39,7 +39,11 @@
             analytics_surface: 'search',
             analytics_rank: loop.index,
             meta: [('recipe.language'|trans ~ ': ' ~ ('locale.' ~ result.locale)|trans)],
-            footer: app.user ? render(path('community_favorite_button', {recipeId: result.recipe_id, return: app.request.requestUri})) : null
+            footer: app.user ? include('community/_favorite_button.html.twig', {
+              recipe_id: result.recipe_id,
+              return: app.request.requestUri,
+              is_favorite: result.recipe_id in favorite_ids|default([])
+            }) : null
           }) }}
         {% endfor %}
       </ul>

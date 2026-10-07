@@ -35,7 +35,11 @@
               '%count%': item.ratingCount
             })) : null
           ]|filter(value => value is not null),
-          footer: app.user ? render(path('community_favorite_button', {recipeId: item.id, return: app.request.requestUri})) : null,
+          footer: app.user ? include('community/_favorite_button.html.twig', {
+            recipe_id: item.id,
+            return: app.request.requestUri,
+            is_favorite: item.id in favorite_ids|default([])
+          }) : null,
           analytics_recipe_id: item.id,
           analytics_event: 'homepage_recipe_clicked',
           analytics_surface: 'home',
