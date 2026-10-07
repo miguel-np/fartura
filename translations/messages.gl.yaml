@@ -104,14 +104,14 @@ recipe:
   related_title: Tamén che pode interesar
   related_text: Continúa desde esta receita cara a outras opcións do catálogo.
   start_cooking: Comezar modo cociña
-  exit_cooking: Salir del modo cocina
-  cooking_mode_kicker: Modo cocina
-  cooking_mode_hint: Sigue un paso cada vez. Tu posición se conserva al salir.
+  exit_cooking: Saír do modo cociña
+  cooking_mode_kicker: Modo cociña
+  cooking_mode_hint: Sigue un paso cada vez. A túa posición consérvase ao saír.
   previous_step: Paso anterior
-  next_step: Siguiente paso
+  next_step: Seguinte paso
   step_progress: '%current% de %total%'
-  decrease_servings: Reducir raciones
-  increase_servings: Aumentar raciones
+  decrease_servings: Reducir comensais
+  increase_servings: Aumentar comensais
   share_shared: Receita compartida.
   share_error: Non se puido compartir nin copiar a ligazón.
 editorial:
