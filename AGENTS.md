@@ -2,17 +2,21 @@
 
 ## Propósito
 
-Fartura es una plataforma profesional de recetas. Estas reglas son obligatorias para agentes y automatizaciones.
+Fartura es una plataforma profesional de recetas. Estas reglas son obligatorias para agentes y automatizaciones que modifiquen el repositorio.
 
 ## Regla principal
 
-Inspeccionar antes de modificar. Revisar arquitectura, dependencias, issues y contratos antes de cambios funcionales.
+Inspeccionar antes de modificar. Revisar arquitectura, dependencias, código relacionado, issues/PRs relevantes y contratos antes de realizar cambios funcionales o de infraestructura.
 
-## Idioma
+## Idioma y documentación
 
-- Documentación y textos de usuario: español.
-- Gallego preparado mediante Symfony Translation.
-- Código, clases, métodos y variables: inglés.
+- Código, clases, métodos, variables y nombres técnicos: inglés.
+- Documentación operativa, gobernanza y textos de producto: español.
+- Un documento debe mantener un idioma consistente. Los contratos técnicos establecidos en inglés pueden conservarlo cuando resulte más claro para sus consumidores.
+- No mezclar idiomas en un mismo documento sin una razón técnica o de producto.
+- Las traducciones de producto se gestionan con Symfony Translation.
+- La documentación debe reflejar el estado real del repositorio; si código y documentación divergen, corrige ambos en el mismo cambio cuando sea posible.
+- Las referencias a Issues/PRs son útiles para trazabilidad histórica, pero las guías normativas no deben describir como pendientes tareas ya cerradas.
 
 ## Arquitectura
 
@@ -76,9 +80,23 @@ Unit para dominio; Integration para persistencia, Messenger, Redis y adaptadores
 
 ## Git / PR
 
-Usar Conventional Commits. No hacer commits funcionales directamente sobre main.
+- Usar Conventional Commits.
+- No hacer commits funcionales directamente sobre main.
+- Crear una rama de trabajo desde main.
+- Toda PR funcional debe estar asociada a una Issue y usar Closes #N o Fixes #N cuando resuelva una Issue.
+- La plantilla de PR es obligatoria salvo que el cambio sea puramente administrativo y GitHub no la permita aplicar.
+- No ocultar fallos ni borrar tests para hacer pasar CI.
 
-Toda PR funcional debe estar asociada a una Issue y documentarlo mediante Closes/Fixes #N.
+## Documentación
+
+Cuando un cambio altera comportamiento, contratos, operaciones, seguridad, UX o comandos de desarrollo:
+1. identificar la documentación afectada;
+2. actualizar rutas, nombres de variables, comandos y ejemplos;
+3. revisar enlaces relativos;
+4. eliminar referencias a trabajos ya cerrados;
+5. añadir documentación si el comportamiento es nuevo.
+
+Los ejemplos deben ser ejecutables o marcarse explícitamente como pseudocódigo. Nunca inventar comandos, variables, endpoints o resultados no verificados.
 
 ## Definition of Done
 

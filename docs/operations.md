@@ -2,7 +2,7 @@
 
 ## Estado actual
 
-La aplicación dispone de runtime compartido con Redis, Messenger sobre PostgreSQL y un procedimiento de despliegue por release para el VPS.
+La aplicación dispone de runtime compartido con Redis, Messenger sobre PostgreSQL y un procedimiento de despliegue por release para el VPS. La documentación distingue entre infraestructura preparada en código y validaciones que requieren un entorno productivo real.
 
 ## Shared runtime
 
@@ -77,7 +77,7 @@ El script:
 8. comprueba `/health/ready` y la portada pública;
 9. conserva siete dumps de pre-release y tres releases.
 
-Estos dumps son snapshots de emergencia y no sustituyen #12.
+Estos dumps son snapshots de emergencia y no sustituyen el backup diario ni el restore drill descritos en docs/recovery.md.
 
 ### Rollback
 
@@ -136,7 +136,7 @@ El workflow .github/workflows/ci.yml valida el artefacto productivo antes del re
 
 El workflow .github/workflows/deploy-production.yml solo acepta un commit de 40 caracteres que ya sea ancestro de main y ejecuta ops/deploy.sh contra el VPS mediante el entorno de GitHub production. La documentación detallada de secretos y flujo está en docs/ci-cd.md.
 
-El CI/CD no sustituye backups ni un restore drill; esa cobertura sigue siendo #12.
+El CI/CD no sustituye backups ni un restore drill; esas prácticas forman parte del runbook de recuperación y deben verificarse operativamente.
 
 
 ## Observabilidad
@@ -153,23 +153,10 @@ La métrica de aplicación no debe considerarse un sistema de trazas. Los incide
 
 El backup diario se ejecuta mediante `ops/backup.sh` y el timer systemd descrito en `docs/recovery.md`. Los dumps diarios viven fuera del worktree de la release y tienen SHA-256 y validación estructural.
 
-Los snapshots `pre-<sha>-<timestamp>.dump` creados durante un despliegue siguen siendo una protección adicional.
+Los snapshots pre-<sha>-<timestamp>.dump creados durante un despliegue siguen siendo una protección adicional.
 
 El restore drill utiliza PostgreSQL efímero y prueba una restauración completa del dump. Los objetivos operativos iniciales son RPO 24 h y RTO 60 min; no son SLA.
 
-
-## Media y object storage
-
-La producción almacena los originales de receta y sus variantes en un bucket S3 privado. El backend no asigna ACL pública a los objetos; S3 cifra los objetos con SSE-S3 y verifica sus checksums SHA-256.
-
-El pipeline de media es asíncrono:
-
-1. `POST /api/editor/media` valida tamaño, MIME y dimensiones.
-2. Se crea un `media_asset` en estado `pending` y se guarda el original privado.
-3. Messenger encola la generación de variantes `thumb`, `medium` y `large` en WebP.
-4. El worker actualiza el estado a `processing`, `ready` o `failed` y conserva metadatos de cada variante.
-
-El bucket debe mantener **Block Public Access**. Si se usa CDN, la distribución debe acceder al bucket de forma privada (por ejemplo, CloudFront con origin access control). Las credenciales o roles de AWS se proporcionan fuera del repositorio.
 
 ## Correo transaccional
 

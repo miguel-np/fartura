@@ -60,7 +60,7 @@ For a protected production environment, configure the appropriate GitHub environ
 
 ops/deploy.sh switches current only after preparing the release. Its failure trap restores the previous application release and re-runs the production stack before returning the original error.
 
-ops/rollback.sh is the explicit manual rollback path. Neither workflow nor script automatically rolls PostgreSQL backwards; schema recovery must use the tested backup/restore procedure tracked in #12.
+ops/rollback.sh is the explicit manual rollback path. Neither workflow nor script automatically rolls PostgreSQL backwards; schema recovery must use the tested backup/restore procedure documented in docs/recovery.md.
 
 ## Scope
 
