@@ -20,6 +20,8 @@ services:
     alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineRecipeLocalizationRepository
   App\Recipe\Application\Query\EditorialRecipeListQuery:
     alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineEditorialRecipeListQuery
+  App\Discovery\Application\Ranking\RankingPolicy:
+    alias: App\Discovery\Application\Ranking\DeterministicRankingPolicy
   App\Search\Application\Port\SearchEngine:
     alias: App\Search\Infrastructure\Persistence\PostgresRecipeSearch
 
