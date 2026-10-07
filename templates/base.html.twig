@@ -23,11 +23,14 @@
   {% if app.user or app.request.attributes.get('_route') in form_feedback_routes %}
     <script src="/js/form-feedback.js" defer></script>
   {% endif %}
+  {% if app.user %}
+    <script src="/js/interaction-feedback.js" defer></script>
+  {% endif %}
 </head>
-<body>
+<body data-form-submitting-label="{{ 'common.submitting'|trans }}" data-network-offline-label="{{ 'common.offline'|trans }}" data-network-online-label="{{ 'common.online'|trans }}">
   <a class="skip-link" href="#main-content">{{ 'nav.skip_to_content'|trans }}</a>
   {{ include('components/_navigation.html.twig') }}
-  <main id="main-content">
+  <main id="main-content" tabindex="-1">
     {{ include('components/_flash_messages.html.twig') }}
     {% block body %}{% endblock %}
   </main>

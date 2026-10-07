@@ -6,19 +6,34 @@
     input.setAttribute('aria-expanded', expanded ? 'true' : 'false');
   };
 
-  const closeSuggestions = (input, listbox) => {
+  const setBusy = (input, listbox, busy) => {
+    input.setAttribute('aria-busy', busy ? 'true' : 'false');
+    listbox.setAttribute('aria-busy', busy ? 'true' : 'false');
+  };
+
+  const setStatus = (status, message, visible) => {
+    if (!status) return;
+    status.textContent = message || '';
+    status.hidden = !visible;
+  };
+
+  const closeSuggestions = (input, listbox, status) => {
     listbox.hidden = true;
     listbox.replaceChildren();
     input.removeAttribute('aria-activedescendant');
     setExpanded(input, false);
+    setBusy(input, listbox, false);
+    setStatus(status, '', false);
   };
 
   const setupSearch = (form) => {
     const input = form.querySelector('input[type="search"]');
     const listbox = form.querySelector('[role="listbox"]');
+    const status = form.querySelector('[data-search-status]');
     const template = form.dataset.recipeUrlTemplate;
     const autocompleteUrl = form.dataset.autocompleteUrl;
-    if (!input || !listbox || !template || !autocompleteUrl) return;
+
+    if (!input || !listbox || !status || !template || !autocompleteUrl) return;
 
     let activeIndex = -1;
     let controller = null;
@@ -31,13 +46,10 @@
 
       const visible = Array.isArray(results) ? results.slice(0, MAX_RESULTS) : [];
       if (visible.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'search-suggestion search-suggestion--empty';
-        empty.setAttribute('role', 'status');
-        empty.textContent = form.dataset.emptyLabel || 'Sin resultados';
-        listbox.appendChild(empty);
-        listbox.hidden = false;
+        setStatus(status, form.dataset.emptyLabel || 'Sin resultados', true);
+        listbox.hidden = true;
         setExpanded(input, true);
+        setBusy(input, listbox, false);
         return;
       }
 
@@ -49,24 +61,33 @@
         link.id = 'search-option-' + input.id + '-' + index;
         link.href = template.replace('__SLUG__', encodeURIComponent(result.slug));
         link.setAttribute('role', 'option');
+        link.setAttribute('aria-selected', 'false');
         link.dataset.searchOptionIndex = String(index);
         link.textContent = result.title;
         listbox.appendChild(link);
       });
 
       listbox.hidden = false;
+      setStatus(status, '', false);
       setExpanded(input, true);
+      setBusy(input, listbox, false);
     };
 
     const load = async () => {
       const query = input.value.trim();
+
       if (controller) controller.abort();
       if (query.length < MIN_QUERY_LENGTH) {
-        closeSuggestions(input, listbox);
+        closeSuggestions(input, listbox, status);
         return;
       }
 
       controller = new AbortController();
+      setBusy(input, listbox, true);
+      setStatus(status, form.dataset.loadingLabel || 'Cargando…', true);
+      listbox.hidden = true;
+      setExpanded(input, true);
+
       const url = new URL(autocompleteUrl, window.location.href);
       url.searchParams.set('q', query);
 
@@ -82,13 +103,10 @@
         if (error && error.name === 'AbortError') return;
 
         listbox.replaceChildren();
-        const status = document.createElement('div');
-        status.className = 'search-suggestion search-suggestion--empty';
-        status.setAttribute('role', 'alert');
-        status.textContent = form.dataset.errorLabel || 'No se pudieron cargar las sugerencias.';
-        listbox.appendChild(status);
-        listbox.hidden = false;
+        listbox.hidden = true;
+        setStatus(status, form.dataset.errorLabel || 'No se pudieron cargar las sugerencias.', true);
         setExpanded(input, true);
+        setBusy(input, listbox, false);
       }
     };
 
@@ -104,9 +122,12 @@
 
       activeIndex = (index + options.length) % options.length;
       options.forEach((option, optionIndex) => {
-        option.classList.toggle('is-active', optionIndex === activeIndex);
+        const active = optionIndex === activeIndex;
+        option.classList.toggle('is-active', active);
+        option.setAttribute('aria-selected', active ? 'true' : 'false');
       });
       input.setAttribute('aria-activedescendant', options[activeIndex].id);
+      options[activeIndex].scrollIntoView({ block: 'nearest' });
     };
 
     input.addEventListener('input', () => {
@@ -126,15 +147,50 @@
         event.preventDefault();
         options[activeIndex].click();
       } else if (event.key === 'Escape') {
-        closeSuggestions(input, listbox);
+        closeSuggestions(input, listbox, status);
       }
     });
 
-    form.addEventListener('submit', () => closeSuggestions(input, listbox));
+    form.addEventListener('submit', () => closeSuggestions(input, listbox, status));
     document.addEventListener('click', (event) => {
-      if (!form.contains(event.target)) closeSuggestions(input, listbox);
+      if (!form.contains(event.target)) closeSuggestions(input, listbox, status);
     });
   };
 
   document.querySelectorAll('.js-recipe-search').forEach(setupSearch);
+  const body = document.body;
+  const networkStatus = document.createElement('div');
+  networkStatus.className = 'network-status';
+  networkStatus.setAttribute('role', 'status');
+  networkStatus.setAttribute('aria-live', 'assertive');
+  networkStatus.hidden = true;
+  networkStatus.dataset.networkStatus = 'true';
+  document.body.prepend(networkStatus);
+
+  let onlineTimer = null;
+  const networkLabel = (key, fallback) => body?.dataset?.[key] || fallback;
+
+  const updateNetworkStatus = () => {
+    window.clearTimeout(onlineTimer);
+
+    if (navigator.onLine) {
+      if (!networkStatus.hidden) {
+        networkStatus.textContent = networkLabel('networkOnlineLabel', 'Conexión restaurada.');
+        onlineTimer = window.setTimeout(() => {
+          networkStatus.hidden = true;
+        }, 3000);
+      }
+      return;
+    }
+
+    networkStatus.hidden = false;
+    networkStatus.textContent = networkLabel(
+      'networkOfflineLabel',
+      'Sin conexión. Comprueba tu red antes de volver a enviar el formulario.',
+    );
+  };
+
+  window.addEventListener('online', updateNetworkStatus);
+  window.addEventListener('offline', updateNetworkStatus);
+  updateNetworkStatus();
 })();

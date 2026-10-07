@@ -1,6 +1,12 @@
 (function () {
   'use strict';
 
+  var body = document.body;
+
+  function label(key, fallback) {
+    return body && body.dataset && body.dataset[key] ? body.dataset[key] : fallback;
+  }
+
   function setStatus(form, message, role) {
     var status = form.querySelector('[data-form-status]');
     if (!status) {
@@ -18,18 +24,37 @@
     if (form.dataset.submitting === 'true') {
       return false;
     }
+
     form.dataset.submitting = 'true';
     form.setAttribute('aria-busy', 'true');
-    setStatus(form, 'Enviando…', 'status');
+    setStatus(form, label('formSubmittingLabel', 'Enviando…'), 'status');
 
     form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (control) {
       control.disabled = true;
       if (control.tagName === 'BUTTON') {
         control.dataset.originalLabel = control.textContent;
-        control.textContent = 'Enviando…';
+        control.textContent = label('formSubmittingLabel', 'Enviando…');
       }
     });
     return true;
+  }
+
+  function resetPendingForm(form) {
+    form.dataset.submitting = 'false';
+    form.removeAttribute('aria-busy');
+
+    form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (control) {
+      control.disabled = false;
+      if (control.tagName === 'BUTTON' && control.dataset.originalLabel) {
+        control.textContent = control.dataset.originalLabel;
+        delete control.dataset.originalLabel;
+      }
+    });
+
+    var status = form.querySelector('[data-form-status]');
+    if (status && status.textContent === label('formSubmittingLabel', 'Enviando…')) {
+      status.remove();
+    }
   }
 
   document.querySelectorAll('form[method="post"], form[data-form-feedback]').forEach(function (form) {
@@ -40,28 +65,9 @@
     });
   });
 
-  var networkStatus = document.createElement('div');
-  networkStatus.className = 'network-status';
-  networkStatus.setAttribute('role', 'status');
-  networkStatus.setAttribute('aria-live', 'assertive');
-  networkStatus.hidden = true;
-  document.body.prepend(networkStatus);
+  window.addEventListener('pageshow', function () {
+    document.querySelectorAll('form[data-submitting="true"]').forEach(resetPendingForm);
+  });
 
-  function updateNetworkStatus() {
-    if (navigator.onLine) {
-      if (!networkStatus.hidden) {
-        networkStatus.textContent = 'Conexión restaurada.';
-        window.setTimeout(function () {
-          networkStatus.hidden = true;
-        }, 3000);
-      }
-      return;
-    }
-    networkStatus.hidden = false;
-    networkStatus.textContent = 'Sin conexión. Comprueba tu red antes de volver a enviar el formulario.';
-  }
 
-  window.addEventListener('online', updateNetworkStatus);
-  window.addEventListener('offline', updateNetworkStatus);
-  updateNetworkStatus();
 }());

@@ -1,3 +1,4 @@
+// Product-level responsive, accessibility and interaction coverage for #143.
 const { test, expect } = require('@playwright/test');
 
 const editorEmail = process.env.E2E_EDITOR_EMAIL || 'e2e-editor@example.test';
@@ -6,6 +7,7 @@ const editorPassword = process.env.E2E_EDITOR_PASSWORD || 'E2eEditor!123456';
 async function assertAccessiblePage(page) {
   await expect(page.locator('html')).toHaveAttribute('lang', /.+/);
   await expect(page.locator('main#main-content')).toHaveCount(1);
+  await expect(page.locator('main#main-content')).toHaveAttribute('tabindex', '-1');
   await expect(page.locator('nav.site-nav[aria-label]')).toHaveCount(1);
 
   const ids = await page.locator('[id]').evaluateAll((nodes) => nodes.map((node) => node.id));
@@ -41,6 +43,7 @@ async function assertAccessiblePage(page) {
 
 test.describe('critical SSR accessibility and responsive checks', () => {
   for (const viewport of [
+    { name: 'small-mobile', width: 320, height: 740 },
     { name: 'mobile', width: 375, height: 812 },
     { name: 'tablet', width: 768, height: 1024 },
     { name: 'desktop', width: 1440, height: 900 },
@@ -105,4 +108,60 @@ test.describe('critical SSR accessibility and responsive checks', () => {
     await expect(page.locator('fieldset').filter({ has: page.locator('[data-dynamic-list="ingredients"]') })).toHaveCount(1);
     await expect(page.locator('fieldset').filter({ has: page.locator('[data-dynamic-list="steps"]') })).toHaveCount(1);
   });
+});
+
+
+test('skip link moves focus to the main content', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.skip-link')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#main-content')).toBeFocused();
+});
+
+test('autocomplete exposes loading state without mixing status into the listbox', async ({ page }) => {
+  await page.goto('/buscar', { waitUntil: 'networkidle' });
+
+  const form = page.locator('form.js-recipe-search').first();
+  const input = form.locator('input[type="search"]');
+  const status = form.locator('[data-search-status]');
+  const autocompleteUrl = await form.getAttribute('data-autocomplete-url');
+  const autocompletePath = new URL(autocompleteUrl, page.url()).pathname;
+
+  await page.route('**' + autocompletePath + '*', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await route.continue();
+  });
+
+  await input.fill('pa');
+  await expect(status).toContainText(/Cargando/);
+  await expect(form.locator('[role="listbox"] [role="status"]')).toHaveCount(0);
+  await expect(input).toHaveAttribute('aria-busy', 'true');
+  await expect(input).toHaveAttribute('aria-expanded', 'true');
+  await expect(status).toBeHidden();
+});
+
+test('offline state is announced and cleared when connection returns', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  const networkStatus = page.locator('[data-network-status]');
+
+  await page.context().setOffline(true);
+  await expect(networkStatus).toBeVisible();
+  await expect(networkStatus).toContainText(/Sin conexión|Sen conexión/);
+
+  await page.context().setOffline(false);
+  await expect(networkStatus).toContainText(/Conexión restaurada/);
+});
+
+test('reduced-motion preference disables scroll animation', async ({ browser }) => {
+  const context = await browser.newContext({
+    reducedMotion: 'reduce',
+    viewport: { width: 375, height: 812 },
+  });
+  const page = await context.newPage();
+
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe('auto');
+
+  await context.close();
 });
