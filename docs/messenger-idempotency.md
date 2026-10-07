@@ -20,7 +20,7 @@ Cada operación guarda:
 - `attempt_id` para cada intento efectivo;
 - contador de intentos;
 - estado `processing`, `completed` o `failed`;
-- lease de dos horas para recuperar trabajos cuyo worker haya muerto;
+- lease de 50 minutos, por debajo del `redeliver_timeout` de una hora de la cola `async` para recuperar trabajos cuyo worker haya muerto;
 - último error conocido.
 
 Una entrega duplicada mientras otra ejecución sigue dentro de su lease se confirma sin volver a ejecutar el handler. Una operación `completed` se ignora en futuras entregas. Una operación `failed` puede volver a ejecutarse en el siguiente retry o en un replay manual. Si un worker muere después del efecto externo y antes de marcar `completed`, el lease permite el replay; por eso los handlers deben usar claves estables y efectos externos deterministas o idempotentes.
