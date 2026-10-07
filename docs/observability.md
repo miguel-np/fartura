@@ -11,11 +11,10 @@ La integración de alertas es agnóstica al proveedor. ops/monitor-production.sh
 Añadir a /opt/fartura/.env:
 
 - FARTURA_ROOT=/opt/fartura
-- FARTURA_BACKUP_DIR=/opt/fartura/backups/daily
+- FARTURA_BACKUP_DIR=/opt/fartura/backups
 - FARTURA_MONITOR_STATE_DIR=/opt/fartura/monitor-state
 - FARTURA_PROJECT_NAME=fartura
 - FARTURA_DOMAIN=<dominio público>
-- FARTURA_METRICS_TOKEN=<token aleatorio de monitorización, fuera de Git>
 - FARTURA_METRICS_TOKEN=<token aleatorio de monitorización, fuera de Git>
 - FARTURA_ALERT_WEBHOOK_URL=<endpoint HTTPS>
 - FARTURA_ALERT_RECIPIENT=<equipo/canal/guardia>
@@ -33,7 +32,7 @@ Los errores también quedan en stderr de systemd: journalctl -u fartura-monitor.
 
 ## Métricas y logs externos
 
-Configurar un scraper Prometheus/Grafana/servicio equivalente para https://<FARTURA_DOMAIN>/metrics enviando el header `Authorization: Bearer <FARTURA_METRICS_TOKEN>` enviando el header `Authorization: Bearer <FARTURA_METRICS_TOKEN>` y un agente de logs del VPS para recoger stderr de Docker. Retención inicial recomendada: logs 14 días y métricas 30 días.
+Configurar un scraper Prometheus/Grafana/servicio equivalente para https://<FARTURA_DOMAIN>/metrics enviando el header `Authorization: Bearer <FARTURA_METRICS_TOKEN>` y un agente de logs del VPS para recoger stderr de Docker. Retención inicial recomendada: logs 14 días y métricas 30 días.
 
 Para CPU, memoria y disco, el monitor local genera alertas; las métricas de infraestructura deben recogerse mediante el agente del VPS elegido por el operador. No publicar un node exporter sin controles de red.
 

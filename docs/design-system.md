@@ -12,7 +12,7 @@ La capa `public/styles/premium.css` de la Fase 04 consume estos tokens para sus 
 2. **Una semántica, un patrón.** El mismo tipo de acción comparte tamaño, contraste, estados y foco.
 3. **Contenido antes que ornamento.** La jerarquía procede de contenido, tipografía y espaciado antes que de sombras o efectos.
 4. **Accesibilidad por defecto.** Foco visible, targets táctiles, estados semánticos y reduced motion forman parte del contrato.
-5. **Progresive enhancement.** Los journeys existentes siguen funcionando sin depender de una librería de UI externa.
+5. **Progressive enhancement.** Los journeys existentes siguen funcionando sin depender de una librería de UI externa.
 
 ## Tokens
 

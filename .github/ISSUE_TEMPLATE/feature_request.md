@@ -1,16 +1,24 @@
 ---
-name: Feature
-about: Proponer una funcionalidad
+name: Feature request
+description: Proponer una mejora o funcionalidad con valor de producto definido.
 title: "[FEATURE] "
 labels: []
 assignees: []
 ---
 
-## Problema
+## Problema / oportunidad
 
-¿Qué problema resuelve?
+¿Qué problema del usuario o del negocio resuelve?
 
-## Propuesta
+## Resultado esperado
+
+Describe el comportamiento que debería existir, sin imponer innecesariamente una implementación.
+
+## Alcance
+
+### Incluido
+
+### Fuera de alcance
 
 ## Criterios de aceptación
 
@@ -20,10 +28,18 @@ assignees: []
 
 ## Impacto técnico
 
-- [ ] Backend
+- [ ] Backend / dominio
 - [ ] Base de datos
-- [ ] Web
+- [ ] HTTP / API
+- [ ] Web / UI
 - [ ] SEO
 - [ ] Accesibilidad
-- [ ] Seguridad
+- [ ] Seguridad / privacidad
 - [ ] Rendimiento
+- [ ] Operaciones
+
+## Riesgos y dependencias
+
+## Validación
+
+¿Qué tests, métricas o comprobaciones demostrarán que la funcionalidad funciona?

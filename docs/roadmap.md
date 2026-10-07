@@ -1,43 +1,57 @@
 # Roadmap
 
-## Completado — Fundación y MVP funcional
+> Estado revisado el 2026-10-07. Las Issues enlazadas se mantienen como trazabilidad del trabajo del repositorio.
 
-- Symfony 7.4 LTS / PHP 8.3+ y Composer reproducible;
-- arquitectura modular y reglas Deptrac;
-- agregado Recipe versionado con PostgreSQL;
+## Completado — Fundación y MVP
+
+La primera capa técnica está consolidada:
+
+- monolito modular Symfony 7.4 LTS / PHP 8.3+;
+- agregado Recipe versionado y persistencia PostgreSQL;
 - autenticación, autorización, CSRF, throttling y headers de seguridad;
-- CI con Composer audit, lint, PHP-CS-Fixer, PHPStan, PHPUnit y Deptrac;
-- SEO técnico de recetas;
-- flujo editorial base de borrador y publicación;
-- búsqueda desacoplada mediante puerto y adaptador PostgreSQL;
-- registro público e internacionalización base;
-- comunidad persistente;
-- guard CI contra referencias runtime de Lumes Galicia;
-- validación segura de imágenes y puerto de object storage;
-- integridad de autoría, unicidad de versión publicada y consultas públicas ligeras;
-- runtime compartido Redis + Messenger Doctrine con worker/failure transport.
+- 2FA administrativo, recuperación de contraseña y verificación de correo;
+- SEO técnico, slugs y localización base;
+- comunidad persistente, colecciones, favoritos, opiniones y moderación;
+- object storage S3-compatible con pipeline de media asíncrono;
+- runtime compartido con Redis y Symfony Messenger;
+- CI/CD de producción, build de imagen, smoke tests y Trivy;
+- backups locales, restore drill, health checks y monitorización operativa;
+- sistema de diseño y mejoras premium de experiencia;
+- perfil, favoritos, colecciones, comunidad, responsive y accesibilidad de producto.
 
-## P0 — Estabilización de producción
+## Prioridad actual — Producto
 
-- #15: proteger main y required check de CI; el composer.lock ya está versionado.
-- #25: despliegue productivo en VPS con release, rollback y health checks.
+### P0 — Discovery y experiencia de receta
 
-## P1 — Infraestructura y hardening
+- **#139** — Refinar navegación, discovery y arquitectura de información.
+- **#140** — Rediseñar la experiencia de receta y crear un modo cocina premium.
 
-- #8: adaptador de object storage/CDN de producción;
-- #12: observabilidad, backups automáticos y restore drill (implementación en PR en curso);
-- #28: hardening de seguridad de producción;
-- #29: contratos API, DTOs y validación;
-- #30: CI/CD y pruebas de producción (implementación en PR en curso);
-- #31: SEO, slugs y localización completa.
+### P1 — Descubrimiento y evolución técnica
 
-## Después del MVP
+- **#124** — Instrumentar analítica de producto y funnel de descubrimiento.
+- **#125** — Diseñar ranking y recomendaciones evolucionables.
+- **#126** — Endurecer Messenger con idempotencia y recuperación segura.
+- **#127** — Crear pruebas de carga y presupuestos de capacidad.
 
-- escalado de cantidades;
-- lista de la compra;
-- modo cocina;
-- temporizadores;
-- planificación semanal;
-- motor de búsqueda dedicado si las métricas lo justifican;
-- CDN completo y workers independientes;
-- API pública y personalización.
+## Prioridad actual — Operaciones reales
+
+- **#87** — Validar y ejecutar el despliegue real en producción.
+- **#89** — Implementar backup remoto y probar recuperación completa.
+- **#92** — Validar storage/media de producción y alinear la documentación operativa.
+
+Estas tareas distinguen claramente entre **infraestructura preparada en código** y **validación real de un entorno productivo**.
+
+## Siguiente evolución
+
+Tras estabilizar las prioridades anteriores:
+
+- escalado de cantidades y planificación;
+- búsqueda dedicada si las métricas justifican el coste;
+- CDN y procesamiento distribuido cuando exista necesidad real;
+- API pública versionada;
+- personalización basada en señales de producto explicables;
+- hardening adicional guiado por métricas y amenazas observadas.
+
+## Regla de evolución
+
+El roadmap describe resultados y prioridades, no una lista exhaustiva de implementación. El detalle técnico y los criterios de aceptación viven en sus Issues y ADRs.
