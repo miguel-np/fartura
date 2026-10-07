@@ -1,27 +1,46 @@
 # Componentes UI Twig
 
-La capa UI reutilizable de Fartura usa Twig puro mediante macros y partials. No introduce Twig Components ni un design system adicional.
+La capa UI reutilizable de Fartura usa Twig puro mediante macros y partials. El lenguaje visual transversal está centralizado en `public/styles/design-system.css`; `app.css` y `premium.css` consumen esos tokens.
 
 ## Contratos
 
 ### components/_macros.html.twig
 
-- action_link(label, href, variant='primary', size='default', attrs={}): enlace con apariencia de acción.
-- button(label, type='submit', variant='primary', size='default', attrs={}): botón de formulario.
-- field(id, label, value='', type='text', name=null, required=false, help=null, error=null, autocomplete=null, attrs={}): campo de entrada accesible con soporte de ayuda y error.
+- `action_link(label, href, variant='primary', size='default', attrs={})`
+- `button(label, type='submit', variant='primary', size='default', attrs={})`
+- `badge(label, variant='neutral', attrs={})`
+- `status(message, variant='info', live='polite', attrs={})`
+- `field(id, label, value='', type='text', name=null, required=false, help=null, error=null, autocomplete=null, attrs={})`
 
-Los argumentos attrs permiten extender atributos HTML sin duplicar el componente.
+Las macros aceptan atributos HTML mediante `attrs` para extender contratos sin duplicar markup.
 
 ### Partials
 
-- _navigation.html.twig: cabecera, navegación y búsqueda global.
-- _flash_messages.html.twig: mensajes flash con semántica status/alert.
-- _recipe_card.html.twig: tarjeta de receta; recibe title, url, description, meta y opcionalmente heading_level/footer.
-- _empty_state.html.twig: estado vacío con mensaje y enlace opcional.
-- _pagination.html.twig: paginación accesible; recibe route, current_page, total_pages y opcionalmente route_params.
+- `_navigation.html.twig`: cabecera, navegación, búsqueda y acciones de cuenta.
+- `_flash_messages.html.twig`: mensajes flash con semántica status/alert.
+- `_recipe_card.html.twig`: tarjeta de receta; mantiene title/url y admite description/meta, además de imagen, eyebrow y footer opcionales.
+- `_empty_state.html.twig`: estado vacío con mensaje y enlace opcional.
+- `_pagination.html.twig`: paginación accesible.
 
-## Criterios de uso
+## Variantes
 
-Los partials se usan para UI que tiene la misma semántica y estructura en varias áreas. Una plantilla puede conservar HTML local cuando su estructura es específica del flujo (por ejemplo, los fieldsets dinámicos de edición de recetas).
+Las acciones mantienen una jerarquía explícita:
 
-La capa evita dependencias de presentación innecesarias y mantiene los contratos de accesibilidad existentes: etiquetas asociadas, foco visible, aria-current, role=alert/status y navegación semántica.
+- `primary`: acción principal.
+- `secondary`: alternativa equivalente.
+- `ghost`: acción contextual.
+- `danger`: acción destructiva.
+
+Las variantes no se crean localmente si ya existe el mismo significado en el sistema.
+
+## Accesibilidad
+
+- foco visible mediante token global;
+- targets táctiles ≥44px cuando el patrón aplica;
+- estados comunicados con `role`/`aria-live` cuando corresponde;
+- reduced motion;
+- soporte de atributos ARIA mediante `attrs`.
+
+## Fuente de verdad
+
+Para color, tipografía, spacing, radios, elevación, motion y estados reutilizables consultar [Sistema de diseño](design-system.md).
