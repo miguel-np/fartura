@@ -57,7 +57,7 @@ final class CommunityController
         #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
         CollectionCreateRequest $payload,
         #[CurrentUser]
-        UserInterface $user,
+        UserRecord $user,
     ): JsonResponse {
         $this->consumeLimit($request, $user);
         $id = $this->community->createCollection($user->getUserIdentifier(), $payload->name);
@@ -74,7 +74,7 @@ final class CommunityController
         #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
         ReviewCreateRequest $payload,
         #[CurrentUser]
-        UserInterface $user,
+        UserRecord $user,
     ): JsonResponse {
         $this->assertUuid($recipeId, 'Recipe id');
         $this->consumeLimit($request, $user);
@@ -96,7 +96,7 @@ final class CommunityController
         #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
         ReportCreateRequest $payload,
         #[CurrentUser]
-        UserInterface $user,
+        UserRecord $user,
     ): JsonResponse {
         $this->consumeLimit($request, $user);
         $this->assertUuid($payload->targetId, 'Report target id');
@@ -130,7 +130,7 @@ final class CommunityController
         #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
         ReviewModerationRequest $payload,
         #[CurrentUser]
-        UserInterface $user,
+        UserRecord $user,
     ): JsonResponse {
         $this->assertUuid($reviewId, 'Review id');
         $this->consumeLimit($request, $user);
@@ -150,7 +150,7 @@ final class CommunityController
         #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
         ReportResolveRequest $payload,
         #[CurrentUser]
-        UserInterface $user,
+        UserRecord $user,
     ): JsonResponse {
         $this->assertUuid($reportId, 'Report id');
         $this->consumeLimit($request, $user);
