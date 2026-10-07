@@ -43,8 +43,12 @@ final class CommunityUxTest extends WebTestCase
         self::assertSame(['count' => 1, 'average' => 2.0], $community->reviewSummary($recipeId));
         self::assertCount(1, $community->approvedReviewsForRecipe($recipeId));
 
-        $this->expectException(InvalidArgumentException::class);
-        $community->rejectReviewAsRecipeOwner($intruder->getUserIdentifier(), $recipeId, $reviewId);
+        try {
+            $community->rejectReviewAsRecipeOwner($intruder->getUserIdentifier(), $recipeId, $reviewId);
+            self::fail('A non-owner must not be able to reject reviews.');
+        } catch (InvalidArgumentException) {
+            self::assertTrue(true);
+        }
 
         $community->rejectReviewAsRecipeOwner($author->getUserIdentifier(), $recipeId, $reviewId);
         self::assertSame(['count' => 0, 'average' => null], $community->reviewSummary($recipeId));
@@ -85,7 +89,7 @@ final class CommunityUxTest extends WebTestCase
         $client->request('GET', '/es/perfil/opiniones');
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('profile.my_reviews', (string) $client->getResponse()->getContent());
+        self::assertStringContainsString('Mis opiniones', (string) $client->getResponse()->getContent());
     }
 
     /** @return array{string, string} */
