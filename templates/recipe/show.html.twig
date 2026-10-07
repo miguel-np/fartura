@@ -120,5 +120,27 @@
     <div><span class="section-kicker">{{ 'recipe.next_kicker'|trans }}</span><h2>{{ 'recipe.next_title'|trans }}</h2><p>{{ 'recipe.next_text'|trans }}</p></div>
     <a class="button" href="{{ path('search_recipes') }}">{{ 'home.explore_catalog'|trans }}</a>
   </div>
+
+  {% if related_recipes is not empty %}
+    <section class="discovery-section" aria-labelledby="related-recipes-title">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">{{ 'recipe.related_kicker'|trans }}</span>
+          <h2 id="related-recipes-title">{{ 'recipe.related_title'|trans }}</h2>
+          <p>{{ 'recipe.related_text'|trans }}</p>
+        </div>
+      </div>
+      <ul class="recipe-grid">
+        {% for related in related_recipes %}
+          {{ include('components/_recipe_card.html.twig', {
+            title: related.title,
+            url: path('recipe_public', {slug: related.slug}),
+            description: related.description,
+            meta: related.averageRating is not null ? [('home.rating_summary'|trans({'%rating%': related.averageRating|number_format(1), '%count%': related.ratingCount}))] : []
+          }) }}
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
 </article>
 {% endblock %}
