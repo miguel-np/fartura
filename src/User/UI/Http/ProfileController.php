@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\User\UI\Http;
 
-use App\Review\Application\CommunityService;
+use App\Shared\Application\PersonalSpaceService;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -19,7 +19,7 @@ final class ProfileController extends AbstractController
 {
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
-        private readonly CommunityService $community,
+        private readonly PersonalSpaceService $personalSpace,
     ) {}
 
     #[Route(path: ['es' => '/es/perfil', 'gl' => '/gl/perfil'], name: 'profile_edit', methods: ['GET', 'POST'])]
@@ -48,7 +48,7 @@ final class ProfileController extends AbstractController
         return $this->render('profile/edit.html.twig', [
             'public_name' => $displayName,
             'error' => $error,
-            'summary' => $this->community->personalSummary($user->getUserIdentifier()),
+            'summary' => $this->personalSpace->summary($user->getUserIdentifier()),
         ], new Response('', null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 }
