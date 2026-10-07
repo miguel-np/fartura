@@ -249,6 +249,14 @@ final class CommunityService
         }
     }
 
+    public function isRecipeOwner(string $userEmail, string $recipeId): bool
+    {
+        return false !== $this->connection->fetchOne(
+            'SELECT 1 FROM recipe WHERE id = :recipe AND author_id = :owner',
+            ['recipe' => $recipeId, 'owner' => $this->userId($userEmail)],
+        );
+    }
+
     public function rejectReviewAsRecipeOwner(string $ownerEmail, string $recipeId, string $reviewId): void
     {
         $updated = $this->connection->executeStatement(
