@@ -423,6 +423,7 @@ final class CommunityService
             SELECT recipe_id, slug, title
             FROM localized
             WHERE locale_rank = 1
+              AND (:query = '' OR title ILIKE :like_query)
             ORDER BY title ASC
             SQL,
             ['collection' => $collectionId, 'locale' => $locale],
@@ -472,7 +473,6 @@ final class CommunityService
                     ON v.id = l.version_id
                    AND v.status = 'published'
                 WHERE f.user_id = :user
-                  AND (:query = '' OR l.title ILIKE :like_query)
                   AND NOT EXISTS (
                       SELECT 1 FROM content_moderation cm
                       WHERE cm.target_type = 'recipe'
