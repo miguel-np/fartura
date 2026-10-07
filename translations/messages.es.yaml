@@ -203,7 +203,6 @@ community:
   fair: Regular
   poor: Mala
   comment: Comentario
-  comment_optional: Comentario (opcional)
   submit_review: Enviar opinión
   login_to_review: Accede para dejar tu opinión
   my_favorites: Mis recetas favoritas
@@ -219,6 +218,7 @@ community:
   favorite_added: Receta guardada en tus favoritos.
   favorite_removed: Receta eliminada de tus favoritos.
   rating_invalid: La valoración debe estar entre 1 y 5.
+  review_body_required: Escribe un comentario para publicar tu opinión.
   review_submitted: Gracias por tu opinión. Ya está publicada.
   review_edited: Opinión modificada.
   review_edit_failed: No se ha podido modificar la opinión.

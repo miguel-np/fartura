@@ -85,12 +85,18 @@ final class CommunityUiController extends AbstractController
         $rating = (int) $request->request->get('rating', 0);
         $body = trim((string) $request->request->get('body', ''));
 
+        if ('' === $body) {
+            $this->addFlash('error', 'community.review_body_required');
+
+            return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
+        }
+
         try {
             $this->community->addReview(
                 $user->getUserIdentifier(),
                 $recipeId,
                 $rating,
-                '' === $body ? null : $body,
+                $body,
             );
         } catch (InvalidArgumentException) {
             $this->addFlash('error', 'community.rating_invalid');
@@ -132,13 +138,19 @@ final class CommunityUiController extends AbstractController
         $rating = (int) $request->request->get('rating', 0);
         $body = trim((string) $request->request->get('body', ''));
 
+        if ('' === $body) {
+            $this->addFlash('error', 'community.review_body_required');
+
+            return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
+        }
+
         try {
             $this->community->updateReview(
                 $user->getUserIdentifier(),
                 $reviewId,
                 $recipeId,
                 $rating,
-                '' === $body ? null : $body,
+                $body,
             );
         } catch (InvalidArgumentException) {
             $this->addFlash('error', 'community.review_edit_failed');

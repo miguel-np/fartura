@@ -134,6 +134,9 @@ final class CommunityService
         if ($rating < 1 || $rating > 5) {
             throw new InvalidArgumentException('Rating must be between 1 and 5.');
         }
+        if (null === $body || '' === trim($body)) {
+            throw new InvalidArgumentException('Review body is required.');
+        }
 
         $id = Uuid::v7()->toRfc4122();
         $this->connection->insert('recipe_review', [
@@ -141,7 +144,7 @@ final class CommunityService
             'user_id' => $this->userId($userEmail),
             'recipe_id' => $recipeId,
             'rating' => $rating,
-            'body' => null === $body ? null : trim($body),
+            'body' => trim($body),
             'status' => 'published',
             'created_at' => (new DateTimeImmutable())->format('Y-m-d H:i:s'),
         ]);
@@ -220,6 +223,9 @@ final class CommunityService
         if ($rating < 1 || $rating > 5) {
             throw new InvalidArgumentException('Rating must be between 1 and 5.');
         }
+        if (null === $body || '' === trim($body)) {
+            throw new InvalidArgumentException('Review body is required.');
+        }
 
         $updated = $this->connection->executeStatement(
             "UPDATE recipe_review
@@ -229,7 +235,7 @@ final class CommunityService
              WHERE id = :id AND recipe_id = :recipe AND user_id = :user",
             [
                 'rating' => $rating,
-                'body' => null === $body ? null : trim($body),
+                'body' => trim($body),
                 'id' => $reviewId,
                 'recipe' => $recipeId,
                 'user' => $this->userId($userEmail),
