@@ -532,8 +532,8 @@ final class CommunityService
         $limit = max(1, min($limit, 500));
 
         /** @var list<array{id: string, target_type: string, target_id: string, reason: string, status: string, reporter_email: string, created_at: string, resolved_by: ?string, resolved_at: ?string}> */
-        return $this->connection->fetchAllAssociative(
-            'SELECT
+        $sql = <<<'SQL'
+            SELECT
                 cr.id,
                 cr.target_type,
                 cr.target_id,
@@ -543,12 +543,18 @@ final class CommunityService
                 cr.created_at,
                 resolver.email AS resolved_by,
                 cr.resolved_at
-             FROM content_report cr
-             INNER JOIN app_user reporter ON reporter.id = cr.reporter_id
-             LEFT JOIN app_user resolver ON resolver.id = cr.resolved_by
-             ORDER BY CASE cr.status WHEN 'reported' THEN 0 WHEN 'reviewing' THEN 1 ELSE 2 END, cr.created_at ASC
-             LIMIT ' . $limit,
-        );
+            FROM content_report cr
+            INNER JOIN app_user reporter ON reporter.id = cr.reporter_id
+            LEFT JOIN app_user resolver ON resolver.id = cr.resolved_by
+            ORDER BY CASE cr.status
+                WHEN 'reported' THEN 0
+                WHEN 'reviewing' THEN 1
+                ELSE 2
+            END, cr.created_at ASC
+            LIMIT {$limit}
+            SQL;
+
+        return $this->connection->fetchAllAssociative($sql);
     }
 
     public function resolveReport(string $adminEmail, string $reportId, string $status): void
