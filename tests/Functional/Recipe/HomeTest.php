@@ -156,8 +156,10 @@ final class HomeTest extends WebTestCase
         self::assertStringContainsString('Receta homepage 10', (string) $crawler->filterXPath('//*[@aria-labelledby="latest-recipes"]')->text());
         self::assertStringContainsString('Receta homepage 4', (string) $crawler->filterXPath('//*[@aria-labelledby="top-rated-recipes"]')->text());
         self::assertStringContainsString('4,7/5', (string) $crawler->filterXPath('//*[@aria-labelledby="top-rated-recipes"]')->text());
-        self::assertStringContainsString('Receta homepage 1', (string) $crawler->filterXPath('//*[@aria-labelledby="different-recipes"]')->text());
-        self::assertStringContainsString('Receta homepage 3', (string) $crawler->filterXPath('//*[@aria-labelledby="different-recipes"]')->text());
+        $differentText = (string) $crawler->filterXPath('//*[@aria-labelledby="different-recipes"]')->text();
+        self::assertStringContainsString('Receta homepage 1', $differentText);
+        self::assertStringContainsString('Receta homepage 2', $differentText);
+        self::assertStringNotContainsString('Receta homepage 4', $differentText);
     }
 
     public function testHomeIsAccessibleForAnonymousUsers(): void

@@ -30,6 +30,54 @@ final class SearchPageTest extends WebTestCase
         self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
     }
 
+    public function testSearchPrioritisesExactTitleMatch(): void
+    {
+        $client = static::createClient();
+        $this->givenPublishedRecipe('Empanada de marisco');
+        $this->givenPublishedRecipe('Empanada');
+
+        $client->request('GET', '/es/buscar', ['q' => 'Empanada'], [], ['HTTP_ACCEPT' => 'application/json']);
+
+        self::assertResponseIsSuccessful();
+        $payload = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame('Empanada', $payload['results'][0]['title']);
+    }
+
+    public function testSearchExcludesUnpublishedAndHiddenRecipes(): void
+    {
+        $client = static::createClient();
+        $token = substr(str_replace('-', '', Uuid::v7()->toRfc4122()), -8);
+        $visibleTitle = 'Arroz visible ' . $token;
+        $hiddenTitle = 'Arroz oculto ' . $token;
+        $draftTitle = 'Arroz borrador ' . $token;
+        [, , $hiddenId] = $this->givenPublishedRecipe($hiddenTitle);
+        $this->givenPublishedRecipe($visibleTitle);
+        $this->givenDraftRecipe($draftTitle);
+
+        static::getContainer()->get(EntityManagerInterface::class)->getConnection()->insert(
+            'content_moderation',
+            [
+                'target_type' => 'recipe',
+                'target_id' => $hiddenId,
+                'visibility' => 'hidden',
+                'reason' => 'other',
+                'moderated_by' => null,
+                'updated_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
+            ],
+        );
+
+        $client->request('GET', '/es/buscar', ['q' => 'Arroz'], [], ['HTTP_ACCEPT' => 'application/json']);
+
+        self::assertResponseIsSuccessful();
+        $payload = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $titles = array_column($payload['results'], 'title');
+
+        self::assertContains($visibleTitle, $titles);
+        self::assertNotContains($hiddenTitle, $titles);
+        self::assertNotContains($draftTitle, $titles);
+    }
+
     public function testAutocompleteReturnsLimitedSuggestions(): void
     {
         $client = static::createClient();
@@ -94,7 +142,7 @@ final class SearchPageTest extends WebTestCase
         self::assertStringContainsString('Lingua: Castelán', $html);
     }
 
-    private function givenPublishedRecipe(): array
+    private function givenPublishedRecipe(?string $customTitle = null): array
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
 
@@ -107,7 +155,7 @@ final class SearchPageTest extends WebTestCase
         $entityManager->flush();
 
         $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
-        $title = 'Lacon ' . substr(str_replace('-', '', $recipeId->value()), -12);
+        $title = $customTitle ?? ('Lacon ' . substr(str_replace('-', '', $recipeId->value()), -12));
         $version = RecipeVersion::draft(1, $title);
         $version->addIngredient(new RecipeIngredient('lacón', '300', 'g', null, 1, false));
         $version->addStep(new RecipeStep(1, 'Cocer lentamente.'));
@@ -117,6 +165,31 @@ final class SearchPageTest extends WebTestCase
         $recipe->publishVersion(1);
         $recipes->publish($recipe, 1, 'es');
 
-        return [$title, $recipe->slug()->value()];
+        return [$title, $recipe->slug()->value(), $recipeId->value()];
+    }
+    private function givenDraftRecipe(string $title): void
+    {
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+
+        $userId = Uuid::v7()->toRfc4122();
+        $entityManager->persist(new UserRecord(
+            $userId,
+            'search-draft-' . substr(str_replace('-', '', $userId), -12) . '@example.test',
+            'placeholder',
+        ));
+        $entityManager->flush();
+
+        $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
+        $version = RecipeVersion::draft(1, $title);
+        $version->addIngredient(new RecipeIngredient('arroz', '300', 'g', null, 1, false));
+        $version->addStep(new RecipeStep(1, 'Cocer.'));
+        $recipe = Recipe::create(
+            $recipeId,
+            Slug::fromString('draft-' . substr(str_replace('-', '', $recipeId->value()), -12)),
+            $userId,
+            $version,
+        );
+
+        static::getContainer()->get(RecipeRepository::class)->save($recipe);
     }
 }
