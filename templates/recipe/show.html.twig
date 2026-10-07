@@ -19,6 +19,9 @@
   <meta name="twitter:title" content="{{ recipe.title|e('html_attr') }}">
   <meta name="twitter:description" content="{{ recipe.description|default('recipe.meta_fallback'|trans)|e('html_attr') }}">
   <script type="application/ld+json">{{ json_ld|raw }}</script>
+<style>
+.recipe-ingredients-toolbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-block:0 .75rem}.servings-control{display:inline-flex;align-items:center;gap:.5rem}.servings-control span{min-width:2rem;text-align:center;font-weight:800}.recipe-progress{display:grid;gap:.5rem;margin-block:0 1rem;color:var(--color-muted);font-size:.9rem}.recipe-progress progress{width:100%;height:.5rem;accent-color:var(--color-primary)}.recipe-steps li.is-current{margin-inline:-.5rem;padding-inline:.5rem;border-radius:var(--radius);background:#fff8ed}.cooking-mode[hidden]{display:none}.cooking-mode{position:fixed;inset:0;z-index:100;overflow:auto;background:var(--color-bg);padding:clamp(1rem,4vw,3rem)}.cooking-mode__topbar,.cooking-mode__content{width:min(100%,62rem);margin-inline:auto}.cooking-mode__topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding-block-end:1.25rem;border-block-end:1px solid var(--color-border)}.cooking-mode__topbar h2{margin:0;font-size:clamp(1.5rem,4vw,2.5rem)}.cooking-mode__content{padding-block:clamp(2rem,7vw,5rem)}.cooking-mode__hint{color:var(--color-muted);margin-block:0 1rem}.cooking-mode__step{max-width:52rem;margin-inline:auto;font-size:clamp(1.35rem,3.5vw,2rem);line-height:1.45}.cooking-mode__step li{display:grid;grid-template-columns:2.5rem minmax(0,1fr);gap:.75rem;list-style:none}.cooking-mode__step .step-number{width:2.5rem;height:2.5rem}.cooking-mode__step p{margin:0}.cooking-mode__step .step-extra{display:block;margin-block-start:.75rem;color:var(--color-muted);font-size:1rem}.cooking-mode__controls{display:flex;justify-content:space-between;gap:1rem;max-width:52rem;margin:2.5rem auto 0}body.is-cooking{overflow:hidden}@media(max-width:640px){.recipe-ingredients-toolbar{align-items:flex-start;flex-direction:column}.servings-control{width:100%;justify-content:space-between}.servings-control button{flex:1}.cooking-mode{padding:1rem}.cooking-mode__topbar{position:sticky;top:0;padding-block:.5rem 1rem;background:var(--color-bg)}.cooking-mode__controls{position:sticky;bottom:0;padding-block:1rem;background:linear-gradient(transparent,var(--color-bg) 20%)}.cooking-mode__controls>*{flex:1}}
+</style>
 {% endblock %}
 
 {% block javascripts %}
@@ -52,7 +55,7 @@
       {{ render(path('community_favorite_button', {recipeId: recipe_id, return: app.request.requestUri})) }}
       <button type="button" class="button button-secondary" data-share-recipe data-share-url="{{ canonical }}" data-share-title="{{ recipe.title|e('html_attr') }}" data-share-copied-label="{{ 'recipe.share_copied'|trans }}" data-share-shared-label="{{ 'recipe.share_shared'|trans }}" data-share-error-label="{{ 'recipe.share_error'|trans }}">{{ 'recipe.share'|trans }}</button>
       <p class="recipe-action-status visually-hidden" data-share-status role="status" aria-live="polite" hidden></p>
-      <button type="button" class="button button-secondary cooking-toggle" data-cooking-toggle aria-pressed="false">{{ 'recipe.cooking_start'|trans }}</button>
+      <button type="button" class="button" data-cooking-mode-open>{{ 'recipe.start_cooking'|trans }}</button>
       {% if app.user %}
         <form class="inline-form" method="post" action="{{ path('community_report', {targetType: 'recipe', targetId: recipe_id}) }}">
           <input type="hidden" name="_token" value="{{ csrf_token('report_recipe_' ~ recipe_id) }}">
@@ -73,7 +76,6 @@
       {% endif %}
       <a class="button button-ghost" href="{{ path('home') }}">{{ 'recipe.back_to_discovery'|trans }}</a>
     </div>
-    <div class="cooking-progress" data-cooking-progress role="status" aria-live="polite" hidden></div>
   </header>
 
   <div class="recipe-layout">
@@ -87,10 +89,18 @@
         <div class="section-header section-header--compact">
           <div><span class="section-kicker">{{ 'recipe.ingredients_kicker'|trans }}</span><h2 id="ingredients-title">{{ 'recipe.ingredients'|trans }}</h2></div>
         </div>
-        <ul class="recipe-ingredients">
+        <div class="recipe-ingredients-toolbar">
+          <label for="recipe-servings">{{ 'recipe.servings'|trans }}</label>
+          <div class="servings-control">
+            <button type="button" class="button button-secondary button-small" data-servings-decrease aria-label="{{ 'recipe.decrease_servings'|trans }}">−</button>
+            <span id="recipe-servings" data-servings-output aria-live="polite">{{ recipe.servings is not null ? recipe.servings : '—' }}</span>
+            <button type="button" class="button button-secondary button-small" data-servings-increase aria-label="{{ 'recipe.increase_servings'|trans }}">+</button>
+          </div>
+        </div>
+        <ul class="recipe-ingredients" data-recipe-servings="{{ recipe.servings ?? '' }}">
           {% for ingredient in recipe.ingredients %}
             <li>
-              <strong>{{ ingredient.reference }}</strong>{% if ingredient.quantity %}: {{ ingredient.quantity + 0 }} {{ ingredient.unit }}{% endif %}{% if ingredient.preparation %}, {{ ingredient.preparation }}{% endif %}
+              <strong>{{ ingredient.reference }}</strong>{% if ingredient.quantity %}: <span data-ingredient-quantity="{{ ingredient.quantity + 0 }}">{{ ingredient.quantity + 0 }}</span> {{ ingredient.unit }}{% endif %}{% if ingredient.preparation %}, {{ ingredient.preparation }}{% endif %}
               {% if ingredient.optional %}<span class="badge badge-optional">{{ 'recipe.optional'|trans }}</span>{% endif %}
             </li>
           {% endfor %}
@@ -101,9 +111,13 @@
         <div class="section-header section-header--compact">
           <div><span class="section-kicker">{{ 'recipe.steps_kicker'|trans }}</span><h2 id="steps-title">{{ 'recipe.steps'|trans }}</h2></div>
         </div>
-        <ol class="recipe-steps">
+        <div class="recipe-progress" data-recipe-progress aria-live="polite">
+          <span data-cooking-progress data-progress-label data-template="{{ 'recipe.step_progress'|trans|e('html_attr') }}">{{ 'recipe.step_progress'|trans({'%current%': 1, '%total%': recipe.steps|length}) }}</span>
+          <progress value="1" max="{{ recipe.steps|length }}" data-progress-bar></progress>
+        </div>
+        <ol class="recipe-steps" data-recipe-steps>
           {% for step in recipe.steps %}
-            <li tabindex="0" role="button" aria-pressed="false" data-cooking-step data-cooking-step-number="{{ loop.index }}" aria-label="{{ 'recipe.cooking_mark_step'|trans|e('html_attr') }}">
+            <li data-recipe-step="{{ loop.index }}" tabindex="-1">
               <span class="step-number">{{ loop.index }}</span>
               <div>
                 <p>{{ step.instruction }}</p>
@@ -130,6 +144,24 @@
     <div><span class="section-kicker">{{ 'recipe.next_kicker'|trans }}</span><h2>{{ 'recipe.next_title'|trans }}</h2><p>{{ 'recipe.next_text'|trans }}</p></div>
     <a class="button" href="{{ path('search_recipes') }}">{{ 'home.explore_catalog'|trans }}</a>
   </div>
+
+  <section class="cooking-mode" data-cooking-mode hidden aria-labelledby="cooking-mode-title">
+    <div class="cooking-mode__topbar">
+      <div>
+        <span class="section-kicker">{{ 'recipe.cooking_mode_kicker'|trans }}</span>
+        <h2 id="cooking-mode-title">{{ recipe.title }}</h2>
+      </div>
+      <button type="button" class="button button-secondary" data-cooking-mode-close>{{ 'recipe.exit_cooking'|trans }}</button>
+    </div>
+    <div class="cooking-mode__content">
+      <p class="cooking-mode__hint">{{ 'recipe.cooking_mode_hint'|trans }}</p>
+      <div class="cooking-mode__step" data-cooking-current-step data-cooking-step tabindex="0" role="button" aria-pressed="false"></div>
+      <div class="cooking-mode__controls">
+        <button type="button" class="button button-secondary" data-cooking-prev>{{ 'recipe.previous_step'|trans }}</button>
+        <button type="button" class="button" data-cooking-next data-next-label="{{ 'recipe.next_step'|trans|e('html_attr') }}">{{ 'recipe.next_step'|trans }}</button>
+      </div>
+    </div>
+  </section>
 
   {% if related_recipes is not empty %}
     <section class="discovery-section" aria-labelledby="related-recipes-title">
