@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Review\UI\Http;
 
 use App\Review\Application\CommunityService;
+use App\Shared\Security\IdentifiableUserInterface;
 use App\Review\UI\Http\Request\CollectionCreateRequest;
 use App\Review\UI\Http\Request\ReportCreateRequest;
 use App\Review\UI\Http\Request\ReportResolveRequest;
 use App\Review\UI\Http\Request\ReviewCreateRequest;
 use App\Review\UI\Http\Request\ReviewModerationRequest;
-use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\Target;
@@ -40,7 +40,7 @@ final class CommunityController
 
     #[Route('/api/community/favorites/{recipeId}', name: 'community_favorite', methods: ['POST'], format: 'json')]
     #[IsCsrfTokenValid('community_favorite', tokenKey: 'X-CSRF-TOKEN', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
-    public function favorite(string $recipeId, Request $request, #[CurrentUser] UserRecord $user): JsonResponse
+    public function favorite(string $recipeId, Request $request, #[CurrentUser] IdentifiableUserInterface $user): JsonResponse
     {
         $this->assertUuid($recipeId, 'Recipe id');
         $this->consumeLimit($request, $user);
@@ -57,7 +57,7 @@ final class CommunityController
         #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
         CollectionCreateRequest $payload,
         #[CurrentUser]
-        UserRecord $user,
+        IdentifiableUserInterface $user,
     ): JsonResponse {
         $this->consumeLimit($request, $user);
         $id = $this->community->createCollection($user->getUserIdentifier(), $payload->name);
@@ -74,7 +74,7 @@ final class CommunityController
         #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
         ReviewCreateRequest $payload,
         #[CurrentUser]
-        UserRecord $user,
+        IdentifiableUserInterface $user,
     ): JsonResponse {
         $this->assertUuid($recipeId, 'Recipe id');
         $this->consumeLimit($request, $user);
@@ -96,7 +96,7 @@ final class CommunityController
         #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
         ReportCreateRequest $payload,
         #[CurrentUser]
-        UserRecord $user,
+        IdentifiableUserInterface $user,
     ): JsonResponse {
         $this->consumeLimit($request, $user);
         $this->assertUuid($payload->targetId, 'Report target id');
@@ -130,7 +130,7 @@ final class CommunityController
         #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
         ReviewModerationRequest $payload,
         #[CurrentUser]
-        UserRecord $user,
+        IdentifiableUserInterface $user,
     ): JsonResponse {
         $this->assertUuid($reviewId, 'Review id');
         $this->consumeLimit($request, $user);
@@ -150,7 +150,7 @@ final class CommunityController
         #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
         ReportResolveRequest $payload,
         #[CurrentUser]
-        UserRecord $user,
+        IdentifiableUserInterface $user,
     ): JsonResponse {
         $this->assertUuid($reportId, 'Report id');
         $this->consumeLimit($request, $user);
@@ -172,7 +172,7 @@ final class CommunityController
         }
     }
 
-    private function consumeLimit(Request $request, UserRecord $user): void
+    private function consumeLimit(Request $request, IdentifiableUserInterface $user): void
     {
         $key = $user->getUserId() . '|' . ($request->getClientIp() ?? 'unknown');
         $limit = $this->communityLimiter->create($key)->consume(1);
