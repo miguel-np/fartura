@@ -14,7 +14,6 @@ QUEUE_WARN="$FARTURA_ALERT_QUEUE_WARN"
 DISK_WARN="$FARTURA_ALERT_DISK_WARN"
 BACKUP_MAX_AGE_SECONDS="$FARTURA_ALERT_BACKUP_MAX_AGE"
 METRICS_TOKEN="$FARTURA_METRICS_TOKEN"
-METRICS_TOKEN="$FARTURA_METRICS_TOKEN"
 
 mkdir -p "$STATE_DIR"
 
@@ -29,7 +28,6 @@ alert() {
 }
 
 [ -n "$DOMAIN" ] || { alert "FARTURA_DOMAIN is not configured."; exit 1; }
-[ -n "$METRICS_TOKEN" ] || { alert "FARTURA_METRICS_TOKEN is not configured."; exit 1; }
 [ -n "$METRICS_TOKEN" ] || { alert "FARTURA_METRICS_TOKEN is not configured."; exit 1; }
 [ -L "$CURRENT" ] || { alert "current release symlink is missing."; exit 1; }
 

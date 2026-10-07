@@ -58,4 +58,4 @@ Las páginas públicas críticas se comprueban de forma determinista con Playwri
 
 Las mediciones se ejecutan contra el mismo Symfony + PostgreSQL + Redis del CI, sin servicios externos. La prueba crea su propia receta publicada para medir también /receitas/{slug} y mide Home, Search y Recipe con la misma preparación.
 
-No se añaden atributos de carga diferida ni URLs responsive artificiales mientras no haya imágenes públicas renderizadas por estas plantillas. Las imágenes responsive, formatos y dimensiones explícitas quedan coordinados con #8, que proporciona las variantes del pipeline de media.
+No se añaden atributos de carga diferida ni URLs responsive artificiales mientras no haya imágenes públicas renderizadas por estas plantillas. Las imágenes responsive, formatos y dimensiones explícitas quedan coordinados con el pipeline de media y sus variantes de object storage.

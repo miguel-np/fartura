@@ -34,7 +34,7 @@ Los backups de este procedimiento deben copiarse además a almacenamiento fuera 
 Ejemplo:
 
 \`\`\`bash
-./ops/restore-drill.sh /opt/fartura/backups/daily/fartura-20260927T031500Z.dump
+./ops/restore-drill.sh /opt/fartura/backups/daily/fartura-<timestamp>.dump
 \`\`\`
 
 El restore drill debe ejecutarse al menos mensualmente y después de cambios importantes de esquema.

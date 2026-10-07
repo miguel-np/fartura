@@ -1,6 +1,6 @@
 # Fartura UX Architecture
 
-This document defines the experience rules introduced by issue #94 and is the reference for subsequent discovery, recipe, community and personal-area work.
+This document defines the experience rules for discovery, recipes, community and the personal area, and is the reference for subsequent product work.
 
 ## Product flow
 

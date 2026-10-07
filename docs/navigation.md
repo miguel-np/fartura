@@ -1,6 +1,6 @@
 # Arquitectura de navegación de Fartura
 
-Esta arquitectura aplica la issue #97 sobre la experiencia pública y personal consolidada en #94 y mantiene separadas las tareas de descubrimiento, búsqueda y cuenta.
+Esta arquitectura define la navegación pública y el espacio personal de Fartura, manteniendo separadas las tareas de descubrimiento, búsqueda y cuenta.
 
 ## Escritorio
 
@@ -8,13 +8,13 @@ La cabecera prioriza las acciones frecuentes del producto:
 
 - **Fartura** vuelve al inicio y al descubrimiento.
 - **Recetas** es la entrada principal al catálogo público.
-- **Colecciones** permanece visible. Las personas anónimas son dirigidas a acceso hasta que exista el destino público definido en #100, evitando enlaces a páginas sin utilidad.
+- **Colecciones** permanece visible. Las colecciones forman parte del espacio personal: requieren autenticación y las personas anónimas son dirigidas a acceso, evitando enlaces a páginas sin utilidad.
 - **Buscar recetas** permanece visible y operativo.
 - Las personas autenticadas tienen **Favoritos** y **Mi perfil** como accesos directos.
 - **Más** agrupa Mis recetas, Administración y Salir, evitando que acciones secundarias compitan con el catálogo.
 - El selector de idioma sigue siendo accesible.
 
-Los destinos principales indican su estado con `aria-current="page"`. El menú secundario usa `details/summary`, no depende de hover y mantiene navegación por teclado.
+Los destinos principales indican su estado con `aria-current="page"`. El menú secundario usa details/summary, no depende de hover y mantiene navegación por teclado.
 
 ## Móvil
 
@@ -30,7 +30,7 @@ Las pruebas E2E validan esta navegación con una vista explícita de 375 px de a
 
 Una nueva entrada principal debe representar una acción frecuente y tener un destino funcional. Las herramientas administrativas o de mantenimiento deben permanecer secundarias.
 
-Los cambios de navegación #97 deben conservar siempre:
+Los cambios de navegación deben conservar siempre:
 
 - estados activos claros y accesibles;
 - foco visible y controles manejables por teclado;
@@ -39,4 +39,4 @@ Los cambios de navegación #97 deben conservar siempre:
 - compatibilidad con los destinos reales existentes;
 - búsqueda accesible sin una interacción adicional.
 
-La implementación de #97 no adelanta la arquitectura pública de #100 ni crea una segunda ruta de descubrimiento.
+La navegación no crea una segunda ruta de descubrimiento y mantiene las colecciones como destino del espacio personal hasta que exista una necesidad de producto distinta.

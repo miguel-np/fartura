@@ -1,30 +1,37 @@
 ---
-name: Bug
-about: Reportar un comportamiento incorrecto
+name: Bug report
+about: Reportar un comportamiento incorrecto o una regresión reproducible.
 title: "[BUG] "
 labels: []
 assignees: []
 ---
 
-## Problema
+## Resumen
 
-## Reproducción
+Describe el comportamiento observado y por qué constituye un problema.
+
+## Entorno
+
+- Commit / versión:
+- Entorno: local / CI / staging / producción
+- Navegador / dispositivo:
+- Locale:
+
+## Pasos para reproducir
 
 1.
 2.
 3.
 
-## Esperado
+## Resultado actual
 
-## Entorno
-
-- Commit:
-- Navegador/dispositivo:
-- Entorno:
+## Resultado esperado
 
 ## Evidencia
 
-Sin secretos ni datos personales.
+Logs, capturas o trazas mínimas necesarias para reproducir el problema.
+
+No incluyas secretos, tokens, credenciales ni datos personales.
 
 ## Impacto
 
@@ -32,3 +39,9 @@ Sin secretos ni datos personales.
 - [ ] Alto
 - [ ] Medio
 - [ ] Bajo
+
+## Regresión
+
+- [ ] Es una regresión
+- [ ] No lo sé
+- [ ] No es una regresión
