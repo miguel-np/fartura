@@ -25,9 +25,11 @@ final class UserRecordAnonymizationTest extends TestCase
             [password_hash('AAAAA-BBBBB', PASSWORD_DEFAULT)],
         );
 
+        $userId = $user->getUserId();
         $originalSessionVersion = $user->getSessionVersion();
         $user->anonymizeForDeletion();
 
+        self::assertSame($userId, $user->getUserId());
         self::assertFalse($user->isActive());
         self::assertSame('Usuario eliminado', $user->publicDisplayName());
         self::assertNotSame('person@example.test', $user->email());
