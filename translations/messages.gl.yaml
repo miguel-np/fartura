@@ -95,6 +95,9 @@ recipe:
   meta_fallback: Receita de Fartura
   language: Lingua
   by_author: 'Por %name%'
+  related_kicker: Continúa descubrindo
+  related_title: Tamén che pode interesar
+  related_text: Continúa desde esta receita cara a outras opcións do catálogo.
 editorial:
   my_recipes: As miñas receitas
   new_recipe: Nova receita
@@ -229,6 +232,48 @@ login:
   no_account: Non tes conta? Rexístrate
   forgot_password: Esqueciches o contrasinal?
   verify_email: Precisas verificar o teu correo?
+  reviews_kicker: Comunidade
+  reviews_title: Opinións
+  rating_summary: '★ %rating% · %count% opinións'
+  no_rating_yet: Aínda non hai valoracións.
+  anonymous_author: Usuario de Fartura
+  reject_review: Rexeitar opinión
+  review_rejected: Opinión rexeitada e retirada da vista pública.
+  review_reject_forbidden: Non podes moderar esta opinión.
+  my_review: A túa opinión
+  edit_review: Modificar opinión
+  delete_review: Eliminar opinión
+  review_status:
+    published: Publicada
+    approved: Publicada
+    rejected: Rexeidada
+    pending: Pendente herdada
+  collection: Colección
+  collection_list_title: As túas coleccións
+  collection_list_intro: Entra nunha colección para percorrer as súas receitas e seguir cociñando no mesmo contexto.
+  collection_recipe_count: '%count% receitas'
+  view_collection: Ver colección
+  back_to_favorites: Volver aos favoritos
+  back_to_collections: Volver ás coleccións
+  collection_empty: Esta colección aínda non contén receitas.
+  explore_favorites: Explorar favoritos
+  add_to_collection: Engadir
+  choose_collection: Escolle unha colección
+  create_collection_first: Crea unha colección para organizar as túas receitas.
+  collection_item_added: Receita engadida á colección.
+  collection_item_failed: Non se puido actualizar a colección.
+  remove_from_collection: Quitar da colección
+  my_reviews: As miñas opinións
+  my_reviews_text: Revisa as túas valoracións e comentarios publicados en Fartura.
+  my_reviews_intro: Un historial persoal do que valoraches, con acceso directo a cada receita.
+  my_reviews_empty: Aínda non publicaches ningunha opinión. Explora receitas e comparte que che pareceu.
+  back_to_profile: Volver ao meu perfil
+  review_status:
+    published: Publicada
+    approved: Publicada
+    rejected: Rexeitrada
+    pending: Pendente herdada
+profile:
 profile:
   kicker: O teu espazo
   intro: Organiza a túa actividade en Fartura e modifica a túa identidade pública sen mesturala coas tarefas da conta.
