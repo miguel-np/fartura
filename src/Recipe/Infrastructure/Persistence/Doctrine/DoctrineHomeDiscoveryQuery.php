@@ -327,7 +327,10 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
         );
     }
 
-    /** @param list<RankingCandidate> $candidates @return array<string, true> */
+    /**
+     * @param list<RankingCandidate> $candidates
+     * @return array<string, bool>
+     */
     private function ids(array $candidates): array
     {
         $ids = [];
