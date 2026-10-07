@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Review\UI\Http;
 
 use App\Review\Application\CommunityService;
+use App\Shared\Application\PersonalSpaceService;
 use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,6 +19,7 @@ final class CommunityUiController extends AbstractController
 {
     public function __construct(
         private readonly CommunityService $community,
+        private readonly PersonalSpaceService $personalSpace,
     ) {}
 
     #[Route(path: ['es' => '/es/recetas/{recipeId}/favorito', 'gl' => '/gl/receitas/{recipeId}/favorito'], name: 'community_favorite_button', methods: ['GET'])]
@@ -187,7 +189,7 @@ final class CommunityUiController extends AbstractController
     public function favorites(Request $request, #[CurrentUser] UserInterface $user): Response
     {
         $query = trim((string) $request->query->get('q', ''));
-        $summary = $this->community->personalSummary($user->getUserIdentifier());
+        $summary = $this->personalSpace->summary($user->getUserIdentifier());
 
         return $this->render('community/favorites.html.twig', [
             'favorites' => $this->community->listFavoriteRecipes($user->getUserIdentifier(), $request->getLocale(), $query),
