@@ -31,7 +31,7 @@ final class PrivacyService
         );
 
         $recipeIds = array_values(array_map(
-            static fn (array $recipe): string => (string) $recipe['id'],
+            static fn(array $recipe): string => (string) $recipe['id'],
             $recipes,
         ));
 
@@ -59,7 +59,7 @@ final class PrivacyService
                     'author_id' => (string) $recipe['author_id'],
                     'localizations' => array_values(array_filter(
                         $localizations,
-                        static fn (array $row): bool => (string) $row['recipe_id'] === $id,
+                        static fn(array $row): bool => (string) $row['recipe_id'] === $id,
                     )),
                     'slug_history' => array_values(array_filter(
                         $slugs,
