@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Recipe\UI\Http;
 
+use App\Recipe\Application\Query\HomeDiscoveryQuery;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeLocalization;
 use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
-use App\Recipe\Application\Query\HomeDiscoveryQuery;
-use App\Recipe\Application\Query\HomeDiscoveryQuery;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Shared\Security\PublicContentVisibility;
 use App\Shared\Security\PublicUserProfileReader;
