@@ -150,11 +150,11 @@ test.describe.serial('critical browser flows', () => {
       await page.waitForURL(/recetas/);
     }
     await page.getByLabel('Valoración').selectOption('5');
-    await page.getByLabel('Comentario (opcional)').fill(reviewBody);
+    await page.getByLabel('Comentario', { exact: true }).fill(reviewBody);
     await page.getByRole('button', { name: 'Enviar opinión' }).click();
     await expect(page.getByRole('status')).toContainText('Gracias por tu opinión', { timeout: 10000 });
 
-    await page.getByLabel('Comentario', { exact: true }).fill(modifiedReviewBody);
+    await page.locator('.review-own').getByLabel('Comentario', { exact: true }).fill(modifiedReviewBody);
     await page.getByRole('button', { name: 'Modificar opinión' }).click();
     await expect(page.getByRole('status')).toContainText('Opinión modificada', { timeout: 10000 });
 
@@ -163,7 +163,7 @@ test.describe.serial('critical browser flows', () => {
     await expect(page.getByText(modifiedReviewBody)).toHaveCount(0);
 
     await page.getByLabel('Valoración').selectOption('5');
-    await page.getByLabel('Comentario (opcional)').fill(reviewBody);
+    await page.getByLabel('Comentario', { exact: true }).fill(reviewBody);
     await page.getByRole('button', { name: 'Enviar opinión' }).click();
     await expect(page.getByRole('status')).toContainText('Gracias por tu opinión');
 
