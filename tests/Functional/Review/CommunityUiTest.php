@@ -77,6 +77,15 @@ final class CommunityUiTest extends WebTestCase
         $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
         $connection->insert('recipe_review', [
             'id' => Uuid::v7()->toRfc4122(),
+            'user_id' => $user->id(),
+            'recipe_id' => $recipeId,
+            'rating' => 5,
+            'body' => 'Mi opinión propia.',
+            'status' => 'published',
+            'created_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
+        ]);
+        $connection->insert('recipe_review', [
+            'id' => Uuid::v7()->toRfc4122(),
             'user_id' => $otherUser->id(),
             'recipe_id' => $recipeId,
             'rating' => 4,
@@ -92,9 +101,11 @@ final class CommunityUiTest extends WebTestCase
         $ownReview = $crawler->filter('#community-reviews .review-own');
         $publicReview = $crawler->filter('#community-reviews .review-public');
 
-        self::assertCount(0, $ownReview);
+        self::assertCount(1, $ownReview);
         self::assertCount(1, $publicReview);
-        self::assertStringContainsString('Muy buena y fácil de seguir.', $publicReview->textContent ?? $publicReview->text());
+        self::assertStringContainsString('Mi opinión propia.', $ownReview->text());
+        self::assertStringContainsString('Muy buena y fácil de seguir.', $publicReview->text());
+        self::assertStringNotContainsString('Mi opinión propia.', $publicReview->text());
         self::assertCount(1, $crawler->filter('#community-reviews details.review-tools'));
     }
 
