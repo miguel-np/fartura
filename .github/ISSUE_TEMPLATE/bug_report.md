@@ -1,6 +1,6 @@
 ---
 name: Bug report
-description: Reportar un comportamiento incorrecto o una regresión reproducible.
+about: Reportar un comportamiento incorrecto o una regresión reproducible.
 title: "[BUG] "
 labels: []
 assignees: []
