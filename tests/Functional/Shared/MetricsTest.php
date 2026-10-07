@@ -35,5 +35,6 @@ final class MetricsTest extends WebTestCase
         self::assertStringContainsString("fartura_messenger_async_messages ", $content);
         self::assertStringContainsString("fartura_messenger_failed_messages ", $content);
         self::assertStringNotContainsString('ci-metrics-token', $content);
+        self::assertStringNotContainsString('ci-metrics-token', $content);
     }
 }
