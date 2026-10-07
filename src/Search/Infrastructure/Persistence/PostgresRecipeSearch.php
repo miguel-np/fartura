@@ -30,6 +30,7 @@ final class PostgresRecipeSearch implements SearchEngine
         $rows = $this->connection->fetchAllAssociative(
             'WITH ranked AS (
                 SELECT
+                    l.recipe_id,
                     s.slug,
                     l.title,
                     l.description,
