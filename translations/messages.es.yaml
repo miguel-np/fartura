@@ -23,6 +23,10 @@ footer:
 common:
   minutes: min
   minutes_short: min
+  submitting: Enviando…
+  loading: Cargando…
+  offline: Sin conexión. Comprueba tu red antes de volver a enviar el formulario.
+  online: Conexión restaurada.
 search:
   autocomplete_empty: No hemos encontrado coincidencias.
   autocomplete_error: No se han podido cargar las sugerencias. Pulsa Enter para ver resultados.
