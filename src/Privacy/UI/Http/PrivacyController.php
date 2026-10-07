@@ -51,6 +51,8 @@ final class PrivacyController extends AbstractController
             'Content-Disposition',
             sprintf('attachment; filename="fartura-data-%s.json"', $user->getUserId()),
         );
+        $response->headers->set('Cache-Control', 'no-store, private');
+        $response->headers->set('Pragma', 'no-cache');
 
         return $response;
     }
