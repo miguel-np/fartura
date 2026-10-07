@@ -423,7 +423,6 @@ final class CommunityService
             SELECT recipe_id, slug, title
             FROM localized
             WHERE locale_rank = 1
-              AND (:query = '' OR title ILIKE :like_query)
             ORDER BY title ASC
             SQL,
             ['collection' => $collectionId, 'locale' => $locale],
