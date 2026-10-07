@@ -149,7 +149,7 @@ editorial:
 admin:
   dashboard: Panel de administración
   moderation: Moderación de opinións
-  moderation_help: Revisa as opinións pendentes dos usuarios antes de publicalas.
+  moderation_help: As opinións novas publícanse de inmediato; esta cola só conserva casos pendentes herdados.
   view_moderation_queue: Ver a cola de moderación
   editorial_help: Crea e publica receitas desde o panel editorial.
   pending_reviews: Opinións pendentes
@@ -198,7 +198,7 @@ community:
   favorite_added: Receita gardada nos teus favoritos.
   favorite_removed: Receita eliminada dos teus favoritos.
   rating_invalid: A valoración debe estar entre 1 e 5.
-  review_submitted: Grazas pola túa opinión. Publicarase despois da moderación.
+  review_submitted: Grazas pola túa opinión. Xa está publicada.
   review_edited: Opinión modificada.
   review_edit_failed: Non se puido modificar a opinión.
   review_delete_failed: Non se puido eliminar a opinión.
