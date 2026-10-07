@@ -35,7 +35,7 @@ final class AnalyticsController extends AbstractController
     ): JsonResponse {
         $contentLength = $request->headers->get('Content-Length');
         if (is_string($contentLength) && (int) $contentLength > 8192) {
-            throw new RequestEntityTooLargeHttpException('Product analytics payload is too large.');
+            throw new HttpException(Response::HTTP_REQUEST_ENTITY_TOO_LARGE, 'Product analytics payload is too large.');
         }
 
         $limit = $this->limiter->create(($request->getClientIp() ?? 'unknown') . '|' . ($user?->getUserId() ?? 'anonymous'))->consume(1);
