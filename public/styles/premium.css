@@ -1305,3 +1305,161 @@ main {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ---- Discovery / search / listing language (#188) ------------------------ */
+.search-page,
+.listing-page {
+  width: min(100%, var(--px-max-content));
+  margin-inline: auto;
+}
+
+.search-panel {
+  max-width: none;
+  display: grid;
+  gap: 1.1rem;
+  padding: clamp(1.1rem, 2.5vw, 1.65rem);
+}
+
+.search-panel__field {
+  position: relative;
+  display: grid;
+  gap: .45rem;
+}
+
+.search-panel__field > label {
+  font-size: 1rem;
+}
+
+.search-panel__field > .hint {
+  color: var(--fartura-muted);
+}
+
+.search-panel .form-actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.search-panel .form-actions > * {
+  flex: 0 1 auto;
+}
+
+.search-results-section,
+.listing-results {
+  margin-block-start: 3.5rem;
+}
+
+.search-results-section .section-header,
+.listing-results .section-header {
+  align-items: flex-end;
+}
+
+.search-results-section .section-header h2,
+.listing-results .section-header h2 {
+  max-width: 32ch;
+  text-wrap: balance;
+}
+
+.recipe-card[data-editorial-card] {
+  min-width: 0;
+  min-height: 100%;
+}
+
+.recipe-card[data-editorial-card] .recipe-card__body {
+  display: flex;
+  min-width: 0;
+  min-height: 11rem;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.recipe-card[data-editorial-card] .recipe-card__eyebrow {
+  margin-block-end: .1rem;
+  font-size: .67rem;
+}
+
+.recipe-card[data-editorial-card] .recipe-card__title {
+  min-width: 0;
+  line-height: 1.12;
+}
+
+.recipe-card[data-editorial-card] .recipe-card__title a {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.recipe-card[data-editorial-card] .recipe-card__description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.recipe-card[data-editorial-card] .recipe-card__footer {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-block-start: auto;
+  padding-block-start: .8rem;
+}
+
+.recipe-card[data-editorial-card] .recipe-card__footer > * {
+  max-width: 100%;
+}
+
+.recipe-card[data-editorial-card] .recipe-card__footer form {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+
+.recipe-card[data-editorial-card] .recipe-card__footer button,
+.recipe-card[data-editorial-card] .recipe-card__footer .button {
+  max-width: 100%;
+}
+
+.recipe-card__action {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.search-suggestions {
+  border-radius: var(--fartura-radius-lg);
+}
+
+@media (max-width: 720px) {
+  .search-page .page-header,
+  .listing-page .page-header {
+    margin-block-end: 1.15rem;
+  }
+
+  .search-panel {
+    padding: 1rem;
+  }
+
+  .search-panel .form-actions > * {
+    flex: 1 1 12rem;
+  }
+
+  .search-results-section,
+  .listing-results {
+    margin-block-start: 2.5rem;
+  }
+
+  .recipe-card[data-editorial-card] .recipe-card__body {
+    min-height: 9.5rem;
+  }
+
+  .recipe-card[data-editorial-card] .recipe-card__footer {
+    align-items: stretch;
+  }
+
+  .recipe-card[data-editorial-card] .recipe-card__footer > *,
+  .recipe-card[data-editorial-card] .recipe-card__footer button,
+  .recipe-card[data-editorial-card] .recipe-card__footer .button {
+    width: 100%;
+  }
+}
