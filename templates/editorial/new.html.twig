@@ -10,7 +10,7 @@
 {% endblock %}
 
 {% block body %}
-<div class="page-header">
+<div class="page-header editorial-page-header">
   <h1>{{ edit_mode|default(false) ? 'editorial.edit_recipe'|trans : 'editorial.new_recipe'|trans }}</h1>
   <a href="{{ path('editorial_recipe_list') }}">{{ 'editorial.back_to_list'|trans }}</a>
 </div>
@@ -23,10 +23,11 @@
   </div>
 {% endif %}
 
-<div class="form-card form-wide">
+<div class="form-card form-wide editorial-form">
   <form method="post" action="{{ form_action|default(path('editorial_recipe_new')) }}" data-dynamic-form data-controller="dynamic-form">
     <input type="hidden" name="_token" value="{{ csrf_token(form_token_id|default('editorial_recipe')) }}">
 
+    <div class="editorial-form__identity">
     <p>
       <label for="recipe-title">{{ 'editorial.title'|trans }}</label>
       <input id="recipe-title" name="title" value="{{ old.title ?? '' }}" maxlength="180" required>
@@ -44,8 +45,9 @@
       <label for="recipe-description">{{ 'editorial.description'|trans }}</label>
       <textarea id="recipe-description" name="description">{{ old.description ?? '' }}</textarea>
     </p>
+    </div>
 
-    <div class="form-row">
+    <div class="form-row editorial-form__facts">
       <p><label for="recipe-prep">{{ 'recipe.preparation'|trans }} ({{ 'common.minutes_short'|trans }})</label><input id="recipe-prep" name="prepMinutes" type="number" min="0" value="{{ old.prepMinutes ?? '' }}"></p>
       <p><label for="recipe-cook">{{ 'recipe.cooking'|trans }} ({{ 'common.minutes_short'|trans }})</label><input id="recipe-cook" name="cookMinutes" type="number" min="0" value="{{ old.cookMinutes ?? '' }}"></p>
       <p><label for="recipe-servings">{{ 'recipe.servings'|trans }}</label><input id="recipe-servings" name="servings" type="number" min="1" value="{{ old.servings ?? '' }}"></p>
@@ -55,7 +57,7 @@
       </select></p>
     </div>
 
-    <fieldset>
+    <fieldset class="editorial-fieldset editorial-fieldset--ingredients">
       <legend>{{ 'recipe.ingredients'|trans }}</legend>
       <div data-dynamic-list="ingredients">
         {% set old_ingredients = old.ingredients ?? [] %}
@@ -91,7 +93,7 @@
       <button type="button" class="button-secondary button-small" data-dynamic-add="ingredients" data-action="click->dynamic-form#add">{{ 'editorial.add_ingredient'|trans }}</button>
     </fieldset>
 
-    <fieldset>
+    <fieldset class="editorial-fieldset editorial-fieldset--steps">
       <legend>{{ 'recipe.steps'|trans }}</legend>
       <div data-dynamic-list="steps">
         {% set old_steps = old.steps ?? [] %}
