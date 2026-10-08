@@ -54,9 +54,12 @@ final class PublicRecipeCoverController extends AbstractController
         }
 
         $variantData = $asset->variants()[$variant] ?? null;
-        if (!is_array($variantData) || !isset($variantData['path'], $variantData['mimeType'])) {
+        if (!is_array($variantData)) {
             throw new NotFoundHttpException();
         }
+
+        $variantPath = $variantData['path'];
+        $variantMimeType = $variantData['mimeType'];
 
         $etag = '"' . hash('sha256', $asset->id() . ':' . $asset->updatedAt()->format(DATE_ATOM) . ':' . $variant) . '"';
         if ($request->headers->get('If-None-Match') === $etag) {
@@ -64,13 +67,13 @@ final class PublicRecipeCoverController extends AbstractController
         }
 
         try {
-            $contents = $this->storage->get((string) $variantData['path']);
+            $contents = $this->storage->get($variantPath);
         } catch (\Throwable) {
             throw new NotFoundHttpException();
         }
 
         return new Response($contents, Response::HTTP_OK, [
-            'Content-Type' => (string) $variantData['mimeType'],
+            'Content-Type' => $variantMimeType,
             'Cache-Control' => 'public, max-age=31536000, immutable',
             'ETag' => $etag,
             'X-Content-Type-Options' => 'nosniff',
