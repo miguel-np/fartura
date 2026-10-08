@@ -86,7 +86,7 @@
     </section>
   {% endif %}
 
-  <section class="review-public-section" aria-labelledby="public-reviews-title">
+  <section class="review-public-section" aria-labelledby="public-reviews-title" data-community-surface="reviews">
     <div class="review-section-heading">
       <div>
         <span class="section-kicker">{{ 'community.reviews_kicker'|trans }}</span>
@@ -97,7 +97,7 @@
     {% if reviews is empty %}
       <p class="empty-state">{{ 'community.no_reviews'|trans }}</p>
     {% else %}
-      <div class="community-review-list">
+      <div class="community-review-list" data-review-list>
         {% for review in reviews %}
           <article class="review review-public">
             <header class="review-header">
