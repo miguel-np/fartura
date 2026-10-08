@@ -76,6 +76,12 @@ Fast/base/slow se mantienen en 140/180/280 ms. Los patrones no esenciales se des
 - `premium.css`: composición premium y patrones específicos de Fase 04, consumiendo tokens del sistema.
 - Twig macros/partials: contratos semánticos y markup accesible.
 
+### Espacio personal
+
+El perfil es el hub de actividad personal, pero mantiene separadas identidad pública, controles de cuenta/seguridad y accesos a la actividad de cocina. La composición de referencia usa dos columnas en escritorio y una en móvil.
+
+La actividad se presenta como una tira única de cifras enlazables. Las opiniones propias muestran el estado mediante badge semántico y las acciones irreversibles usan una variante visual de peligro que conduce a la pantalla de confirmación correspondiente.
+
 ## Definition of Done
 
 Antes de cerrar una superficie:
