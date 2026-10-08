@@ -39,10 +39,36 @@ final class EditorialUiController extends AbstractController
     ) {}
 
     #[Route(path: ['es' => '/es/editor/recetas', 'gl' => '/gl/editor/receitas'], name: 'editorial_recipe_list', methods: ['GET'])]
-    public function list(#[CurrentUser] PublicProfileUserInterface $user): Response
+    public function list(Request $request, #[CurrentUser] PublicProfileUserInterface $user): Response
     {
+        $query = trim((string) $request->query->get('q', ''));
+        $status = (string) $request->query->get('status', '');
+        $allowedStatuses = array_map(static fn (RecipeStatus $value): string => $value->value, RecipeStatus::cases());
+
+        if (!in_array($status, $allowedStatuses, true)) {
+            $status = '';
+        }
+
+        $allRecipes = $this->editorialRecipeList->findByAuthor($user->getUserId());
+        $recipes = array_values(array_filter($allRecipes, static function ($recipe) use ($query, $status): bool {
+            if ('' !== $status && $recipe->latest_status?->value !== $status) {
+                return false;
+            }
+
+            if ('' === $query) {
+                return true;
+            }
+
+            $haystack = mb_strtolower($recipe->title . ' ' . $recipe->slug);
+
+            return str_contains($haystack, mb_strtolower($query));
+        }));
+
         return $this->render('editorial/list.html.twig', [
-            'recipes' => $this->editorialRecipeList->findByAuthor($user->getUserId()),
+            'recipes' => $recipes,
+            'total_recipes' => count($allRecipes),
+            'query' => $query,
+            'status' => $status,
         ]);
     }
 

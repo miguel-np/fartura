@@ -22,10 +22,36 @@ final class ModerationUiController extends AbstractController
     ) {}
 
     #[Route(path: ['es' => '/es/admin/opiniones', 'gl' => '/gl/admin/opinions'], name: 'admin_review_queue', methods: ['GET'])]
-    public function queue(): Response
+    public function queue(Request $request): Response
     {
+        $query = trim((string) $request->query->get('q', ''));
+        $rating = (int) $request->query->get('rating', 0);
+        $allReviews = $this->community->pendingReviews();
+
+        $reviews = array_values(array_filter($allReviews, static function (array $review) use ($query, $rating): bool {
+            if ($rating >= 1 && $rating <= 5 && (int) $review['rating'] !== $rating) {
+                return false;
+            }
+
+            if ('' === $query) {
+                return true;
+            }
+
+            $haystack = mb_strtolower(implode(' ', [
+                (string) ($review['title'] ?? ''),
+                (string) ($review['slug'] ?? ''),
+                (string) ($review['author_email'] ?? ''),
+                (string) ($review['body'] ?? ''),
+            ]));
+
+            return str_contains($haystack, mb_strtolower($query));
+        }));
+
         return $this->render('admin/review_queue.html.twig', [
-            'reviews' => $this->community->pendingReviews(),
+            'reviews' => $reviews,
+            'total_reviews' => count($allReviews),
+            'query' => $query,
+            'rating' => $rating,
         ]);
     }
 
@@ -52,10 +78,42 @@ final class ModerationUiController extends AbstractController
     }
 
     #[Route(path: ['es' => '/es/admin/denuncias', 'gl' => '/gl/admin/denuncias'], name: 'admin_report_queue', methods: ['GET'])]
-    public function reportQueue(): Response
+    public function reportQueue(Request $request): Response
     {
+        $query = trim((string) $request->query->get('q', ''));
+        $status = (string) $request->query->get('status', '');
+        $allowedStatuses = ['reported', 'reviewing', 'resolved', 'rejected'];
+
+        if (!in_array($status, $allowedStatuses, true)) {
+            $status = '';
+        }
+
+        $allReports = $this->community->reports();
+
+        $reports = array_values(array_filter($allReports, static function (array $report) use ($query, $status): bool {
+            if ('' !== $status && $report['status'] !== $status) {
+                return false;
+            }
+
+            if ('' === $query) {
+                return true;
+            }
+
+            $haystack = mb_strtolower(implode(' ', [
+                (string) $report['target_type'],
+                (string) $report['target_id'],
+                (string) $report['reason'],
+                (string) $report['reporter_email'],
+            ]));
+
+            return str_contains($haystack, mb_strtolower($query));
+        }));
+
         return $this->render('admin/report_queue.html.twig', [
-            'reports' => $this->community->reports(),
+            'reports' => $reports,
+            'total_reports' => count($allReports),
+            'query' => $query,
+            'status' => $status,
         ]);
     }
 

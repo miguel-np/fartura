@@ -1,7 +1,6 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}{{ edit_mode|default(false) ? 'editorial.edit_recipe'|trans : 'editorial.new_recipe'|trans }} | Fartura{% endblock %}
-
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block javascripts %}
@@ -10,119 +9,82 @@
 {% endblock %}
 
 {% block body %}
-<div class="page-header">
-  <h1>{{ edit_mode|default(false) ? 'editorial.edit_recipe'|trans : 'editorial.new_recipe'|trans }}</h1>
-  <a href="{{ path('editorial_recipe_list') }}">{{ 'editorial.back_to_list'|trans }}</a>
-</div>
+<section class="backoffice">
+  {% include 'admin/_header.html.twig' with {
+    title: edit_mode|default(false) ? 'editorial.edit_recipe'|trans : 'editorial.new_recipe'|trans,
+    intro: 'editorial.form_intro'|trans,
+    kicker: 'admin.editorial_area'|trans
+  } only %}
 
-{% if errors is not empty %}
-  <div class="flash flash-error" role="alert">
-    {% for error in errors %}
-      <p>{{ error|trans }}</p>
-    {% endfor %}
-  </div>
-{% endif %}
+  {% if errors is not empty %}
+    <div class="status status-error" role="alert">
+      <strong>{{ 'errors.title'|trans }}.</strong>
+      {% for error in errors %}<span>{{ error|trans }}</span>{% endfor %}
+    </div>
+  {% endif %}
 
-<div class="form-card form-wide">
-  <form method="post" action="{{ form_action|default(path('editorial_recipe_new')) }}" data-dynamic-form data-controller="dynamic-form">
-    <input type="hidden" name="_token" value="{{ csrf_token(form_token_id|default('editorial_recipe')) }}">
+  <form class="backoffice__form" method="post" action="{{ form_action|default(path('editorial_recipe_new')) }}" data-dynamic-form data-controller="dynamic-form">
+    <div class="backoffice__form-card">
+      <section class="backoffice__form-section">
+        <h2>{{ 'editorial.basic_information'|trans }}</h2>
+        <p><label for="recipe-title">{{ 'editorial.title'|trans }}<input id="recipe-title" name="title" value="{{ old.title ?? '' }}" maxlength="180" required></label></p>
+        <p><label for="recipe-slug">{{ 'editorial.slug'|trans }} <span class="hint">{{ 'editorial.slug_help'|trans }}</span><input id="recipe-slug" name="slug" value="{{ old.slug ?? '' }}" maxlength="180" pattern="[a-z0-9]+(-[a-z0-9]+)*"{% if edit_mode|default(false) %} readonly{% endif %}></label></p>
+        <p><label for="recipe-description">{{ 'editorial.description'|trans }}<textarea id="recipe-description" name="description">{{ old.description ?? '' }}</textarea></label></p>
+      </section>
 
-    <p>
-      <label for="recipe-title">{{ 'editorial.title'|trans }}</label>
-      <input id="recipe-title" name="title" value="{{ old.title ?? '' }}" maxlength="180" required>
-    </p>
+      <section class="backoffice__form-section">
+        <h2>{{ 'editorial.recipe_metadata'|trans }}</h2>
+        <div class="backoffice__field-grid">
+          <p><label for="recipe-prep">{{ 'recipe.preparation'|trans }} ({{ 'common.minutes_short'|trans }})<input id="recipe-prep" name="prepMinutes" type="number" min="0" value="{{ old.prepMinutes ?? '' }}"></label></p>
+          <p><label for="recipe-cook">{{ 'recipe.cooking'|trans }} ({{ 'common.minutes_short'|trans }})<input id="recipe-cook" name="cookMinutes" type="number" min="0" value="{{ old.cookMinutes ?? '' }}"></label></p>
+          <p><label for="recipe-servings">{{ 'recipe.servings'|trans }}<input id="recipe-servings" name="servings" type="number" min="1" value="{{ old.servings ?? '' }}"></label></p>
+          <p><label for="recipe-difficulty">{{ 'recipe.difficulty'|trans }}<select id="recipe-difficulty" name="difficulty">
+            <option value="">{{ 'editorial.not_specified'|trans }}</option>
+            {% for level in ['fácil', 'media', 'difícil'] %}<option value="{{ level }}" {% if (old.difficulty ?? '') == level %}selected{% endif %}>{{ ('difficulty.' ~ level)|trans }}</option>{% endfor %}
+          </select></label></p>
+        </div>
+      </section>
 
-    <p>
-      <label for="recipe-slug">
-        {{ 'editorial.slug'|trans }}
-        <span class="hint">{{ 'editorial.slug_help'|trans }}</span>
-      </label>
-      <input id="recipe-slug" name="slug" value="{{ old.slug ?? '' }}" maxlength="180" pattern="[a-z0-9]+(-[a-z0-9]+)*"{% if edit_mode|default(false) %} readonly{% endif %}>
-    </p>
+      <fieldset class="backoffice__form-section">
+        <legend>{{ 'recipe.ingredients'|trans }}</legend>
+        <div data-dynamic-list="ingredients">
+          {% set old_ingredients = old.ingredients ?? [] %}
+          {% for i in 0..(old_ingredients is empty ? 4 : old_ingredients|length - 1) %}
+            {% set ingredient = old_ingredients[i] ?? {} %}
+            <div class="dynamic-row ingredient-row" data-dynamic-row>
+              <p><label>{{ 'editorial.ingredient'|trans }}<input name="ingredients[{{ i }}][reference]" value="{{ ingredient.reference ?? '' }}"></label></p>
+              <p><label>{{ 'editorial.quantity'|trans }}<input name="ingredients[{{ i }}][quantity]" value="{{ ingredient.quantity ?? '' }}" inputmode="decimal"></label></p>
+              <p><label>{{ 'editorial.unit'|trans }}<input name="ingredients[{{ i }}][unit]" value="{{ ingredient.unit ?? '' }}" placeholder="{{ 'editorial.unit_placeholder'|trans }}"></label></p>
+              <p><label>{{ 'recipe.preparation'|trans }}<input name="ingredients[{{ i }}][preparation]" value="{{ ingredient.preparation ?? '' }}" placeholder="{{ 'editorial.preparation_placeholder'|trans }}"></label></p>
+              <label class="checkbox-label"><input type="checkbox" name="ingredients[{{ i }}][optional]" value="1" {% if ingredient.optional ?? false %}checked{% endif %}> {{ 'recipe.optional'|trans }}</label>
+            </div>
+          {% endfor %}
+        </div>
+        <div class="backoffice__form-actions"><button type="button" class="button-secondary button-small" data-dynamic-add="ingredients" data-action="click->dynamic-form#add">{{ 'editorial.add_ingredient'|trans }}</button></div>
+      </fieldset>
 
-    <p>
-      <label for="recipe-description">{{ 'editorial.description'|trans }}</label>
-      <textarea id="recipe-description" name="description">{{ old.description ?? '' }}</textarea>
-    </p>
-
-    <div class="form-row">
-      <p><label for="recipe-prep">{{ 'recipe.preparation'|trans }} ({{ 'common.minutes_short'|trans }})</label><input id="recipe-prep" name="prepMinutes" type="number" min="0" value="{{ old.prepMinutes ?? '' }}"></p>
-      <p><label for="recipe-cook">{{ 'recipe.cooking'|trans }} ({{ 'common.minutes_short'|trans }})</label><input id="recipe-cook" name="cookMinutes" type="number" min="0" value="{{ old.cookMinutes ?? '' }}"></p>
-      <p><label for="recipe-servings">{{ 'recipe.servings'|trans }}</label><input id="recipe-servings" name="servings" type="number" min="1" value="{{ old.servings ?? '' }}"></p>
-      <p><label for="recipe-difficulty">{{ 'recipe.difficulty'|trans }}</label><select id="recipe-difficulty" name="difficulty">
-        <option value="">{{ 'editorial.not_specified'|trans }}</option>
-        {% for level in ['fácil', 'media', 'difícil'] %}<option value="{{ level }}" {% if (old.difficulty ?? '') == level %}selected{% endif %}>{{ ('difficulty.' ~ level)|trans }}</option>{% endfor %}
-      </select></p>
+      <fieldset class="backoffice__form-section">
+        <legend>{{ 'recipe.steps'|trans }}</legend>
+        <div data-dynamic-list="steps">
+          {% set old_steps = old.steps ?? [] %}
+          {% for i in 0..(old_steps is empty ? 2 : old_steps|length - 1) %}
+            {% set step = old_steps[i] ?? {} %}
+            <div class="dynamic-row step-row" data-dynamic-row>
+              <p><label>{{ 'editorial.instruction'|trans }}<textarea name="steps[{{ i }}][instruction]">{{ step.instruction ?? '' }}</textarea></label></p>
+              <p><label>{{ 'editorial.duration_seconds'|trans }}<input name="steps[{{ i }}][durationSeconds]" type="number" min="0" value="{{ step.durationSeconds ?? '' }}"></label></p>
+              <p><label>{{ 'editorial.temperature'|trans }}<input name="steps[{{ i }}][temperatureCelsius]" type="number" value="{{ step.temperatureCelsius ?? '' }}"></label></p>
+              <span class="checkbox-label" aria-hidden="true">&nbsp;</span>
+            </div>
+          {% endfor %}
+        </div>
+        <div class="backoffice__form-actions"><button type="button" class="button-secondary button-small" data-dynamic-add="steps" data-action="click->dynamic-form#add">{{ 'editorial.add_step'|trans }}</button></div>
+      </fieldset>
     </div>
 
-    <fieldset>
-      <legend>{{ 'recipe.ingredients'|trans }}</legend>
-      <div data-dynamic-list="ingredients">
-        {% set old_ingredients = old.ingredients ?? [] %}
-        {% for i in 0..(old_ingredients is empty ? 4 : old_ingredients|length - 1) %}
-          {% set ingredient = old_ingredients[i] ?? {} %}
-          <div class="dynamic-row ingredient-row" data-dynamic-row>
-            <p>
-              <label>{{ 'editorial.ingredient'|trans }}
-                <input name="ingredients[{{ i }}][reference]" value="{{ ingredient.reference ?? '' }}">
-              </label>
-            </p>
-            <p>
-              <label>{{ 'editorial.quantity'|trans }}
-                <input name="ingredients[{{ i }}][quantity]" value="{{ ingredient.quantity ?? '' }}" inputmode="decimal">
-              </label>
-            </p>
-            <p>
-              <label>{{ 'editorial.unit'|trans }}
-                <input name="ingredients[{{ i }}][unit]" value="{{ ingredient.unit ?? '' }}" placeholder="{{ 'editorial.unit_placeholder'|trans }}">
-              </label>
-            </p>
-            <p>
-              <label>{{ 'recipe.preparation'|trans }}
-                <input name="ingredients[{{ i }}][preparation]" value="{{ ingredient.preparation ?? '' }}" placeholder="{{ 'editorial.preparation_placeholder'|trans }}">
-              </label>
-            </p>
-            <label class="checkbox-label">
-              <input type="checkbox" name="ingredients[{{ i }}][optional]" value="1" {% if ingredient.optional ?? false %}checked{% endif %}> {{ 'recipe.optional'|trans }}
-            </label>
-          </div>
-        {% endfor %}
-      </div>
-      <button type="button" class="button-secondary button-small" data-dynamic-add="ingredients" data-action="click->dynamic-form#add">{{ 'editorial.add_ingredient'|trans }}</button>
-    </fieldset>
-
-    <fieldset>
-      <legend>{{ 'recipe.steps'|trans }}</legend>
-      <div data-dynamic-list="steps">
-        {% set old_steps = old.steps ?? [] %}
-        {% for i in 0..(old_steps is empty ? 2 : old_steps|length - 1) %}
-          {% set step = old_steps[i] ?? {} %}
-          <div class="dynamic-row step-row" data-dynamic-row>
-            <p>
-              <label>{{ 'editorial.instruction'|trans }}
-                <textarea name="steps[{{ i }}][instruction]">{{ step.instruction ?? '' }}</textarea>
-              </label>
-            </p>
-            <p>
-              <label>{{ 'editorial.duration_seconds'|trans }}
-                <input name="steps[{{ i }}][durationSeconds]" type="number" min="0" value="{{ step.durationSeconds ?? '' }}">
-              </label>
-            </p>
-            <p>
-              <label>{{ 'editorial.temperature'|trans }}
-                <input name="steps[{{ i }}][temperatureCelsius]" type="number" value="{{ step.temperatureCelsius ?? '' }}">
-              </label>
-            </p>
-            <span class="checkbox-label" aria-hidden="true">&nbsp;</span>
-          </div>
-        {% endfor %}
-      </div>
-      <button type="button" class="button-secondary button-small" data-dynamic-add="steps" data-action="click->dynamic-form#add">{{ 'editorial.add_step'|trans }}</button>
-    </fieldset>
-
-    <p class="form-actions">
+    <div class="backoffice__form-actions">
       <button type="submit">{{ edit_mode|default(false) ? 'editorial.save_new_version'|trans : 'editorial.save_draft'|trans }}</button>
-    </p>
+      <a class="button button-secondary" href="{{ path('editorial_recipe_list') }}">{{ 'editorial.back_to_list'|trans }}</a>
+    </div>
   </form>
-</div>
+</section>
 {% endblock %}

@@ -1,0 +1,555 @@
+/* Fartura backoffice composition: dense, operational and derived from the shared design system. */
+.backoffice {
+  display: grid;
+  gap: var(--ds-space-2xl);
+}
+
+.backoffice__header {
+  display: grid;
+  gap: var(--ds-space-sm);
+  padding-block: var(--ds-space-sm) var(--ds-space-md);
+  border-block-end: 1px solid var(--ds-color-border);
+}
+
+.backoffice__eyebrow,
+.backoffice .section-kicker {
+  margin: 0;
+  color: var(--ds-color-primary-hover);
+  font-size: var(--ds-font-size-xs);
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.backoffice__title {
+  margin: 0;
+  max-width: 18ch;
+  font-size: clamp(2.35rem, 5vw, 4.25rem);
+}
+
+.backoffice__intro {
+  max-width: 68ch;
+  margin: 0;
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-font-size-lg);
+}
+
+.backoffice__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+  margin-top: .5rem;
+}
+
+.backoffice__nav a {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-pill);
+  padding-inline: .9rem;
+  background: var(--ds-color-surface);
+  color: var(--ds-color-text);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.backoffice__nav a:hover,
+.backoffice__nav a[aria-current="page"] {
+  border-color: var(--ds-color-primary);
+  background: var(--ds-color-primary-soft);
+  color: var(--ds-color-primary-hover);
+}
+
+.backoffice__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ds-space-md);
+}
+
+.backoffice__stat,
+.backoffice__card {
+  position: relative;
+  overflow: clip;
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-lg);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / .98), rgb(255 253 249 / .98)),
+    var(--ds-color-surface);
+  box-shadow: var(--ds-shadow-sm);
+}
+
+.backoffice__stat {
+  display: grid;
+  gap: .25rem;
+  min-height: 9rem;
+  padding: var(--ds-space-lg);
+}
+
+.backoffice__stat::before,
+.backoffice__card::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 0;
+  width: .3rem;
+  background: linear-gradient(180deg, var(--ds-color-primary), var(--ds-color-accent));
+}
+
+.backoffice__stat-label {
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-font-size-sm);
+  font-weight: 700;
+}
+
+.backoffice__stat-value {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  font-size: clamp(2rem, 5vw, 3.1rem);
+  line-height: .95;
+  letter-spacing: -.04em;
+}
+
+.backoffice__stat-link {
+  margin-top: auto;
+  font-weight: 800;
+  text-decoration-thickness: .08em;
+  text-underline-offset: .14em;
+}
+
+.backoffice__cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ds-space-md);
+}
+
+.backoffice__card {
+  display: flex;
+  min-height: 14rem;
+  flex-direction: column;
+  gap: .7rem;
+  padding: var(--ds-space-xl);
+}
+
+.backoffice__card h2,
+.backoffice__card h3 {
+  margin: 0;
+  font-size: var(--ds-font-size-xl);
+}
+
+.backoffice__card p {
+  margin: 0;
+  color: var(--ds-color-text-muted);
+}
+
+.backoffice__card .button {
+  margin-top: auto;
+  align-self: flex-start;
+}
+
+.backoffice__toolbar {
+  display: grid;
+  gap: var(--ds-space-md);
+  padding: var(--ds-space-lg);
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-color-surface-warm);
+}
+
+.backoffice__toolbar-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .75rem;
+}
+
+.backoffice__toolbar-header h2 {
+  margin: 0;
+  font-size: var(--ds-font-size-xl);
+}
+
+.backoffice__result-count {
+  margin: 0;
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-font-size-sm);
+}
+
+.backoffice__filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(10rem, 1fr)) auto auto;
+  gap: .75rem;
+  align-items: end;
+}
+
+.backoffice__filters p {
+  margin: 0;
+}
+
+.backoffice__filters label {
+  display: grid;
+  gap: .35rem;
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-font-size-xs);
+  font-weight: 800;
+  letter-spacing: .02em;
+}
+
+.backoffice__filters input,
+.backoffice__filters select {
+  min-height: var(--ds-control-height);
+  width: 100%;
+  border: 1px solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-md);
+  padding-inline: .8rem;
+  background: var(--ds-color-surface);
+  color: var(--ds-color-text);
+}
+
+.backoffice__filters input:focus,
+.backoffice__filters select:focus {
+  outline: none;
+  border-color: var(--ds-color-primary);
+  box-shadow: var(--ds-focus-ring);
+}
+
+.backoffice__table-shell {
+  overflow: hidden;
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-color-surface);
+  box-shadow: var(--ds-shadow-sm);
+}
+
+.backoffice__table-scroll {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+
+.backoffice__table {
+  width: max(100%, 72rem);
+  min-width: 72rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.backoffice__table th,
+.backoffice__table td {
+  padding: .9rem 1rem;
+  border-bottom: 1px solid var(--ds-color-border);
+  vertical-align: top;
+  text-align: start;
+}
+
+.backoffice__table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--ds-color-surface-warm);
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-font-size-xs);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.backoffice__table tbody tr {
+  transition: background-color var(--ds-motion-fast-ms) ease;
+}
+
+.backoffice__table tbody tr:hover {
+  background: #fffaf4;
+}
+
+.backoffice__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.backoffice__table th:first-child,
+.backoffice__table td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 15rem;
+  background: var(--ds-color-surface);
+  box-shadow: 8px 0 14px -14px rgb(43 33 24 / .45);
+}
+
+.backoffice__table th:first-child {
+  z-index: 3;
+  background: var(--ds-color-surface-warm);
+}
+
+.backoffice__table a {
+  font-weight: 750;
+}
+
+.backoffice__table code {
+  font-size: .78rem;
+  overflow-wrap: anywhere;
+}
+
+.backoffice__table small {
+  color: var(--ds-color-text-muted);
+}
+
+.backoffice__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  min-width: 15rem;
+}
+
+.backoffice__actions form {
+  margin: 0;
+}
+
+.backoffice__empty {
+  display: grid;
+  gap: .75rem;
+  justify-items: start;
+  margin: 0;
+  padding: clamp(2rem, 6vw, 4rem);
+  border: 1px dashed var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-lg);
+  background:
+    radial-gradient(circle at 15% 20%, rgb(232 176 75 / .13), transparent 10rem),
+    radial-gradient(circle at 84% 78%, rgb(201 85 37 / .08), transparent 12rem),
+    var(--ds-color-surface-warm);
+}
+
+.backoffice__empty h2 {
+  margin: 0;
+}
+
+.backoffice__empty p {
+  margin: 0;
+  max-width: 58ch;
+  color: var(--ds-color-text-muted);
+}
+
+.backoffice__form {
+  display: grid;
+  gap: var(--ds-space-xl);
+  max-width: 66rem;
+}
+
+.backoffice__form-card {
+  position: relative;
+  overflow: clip;
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-color-surface);
+  box-shadow: var(--ds-shadow-sm);
+}
+
+.backoffice__form-section {
+  display: grid;
+  gap: var(--ds-space-md);
+  padding: clamp(1.1rem, 3vw, 1.6rem);
+  border-top: 1px solid var(--ds-color-border);
+}
+
+.backoffice__form-section:first-child {
+  border-top: 0;
+}
+
+.backoffice__form-section > h2,
+.backoffice__form-section > legend {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  font-size: var(--ds-font-size-xl);
+  line-height: 1;
+}
+
+.backoffice__field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ds-space-md);
+}
+
+.backoffice__form p {
+  margin: 0;
+}
+
+.backoffice__form label {
+  display: grid;
+  gap: .35rem;
+  color: var(--ds-color-text);
+  font-weight: 700;
+}
+
+.backoffice__form label .hint {
+  color: var(--ds-color-text-subtle);
+  font-size: var(--ds-font-size-sm);
+  font-weight: 500;
+}
+
+.backoffice__form input,
+.backoffice__form textarea,
+.backoffice__form select {
+  min-height: var(--ds-control-height);
+  width: 100%;
+  border: 1px solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-md);
+  padding: .7rem .8rem;
+  background: var(--ds-color-surface);
+  color: var(--ds-color-text);
+}
+
+.backoffice__form textarea {
+  min-height: 8rem;
+  resize: vertical;
+}
+
+.backoffice__form input:focus,
+.backoffice__form textarea:focus,
+.backoffice__form select:focus {
+  outline: none;
+  border-color: var(--ds-color-primary);
+  box-shadow: var(--ds-focus-ring);
+}
+
+.backoffice__form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.backoffice__form .dynamic-row {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1.4fr) minmax(8rem, .75fr) minmax(8rem, .75fr) minmax(12rem, 1.4fr) auto;
+  gap: .75rem;
+  align-items: end;
+  padding: .9rem;
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-color-surface-warm);
+}
+
+.backoffice__form .step-row {
+  grid-template-columns: minmax(16rem, 1.8fr) minmax(8rem, .7fr) minmax(8rem, .7fr) auto;
+}
+
+.backoffice__form .dynamic-row + .dynamic-row {
+  margin-top: .6rem;
+}
+
+.backoffice__form .checkbox-label {
+  display: flex;
+  min-height: var(--ds-control-height);
+  align-items: center;
+  gap: .5rem;
+  white-space: nowrap;
+  font-size: var(--ds-font-size-sm);
+}
+
+.backoffice__form .checkbox-label input {
+  width: auto;
+  min-height: auto;
+}
+
+.backoffice__form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  align-items: center;
+}
+
+.backoffice .badge {
+  white-space: nowrap;
+}
+
+.backoffice .badge-reported,
+.backoffice .badge-reviewing {
+  border-color: var(--ds-color-warning-border);
+  background: var(--ds-color-warning-bg);
+  color: var(--ds-color-warning-text);
+}
+
+.backoffice .badge-resolved {
+  border-color: var(--ds-color-success-border);
+  background: var(--ds-color-success-bg);
+  color: var(--ds-color-success-text);
+}
+
+.backoffice .badge-rejected {
+  border-color: var(--ds-color-border);
+  background: var(--ds-color-surface-warm);
+  color: var(--ds-color-text-muted);
+}
+
+.backoffice .status {
+  margin: 0;
+}
+
+@media (max-width: 1100px) {
+  .backoffice__stats,
+  .backoffice__cards {
+    grid-template-columns: 1fr;
+  }
+
+  .backoffice__filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .backoffice__filters > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .backoffice {
+    gap: var(--ds-space-xl);
+  }
+
+  .backoffice__stats,
+  .backoffice__cards {
+    grid-template-columns: 1fr;
+  }
+
+  .backoffice__filters,
+  .backoffice__field-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .backoffice__filters > :first-child {
+    grid-column: auto;
+  }
+
+  .backoffice__nav {
+    align-items: stretch;
+  }
+
+  .backoffice__nav a {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .backoffice__form .dynamic-row,
+  .backoffice__form .step-row {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .backoffice__form .checkbox-label {
+    white-space: normal;
+  }
+
+  .backoffice__table {
+    min-width: 64rem;
+  }
+
+  .backoffice__table th:first-child,
+  .backoffice__table td:first-child {
+    min-width: 13rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backoffice__table tbody tr {
+    transition: none;
+  }
+}

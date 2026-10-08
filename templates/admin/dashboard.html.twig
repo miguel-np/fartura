@@ -1,11 +1,51 @@
 {% extends 'base.html.twig' %}
+{% import 'components/_macros.html.twig' as ui %}
 {% block title %}{{ 'admin.dashboard'|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 {% block body %}
-<div class="page-header"><h1>{{ 'admin.dashboard'|trans }}</h1></div>
-<ul class="dashboard-grid">
-  <li class="dashboard-card"><h2>{{ 'admin.moderation'|trans }}</h2><p>{{ 'admin.moderation_help'|trans }}</p><a class="button" href="{{ path('admin_review_queue') }}">{{ 'admin.view_moderation_queue'|trans }}</a></li>
-  <li class="dashboard-card"><h2>{{ 'recipe.recipes'|trans }}</h2><p>{{ 'admin.editorial_help'|trans }}</p><a class="button" href="{{ path('editorial_recipe_list') }}">{{ 'editorial.my_recipes'|trans }}</a></li>
-  <li class="dashboard-card"><h2>{{ 'admin.reports'|trans({}, 'moderation') }}</h2><p>{{ 'admin.reports_help'|trans({}, 'moderation') }}</p><a class="button" href="{{ path('admin_report_queue') }}">{{ 'admin.view_report_queue'|trans({}, 'moderation') }}</a></li>
-</ul>
+<section class="backoffice">
+  {% include 'admin/_header.html.twig' with {
+    title: 'admin.dashboard'|trans,
+    intro: 'admin.dashboard_intro'|trans
+  } only %}
+
+  <div class="backoffice__stats" aria-label="{{ 'admin.operations_summary'|trans }}">
+    <article class="backoffice__stat">
+      <span class="backoffice__stat-label">{{ 'admin.open_reviews'|trans }}</span>
+      <strong class="backoffice__stat-value">{{ pending_reviews_count }}</strong>
+      <a class="backoffice__stat-link" href="{{ path('admin_review_queue') }}">{{ 'admin.open_review_queue'|trans }}</a>
+    </article>
+    <article class="backoffice__stat">
+      <span class="backoffice__stat-label">{{ 'admin.open_reports'|trans({}, 'moderation') }}</span>
+      <strong class="backoffice__stat-value">{{ open_reports_count }}</strong>
+      <a class="backoffice__stat-link" href="{{ path('admin_report_queue') }}">{{ 'admin.open_report_queue'|trans({}, 'moderation') }}</a>
+    </article>
+    <article class="backoffice__stat">
+      <span class="backoffice__stat-label">{{ 'admin.editorial_area'|trans }}</span>
+      <strong class="backoffice__stat-value" aria-hidden="true">↗</strong>
+      <a class="backoffice__stat-link" href="{{ path('editorial_recipe_list') }}">{{ 'admin.open_editorial'|trans }}</a>
+    </article>
+  </div>
+
+  <div class="backoffice__cards">
+    <article class="backoffice__card">
+      <p class="backoffice__eyebrow">{{ 'admin.moderation'|trans }}</p>
+      <h2>{{ 'admin.review_queue'|trans }}</h2>
+      <p>{{ 'admin.moderation_help'|trans }}</p>
+      <a class="button" href="{{ path('admin_review_queue') }}">{{ 'admin.open_review_queue'|trans }}</a>
+    </article>
+    <article class="backoffice__card">
+      <p class="backoffice__eyebrow">{{ 'admin.report_queue'|trans({}, 'moderation') }}</p>
+      <h2>{{ 'admin.reports'|trans({}, 'moderation') }}</h2>
+      <p>{{ 'admin.reports_help'|trans({}, 'moderation') }}</p>
+      <a class="button" href="{{ path('admin_report_queue') }}">{{ 'admin.open_report_queue'|trans({}, 'moderation') }}</a>
+    </article>
+    <article class="backoffice__card">
+      <p class="backoffice__eyebrow">{{ 'admin.editorial_area'|trans }}</p>
+      <h2>{{ 'recipe.recipes'|trans }}</h2>
+      <p>{{ 'admin.editorial_help'|trans }}</p>
+      <a class="button" href="{{ path('editorial_recipe_list') }}">{{ 'admin.open_editorial'|trans }}</a>
+    </article>
+  </div>
+</section>
 {% endblock %}
