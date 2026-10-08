@@ -52,9 +52,12 @@ test.describe('critical SSR accessibility and responsive checks', () => {
       const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
       const page = await context.newPage();
 
-      for (const path of ['/', '/buscar', '/registro', '/login']) {
+      for (const path of ['/', '/buscar', '/registro', '/login', '/recuperar-contrasena', '/verificar-email']) {
         await page.goto(path, { waitUntil: 'networkidle' });
         await assertAccessiblePage(page);
+        await expect(page.locator('.auth-page')).toHaveCount(1);
+        await expect(page.locator('.auth-card')).toHaveCount(1);
+        await expect(page.locator('[style]')).toHaveCount(0);
       }
 
       await context.close();
@@ -62,6 +65,25 @@ test.describe('critical SSR accessibility and responsive checks', () => {
   }
 
 
+
+  test('authentication surfaces keep the editorial shell on mobile and desktop', async ({ browser }) => {
+    for (const viewport of [
+      { width: 320, height: 740 },
+      { width: 768, height: 1024 },
+      { width: 1440, height: 900 },
+    ]) {
+      const context = await browser.newContext({ viewport });
+      const page = await context.newPage();
+
+      await page.goto('/login', { waitUntil: 'networkidle' });
+      await expect(page.locator('.auth-shell')).toBeVisible();
+      await expect(page.locator('.auth-card')).toBeVisible();
+      await expect(page.locator('.auth-submit')).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBeTruthy();
+
+      await context.close();
+    }
+  });
 
   test('navigation keeps discovery and search visible for anonymous users', async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
