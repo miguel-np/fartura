@@ -10,8 +10,8 @@
 {% if recipes is empty %}
   {{ include('components/_empty_state.html.twig', {message: 'editorial.empty'|trans, link_url: path('editorial_recipe_new'), link_label: 'editorial.create_first'|trans}) }}
 {% else %}
-  <div class="table-wrapper">
-    <table>
+  <div class="table-wrapper editorial-table-wrap">
+    <table class="editorial-table">
       <thead><tr><th scope="col">{{ 'editorial.title'|trans }}</th><th scope="col">{{ 'editorial.slug'|trans }}</th><th scope="col">{{ 'editorial.status'|trans }}</th><th scope="col">{{ 'editorial.translations'|trans }}</th><th scope="col">{{ 'editorial.actions'|trans }}</th></tr></thead>
       <tbody>
       {% for recipe in recipes %}
