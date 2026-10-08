@@ -15,6 +15,7 @@ final class Recipe
         private readonly RecipeId $id,
         private Slug $slug,
         private readonly string $authorId,
+        private ?string $coverMediaId = null,
     ) {
         if ('' === trim($authorId)) {
             throw new InvalidArgumentException('Author id cannot be empty.');
@@ -37,8 +38,9 @@ final class Recipe
         Slug $slug,
         string $authorId,
         array $versions,
+        ?string $coverMediaId = null,
     ): self {
-        $recipe = new self($id, $slug, $authorId);
+        $recipe = new self($id, $slug, $authorId, $coverMediaId);
 
         foreach ($versions as $version) {
             $recipe->addVersion($version);
@@ -92,6 +94,22 @@ final class Recipe
         $this->slug = $slug;
     }
 
+    public function attachCoverMedia(string $mediaAssetId): void
+    {
+        $mediaAssetId = trim($mediaAssetId);
+        if ('' === $mediaAssetId) {
+            throw new InvalidArgumentException('Cover media id cannot be empty.');
+        }
+
+        $this->coverMediaId = $mediaAssetId;
+    }
+
+    public function detachCoverMedia(): void
+    {
+        $this->coverMediaId = null;
+    }
+
+
     public function id(): RecipeId
     {
         return $this->id;
@@ -103,6 +121,11 @@ final class Recipe
     public function authorId(): string
     {
         return $this->authorId;
+    }
+
+    public function coverMediaId(): ?string
+    {
+        return $this->coverMediaId;
     }
 
     /** @return list<RecipeVersion> */
