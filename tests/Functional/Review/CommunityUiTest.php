@@ -148,7 +148,7 @@ final class CommunityUiTest extends WebTestCase
     {
         $client = static::createClient();
         $user = $this->givenUser();
-        [, $slug] = $this->givenPublishedRecipe($user);
+        [$recipeId, $slug] = $this->givenPublishedRecipe($user);
 
         $crawler = $client->request('GET', '/es/acceder');
         $form = $crawler->selectButton('Acceder')->form([
@@ -163,7 +163,27 @@ final class CommunityUiTest extends WebTestCase
         $client->request('GET', '/es/perfil');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Lo que tienes guardado', (string) $client->getResponse()->getContent());
-        self::assertStringContainsString('Recetas guardadas para más tarde.', (string) $client->getResponse()->getContent());
+        $profileHtml = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('Recetas guardadas para más tarde.', $profileHtml);
+        self::assertStringContainsString('Gestionar seguridad', $profileHtml);
+        self::assertStringContainsString('Cerrar cuenta', $profileHtml);
+
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->insert('recipe_review', [
+            'id' => Uuid::v7()->toRfc4122(),
+            'user_id' => $user->id(),
+            'recipe_id' => $recipeId,
+            'rating' => 3,
+            'body' => 'Pendiente de revisión.',
+            'status' => 'rejected',
+            'created_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
+        ]);
+
+        $client->request('GET', '/es/perfil/opiniones');
+        self::assertResponseIsSuccessful();
+        $reviewHtml = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('Rechazada', $reviewHtml);
+        self::assertStringContainsString('profile-review-status--rejected', $reviewHtml);
 
         $client->request('GET', '/es/favoritos?q=Receta%20comunitaria');
         self::assertResponseIsSuccessful();
