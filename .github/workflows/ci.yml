@@ -255,7 +255,7 @@ jobs:
       - name: Reset browser test rate-limit state
         env:
           REDIS_URL: redis://127.0.0.1:6379
-        run: redis-cli -u "$REDIS_URL" FLUSHDB
+        run: php bin/console cache:pool:clear cache.rate_limiter --env=test
 
       - name: Browser critical flow tests
         env:
