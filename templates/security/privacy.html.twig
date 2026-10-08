@@ -3,22 +3,18 @@
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
-<main class="profile-page" aria-labelledby="privacy-title">
-  <div class="page-header">
-    <div>
-      <span class="section-kicker">Privacidad</span>
-      <h1 id="privacy-title">Tus datos y su ciclo de vida</h1>
-      <p class="page-intro">Puedes descargar los datos que Fartura mantiene sobre tu cuenta o solicitar su eliminación.</p>
-    </div>
-  </div>
+<section class="security-page" aria-labelledby="privacy-title">
+  <header class="security-page__header">
+    <span class="section-kicker">Privacidad</span>
+    <h1 id="privacy-title">Tus datos y su ciclo de vida</h1>
+    <p>Puedes descargar los datos que Fartura mantiene sobre tu cuenta o solicitar su eliminación. Los controles de seguridad siguen separados de las acciones destructivas.</p>
+  </header>
 
-  <div class="profile-layout">
-    <section class="form-card" aria-labelledby="export-title">
-      <div class="section-header section-header--compact">
-        <div>
-          <span class="section-kicker">Portabilidad</span>
-          <h2 id="export-title">Exportar tus datos</h2>
-        </div>
+  <div class="security-grid">
+    <section class="security-card" aria-labelledby="export-title">
+      <div class="security-card__header">
+        <span class="section-kicker">Portabilidad</span>
+        <h2 id="export-title">Exportar tus datos</h2>
       </div>
       <p>La exportación incluye identidad, recetas propias, favoritos, colecciones, opiniones, denuncias realizadas y metadatos de imágenes. Nunca incluye contraseñas, secretos 2FA, identificadores de sesión ni tokens temporales.</p>
       <p class="form-actions">
@@ -26,12 +22,10 @@
       </p>
     </section>
 
-    <section class="form-card" aria-labelledby="retention-title">
-      <div class="section-header section-header--compact">
-        <div>
-          <span class="section-kicker">Retención</span>
-          <h2 id="retention-title">Qué ocurre con tus datos</h2>
-        </div>
+    <section class="security-card" aria-labelledby="retention-title">
+      <div class="security-card__header">
+        <span class="section-kicker">Retención</span>
+        <h2 id="retention-title">Qué ocurre con tus datos</h2>
       </div>
       <ul>
         <li>Favoritos y colecciones privadas se eliminan al cerrar la cuenta.</li>
@@ -42,29 +36,27 @@
       </ul>
     </section>
 
-    <section class="form-card" aria-labelledby="delete-title">
-      <div class="section-header section-header--compact">
-        <div>
-          <span class="section-kicker">Eliminación</span>
-          <h2 id="delete-title">Cerrar y anonimizar la cuenta</h2>
-        </div>
+    <section class="security-card security-card--wide security-danger" aria-labelledby="delete-title">
+      <div class="security-card__header">
+        <span class="section-kicker">Eliminación</span>
+        <h2 id="delete-title">Cerrar y anonimizar la cuenta</h2>
+        <p>Esta acción es irreversible para los datos privados. Necesitas tu contraseña actual y, si utilizas 2FA, un segundo factor válido.</p>
       </div>
-      <p>Esta acción es irreversible para los datos privados. Necesitas tu contraseña actual y, si utilizas 2FA, un segundo factor válido.</p>
       <form method="post" action="{{ path('account_privacy_delete') }}">
         <input type="hidden" name="_token" value="{{ csrf_token('account_privacy_delete') }}">
-        <p>
+        <div class="auth-field">
           <label for="privacy-password">Contraseña actual</label>
           <input id="privacy-password" name="current_password" type="password" autocomplete="current-password" required>
-        </p>
+        </div>
         {% if user.twoFactorEnabled %}
-          <p>
+          <div class="auth-field">
             <label for="privacy-second-factor">Segundo factor</label>
             <input id="privacy-second-factor" name="second_factor" autocomplete="one-time-code" required>
-          </p>
+          </div>
         {% endif %}
-        <p class="form-actions"><button type="submit">Cerrar y anonimizar mi cuenta</button></p>
+        <p class="form-actions"><button class="button-danger" type="submit">Cerrar y anonimizar mi cuenta</button></p>
       </form>
     </section>
   </div>
-</main>
+</section>
 {% endblock %}
