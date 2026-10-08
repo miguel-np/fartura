@@ -162,7 +162,7 @@ test.describe.serial('critical browser flows', () => {
 
     const ownReview = page.locator('#community-reviews .review-own').filter({ hasText: reviewBody }).first();
     await expect(ownReview).toBeVisible({ timeout: 10000 });
-    await ownReview.getByLabel('Comentario', { exact: true }).fill(modifiedReviewBody);
+    await ownReview.locator('textarea[name="body"]').fill(modifiedReviewBody);
     await ownReview.getByRole('button', { name: 'Modificar opinión' }).click();
     await page.waitForURL(/\/es\/recetas\//);
     await page.reload();
