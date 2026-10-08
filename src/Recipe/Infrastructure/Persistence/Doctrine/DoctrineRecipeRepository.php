@@ -39,10 +39,12 @@ final class DoctrineRecipeRepository implements RecipeRepository
                 $recipe->id()->value(),
                 $recipe->slug()->value(),
                 $recipe->authorId(),
+                $recipe->coverMediaId(),
             );
             $this->entityManager->persist($record);
         } else {
             $record->changeSlug($recipe->slug()->value());
+            $record->changeCoverMedia($recipe->coverMediaId());
         }
 
         $desiredVersions = [];
@@ -203,6 +205,7 @@ final class DoctrineRecipeRepository implements RecipeRepository
             Slug::fromString($record->slug()),
             $record->authorId(),
             $versions,
+            $record->coverMediaId(),
         );
     }
 

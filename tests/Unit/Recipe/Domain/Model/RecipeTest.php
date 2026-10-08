@@ -67,6 +67,41 @@ final class RecipeTest extends TestCase
         $version->publish();
     }
 
+
+    public function testCanAttachAndDetachCoverMedia(): void
+    {
+        $version = RecipeVersion::draft(1, 'Tortilla');
+
+        $recipe = Recipe::create(
+            RecipeId::fromString('6f2c9b0c-4b7f-4fb9-a8b9-08f0d9ef6d1a'),
+            Slug::fromString('tortilla-de-patata'),
+            'editor-1',
+            $version,
+        );
+
+        $recipe->attachCoverMedia('01j7media-asset-0000-0000-000000000001');
+        self::assertSame('01j7media-asset-0000-0000-000000000001', $recipe->coverMediaId());
+
+        $recipe->detachCoverMedia();
+        self::assertNull($recipe->coverMediaId());
+    }
+
+    public function testRejectsEmptyCoverMediaId(): void
+    {
+        $version = RecipeVersion::draft(1, 'Tortilla');
+
+        $recipe = Recipe::create(
+            RecipeId::fromString('6f2c9b0c-4b7f-4fb9-a8b9-08f0d9ef6d1a'),
+            Slug::fromString('tortilla-de-patata'),
+            'editor-1',
+            $version,
+        );
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $recipe->attachCoverMedia(' ');
+    }
+
     public function testRejectsInvalidRecipeId(): void
     {
         $this->expectException(InvalidArgumentException::class);

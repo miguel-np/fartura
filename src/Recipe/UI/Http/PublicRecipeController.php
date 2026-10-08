@@ -81,7 +81,10 @@ final class PublicRecipeController extends AbstractController
 
         $authorName = $this->publicUserProfiles->publicDisplayNameFor($recipe->authorId());
         $view = $this->localizedView($localization, $version);
-        $jsonLd = $this->recipeJsonLd($view, $canonical, $localization, $authorName);
+        $coverImageUrl = null !== $recipe->coverMediaId()
+            ? $this->generateUrl('recipe_cover_media', ['recipeId' => $recipe->id()->value(), 'variant' => 'large'], UrlGeneratorInterface::ABSOLUTE_URL)
+            : null;
+        $jsonLd = $this->recipeJsonLd($view, $canonical, $localization, $authorName, $coverImageUrl);
         $relatedRecipes = $this->discovery->related($request->getLocale(), $recipe->id()->value());
 
         return $this->render('recipe/show.html.twig', [
@@ -93,6 +96,7 @@ final class PublicRecipeController extends AbstractController
             'author_name' => $authorName,
             'json_ld' => json_encode($jsonLd, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
             'related_recipes' => $relatedRecipes,
+            'cover_image_url' => $coverImageUrl,
         ]);
     }
 
@@ -149,7 +153,7 @@ final class PublicRecipeController extends AbstractController
     /** @param array<string, mixed> $recipe
      * @return array<string, mixed>
      */
-    private function recipeJsonLd(array $recipe, string $canonical, RecipeLocalization $localization, ?string $authorName): array
+    private function recipeJsonLd(array $recipe, string $canonical, RecipeLocalization $localization, ?string $authorName, ?string $coverImageUrl): array
     {
         $jsonLd = [
             '@context' => 'https://schema.org',
@@ -176,6 +180,9 @@ final class PublicRecipeController extends AbstractController
 
         if (null !== $authorName && '' !== trim($authorName)) {
             $jsonLd['author'] = ['@type' => 'Person', 'name' => $authorName];
+        }
+        if (null !== $coverImageUrl) {
+            $jsonLd['image'] = [$coverImageUrl];
         }
         if (null !== $localization->publishedAt()) {
             $jsonLd['datePublished'] = $localization->publishedAt()->format(DATE_ATOM);

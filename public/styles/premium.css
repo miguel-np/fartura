@@ -322,3 +322,29 @@ body.cooking-mode .recipe-steps li[data-cooking-step] + li[data-cooking-step] {
     transform: none;
   }
 }
+
+
+/* Recipe media: real cover photography */
+.recipe-cover-media {
+  margin: 0 0 1.5rem;
+  overflow: hidden;
+  border-radius: var(--px-radius-lg);
+  box-shadow: var(--px-shadow-md);
+  background: #efe6db;
+}
+.recipe-cover-media img {
+  display: block;
+  width: 100%;
+  max-height: min(52rem, 62vh);
+  object-fit: cover;
+  aspect-ratio: 16 / 9;
+}
+@media (max-width: 720px) {
+  .recipe-cover-media {
+    margin-inline: -0.75rem;
+    border-radius: 0;
+  }
+  .recipe-cover-media img {
+    max-height: 52vh;
+  }
+}

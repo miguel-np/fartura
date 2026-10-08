@@ -4,9 +4,13 @@
   data-analytics-surface="{{ analytics_surface|default('') }}"
   data-analytics-locale="{{ app.request.locale }}"
 >
-  {% if image_url|default(null) %}
+  {% set resolved_image_url = image_url|default(null) %}
+  {% if resolved_image_url is null and cover_media_id|default(null) and analytics_recipe_id|default(null) %}
+    {% set resolved_image_url = path('recipe_cover_media', {recipeId: analytics_recipe_id, variant: 'medium'}) %}
+  {% endif %}
+  {% if resolved_image_url %}
     <figure class="recipe-card__media">
-      <img src="{{ image_url }}" alt="{{ image_alt|default(title|default('')) }}" loading="lazy" decoding="async">
+      <img src="{{ resolved_image_url }}" alt="{{ image_alt|default(title|default('')) }}" loading="lazy" decoding="async">
     </figure>
   {% endif %}
   <div class="recipe-card__body">
