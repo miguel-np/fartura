@@ -10,6 +10,14 @@ admin:
   mark_reviewing: Marcar en revisión
   resolve_hide: Resolver y ocultar
   reject_keep_visible: Rechazar y mantener visible
+  no_filtered_reports: No hay denuncias que coincidan.
+  no_filtered_reports_help: Ajusta el texto o el estado y vuelve a intentarlo.
+  reports: Denuncias de contenido
+status:
+  reported: Denunciada
+  reviewing: En revisión
+  resolved: Resuelta · contenido oculto
+  rejected: Rechazada · contenido visible
 reason:
   spam: Spam
   abuse: Abuso o acoso
@@ -18,11 +26,6 @@ reason:
   illegal: Contenido ilegal
   advertising: Publicidad no permitida
   other: Otro
-status:
-  reported: Denunciada
-  reviewing: En revisión
-  resolved: Resuelta · contenido oculto
-  rejected: Rechazada · contenido visible
 report:
   submit: Denunciar contenido
   reason: Motivo de la denuncia

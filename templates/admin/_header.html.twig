@@ -1,0 +1,16 @@
+<header class="backoffice__header">
+  <p class="backoffice__eyebrow">{{ kicker|default('admin.operations_kicker'|trans) }}</p>
+  <h1 class="backoffice__title">{{ title }}</h1>
+  {% if intro|default(null) %}<p class="backoffice__intro">{{ intro }}</p>{% endif %}
+  <nav class="backoffice__nav" aria-label="{{ 'admin.backoffice_navigation'|trans }}">
+    {% if is_granted('ROLE_ADMIN') %}
+      <a href="{{ path('admin_dashboard') }}"{% if app.request.attributes.get('_route') == 'admin_dashboard' %} aria-current="page"{% endif %}>{{ 'admin.dashboard'|trans }}</a>
+      <a href="{{ path('admin_review_queue') }}"{% if app.request.attributes.get('_route') == 'admin_review_queue' %} aria-current="page"{% endif %}>{{ 'admin.review_queue'|trans }}</a>
+      <a href="{{ path('admin_report_queue') }}"{% if app.request.attributes.get('_route') == 'admin_report_queue' %} aria-current="page"{% endif %}>{{ 'admin.report_queue'|trans({}, 'moderation') }}</a>
+    {% endif %}
+    {% if is_granted('ROLE_EDITOR') %}
+      <a href="{{ path('editorial_recipe_list') }}"{% if app.request.attributes.get('_route') == 'editorial_recipe_list' %} aria-current="page"{% endif %}>{{ 'editorial.my_recipes'|trans }}</a>
+      <a href="{{ path('editorial_recipe_new') }}"{% if app.request.attributes.get('_route') == 'editorial_recipe_new' %} aria-current="page"{% endif %}>{{ 'editorial.new_recipe'|trans }}</a>
+    {% endif %}
+  </nav>
+</header>

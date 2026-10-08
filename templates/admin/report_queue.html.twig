@@ -1,65 +1,91 @@
 {% extends 'base.html.twig' %}
+{% import 'components/_macros.html.twig' as ui %}
 {% block title %}{{ 'admin.reports'|trans({}, 'moderation') }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 {% block body %}
-<div class="page-header">
-  <div>
-    <span class="section-kicker">{{ 'admin.moderation'|trans }}</span>
-    <h1>{{ 'admin.reports'|trans({}, 'moderation') }}</h1>
-  </div>
-  <a href="{{ path('admin_dashboard') }}">{{ 'admin.back_to_dashboard'|trans }}</a>
-</div>
+<section class="backoffice">
+  {% include 'admin/_header.html.twig' with {
+    title: 'admin.reports'|trans({}, 'moderation'),
+    intro: 'admin.reports_help'|trans({}, 'moderation'),
+    kicker: 'admin.moderation'|trans
+  } only %}
 
-{% if reports is empty %}
-  <p class="empty-state">{{ 'admin.no_reports'|trans({}, 'moderation') }}</p>
-{% else %}
-  <div class="table-wrapper">
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">{{ 'admin.target'|trans({}, 'moderation') }}</th>
-          <th scope="col">{{ 'admin.reason'|trans({}, 'moderation') }}</th>
-          <th scope="col">{{ 'admin.reporter'|trans({}, 'moderation') }}</th>
-          <th scope="col">{{ 'admin.status'|trans({}, 'moderation') }}</th>
-          <th scope="col">{{ 'admin.date'|trans }}</th>
-          <th scope="col">{{ 'editorial.actions'|trans }}</th>
-        </tr>
-      </thead>
-      <tbody>
-      {% for report in reports %}
-        <tr>
-          <td><code>{{ report.target_type }}</code><br><small>{{ report.target_id }}</small></td>
-          <td>{{ ('reason.' ~ report.reason)|trans({}, 'moderation') }}</td>
-          <td>{{ report.reporter_email }}</td>
-          <td>{{ ('status.' ~ report.status)|trans({}, 'moderation') }}</td>
-          <td>{{ report.created_at|date('d/m/Y H:i') }}</td>
-          <td>
-            {% if report.status != 'reviewing' %}
-              <form class="inline-form" method="post" action="{{ path('admin_report_resolve', {reportId: report.id}) }}">
-                <input type="hidden" name="_token" value="{{ csrf_token('moderate_report_' ~ report.id) }}">
-                <input type="hidden" name="status" value="reviewing">
-                <button type="submit" class="button-small">{{ 'admin.mark_reviewing'|trans({}, 'moderation') }}</button>
-              </form>
-            {% endif %}
-            {% if report.status != 'resolved' %}
-              <form class="inline-form" method="post" action="{{ path('admin_report_resolve', {reportId: report.id}) }}">
-                <input type="hidden" name="_token" value="{{ csrf_token('moderate_report_' ~ report.id) }}">
-                <input type="hidden" name="status" value="resolved">
-                <button type="submit" class="button-danger button-small">{{ 'admin.resolve_hide'|trans({}, 'moderation') }}</button>
-              </form>
-            {% endif %}
-            {% if report.status != 'rejected' %}
-              <form class="inline-form" method="post" action="{{ path('admin_report_resolve', {reportId: report.id}) }}">
-                <input type="hidden" name="_token" value="{{ csrf_token('moderate_report_' ~ report.id) }}">
-                <input type="hidden" name="status" value="rejected">
-                <button type="submit" class="button-small">{{ 'admin.reject_keep_visible'|trans({}, 'moderation') }}</button>
-              </form>
-            {% endif %}
-          </td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
-{% endif %}
+  <section class="backoffice__toolbar" aria-labelledby="report-filters-title">
+    <div class="backoffice__toolbar-header">
+      <h2 id="report-filters-title">{{ 'admin.filters'|trans }}</h2>
+      <p class="backoffice__result-count">{{ 'admin.showing'|trans({'%count%': reports|length, '%total%': total_reports}) }}</p>
+    </div>
+    <form class="backoffice__filters" method="get">
+      <p><label for="report-search">{{ 'admin.search'|trans }}<input id="report-search" type="search" name="q" value="{{ query }}" placeholder="{{ 'admin.search_placeholder'|trans }}"></label></p>
+      <p><label for="report-status">{{ 'admin.status_filter'|trans }}<select id="report-status" name="status">
+        <option value=""{% if not status %} selected{% endif %}>{{ 'admin.all_statuses'|trans }}</option>
+        {% for value in ['reported', 'reviewing', 'resolved', 'rejected'] %}
+          <option value="{{ value }}"{% if status == value %} selected{% endif %}>{{ ('status.' ~ value)|trans({}, 'moderation') }}</option>
+        {% endfor %}
+      </select></label></p>
+      <span aria-hidden="true"></span>
+      <button type="submit">{{ 'admin.filter'|trans }}</button>
+      {% if query or status %}<a class="button button-secondary" href="{{ path('admin_report_queue') }}">{{ 'admin.clear_filters'|trans }}</a>{% endif %}
+    </form>
+  </section>
+
+  {% if reports is empty %}
+    <div class="backoffice__empty">
+      <h2>{{ 'admin.no_filtered_reports'|trans({}, 'moderation') }}</h2>
+      <p>{{ query or status ? 'admin.no_filtered_reports_help'|trans({}, 'moderation') : 'admin.no_reports'|trans({}, 'moderation') }}</p>
+      {% if query or status %}<a class="button button-secondary" href="{{ path('admin_report_queue') }}">{{ 'admin.clear_filters'|trans }}</a>{% endif %}
+    </div>
+  {% else %}
+    <div class="backoffice__table-shell">
+      <div class="backoffice__table-scroll">
+        <table class="backoffice__table">
+          <thead><tr>
+            <th scope="col">{{ 'admin.target'|trans({}, 'moderation') }}</th>
+            <th scope="col">{{ 'admin.reason'|trans({}, 'moderation') }}</th>
+            <th scope="col">{{ 'admin.reporter'|trans({}, 'moderation') }}</th>
+            <th scope="col">{{ 'admin.status'|trans({}, 'moderation') }}</th>
+            <th scope="col">{{ 'admin.date'|trans }}</th>
+            <th scope="col">{{ 'editorial.actions'|trans }}</th>
+          </tr></thead>
+          <tbody>
+          {% for report in reports %}
+            <tr>
+              <td><span class="badge badge-{{ report.target_type }}">{{ report.target_type|capitalize }}</span><br><code>{{ report.target_id }}</code></td>
+              <td>{{ ('reason.' ~ report.reason)|trans({}, 'moderation') }}</td>
+              <td>{{ report.reporter_email }}</td>
+              <td>{{ ui.badge(('status.' ~ report.status)|trans({}, 'moderation'), report.status) }}</td>
+              <td><time datetime="{{ report.created_at }}">{{ report.created_at|date('d/m/Y H:i') }}</time></td>
+              <td>
+                <div class="backoffice__actions">
+                {% if report.status != 'reviewing' %}
+                  <form method="post" action="{{ path('admin_report_resolve', {reportId: report.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('moderate_report_' ~ report.id) }}">
+                    <input type="hidden" name="status" value="reviewing">
+                    <button type="submit" class="button-small">{{ 'admin.mark_reviewing'|trans({}, 'moderation') }}</button>
+                  </form>
+                {% endif %}
+                {% if report.status != 'resolved' %}
+                  <form method="post" action="{{ path('admin_report_resolve', {reportId: report.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('moderate_report_' ~ report.id) }}">
+                    <input type="hidden" name="status" value="resolved">
+                    <button type="submit" class="button-danger button-small">{{ 'admin.resolve_hide'|trans({}, 'moderation') }}</button>
+                  </form>
+                {% endif %}
+                {% if report.status != 'rejected' %}
+                  <form method="post" action="{{ path('admin_report_resolve', {reportId: report.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('moderate_report_' ~ report.id) }}">
+                    <input type="hidden" name="status" value="rejected">
+                    <button type="submit" class="button-small">{{ 'admin.reject_keep_visible'|trans({}, 'moderation') }}</button>
+                  </form>
+                {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+</section>
 {% endblock %}

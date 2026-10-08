@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/styles/design-system.css">
   <link rel="stylesheet" href="/styles/app.css">
   <link rel="stylesheet" href="/styles/premium.css">
+  <link rel="stylesheet" href="/styles/backoffice.css">
   {% block head %}{% endblock %}
   {% block javascripts %}{% endblock %}
   <script src="/js/recipe-search.js" defer></script>
@@ -26,7 +27,7 @@
   {% endif %}
   {% if app.user %}
     <script src="/js/interaction-feedback.js" defer></script>
-  <script src="/js/visual-polish.js" defer></script>
+    <script src="/js/visual-polish.js" defer></script>
   {% endif %}
 </head>
 <body data-form-submitting-label="{{ 'common.submitting'|trans }}" data-network-offline-label="{{ 'common.offline'|trans }}" data-network-online-label="{{ 'common.online'|trans }}">
