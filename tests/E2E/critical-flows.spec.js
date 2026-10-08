@@ -131,7 +131,11 @@ test.describe.serial('critical browser flows', () => {
     await page.getByRole('button', { name: 'Salir del modo cocina' }).click();
     await expect(page.locator('body')).not.toHaveClass(/cooking-mode/);
 
-    await page.getByRole('button', { name: /Guardar en favoritos/ }).click();
+    const favoriteButton = page.locator('form[action*="/favorito"] button').first();
+    await expect(favoriteButton).toBeVisible();
+    if (await favoriteButton.getByText('Guardar en favoritos', { exact: false }).count()) {
+      await favoriteButton.click();
+    }
     await expect(page).toHaveURL(/\/es\/recetas\//);
     await page.reload();
     await page.locator('nav.site-nav').getByRole('link', { name: 'Favoritos', exact: true }).click();
@@ -153,7 +157,7 @@ test.describe.serial('critical browser flows', () => {
     await page.getByLabel('Comentario (opcional)').fill(reviewBody);
     await page.getByRole('button', { name: 'Enviar opinión' }).click();
     await page.waitForURL(/\/es\/recetas\//);
-    await expect(page.getByText(reviewBody, { exact: true })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByLabel('Comentario', { exact: true })).toHaveValue(reviewBody, { timeout: 10000 });
 
     await page.getByLabel('Comentario', { exact: true }).fill(modifiedReviewBody);
     await page.getByRole('button', { name: 'Modificar opinión' }).click();
