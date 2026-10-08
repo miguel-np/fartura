@@ -44,3 +44,16 @@
   text-decoration: none;
 }
 .personal-collection-card h3 a:hover { color: var(--fartura-terracotta-dark); }
+
+/* ---- Personal space composition ---- */
+.profile-layout--personal-space{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:start;gap:clamp(1rem,2.5vw,1.75rem)}
+.profile-column{min-width:0}.profile-column--identity{display:grid;gap:1rem}.profile-account-card .profile-action-grid{grid-template-columns:1fr}.profile-column--shortcuts{min-height:100%}
+.profile-reviews-page .page-header{align-items:end}.profile-review-list{display:grid;gap:1rem;margin:0}.profile-review-card{display:grid;gap:.65rem;padding:clamp(1rem,2vw,1.35rem);border:1px solid var(--fartura-line);border-radius:var(--px-radius-md,1rem);background:var(--fartura-surface);box-shadow:var(--fartura-shadow-soft)}
+.profile-review-card h2,.profile-review-card p{margin:0}.profile-review-card h2{max-width:28ch}.profile-review-card__topline{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;color:var(--fartura-muted);font-size:.82rem}
+.profile-review-status{display:inline-flex;align-items:center;min-height:1.8rem;padding:.2rem .65rem;border:1px solid var(--ds-color-border);border-radius:var(--ds-radius-pill);background:var(--ds-color-surface);color:var(--ds-color-text-muted);font-size:.75rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.profile-review-status--published,.profile-review-status--approved{border-color:var(--ds-color-success-border);background:var(--ds-color-success-bg);color:var(--ds-color-success-text)}
+.profile-review-status--pending{border-color:var(--ds-color-warning-border);background:var(--ds-color-warning-bg);color:var(--ds-color-warning-text)}
+.profile-review-status--rejected{border-color:var(--ds-color-error-border);background:var(--ds-color-error-bg);color:var(--ds-color-error-text)}
+.profile-review-status--archived{border-color:var(--ds-color-badge-archived-bg);background:var(--ds-color-badge-archived-bg);color:var(--ds-color-badge-archived-text)}
+@media(max-width:900px){.profile-layout--personal-space{grid-template-columns:1fr}.profile-column--shortcuts{min-height:auto}}
+@media(max-width:640px){.profile-review-card__topline{align-items:flex-start;flex-direction:column}.profile-review-card h2{max-width:none}}
