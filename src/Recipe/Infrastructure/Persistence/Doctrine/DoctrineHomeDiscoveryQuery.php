@@ -117,6 +117,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
      * @return list<array{
      *     id: string,
      *     slug: string,
+     *     cover_media_id: string|null,
      *     title: string,
      *     content_locale: string,
      *     description: string|null,
@@ -405,6 +406,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                 difficulty: null === $row['difficulty'] ? null : (string) $row['difficulty'],
                 averageRating: null === $row['average_rating'] ? null : (float) $row['average_rating'],
                 ratingCount: (int) $row['rating_count'],
+                coverMediaId: null === $row['cover_media_id'] ? null : (string) $row['cover_media_id'],
             );
         }
 
