@@ -141,6 +141,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
         /** @var list<array{
          *     id: string,
          *     slug: string,
+         *     cover_media_id: string|null,
          *     title: string,
          *     content_locale: string,
          *     description: string|null,
