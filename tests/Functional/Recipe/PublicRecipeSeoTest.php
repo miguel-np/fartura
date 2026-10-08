@@ -29,6 +29,11 @@ final class PublicRecipeSeoTest extends WebTestCase
         $client->request('GET', '/es/recetas/' . $spanishSlug);
 
         self::assertResponseIsSuccessful();
+        self::assertSame(
+            "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+            $client->getResponse()->headers->get('Content-Security-Policy'),
+        );
+        self::assertStringNotContainsString('<style', strtolower((string) $client->getResponse()->getContent()));
         $crawler = $client->getCrawler();
         self::assertSame('http://localhost/es/recetas/' . $spanishSlug, $crawler->filterXPath('//link[@rel="canonical"]')->attr('href'));
         self::assertSame('http://localhost/es/recetas/' . $spanishSlug, $crawler->filterXPath('//meta[@property="og:url"]')->attr('content'));
