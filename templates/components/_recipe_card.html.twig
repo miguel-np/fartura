@@ -1,4 +1,5 @@
 <li class="recipe-card{% if image_url|default(null) or cover_media_id|default(null) %} recipe-card--has-media{% else %} recipe-card--no-media{% endif %}"
+  data-editorial-card
   data-analytics-impression="recipe_impression"
   data-analytics-recipe-id="{{ analytics_recipe_id|default('') }}"
   data-analytics-surface="{{ analytics_surface|default('') }}"
@@ -14,7 +15,7 @@
     </figure>
   {% endif %}
   <div class="recipe-card__body">
-    {% if eyebrow|default(null) %}<span class="section-kicker">{{ eyebrow }}</span>{% endif %}
+    {% if eyebrow|default(null) %}<span class="section-kicker recipe-card__eyebrow">{{ eyebrow }}</span>{% endif %}
     <h{{ heading_level|default(3) }} class="recipe-card__title"><a href="{{ url }}"
       data-analytics-event="{{ analytics_event|default('') }}"
       data-analytics-recipe-id="{{ analytics_recipe_id|default('') }}"
@@ -23,11 +24,13 @@
       data-analytics-rank="{{ analytics_rank|default('') }}"
     >{{ title }}</a></h{{ heading_level|default(3) }}>
     {% if description|default(null) %}
-      <p class="recipe-card__description">{{ description|length > description_limit|default(140) ? description|slice(0, description_limit|default(140)) ~ '…' : description }}</p>
+      <p class="recipe-card__description">{{ description|length > description_limit|default(160) ? description|slice(0, description_limit|default(160)) ~ '…' : description }}</p>
     {% endif %}
     {% if meta|default([]) is not empty %}
       <p class="meta">{% for item in meta|default([]) %}<span>{{ item }}</span>{% endfor %}</p>
     {% endif %}
-    {% if footer|default(null) is not empty %}<div class="recipe-card__footer">{{ footer }}</div>{% endif %}
+    {% if footer|default(null) is not empty %}
+      <div class="recipe-card__footer">{{ footer }}</div>
+    {% endif %}
   </div>
 </li>
