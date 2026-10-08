@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Media\UI\Http;
+namespace App\Recipe\UI\Http;
 
 use App\Media\Application\Port\MediaAssetRepository;
 use App\Media\Application\Port\ObjectStorage;
