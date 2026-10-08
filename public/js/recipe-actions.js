@@ -76,6 +76,8 @@
   const currentStep = page.querySelector('[data-cooking-current-step]');
   const progressBar = page.querySelector('[data-progress-bar]');
   const progressLabel = page.querySelector('[data-progress-label]');
+  const modalProgressBar = page.querySelector('[data-cooking-modal-progress-bar]');
+  const modalProgressLabel = page.querySelector('[data-cooking-modal-progress]');
   const prevButton = page.querySelector('[data-cooking-prev]');
   const nextButton = page.querySelector('[data-cooking-next]');
   const storageKey = `fartura:recipe-position:${window.location.pathname}`;
@@ -97,6 +99,11 @@
       progressLabel.textContent = progressLabel.dataset.template
         ? progressLabel.dataset.template.replace('%current%', activeStep).replace('%total%', steps.length)
         : `${activeStep} / ${steps.length}`;
+    }
+    if (modalProgressBar) modalProgressBar.value = activeStep;
+    if (modalProgressLabel) {
+      const template = progressLabel?.dataset.template || '%current% / %total%';
+      modalProgressLabel.textContent = template.replace('%current%', activeStep).replace('%total%', steps.length);
     }
     if (prevButton) prevButton.disabled = activeStep === 1;
     if (nextButton) nextButton.textContent = activeStep === steps.length ? '✓' : nextButton.dataset.nextLabel || 'Siguiente';
