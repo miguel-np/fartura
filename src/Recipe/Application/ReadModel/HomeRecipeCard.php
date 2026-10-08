@@ -18,6 +18,7 @@ final readonly class HomeRecipeCard
         public ?string $difficulty,
         public ?float $averageRating,
         public int $ratingCount,
+        public ?string $coverMediaId = null,
     ) {}
 
     public function getTotalMinutes(): ?int
