@@ -1,15 +1,34 @@
 {% extends 'base.html.twig' %}
-{% block title %}Verificación 2FA{% endblock %}
+{% block title %}Verificación 2FA | Fartura{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+
 {% block body %}
-  <main>
-    <h1>Verificación de administrador</h1>
-    <p>Introduce el código de tu aplicación de autenticación o un código de recuperación.</p>
-    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
-    <form method="post">
-      <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id|default('2fa_verify')) }}">
-      <label for="code">Código</label>
-      <input id="code" name="code" autocomplete="one-time-code" required>
-      <button type="submit">Verificar</button>
-    </form>
-  </main>
+<section class="auth-page" aria-labelledby="two-factor-verify-heading">
+  <div class="auth-shell auth-shell--single">
+    <div class="auth-card">
+      <div class="auth-card__header">
+        <span class="section-kicker">Verificación de seguridad</span>
+        <h1 id="two-factor-verify-heading">Verificación de administrador</h1>
+        <p>Introduce el código de tu aplicación de autenticación o un código de recuperación.</p>
+      </div>
+
+      <form class="auth-form" method="post">
+        <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id|default('2fa_verify')) }}">
+
+        {% if error %}
+          <p id="two-factor-verify-error" class="auth-message auth-message--error" role="alert" aria-live="assertive">{{ error }}</p>
+        {% endif %}
+
+        <div class="auth-field">
+          <label for="code">Código</label>
+          <input id="code" name="code" autocomplete="one-time-code" required{% if error %} aria-describedby="two-factor-verify-error" aria-invalid="true"{% endif %}>
+        </div>
+
+        <div class="auth-actions">
+          <button class="auth-submit" type="submit">Verificar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
 {% endblock %}

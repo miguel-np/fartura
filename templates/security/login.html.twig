@@ -4,28 +4,53 @@
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
-<div class="page-header">
-  <h1>{{ 'login.heading'|trans }}</h1>
-</div>
+<section class="auth-page" aria-labelledby="login-page-heading">
+  <div class="auth-shell">
+    <div class="auth-story">
+      <span class="auth-story__eyebrow">Fartura</span>
+      <h1 id="login-page-heading">{{ 'login.heading'|trans }}</h1>
+      <p>Tu cocina, tus colecciones y tus recetas guardadas, siempre a mano.</p>
+      <ul class="auth-story__list">
+        <li>Retoma tus recetas desde cualquier dispositivo.</li>
+        <li>Guarda favoritos y colecciones personales.</li>
+        <li>Protege tu cuenta con controles de seguridad claros.</li>
+      </ul>
+    </div>
 
-<div class="form-card">
-  <form method="post" action="{{ path('app_login') }}" novalidate>
-    {% if error %}<p id="login-error" class="field-error" role="alert" aria-live="assertive">{{ error.messageKey|trans(error.messageData, 'security') }}</p>{% endif %}
-    <p>
-      <label for="username">{{ 'registration.email'|trans }}</label>
-      <input id="username" name="_username" type="email" value="{{ last_username }}" autocomplete="username" required{% if error %} aria-describedby="login-error" aria-invalid="true"{% endif %}>
-    </p>
-    <p>
-      <label for="password">{{ 'registration.password'|trans }}</label>
-      <input id="password" name="_password" type="password" autocomplete="current-password" required{% if error %} aria-describedby="login-error" aria-invalid="true"{% endif %}>
-    </p>
-    <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
-    <p class="form-actions">
-      <button type="submit">{{ 'login.submit'|trans }}</button>
-      <a href="{{ path('app_register') }}">{{ 'login.no_account'|trans }}</a>
-      <a href="{{ path('app_password_reset_request') }}">{{ 'login.forgot_password'|trans }}</a>
-      <a href="{{ path('app_email_verification_request') }}">{{ 'login.verify_email'|trans }}</a>
-    </p>
-  </form>
-</div>
+    <div class="auth-card">
+      <div class="auth-card__header">
+        <span class="section-kicker">Acceso</span>
+        <h2>Entrar en Fartura</h2>
+        <p>Introduce tus credenciales para continuar.</p>
+      </div>
+
+      <form class="auth-form" method="post" action="{{ path('app_login') }}" novalidate>
+        {% if error %}
+          <p id="login-error" class="auth-message auth-message--error" role="alert" aria-live="assertive">{{ error.messageKey|trans(error.messageData, 'security') }}</p>
+        {% endif %}
+
+        <div class="auth-field">
+          <label for="username">{{ 'registration.email'|trans }}</label>
+          <input id="username" name="_username" type="email" value="{{ last_username }}" autocomplete="username" required{% if error %} aria-describedby="login-error" aria-invalid="true"{% endif %}>
+        </div>
+
+        <div class="auth-field">
+          <label for="password">{{ 'registration.password'|trans }}</label>
+          <input id="password" name="_password" type="password" autocomplete="current-password" required{% if error %} aria-describedby="login-error" aria-invalid="true"{% endif %}>
+        </div>
+
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+
+        <div class="auth-actions">
+          <button class="auth-submit" type="submit">{{ 'login.submit'|trans }}</button>
+          <div class="auth-links auth-links--stack">
+            <a href="{{ path('app_register') }}">{{ 'login.no_account'|trans }}</a>
+            <a href="{{ path('app_password_reset_request') }}">{{ 'login.forgot_password'|trans }}</a>
+            <a href="{{ path('app_email_verification_request') }}">{{ 'login.verify_email'|trans }}</a>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
 {% endblock %}

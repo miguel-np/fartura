@@ -1,16 +1,24 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}Correo verificado | Fartura{% endblock %}
-
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
-<div class="page-header">
-  <h1>Correo verificado</h1>
-</div>
+<section class="auth-page" aria-labelledby="email-verified-heading">
+  <div class="auth-shell auth-shell--single">
+    <div class="auth-card">
+      <div class="auth-card__header">
+        <span class="section-kicker">Cuenta verificada</span>
+        <h1 id="email-verified-heading">Correo verificado</h1>
+        <p>La dirección <strong>{{ email }}</strong> ya está verificada.</p>
+      </div>
 
-<div class="form-card">
-  <p>La dirección <strong>{{ email }}</strong> ya está verificada.</p>
-  <p><a href="{{ path('app_login') }}">Acceder a Fartura</a></p>
-</div>
+      <p class="auth-message auth-message--success" role="status">Ya puedes continuar con tu cuenta de Fartura.</p>
+
+      <div class="auth-actions">
+        <a class="button auth-submit" href="{{ path('app_login') }}">Acceder a Fartura</a>
+      </div>
+    </div>
+  </div>
+</section>
 {% endblock %}

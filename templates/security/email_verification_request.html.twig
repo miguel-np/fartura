@@ -1,31 +1,39 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}Verificar correo | Fartura{% endblock %}
-
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
-<div class="page-header">
-  <h1>Verificar correo electrónico</h1>
-</div>
+<section class="auth-page" aria-labelledby="email-verification-heading">
+  <div class="auth-shell auth-shell--single">
+    <div class="auth-card">
+      <div class="auth-card__header">
+        <span class="section-kicker">Cuenta</span>
+        <h1 id="email-verification-heading">Verificar correo electrónico</h1>
+        <p>Te enviaremos un nuevo enlace para confirmar que esta dirección te pertenece.</p>
+      </div>
 
-<div class="form-card">
-  {% if message %}
-    <p id="email-verification-message" class="flash flash-success" role="status">{{ message }}</p>
-  {% endif %}
+      <form class="auth-form" method="post" action="{{ path('app_email_verification_request') }}" novalidate>
+        <input type="hidden" name="_token" value="{{ csrf_token('email_verification_request') }}">
 
-  <form method="post" action="{{ path('app_email_verification_request') }}" novalidate>
-    <input type="hidden" name="_token" value="{{ csrf_token('email_verification_request') }}">
+        {% if message %}
+          <p id="email-verification-message" class="auth-message auth-message--success" role="status">{{ message }}</p>
+        {% endif %}
 
-    <p>
-      <label for="verification-email">Correo electrónico</label>
-      <input id="verification-email" name="email" type="email" value="{{ email }}" autocomplete="email" required{% if message %} aria-describedby="email-verification-message"{% endif %}>
-    </p>
+        <div class="auth-field">
+          <label for="verification-email">Correo electrónico</label>
+          <input id="verification-email" name="email" type="email" value="{{ email }}" autocomplete="email" required{% if message %} aria-describedby="email-verification-message"{% endif %}>
+        </div>
 
-    <p class="form-actions">
-      <button type="submit">Enviar enlace</button>
-      <a href="{{ path('app_login') }}">Volver al acceso</a>
-    </p>
-  </form>
-</div>
+        <div class="auth-actions">
+          <button class="auth-submit" type="submit">Enviar enlace</button>
+          <div class="auth-links">
+            <a href="{{ path('app_login') }}">Volver al acceso</a>
+            <a href="{{ path('app_register') }}">Crear una cuenta</a>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
 {% endblock %}
