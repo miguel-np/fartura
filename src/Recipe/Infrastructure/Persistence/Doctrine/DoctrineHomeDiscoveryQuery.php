@@ -313,6 +313,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
             SELECT
                 id,
                 slug,
+                cover_media_id,
                 title,
                 content_locale,
                 description,
