@@ -157,14 +157,20 @@ test.describe.serial('critical browser flows', () => {
     await page.getByLabel('Comentario (opcional)').fill(reviewBody);
     await page.getByRole('button', { name: 'Enviar opinión' }).click();
     await page.waitForURL(/\/es\/recetas\//);
-    await expect(page.getByLabel('Comentario', { exact: true })).toHaveValue(reviewBody, { timeout: 10000 });
+    await page.reload();
+    await expect(page.locator('#community-reviews')).toContainText(reviewBody, { timeout: 10000 });
 
-    await page.getByLabel('Comentario', { exact: true }).fill(modifiedReviewBody);
-    await page.getByRole('button', { name: 'Modificar opinión' }).click();
-    await expect(page.getByRole('status')).toContainText('Opinión modificada', { timeout: 10000 });
+    const ownReview = page.locator('#community-reviews .review-own').filter({ hasText: reviewBody }).first();
+    await expect(ownReview).toBeVisible({ timeout: 10000 });
+    await ownReview.getByLabel('Comentario', { exact: true }).fill(modifiedReviewBody);
+    await ownReview.getByRole('button', { name: 'Modificar opinión' }).click();
+    await page.waitForURL(/\/es\/recetas\//);
+    await page.reload();
+    await expect(page.locator('#community-reviews .review-own')).toContainText(modifiedReviewBody, { timeout: 10000 });
 
-    await page.getByRole('button', { name: 'Eliminar opinión' }).click();
-    await expect(page).toHaveURL(/recetas/);
+    await page.locator('#community-reviews .review-own').getByRole('button', { name: 'Eliminar opinión' }).click();
+    await page.waitForURL(/recetas/);
+    await page.reload();
     await expect(page.getByText(modifiedReviewBody)).toHaveCount(0);
 
     await page.getByLabel('Valoración').selectOption('5');
