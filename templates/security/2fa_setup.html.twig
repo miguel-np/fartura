@@ -1,25 +1,56 @@
 {% extends 'base.html.twig' %}
-{% block title %}Configurar 2FA{% endblock %}
+{% block title %}Configurar 2FA | Fartura{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+
 {% block body %}
-  <main>
-    <h1>Configura la autenticación de dos factores</h1>
-    <p>Escanea el URI de aprovisionamiento con tu aplicación TOTP o introduce manualmente el secreto.</p>
-    <p><code>{{ secret }}</code></p>
-    <p><a href="{{ provisioning_uri }}">{{ provisioning_uri }}</a></p>
-    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
-    <form method="post">
-      <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id|default('2fa_setup')) }}">
-      {% if require_current_password|default(true) %}
-        <p>
-          <label for="current-password">Contraseña actual</label>
-          <input id="current-password" name="current_password" type="password" autocomplete="current-password" required>
-        </p>
-      {% endif %}
-      <p>
-        <label for="code">Código de 6 dígitos</label>
-        <input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required>
-      </p>
-      <button type="submit">Activar 2FA</button>
-    </form>
-  </main>
+<section class="auth-page" aria-labelledby="two-factor-setup-heading">
+  <div class="auth-shell auth-shell--single">
+    <div class="auth-card">
+      <div class="auth-card__header">
+        <span class="section-kicker">Seguridad de la cuenta</span>
+        <h1 id="two-factor-setup-heading">Configura la autenticación de dos factores</h1>
+        <p>Escanea el URI de aprovisionamiento con tu aplicación TOTP o introduce manualmente el secreto.</p>
+      </div>
+
+      <div class="auth-form" aria-label="Datos de configuración 2FA">
+        <div class="auth-field">
+          <label for="two-factor-secret">Secreto</label>
+          <code id="two-factor-secret" class="auth-code auth-code--secret">{{ secret }}</code>
+        </div>
+
+        <div class="auth-field">
+          <label for="provisioning-uri">URI de aprovisionamiento</label>
+          <code id="provisioning-uri" class="auth-code">{{ provisioning_uri }}</code>
+        </div>
+      </div>
+
+      <form class="auth-form" method="post">
+        <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id|default('2fa_setup')) }}">
+
+        {% if error %}
+          <p id="two-factor-setup-error" class="auth-message auth-message--error" role="alert" aria-live="assertive">{{ error }}</p>
+        {% endif %}
+
+        {% if require_current_password|default(true) %}
+          <div class="auth-field">
+            <label for="current-password">Contraseña actual</label>
+            <input id="current-password" name="current_password" type="password" autocomplete="current-password" required{% if error %} aria-describedby="two-factor-setup-error" aria-invalid="true"{% endif %}>
+          </div>
+        {% endif %}
+
+        <div class="auth-field">
+          <label for="code">Código de 6 dígitos</label>
+          <input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required{% if error %} aria-describedby="two-factor-setup-error" aria-invalid="true"{% endif %}>
+        </div>
+
+        <div class="auth-actions">
+          <button class="auth-submit" type="submit">Activar 2FA</button>
+          <div class="auth-links">
+            <a href="{{ path('account_security') }}">Cancelar</a>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
 {% endblock %}
