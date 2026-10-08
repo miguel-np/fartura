@@ -39,7 +39,8 @@
           analytics_recipe_id: item.id,
           analytics_event: 'homepage_recipe_clicked',
           analytics_surface: 'home',
-          analytics_rank: loop.index
+          analytics_rank: loop.index,
+          cover_media_id: item.coverMediaId
         }) }}
       {% endfor %}
     </ul>
