@@ -383,11 +383,14 @@ profile:
   security_text: Contrasinal, 2FA e sesións activas.
   privacy_action: Privacidade e datos
   privacy_text: Exportación e xestión do ciclo de vida dos teus datos.
+  close_account: Pechar conta
+  close_account_text: Vai a privacidade para confirmar o peche e a anonimización irreversible.
   review_status:
     published: Publicada
     approved: Publicada
     rejected: Rexeitada
-    pending: Pendente herdada
+    pending: Pendente
+    archived: Arquivada
 difficulty:
   easy: Fácil
   medium: Media
