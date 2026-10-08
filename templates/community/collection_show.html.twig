@@ -3,49 +3,55 @@
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
-<div class="page-header"
+<section class="listing-page" aria-labelledby="collection-title"
   data-analytics-event-on-load="collection_entered"
   data-analytics-collection-id="{{ collection.id }}"
   data-analytics-surface="collection"
   data-analytics-locale="{{ app.request.locale }}"
-  data-analytics-exit-event="collection_exited"
->
-  <div>
-    <span class="section-kicker">{{ 'community.collection'|trans }}</span>
-    <h1>{{ collection.name }}</h1>
-    <p class="page-intro">{{ 'community.collection_recipe_count'|trans({'%count%': collection.items|length}) }}</p>
+  data-analytics-exit-event="collection_exited">
+  <div class="page-header">
+    <div>
+      <span class="section-kicker">{{ 'community.collection'|trans }}</span>
+      <h1 id="collection-title">{{ collection.name }}</h1>
+      <p class="page-intro">{{ 'community.collection_recipe_count'|trans({'%count%': collection.items|length}) }}</p>
+    </div>
+    <a class="button button-secondary" href="{{ path('community_collections') }}">{{ 'community.back_to_collections'|trans }}</a>
   </div>
-  <a class="button button-secondary" href="{{ path('community_collections') }}">{{ 'community.back_to_collections'|trans }}</a>
-</div>
 
-{% if collection.items is empty %}
-  {{ include('components/_empty_state.html.twig', {
-    message: 'community.collection_empty'|trans,
-    link_url: path('community_favorites'),
-    link_label: 'community.explore_favorites'|trans
-  }) }}
-{% else %}
-  <ul class="recipe-grid">
-    {% for recipe in collection.items %}
-      <li class="recipe-card" data-analytics-impression="recipe_impression"
-    data-analytics-recipe-id="{{ recipe.recipe_id }}"
-    data-analytics-surface="collection"
-    data-analytics-locale="{{ app.request.locale }}">
-        <h2><a href="{{ path('recipe_public', {slug: recipe.slug}) }}"
-          data-analytics-event="related_recipe_clicked"
-          data-analytics-recipe-id="{{ recipe.recipe_id }}"
-          data-analytics-surface="collection"
-          data-analytics-locale="{{ app.request.locale }}"
-          data-analytics-rank="{{ loop.index }}"
-        >{{ recipe.title }}</a></h2>
-        <form method="post" action="{{ path('community_collection_remove', {collectionId: collection.id}) }}">
-          <input type="hidden" name="_token" value="{{ csrf_token('collection_item_' ~ collection.id) }}">
-          <input type="hidden" name="recipe_id" value="{{ recipe.recipe_id }}">
-          <input type="hidden" name="_return" value="{{ app.request.requestUri }}">
-          <button type="submit" class="button-danger button-small">{{ 'community.remove_from_collection'|trans }}</button>
-        </form>
-      </li>
-    {% endfor %}
-  </ul>
-{% endif %}
+  {% if collection.items is empty %}
+    {{ include('components/_empty_state.html.twig', {
+      message: 'community.collection_empty'|trans,
+      link_url: path('community_favorites'),
+      link_label: 'community.explore_favorites'|trans
+    }) }}
+  {% else %}
+    <section class="discovery-section listing-results" aria-labelledby="collection-results-title">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">{{ 'community.collection'|trans }}</span>
+          <h2 id="collection-results-title">{{ 'community.collection_recipe_count'|trans({'%count%': collection.items|length}) }}</h2>
+        </div>
+      </div>
+      <ul class="recipe-grid">
+        {% for recipe in collection.items %}
+          {{ include('components/_recipe_card.html.twig', {
+            title: recipe.title,
+            url: path('recipe_public', {slug: recipe.slug, from: app.request.requestUri}),
+            description: null,
+            meta: [],
+            analytics_recipe_id: recipe.recipe_id,
+            analytics_event: 'related_recipe_clicked',
+            analytics_surface: 'collection',
+            analytics_rank: loop.index,
+            eyebrow: 'community.collection'|trans,
+            footer: include('components/_collection_card_actions.html.twig', {
+              collection: collection,
+              recipe: recipe
+            })
+          }) }}
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+</section>
 {% endblock %}

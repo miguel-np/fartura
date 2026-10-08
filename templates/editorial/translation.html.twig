@@ -3,42 +3,61 @@
 {% block title %}{{ 'editorial.translation_title'|trans({'%language%': language}) }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 {% block body %}
-<div class="page-header">
-  <h1>{{ 'editorial.translation_title'|trans({'%language%': language}) }}</h1>
-  <a href="{{ path('editorial_recipe_list') }}">{{ 'editorial.back_to_list'|trans }}</a>
-</div>
-{% if errors is not empty %}<div class="flash flash-error" role="alert">{% for error in errors %}<p>{{ error|trans }}</p>{% endfor %}</div>{% endif %}
-{% if published %}<p class="flash">{{ 'editorial.published_translation_readonly'|trans }}</p>{% endif %}
-<div class="form-card form-wide">
-  <form method="post" action="{{ path('editorial_recipe_translation', {id: recipe_id, locale: locale}) }}">
-    <input type="hidden" name="_token" value="{{ csrf_token('editorial_translation_' ~ recipe_id ~ '_' ~ locale) }}">
-    <fieldset {% if published %}disabled{% endif %}>
-      <p><label for="translation-title">{{ 'editorial.title'|trans }}</label><input id="translation-title" name="title" value="{{ translation.title }}" maxlength="180" required></p>
-      <p><label for="translation-slug">{{ 'editorial.slug'|trans }}</label><input id="translation-slug" name="slug" value="{{ translation.slug }}" maxlength="180" pattern="[a-z0-9]+(-[a-z0-9]+)*" required></p>
-      <p><label for="translation-description">{{ 'editorial.description'|trans }}</label><textarea id="translation-description" name="description">{{ translation.description }}</textarea></p>
-      <fieldset>
-        <legend>{{ 'recipe.ingredients'|trans }}</legend>
-        {% for ingredient in translation.ingredients %}
-          <div class="dynamic-row">
-            <p><label>{{ 'editorial.ingredient'|trans }}<input name="ingredients[{{ loop.index0 }}][reference]" value="{{ ingredient.reference }}" required></label></p>
-            <p><label>{{ 'recipe.preparation'|trans }}<input name="ingredients[{{ loop.index0 }}][preparation]" value="{{ ingredient.preparation }}"></label></p>
-          </div>
-        {% endfor %}
+<section class="backoffice">
+  {% include 'admin/_header.html.twig' with {
+    title: 'editorial.translation_title'|trans({'%language%': language}),
+    intro: 'editorial.translation_intro'|trans,
+    kicker: 'admin.editorial_area'|trans
+  } only %}
+
+  {% if errors is not empty %}
+    <div class="status status-error" role="alert">
+      <strong>{{ 'errors.title'|trans }}.</strong>
+      {% for error in errors %}<span>{{ error|trans }}</span>{% endfor %}
+    </div>
+  {% endif %}
+  {% if published %}<div class="status status-info">{{ 'editorial.published_translation_readonly'|trans }}</div>{% endif %}
+
+  <div class="backoffice__form-card">
+    <form class="backoffice__form" method="post" action="{{ path('editorial_recipe_translation', {id: recipe_id, locale: locale}) }}">
+      <input type="hidden" name="_token" value="{{ csrf_token('editorial_translation_' ~ recipe_id ~ '_' ~ locale) }}">
+
+      <fieldset class="backoffice__form-section" {% if published %}disabled{% endif %}>
+        <legend>{{ 'editorial.translation_content'|trans }}</legend>
+        <p><label for="translation-title">{{ 'editorial.title'|trans }}<input id="translation-title" name="title" value="{{ translation.title }}" maxlength="180" required></label></p>
+        <p><label for="translation-slug">{{ 'editorial.slug'|trans }}<input id="translation-slug" name="slug" value="{{ translation.slug }}" maxlength="180" pattern="[a-z0-9]+(-[a-z0-9]+)*" required></label></p>
+        <p><label for="translation-description">{{ 'editorial.description'|trans }}<textarea id="translation-description" name="description">{{ translation.description }}</textarea></label></p>
+
+        <section class="backoffice__form-section" aria-labelledby="translation-ingredients">
+          <h2 id="translation-ingredients">{{ 'recipe.ingredients'|trans }}</h2>
+          {% for ingredient in translation.ingredients %}
+            <div class="dynamic-row">
+              <p><label>{{ 'editorial.ingredient'|trans }}<input name="ingredients[{{ loop.index0 }}][reference]" value="{{ ingredient.reference }}" required></label></p>
+              <p><label>{{ 'recipe.preparation'|trans }}<input name="ingredients[{{ loop.index0 }}][preparation]" value="{{ ingredient.preparation }}"></label></p>
+            </div>
+          {% endfor %}
+        </section>
+
+        <section class="backoffice__form-section" aria-labelledby="translation-steps">
+          <h2 id="translation-steps">{{ 'recipe.steps'|trans }}</h2>
+          {% for step in translation.steps %}
+            <p><label>{{ 'editorial.instruction'|trans }}<textarea name="steps[{{ loop.index0 }}][instruction]" required>{{ step.instruction }}</textarea></label></p>
+          {% endfor %}
+        </section>
       </fieldset>
-      <fieldset>
-        <legend>{{ 'recipe.steps'|trans }}</legend>
-        {% for step in translation.steps %}
-          <p><label>{{ 'editorial.instruction'|trans }}<textarea name="steps[{{ loop.index0 }}][instruction]" required>{{ step.instruction }}</textarea></label></p>
-        {% endfor %}
-      </fieldset>
-      {% if not published %}<p class="form-actions"><button type="submit">{{ 'editorial.save_translation'|trans }}</button></p>{% endif %}
-    </fieldset>
-  </form>
+
+      <div class="backoffice__form-actions">
+        {% if not published %}<button type="submit">{{ 'editorial.save_translation'|trans }}</button>{% endif %}
+        <a class="button button-secondary" href="{{ path('editorial_recipe_list') }}">{{ 'editorial.back_to_list'|trans }}</a>
+      </div>
+    </form>
+  </div>
+
   {% if not published %}
-    <form method="post" action="{{ path('editorial_recipe_translation_publish', {id: recipe_id, locale: locale}) }}">
+    <form method="post" action="{{ path('editorial_recipe_translation_publish', {id: recipe_id, locale: locale}) }}" class="backoffice__form-actions">
       <input type="hidden" name="_token" value="{{ csrf_token('editorial_translation_publish_' ~ recipe_id ~ '_' ~ locale) }}">
       <button type="submit">{{ 'editorial.publish_translation'|trans }}</button>
     </form>
   {% endif %}
-</div>
+</section>
 {% endblock %}

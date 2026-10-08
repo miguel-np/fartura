@@ -1,0 +1,6 @@
+<form class="inline-form recipe-card__action" method="post" action="{{ path('community_collection_remove', {collectionId: collection.id}) }}">
+  <input type="hidden" name="_token" value="{{ csrf_token('collection_item_' ~ collection.id) }}">
+  <input type="hidden" name="recipe_id" value="{{ recipe.recipe_id }}">
+  <input type="hidden" name="_return" value="{{ app.request.requestUri }}">
+  <button type="submit" class="button-danger button-small">{{ 'community.remove_from_collection'|trans }}</button>
+</form>

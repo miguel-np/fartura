@@ -10,6 +10,8 @@ admin:
   mark_reviewing: Marcar en revisión
   resolve_hide: Resolver y ocultar
   reject_keep_visible: Rechazar y mantener visible
+  no_filtered_reports: No hay denuncias que coincidan.
+  no_filtered_reports_help: Ajusta el texto o el estado y vuelve a intentarlo.
 reason:
   spam: Spam
   abuse: Abuso o acoso

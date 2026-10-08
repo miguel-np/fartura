@@ -167,6 +167,12 @@ editorial:
   invalid_recipe: Revisa o título, os ingredientes e os pasos.
   draft_created: Receita creada como borrador. Completa cada idioma antes de publicala.
   name_required_before_publish: Engade o teu nome público ao perfil antes de publicar receitas.
+  backoffice_intro: Xestiona borradores, publicacións e traducións sen perder de vista o contexto de traballo.
+  form_intro: Completa primeiro a información esencial e despois traballa ingredientes e pasos en bloques independentes.
+  translation_intro: Axusta o contido desta tradución sen saír do contexto editorial.
+  basic_information: Información básica
+  recipe_metadata: Metadatos da receita
+  translation_content: Contido traducido
 admin:
   dashboard: Panel de administración
   moderation: Moderación de opinións
@@ -184,6 +190,33 @@ admin:
   moderation_status_invalid: Estado de moderación non válido.
   review_approved: Opinión aprobada.
   review_rejected: Opinión rexeitada.
+  dashboard_intro: Opera a moderación e o contido editorial desde un único espazo, coa mesma xerarquía visual que Fartura.
+  operations_kicker: Operacións Fartura
+  backoffice_navigation: Navegación de operacións
+  operations_summary: Resumo operativo
+  open_reviews: Opinións pendentes
+  open_review_queue: Abrir cola de opinións
+  open_reports: Denuncias abertas
+  editorial_area: Xestión editorial
+  open_report_queue: Abrir cola de denuncias
+  open_editorial: Abrir xestión editorial
+  review_queue: Cola de opinións
+  report_queue: Cola de denuncias
+  filters: Filtros
+  showing: '%count% de %total% resultados'
+  search: Procurar
+  search_placeholder: Título, autoría, texto ou identificador…
+  filter: Filtrar
+  clear_filters: Limpar filtros
+  rating_filter: Valoración
+  all_ratings: Todas
+  status_filter: Estado
+  all_statuses: Todos
+  no_filtered_reviews: Non hai opinións que coincidan.
+  no_filtered_reviews_help: Axusta o texto ou a valoración e téntao de novo.
+  no_filtered_editorial: Non hai receitas que coincidan.
+  no_filtered_editorial_help: Proba con outro título, slug ou estado.
+  editorial_help: Crea, revisa e publica receitas desde o panel editorial.
 community:
   favorites_kicker: Gardado
   favorites_intro: Un lugar para recuperar receitas e volver descubrir que queres cociñar.

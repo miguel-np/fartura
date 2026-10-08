@@ -3,47 +3,92 @@
 {% block title %}{{ 'search.title'|trans }} | Fartura{% endblock %}
 
 {% block body %}
-<div class="page-header">
-  <h1>{{ 'search.heading'|trans }}</h1>
-</div>
+<section class="search-page" aria-labelledby="search-title">
+  <div class="page-header">
+    <div>
+      <span class="section-kicker">{{ 'search.results_kicker'|trans }}</span>
+      <h1 id="search-title">{{ 'search.heading'|trans }}</h1>
+    </div>
+  </div>
 
-<form class="form-card form-wide js-recipe-search" action="{{ path('search_recipes') }}" method="get" role="search" data-recipe-url-template="{{ path('recipe_public', {slug: '__SLUG__'}) }}" data-autocomplete-url="{{ path('search_autocomplete') }}" data-empty-label="{{ 'search.autocomplete_empty'|trans }}" data-error-label="{{ 'search.autocomplete_error'|trans }}" data-loading-label="{{ 'search.autocomplete_loading'|trans }}" data-analytics-submit-event="search_started" data-analytics-surface="search" data-analytics-locale="{{ app.request.locale }}">
-  <p>
-    <label for="search-q">{{ 'search.question'|trans }}</label>
-    <input id="search-q" type="search" name="q" value="{{ query }}" placeholder="{{ 'search.placeholder_examples'|trans }}" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="search-suggestions" aria-expanded="false">
-  </p>
-  <p class="form-actions"><button type="submit">{{ 'search.submit'|trans }}</button></p>
-  <div id="search-suggestions" class="search-suggestions" role="listbox" hidden></div>
-  <p class="search-suggestion-status visually-hidden" data-search-status role="status" aria-live="polite" hidden></p>
-</form>
-{% if query is not empty %}
-  <section aria-labelledby="search-results-title">
-    <h2 id="search-results-title">{{ 'search.results_for'|trans({'%query%': query, '%count%': results|length}) }}</h2></div></div>
+  <form class="form-card form-wide search-panel js-recipe-search"
+    action="{{ path('search_recipes') }}"
+    method="get"
+    role="search"
+    data-recipe-url-template="{{ path('recipe_public', {slug: '__SLUG__'}) }}"
+    data-autocomplete-url="{{ path('search_autocomplete') }}"
+    data-empty-label="{{ 'search.autocomplete_empty'|trans }}"
+    data-error-label="{{ 'search.autocomplete_error'|trans }}"
+    data-loading-label="{{ 'search.autocomplete_loading'|trans }}"
+    data-analytics-submit-event="search_started"
+    data-analytics-surface="search"
+    data-analytics-locale="{{ app.request.locale }}">
+    <div class="search-panel__field">
+      <label for="search-q">{{ 'search.question'|trans }}</label>
+      <input id="search-q"
+        type="search"
+        name="q"
+        value="{{ query }}"
+        placeholder="{{ 'search.placeholder_examples'|trans }}"
+        autocomplete="off"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-controls="search-suggestions"
+        aria-expanded="false">
+      <span class="hint">{{ 'search.placeholder_examples'|trans }}</span>
+      <div id="search-suggestions" class="search-suggestions" role="listbox" hidden></div>
+      <p class="search-suggestion-status visually-hidden" data-search-status role="status" aria-live="polite" hidden></p>
+    </div>
+    <div class="search-panel__actions form-actions">
+      <button type="submit">{{ 'search.submit'|trans }}</button>
+      {% if query is not empty %}
+        <a class="button button-secondary" href="{{ path('search_recipes') }}">{{ 'search.new_search'|trans }}</a>
+      {% endif %}
+    </div>
+  </form>
 
-    {% if results is empty %}
-      <div data-analytics-event-on-load="search_no_results" data-analytics-surface="search" data-analytics-locale="{{ app.request.locale }}" data-analytics-result-count="0"></div>
-      {{ include('components/_empty_state.html.twig', {message: 'search.no_results'|trans, link_url: null, link_label: null}) }}
-    {% else %}
-      <ul class="recipe-grid">
-        {% for result in results %}
-          {% set recipe_url_params = {slug: result.slug, from: app.request.requestUri} %}
-          {% if result.locale != app.request.locale %}
-            {% set recipe_url_params = recipe_url_params|merge({content_locale: result.locale}) %}
-          {% endif %}
-          {{ include('components/_recipe_card.html.twig', {
-            title: result.title,
-            url: path('recipe_public', recipe_url_params),
-            description: result.description,
-            analytics_recipe_id: result.recipe_id,
-            analytics_event: 'search_result_clicked',
-            analytics_surface: 'search',
-            analytics_rank: loop.index,
-            meta: [('recipe.language'|trans ~ ': ' ~ ('locale.' ~ result.locale)|trans)],
-            footer: app.user ? render(path('community_favorite_button', {recipeId: result.recipe_id, return: app.request.requestUri})) : null
-          }) }}
-        {% endfor %}
-      </ul>
-    {% endif %}
-  </section>
-{% endif %}
+  {% if query is not empty %}
+    <section class="discovery-section search-results-section" aria-labelledby="search-results-title">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">{{ 'search.results_kicker'|trans }}</span>
+          <h2 id="search-results-title">{{ 'search.results_for'|trans({'%query%': query, '%count%': results|length}) }}</h2>
+        </div>
+      </div>
+
+      {% if results is empty %}
+        <div data-analytics-event-on-load="search_no_results"
+          data-analytics-surface="search"
+          data-analytics-locale="{{ app.request.locale }}"
+          data-analytics-result-count="0"></div>
+        {{ include('components/_empty_state.html.twig', {
+          message: 'search.no_results'|trans,
+          link_url: path('search_recipes'),
+          link_label: 'search.new_search'|trans
+        }) }}
+      {% else %}
+        <ul class="recipe-grid">
+          {% for result in results %}
+            {% set recipe_url_params = {slug: result.slug, from: app.request.requestUri} %}
+            {% if result.locale != app.request.locale %}
+              {% set recipe_url_params = recipe_url_params|merge({content_locale: result.locale}) %}
+            {% endif %}
+            {{ include('components/_recipe_card.html.twig', {
+              title: result.title,
+              url: path('recipe_public', recipe_url_params),
+              description: result.description,
+              analytics_recipe_id: result.recipe_id,
+              analytics_event: 'search_result_clicked',
+              analytics_surface: 'search',
+              analytics_rank: loop.index,
+              eyebrow: ('recipe.language'|trans ~ ': ' ~ ('locale.' ~ result.locale)|trans),
+              meta: [],
+              footer: app.user ? render(path('community_favorite_button', {recipeId: result.recipe_id, return: app.request.requestUri})) : null
+            }) }}
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+  {% endif %}
+</section>
 {% endblock %}
