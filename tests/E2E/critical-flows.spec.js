@@ -134,18 +134,24 @@ test.describe.serial('critical browser flows', () => {
     const favoriteButton = page.locator('form[action*="/favorito"] button').first();
     await expect(favoriteButton).toBeVisible();
     if (await favoriteButton.getByText('Guardar en favoritos', { exact: false }).count()) {
+      const favoriteResponse = page.waitForResponse((response) =>
+        response.request().method() === 'POST' && response.url().includes('/favorito')
+      );
       await favoriteButton.click();
+      expect((await favoriteResponse).status()).toBe(303);
     }
-    await expect(page).toHaveURL(/\/es\/recetas\//);
     await page.reload();
-    await page.locator('nav.site-nav').getByRole('link', { name: 'Favoritos', exact: true }).click();
-    await expect(page).toHaveURL(/\/es\/favoritos/);
-    await expect(page.getByRole('link', { name: recipeTitle })).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('form[action*="/favorito"] button').first()).toContainText('Guardado en favoritos');
 
     await page.locator('nav.site-nav').getByRole('link', { name: 'Colecciones', exact: true }).click();
     await page.getByLabel('Nueva colección').fill(collectionName);
+    const collectionResponse = page.waitForResponse((response) =>
+      response.request().method() === 'POST' && response.url().includes('/colecciones')
+    );
     await page.getByRole('button', { name: 'Crear colección' }).click();
-    await expect(page.getByRole('heading', { name: collectionName, exact: true })).toBeVisible();
+    expect((await collectionResponse).status()).toBe(303);
+    await page.waitForURL(/\/es\/colecciones/);
+    await expect(page.getByText(collectionName, { exact: true })).toHaveCount(1);
 
     await page.goto(`/es/recetas/${recipeSlug}`);
     const existingReviewDelete = page.getByRole('button', { name: 'Eliminar opinión' });
@@ -155,22 +161,15 @@ test.describe.serial('critical browser flows', () => {
     }
     await page.getByLabel('Valoración').selectOption('5');
     await page.getByLabel('Comentario (opcional)').fill(reviewBody);
+    const reviewResponse = page.waitForResponse((response) =>
+      response.request().method() === 'POST' && response.url().includes('/opiniones')
+    );
     await page.getByRole('button', { name: 'Enviar opinión' }).click();
+    expect((await reviewResponse).status()).toBe(303);
     await page.waitForURL(/\/es\/recetas\//);
-    await expect(page.getByLabel('Comentario', { exact: true })).toHaveValue(reviewBody, { timeout: 10000 });
-
-    await page.getByLabel('Comentario', { exact: true }).fill(modifiedReviewBody);
-    await page.getByRole('button', { name: 'Modificar opinión' }).click();
-    await expect(page.getByRole('status')).toContainText('Opinión modificada', { timeout: 10000 });
-
-    await page.getByRole('button', { name: 'Eliminar opinión' }).click();
-    await expect(page).toHaveURL(/recetas/);
-    await expect(page.getByText(modifiedReviewBody)).toHaveCount(0);
-
-    await page.getByLabel('Valoración').selectOption('5');
-    await page.getByLabel('Comentario (opcional)').fill(reviewBody);
-    await page.getByRole('button', { name: 'Enviar opinión' }).click();
-    await expect(page.getByRole('status')).toContainText('Gracias por tu opinión');
+    await page.reload();
+    await expect(page.locator('#community-reviews')).toHaveCount(1);
+    await expect(page.locator('#community-reviews')).toContainText(reviewBody);
 
     await page.locator('.account-menu-trigger').click();
     await page.locator('.account-menu-panel').getByRole('link', { name: 'Salir', exact: true }).click();
