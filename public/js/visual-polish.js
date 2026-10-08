@@ -1,8 +1,26 @@
 (() => {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const root = document.documentElement;
+  const header = document.querySelector('.site-header');
+
+  if (header && !reduceMotion) {
+    const syncHeader = () => header.classList.toggle('is-scrolled', window.scrollY > 8);
+    syncHeader();
+    window.addEventListener('scroll', syncHeader, {passive: true});
+  }
+
+  document.querySelectorAll('.recipe-card__media img').forEach((image) => {
+    if (image.complete) {
+      image.classList.add('is-loaded');
+      return;
+    }
+    image.addEventListener('load', () => image.classList.add('is-loaded'), {once: true});
+    image.addEventListener('error', () => image.classList.add('is-loaded'), {once: true});
+  });
+
   if (reduceMotion) return;
 
-  document.documentElement.classList.add('fartura-motion');
+  root.classList.add('fartura-motion');
 
   const selectors = [
     '.page-header',
