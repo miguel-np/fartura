@@ -6,7 +6,7 @@
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
-<section class="profile-page" aria-labelledby="favorites-title">
+<section class="profile-page listing-page" aria-labelledby="favorites-title">
   <div class="page-header">
     <div>
       <span class="section-kicker">{{ 'community.favorites_kicker'|trans }}</span>
@@ -59,7 +59,14 @@
         <h2>{{ 'community.favorites_results_title'|trans({'%count%': favorites|length}) }}</h2>
       </div>
     </div>
-    <ul class="recipe-grid">
+    <section class="discovery-section listing-results" aria-labelledby="favorites-results-title">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">{{ 'community.favorites_kicker'|trans }}</span>
+          <h2 id="favorites-results-title">{{ 'community.favorites_results_title'|trans({'%count%': favorites|length}) }}</h2>
+        </div>
+      </div>
+      <ul class="recipe-grid">
       {% for favorite in favorites %}
         {{ include('components/_recipe_card.html.twig', {
           title: favorite.title,
@@ -75,7 +82,8 @@
           })
         }) }}
       {% endfor %}
-    </ul>
+      </ul>
+    </section>
   {% endif %}
 </section>
 {% endblock %}
