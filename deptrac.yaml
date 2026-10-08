@@ -70,7 +70,7 @@ deptrac:
 
   ruleset:
     Discovery: [Shared]
-    Recipe: [Shared, Discovery]
+    Recipe: [Shared, Discovery, Media]
     Ingredient: [Shared]
     Taxonomy: [Shared]
     User: [Shared]
