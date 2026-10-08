@@ -189,7 +189,7 @@
 .security-card input:hover,
 .security-card textarea:hover,
 .security-card select:hover {
-  border-color: var(--fartura-line-strong);
+  border-color: var(--ds-color-border-strong);
 }
 
 .auth-form input:focus-visible,
@@ -388,7 +388,7 @@
   color: var(--fartura-muted);
 }
 
-.security-card > p {
+ .security-card > p:not(.security-status) {
   color: var(--fartura-muted);
 }
 
