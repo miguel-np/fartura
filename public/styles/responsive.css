@@ -1,0 +1,278 @@
+/*
+ * Fartura responsive resilience layer (#192)
+ *
+ * Reusable invariants:
+ * - containers and flex/grid children may shrink;
+ * - long labels, titles and metadata can wrap instead of expanding the page;
+ * - grids use content-aware minimums;
+ * - horizontal scrolling is explicit for data tables/preformatted content only;
+ * - controls remain touch-friendly and survive larger text / zoomed layouts.
+ */
+
+:root {
+  --responsive-gutter: clamp(.75rem, 2vw, 2rem);
+}
+
+html {
+  max-inline-size: 100%;
+  overflow-x: clip;
+}
+
+body {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+img,
+svg,
+video,
+canvas,
+iframe {
+  max-inline-size: 100%;
+}
+
+pre,
+.table-wrapper {
+  max-inline-size: 100%;
+}
+
+pre {
+  overflow-x: auto;
+}
+
+:where(
+  main,
+  .site-nav,
+  .site-nav__row,
+  .nav-utility,
+  .nav-account-actions,
+  .nav-search-wrap,
+  .nav-links,
+  .nav-primary-links,
+  .page-header,
+  .section-header,
+  .recipe-page,
+  .recipe-layout,
+  .recipe-main-column,
+  .recipe-aside,
+  .profile-layout,
+  .profile-identity,
+  .profile-activity,
+  .form-card,
+  .form-card form,
+  fieldset,
+  .form-row,
+  .dynamic-row,
+  .table-wrapper
+) {
+  min-inline-size: 0;
+}
+
+:where(
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  p,
+  li,
+  a,
+  button,
+  .button,
+  .nav-link,
+  .account-menu-trigger,
+  .meta,
+  .badge,
+  .recipe-card__title,
+  .recipe-card__description
+) {
+  overflow-wrap: anywhere;
+}
+
+:where(button, .button, .nav-link, .account-menu-trigger, .mobile-nav-link) {
+  max-inline-size: 100%;
+  white-space: normal;
+}
+
+:where(.form-actions, .hero-actions, .recipe-actions, .nav-account-actions, .nav-utility) {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+:where(
+  .form-actions > *,
+  .hero-actions > *,
+  .recipe-actions > *,
+  .nav-account-actions > *,
+  .nav-utility > *,
+  .dynamic-row > *,
+  .form-row > *
+) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.recipe-grid,
+.dashboard-grid,
+.discovery-action-grid,
+.profile-action-grid {
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 15rem), 1fr)
+  );
+}
+
+.personal-summary-grid,
+.personal-collection-grid {
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 15rem), 1fr)
+  );
+}
+
+.ingredient-row {
+  grid-template-columns:
+    minmax(0, 2fr)
+    minmax(0, 1fr)
+    minmax(0, 1fr)
+    minmax(0, 1.5fr)
+    auto;
+}
+
+.step-row {
+  grid-template-columns:
+    minmax(0, 3fr)
+    minmax(0, 1fr)
+    minmax(0, 1fr)
+    auto;
+}
+
+.recipe-card,
+.dashboard-card,
+.discovery-action,
+.profile-action,
+.personal-summary-card,
+.personal-collection-card,
+.form-card,
+.recipe-header,
+.recipe-aside {
+  min-inline-size: 0;
+}
+
+.recipe-card__body,
+.recipe-card__footer,
+.recipe-card__media,
+.recipe-card__title,
+.recipe-card__description {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.account-menu-panel {
+  max-inline-size: min(20rem, calc(100vw - 1rem));
+}
+
+.search-suggestions {
+  max-inline-size: 100%;
+}
+
+.nav-language {
+  min-inline-size: 0;
+}
+
+.recipe-next-step {
+  min-inline-size: 0;
+}
+
+.recipe-next-step > * {
+  min-inline-size: 0;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-wrapper table {
+  width: 100%;
+}
+
+@media (min-width: 721px) {
+  .discovery-section .recipe-grid > .recipe-card:first-child {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 800px) {
+  .profile-layout,
+  .favorites-filter {
+    grid-template-columns: 1fr;
+  }
+
+  .recipe-next-step {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 640px) {
+  main,
+  .site-nav {
+    width: min(100% - 1rem, var(--max-content));
+  }
+
+  .recipe-grid,
+  .dashboard-grid,
+  .discovery-action-grid,
+  .profile-action-grid,
+  .personal-summary-grid,
+  .personal-collection-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ingredient-row,
+  .step-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ingredient-row > :last-child,
+  .step-row > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .form-actions > *,
+  .hero-actions > *,
+  .recipe-actions > * {
+    flex: 1 1 12rem;
+  }
+
+  .nav-utility,
+  .nav-account-actions {
+    align-items: stretch;
+  }
+
+  .account-menu-panel {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+    max-inline-size: calc(100vw - 1rem);
+  }
+
+  .table-wrapper table {
+    min-width: 42rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}
