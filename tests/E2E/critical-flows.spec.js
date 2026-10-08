@@ -157,6 +157,7 @@ test.describe.serial('critical browser flows', () => {
     await page.getByLabel('Comentario (opcional)').fill(reviewBody);
     await page.getByRole('button', { name: 'Enviar opinión' }).click();
     await page.waitForURL(/\/es\/recetas\//);
+    await page.reload();
     await expect(page.getByLabel('Comentario', { exact: true })).toHaveValue(reviewBody, { timeout: 10000 });
 
     await page.getByLabel('Comentario', { exact: true }).fill(modifiedReviewBody);
