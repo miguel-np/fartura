@@ -1935,3 +1935,13 @@ main {
     transition: none !important;
   }
 }
+
+
+/* Narrow-content guard: editorial and recipe surfaces must never force a wider layout. */
+.editorial-form,
+.editorial-table-wrap,
+.recipe-overview,
+.recipe-actions,
+.recipe-meta--facts {
+  min-width: 0;
+}
