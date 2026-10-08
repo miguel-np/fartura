@@ -3,36 +3,22 @@
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
-<div class="page-header">
-  <div>
-    <span class="section-kicker">{{ 'profile.activity_kicker'|trans }}</span>
-    <h1>{{ 'profile.my_reviews'|trans }}</h1>
-    <p class="page-intro">{{ 'profile.my_reviews_intro'|trans }}</p>
-  </div>
-  <a class="button button-secondary" href="{{ path('profile_edit') }}">{{ 'profile.back_to_profile'|trans }}</a>
-</div>
-
-{% if reviews is empty %}
-  {{ include('components/_empty_state.html.twig', {
-    message: 'profile.my_reviews_empty'|trans,
-    link_url: path('home'),
-    link_label: 'community.explore_recipes'|trans
-  }) }}
-{% else %}
-  <div class="review-list">
-    {% for review in reviews %}
-      <article class="review">
-        <h2><a href="{{ path('recipe_public', {slug: review.slug}) }}">{{ review.title }}</a></h2>
-        <p class="rating" aria-label="{{ 'community.rating_aria'|trans({'%rating%': review.rating}) }}">
-          {% for i in 1..5 %}{{ i <= review.rating ? '★' : '☆' }}{% endfor %}
-        </p>
-        {% if review.body %}<p>{{ review.body }}</p>{% endif %}
-        <p class="meta">
-          <span>{{ ('profile.review_status.' ~ review.status)|trans }}</span>
-          <time datetime="{{ review.created_at|date('c') }}">{{ review.created_at|date('d/m/Y') }}</time>
-        </p>
-      </article>
-    {% endfor %}
-  </div>
-{% endif %}
+<section class="profile-page profile-reviews-page" aria-labelledby="profile-reviews-title">
+  <div class="page-header"><div><span class="section-kicker">{{ 'profile.activity_kicker'|trans }}</span><h1 id="profile-reviews-title">{{ 'profile.my_reviews'|trans }}</h1><p class="page-intro">{{ 'profile.my_reviews_intro'|trans }}</p></div><a class="button button-secondary" href="{{ path('profile_edit') }}">{{ 'profile.back_to_profile'|trans }}</a></div>
+  {% if reviews is empty %}
+    {{ include('components/_empty_state.html.twig', {message: 'profile.my_reviews_empty'|trans, link_url: path('home'), link_label: 'community.explore_recipes'|trans}) }}
+  {% else %}
+    <div class="review-list profile-review-list">
+      {% for review in reviews %}
+        {% set review_status = review.status|default('pending') %}
+        <article class="review profile-review-card">
+          <div class="profile-review-card__topline"><span class="profile-review-status profile-review-status--{{ review_status }}">{{ ('profile.review_status.' ~ review_status)|trans }}</span><time datetime="{{ review.created_at|date('c') }}">{{ review.created_at|date('d/m/Y') }}</time></div>
+          <h2><a href="{{ path('recipe_public', {slug: review.slug}) }}">{{ review.title }}</a></h2>
+          <p class="rating" aria-label="{{ 'community.rating_aria'|trans({'%rating%': review.rating}) }}">{% for i in 1..5 %}{{ i <= review.rating ? '★' : '☆' }}{% endfor %}</p>
+          {% if review.body %}<p>{{ review.body }}</p>{% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
 {% endblock %}
