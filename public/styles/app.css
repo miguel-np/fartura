@@ -861,3 +861,96 @@ tbody tr:hover { background: #fff8f0; }
   .recipe-card__title { font-size: 1.3rem; }
   .recipe-header h1 { max-width: none; }
 }
+
+
+/* ---- Editorial composition ------------------------------------------------ */
+.discovery-section .recipe-grid > .recipe-card:first-child {
+  grid-column: span 2;
+}
+.discovery-section .recipe-grid > .recipe-card:first-child .recipe-card__media,
+.discovery-section .recipe-grid > .recipe-card:first-child::before {
+  aspect-ratio: 16 / 8;
+}
+.discovery-section .recipe-grid > .recipe-card:first-child .recipe-card__body {
+  padding: 1.35rem 1.4rem 1.45rem;
+}
+.discovery-section .recipe-grid > .recipe-card:first-child .recipe-card__title {
+  font-size: clamp(1.45rem, 2.2vw, 2rem);
+}
+.discovery-section .recipe-grid > .recipe-card:first-child .recipe-card__description {
+  max-width: 58ch;
+}
+.recipe-card__media img {
+  opacity: 0;
+}
+.recipe-card__media img.is-loaded {
+  opacity: 1;
+}
+.recipe-card__media {
+  background:
+    linear-gradient(110deg, #e9ddcf 8%, #f7eee5 38%, #e4ddd2 55%, #f7eee5 72%, #e9ddcf 92%);
+  background-size: 240% 100%;
+  animation: fartura-media-shimmer 1.8s ease-in-out infinite;
+}
+.recipe-card__media:has(img.is-loaded) {
+  animation: none;
+}
+@keyframes fartura-media-shimmer {
+  0%, 100% { background-position: 100% 0; }
+  50% { background-position: 0 0; }
+}
+.hero-discovery {
+  isolation: isolate;
+}
+.hero-discovery::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgb(0 0 0 / .06), transparent 34%, rgb(0 0 0 / .22));
+  pointer-events: none;
+}
+.hero-discovery > * { position: relative; z-index: 1; }
+.recipe-header {
+  isolation: isolate;
+}
+.recipe-header::after {
+  content: "F";
+  position: absolute;
+  right: clamp(1rem, 5vw, 4rem);
+  bottom: -.25em;
+  z-index: -1;
+  color: rgb(201 85 37 / .06);
+  font-family: var(--ds-font-display);
+  font-size: clamp(8rem, 22vw, 18rem);
+  line-height: .7;
+  pointer-events: none;
+}
+.site-header.is-scrolled {
+  box-shadow: 0 10px 28px rgb(43 33 24 / .08);
+}
+@media (max-width: 1080px) {
+  .discovery-section .recipe-grid > .recipe-card:first-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .discovery-section .recipe-grid > .recipe-card:first-child {
+    grid-column: auto;
+  }
+  .discovery-section .recipe-grid > .recipe-card:first-child .recipe-card__media,
+  .discovery-section .recipe-grid > .recipe-card:first-child::before {
+    aspect-ratio: 4 / 3;
+  }
+  .discovery-section .recipe-grid > .recipe-card:first-child .recipe-card__body {
+    padding: 1.05rem 1.05rem 1.1rem;
+  }
+  .discovery-section .recipe-grid > .recipe-card:first-child .recipe-card__title {
+    font-size: 1.35rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recipe-card__media,
+  .recipe-card__media img { animation: none !important; }
+  .recipe-card__media img { opacity: 1; }
+}
