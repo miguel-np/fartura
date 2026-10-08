@@ -3,36 +3,33 @@
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
-<main class="profile-page" aria-labelledby="account-security-title">
-  <div class="page-header">
-    <div>
-      <span class="section-kicker">Seguridad</span>
-      <h1 id="account-security-title">Cuenta y seguridad</h1>
-      <p class="page-intro">Los datos de perfil, los cambios de cuenta y la autenticación tienen controles separados.</p>
-    </div>
-  </div>
+<section class="security-page" aria-labelledby="account-security-title">
+  <header class="security-page__header">
+    <span class="section-kicker">Seguridad</span>
+    <h1 id="account-security-title">Cuenta y seguridad</h1>
+    <p>Gestiona autenticación, credenciales, correo, sesiones y privacidad desde un mismo espacio, con cada acción claramente separada.</p>
+  </header>
 
-  <div class="profile-layout">
-    <section class="form-card" aria-labelledby="two-factor-title">
-      <div class="section-header section-header--compact">
-        <div>
-          <span class="section-kicker">Autenticación</span>
-          <h2 id="two-factor-title">Autenticación de dos factores</h2>
-        </div>
+  <div class="security-grid">
+    <section class="security-card" aria-labelledby="two-factor-title">
+      <div class="security-card__header">
+        <span class="section-kicker">Autenticación</span>
+        <h2 id="two-factor-title">Autenticación de dos factores</h2>
+        <p>Una segunda prueba de identidad para proteger el acceso.</p>
       </div>
       {% if user.twoFactorEnabled %}
-        <p role="status">2FA está activado para esta cuenta. Los nuevos inicios de sesión requieren el segundo factor.</p>
+        <p class="security-status" role="status">2FA está activado para esta cuenta. Los nuevos inicios de sesión requieren el segundo factor.</p>
         <form method="post" action="{{ path('account_2fa_disable') }}">
           <input type="hidden" name="_token" value="{{ csrf_token('account_2fa_disable') }}">
-          <p>
+          <div class="auth-field">
             <label for="disable-password">Contraseña actual</label>
             <input id="disable-password" name="current_password" type="password" autocomplete="current-password" required>
-          </p>
-          <p>
+          </div>
+          <div class="auth-field">
             <label for="disable-code">Código TOTP o de recuperación</label>
             <input id="disable-code" name="code" autocomplete="one-time-code" required>
-          </p>
-          <button type="submit">Desactivar 2FA</button>
+          </div>
+          <button class="button-danger" type="submit">Desactivar 2FA</button>
         </form>
       {% else %}
         <p>2FA añade una segunda prueba de identidad al iniciar sesión.</p>
@@ -40,93 +37,86 @@
       {% endif %}
     </section>
 
-    <section class="form-card" aria-labelledby="password-title">
-      <div class="section-header section-header--compact">
-        <div>
-          <span class="section-kicker">Cuenta</span>
-          <h2 id="password-title">Cambiar contraseña</h2>
-        </div>
+    <section class="security-card" aria-labelledby="password-title">
+      <div class="security-card__header">
+        <span class="section-kicker">Cuenta</span>
+        <h2 id="password-title">Cambiar contraseña</h2>
+        <p>Al cambiarla, todas las sesiones se revocan y tendrás que volver a entrar.</p>
       </div>
       <form method="post" action="{{ path('account_password_change') }}">
         <input type="hidden" name="_token" value="{{ csrf_token('account_password_change') }}">
-        <p>
+        <div class="auth-field">
           <label for="current-password">Contraseña actual</label>
           <input id="current-password" name="current_password" type="password" autocomplete="current-password" required>
-        </p>
-        <p>
+        </div>
+        <div class="auth-field">
           <label for="new-password">Nueva contraseña</label>
           <input id="new-password" name="new_password" type="password" minlength="12" autocomplete="new-password" required>
-        </p>
-        <p>
+        </div>
+        <div class="auth-field">
           <label for="new-password-confirmation">Repite la nueva contraseña</label>
           <input id="new-password-confirmation" name="new_password_confirmation" type="password" minlength="12" autocomplete="new-password" required>
-        </p>
+        </div>
         {% if user.twoFactorEnabled %}
-          <p>
+          <div class="auth-field">
             <label for="password-second-factor">Segundo factor</label>
             <input id="password-second-factor" name="second_factor" autocomplete="one-time-code" required>
-          </p>
+          </div>
         {% endif %}
         <p class="form-actions"><button type="submit">Cambiar contraseña</button></p>
       </form>
     </section>
 
-    <section class="form-card" aria-labelledby="email-title">
-      <div class="section-header section-header--compact">
-        <div>
-          <span class="section-kicker">Cuenta</span>
-          <h2 id="email-title">Cambiar correo</h2>
-        </div>
+    <section class="security-card" aria-labelledby="email-title">
+      <div class="security-card__header">
+        <span class="section-kicker">Cuenta</span>
+        <h2 id="email-title">Cambiar correo</h2>
+        <p>El nuevo correo queda pendiente de verificación y todas las sesiones se cierran.</p>
       </div>
-      <p>El nuevo correo queda pendiente de verificación y todas las sesiones se cierran.</p>
       <form method="post" action="{{ path('account_email_change') }}">
         <input type="hidden" name="_token" value="{{ csrf_token('account_email_change') }}">
-        <p>
+        <div class="auth-field">
           <label for="new-email">Nuevo correo electrónico</label>
           <input id="new-email" name="new_email" type="email" autocomplete="email" required>
-        </p>
-        <p>
+        </div>
+        <div class="auth-field">
           <label for="email-password">Contraseña actual</label>
           <input id="email-password" name="current_password" type="password" autocomplete="current-password" required>
-        </p>
+        </div>
         {% if user.twoFactorEnabled %}
-          <p>
+          <div class="auth-field">
             <label for="email-second-factor">Segundo factor</label>
             <input id="email-second-factor" name="second_factor" autocomplete="one-time-code" required>
-          </p>
+          </div>
         {% endif %}
         <p class="form-actions"><button type="submit">Cambiar correo</button></p>
       </form>
     </section>
 
-    <section class="form-card" aria-labelledby="privacy-link-title">
-      <div class="section-header section-header--compact">
-        <div>
-          <span class="section-kicker">Privacidad</span>
-          <h2 id="privacy-link-title">Tus datos</h2>
-          <p>Exporta tus datos y gestiona el cierre y anonimización de la cuenta.</p>
-        </div>
+    <section class="security-card" aria-labelledby="privacy-link-title">
+      <div class="security-card__header">
+        <span class="section-kicker">Privacidad</span>
+        <h2 id="privacy-link-title">Tus datos</h2>
+        <p>Exporta tus datos y gestiona el cierre y anonimización de la cuenta.</p>
       </div>
       <a class="profile-action" href="{{ path('account_privacy') }}"><strong>Gestionar privacidad</strong><span>Consulta retención, exportación y eliminación de datos.</span></a>
     </section>
 
-    <section class="form-card" aria-labelledby="sessions-title">
-      <div class="section-header section-header--compact">
-        <div>
-          <span class="section-kicker">Sesiones</span>
-          <h2 id="sessions-title">Sesiones activas</h2>
-          <p>Solo se muestran datos de dispositivo y actividad. Nunca se muestra el identificador secreto de sesión.</p>
-        </div>
+    <section class="security-card security-card--wide" aria-labelledby="sessions-title">
+      <div class="security-card__header">
+        <span class="section-kicker">Sesiones</span>
+        <h2 id="sessions-title">Sesiones activas</h2>
+        <p>Solo se muestran datos de dispositivo y actividad. Nunca se muestra el identificador secreto de sesión.</p>
       </div>
 
       {% if sessions %}
-        <ul>
+        <ul class="session-list">
           {% for session in sessions %}
-            <li>
-              <strong>{{ session.device }}</strong>
-              {% if session.current %}<span> — Este dispositivo</span>{% endif %}
-              <br>
-              <small>Iniciada {{ session.created_at|date('d/m/Y H:i') }} · Última actividad {{ session.last_seen_at|date('d/m/Y H:i') }}</small>
+            <li class="session-item">
+              <div>
+                <strong>{{ session.device }}{% if session.current %} — Este dispositivo{% endif %}</strong>
+                <small>Iniciada {{ session.created_at|date('d/m/Y H:i') }} · Última actividad {{ session.last_seen_at|date('d/m/Y H:i') }}</small>
+              </div>
               <form method="post" action="{{ path('account_session_revoke', {handle: session.handle}) }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('account_session_revoke_' ~ session.handle) }}">
                 <button type="submit">{{ session.current ? 'Cerrar esta sesión' : 'Revocar sesión' }}</button>
@@ -140,9 +130,9 @@
 
       <form method="post" action="{{ path('account_sessions_revoke_all') }}">
         <input type="hidden" name="_token" value="{{ csrf_token('account_sessions_revoke_all') }}">
-        <button type="submit">Cerrar todas las sesiones</button>
+        <button class="button-danger" type="submit">Cerrar todas las sesiones</button>
       </form>
     </section>
   </div>
-</main>
+</section>
 {% endblock %}
