@@ -49,27 +49,53 @@
     </div>
   </section>
 
-  <div class="profile-layout">
-    <section class="form-card profile-identity" aria-labelledby="profile-identity-title">
-      <div class="section-header section-header--compact">
-        <div>
-          <span class="section-kicker">{{ 'profile.identity_kicker'|trans }}</span>
-          <h2 id="profile-identity-title">{{ 'profile.identity'|trans }}</h2>
+  <div class="profile-layout profile-layout--personal-space">
+    <div class="profile-column profile-column--identity">
+      <section class="form-card profile-identity" aria-labelledby="profile-identity-title">
+        <div class="section-header section-header--compact">
+          <div>
+            <span class="section-kicker">{{ 'profile.identity_kicker'|trans }}</span>
+            <h2 id="profile-identity-title">{{ 'profile.identity'|trans }}</h2>
+          </div>
         </div>
-      </div>
-      {% if error %}<p class="field-error" role="alert">{{ error|trans }}</p>{% endif %}
-      <form method="post" action="{{ path('profile_edit') }}">
-        <input type="hidden" name="_token" value="{{ csrf_token('profile') }}">
-        <p>
-          <label for="public-name">{{ 'profile.public_name'|trans }}</label>
-          <input id="public-name" name="public_name" value="{{ public_name }}" maxlength="80" autocomplete="nickname" required>
-          <span class="hint">{{ 'profile.public_name_help'|trans }}</span>
-        </p>
-        <p class="form-actions"><button type="submit">{{ 'profile.save'|trans }}</button></p>
-      </form>
-    </section>
+        {% if error %}<p class="field-error" role="alert">{{ error|trans }}</p>{% endif %}
+        <form method="post" action="{{ path('profile_edit') }}">
+          <input type="hidden" name="_token" value="{{ csrf_token('profile') }}">
+          <p>
+            <label for="public-name">{{ 'profile.public_name'|trans }}</label>
+            <input id="public-name" name="public_name" value="{{ public_name }}" maxlength="80" autocomplete="nickname" required>
+            <span class="hint">{{ 'profile.public_name_help'|trans }}</span>
+          </p>
+          <p class="form-actions"><button type="submit">{{ 'profile.save'|trans }}</button></p>
+        </form>
+      </section>
 
-    <section class="profile-activity" aria-labelledby="profile-space-title">
+      <section class="form-card profile-account-card" aria-labelledby="profile-account-title">
+        <div class="section-header section-header--compact">
+          <div>
+            <span class="section-kicker">{{ 'profile.security_kicker'|trans }}</span>
+            <h2 id="profile-account-title">{{ 'profile.security_title'|trans }}</h2>
+            <p>{{ 'profile.security_intro'|trans }}</p>
+          </div>
+        </div>
+        <div class="profile-action-grid">
+          <a class="profile-action" href="{{ path('account_security') }}">
+            <strong>{{ 'profile.security_action'|trans }}</strong>
+            <span>{{ 'profile.security_text'|trans }}</span>
+          </a>
+          <a class="profile-action" href="{{ path('account_privacy') }}">
+            <strong>{{ 'profile.privacy_action'|trans }}</strong>
+            <span>{{ 'profile.privacy_text'|trans }}</span>
+          </a>
+          <a class="profile-action profile-danger-action" href="{{ path('account_privacy') }}">
+            <strong>{{ 'profile.close_account'|trans }}</strong>
+            <span>{{ 'profile.close_account_text'|trans }}</span>
+          </a>
+        </div>
+      </section>
+    </div>
+
+    <section class="profile-activity profile-column profile-column--shortcuts" aria-labelledby="profile-space-title">
       <div class="section-header section-header--compact">
         <div>
           <span class="section-kicker">{{ 'profile.activity_kicker'|trans }}</span>
@@ -83,16 +109,6 @@
         <a class="profile-action" href="{{ path('profile_reviews') }}"><strong>{{ 'profile.my_reviews'|trans }}</strong><span>{{ 'profile.my_reviews_text'|trans }}</span></a>
         {% if is_granted('ROLE_EDITOR') %}<a class="profile-action" href="{{ path('editorial_recipe_list') }}"><strong>{{ 'profile.my_recipes'|trans }}</strong><span>{{ 'profile.my_recipes_text'|trans }}</span></a>{% endif %}
         <a class="profile-action" href="{{ path('home') }}"><strong>{{ 'profile.explore'|trans }}</strong><span>{{ 'profile.explore_text'|trans }}</span></a>
-      </div>
-    </section>
-
-    <section class="profile-activity" aria-labelledby="profile-security-title">
-      <div class="section-header section-header--compact">
-        <div><span class="section-kicker">{{ 'profile.security_kicker'|trans }}</span><h2 id="profile-security-title">{{ 'profile.security_title'|trans }}</h2><p>{{ 'profile.security_intro'|trans }}</p></div>
-      </div>
-      <div class="profile-action-grid">
-        <a class="profile-action" href="{{ path('account_security') }}"><strong>{{ 'profile.security_action'|trans }}</strong><span>{{ 'profile.security_text'|trans }}</span></a>
-        <a class="profile-action" href="{{ path('account_privacy') }}"><strong>{{ 'profile.privacy_action'|trans }}</strong><span>{{ 'profile.privacy_text'|trans }}</span></a>
       </div>
     </section>
   </div>
