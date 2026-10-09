@@ -32,7 +32,8 @@
   empty_message: 'home.empty'|trans,
   empty_link_url: path('search_recipes'),
   empty_link_label: 'home.explore_catalog'|trans,
-  recipes: latest
+  recipes: latest,
+  favorite_ids: favorite_ids|default([])
 }) }}
 
 {{ include('components/_home_discovery_section.html.twig', {
@@ -43,7 +44,8 @@
   empty_message: 'home.empty_top_rated'|trans,
   empty_link_url: path('search_recipes'),
   empty_link_label: 'home.explore_catalog'|trans,
-  recipes: top_rated
+  recipes: top_rated,
+  favorite_ids: favorite_ids|default([])
 }) }}
 
 {{ include('components/_home_discovery_section.html.twig', {
@@ -54,7 +56,8 @@
   empty_message: 'home.empty_different'|trans,
   empty_link_url: path('search_recipes'),
   empty_link_label: 'home.explore_catalog'|trans,
-  recipes: different
+  recipes: different,
+  favorite_ids: favorite_ids|default([])
 }) }}
 
 <section class="discovery-actions" aria-labelledby="continue-discovering">
