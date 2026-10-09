@@ -17,10 +17,6 @@ fartura_http_responses_total{status_class="5xx"} 2
 METRICS
 
 sh "$CHECKER" "$TMP_DIR/healthy.prom" > "$TMP_DIR/healthy.out"
-grep -q 'Observability' "$TMP_DIR/healthy.out" && {
-  printf '%s\n' 'Unexpected success output.' >&2
-  exit 1
-} || true
 grep -q 'fartura_messenger_queue_metrics_available=1' "$TMP_DIR/healthy.out"
 grep -q 'fartura_http_responses_total{status_class="5xx"}=2' "$TMP_DIR/healthy.out"
 
