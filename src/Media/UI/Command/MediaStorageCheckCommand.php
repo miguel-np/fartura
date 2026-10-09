@@ -63,7 +63,7 @@ final class MediaStorageCheckCommand extends Command
             return Command::FAILURE;
         }
 
-        $output->writeln('Media storage check passed: private write/read integrity and cleanup.');
+        $output->writeln('Media storage check passed: write/read integrity and cleanup.');
 
         return Command::SUCCESS;
     }
