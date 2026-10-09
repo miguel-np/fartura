@@ -13,6 +13,8 @@ Son objetivos operativos, no un SLA. Deben recalibrarse con el primer restore dr
 
 \`ops/backup.sh\` genera un backup PostgreSQL en formato custom, calcula SHA-256 y valida que el archivo pueda ser inspeccionado por \`pg_restore\`.
 
+El chequeo `pg_isready` se ejecuta dentro del contenedor de PostgreSQL, donde existen `POSTGRES_USER` y `POSTGRES_DB`; no depende de que esas variables estén exportadas en el shell del host. El script comprueba la preparación del servicio antes de generar el dump.
+
 La retención local por defecto es de 14 backups diarios.
 
 El backup programado debe residir fuera del ciclo de vida de las releases. La ubicación recomendada es \`/opt/fartura/backups\`, o un volumen/disco independiente.
