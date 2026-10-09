@@ -72,7 +72,7 @@ const authTemplates = [
 for (const templatePath of authTemplates) {
   const content = fs.readFileSync(path.join(root, templatePath), 'utf8');
   assert(
-    /{% block head %}[\\s\\S]*?href="\\/styles\\/auth\\.css"[\\s\\S]*?{% endblock %}/.test(content),
+    /{% block head %}[\s\S]*?href="\\/styles\\/auth\\.css"[\s\S]*?{% endblock %}/.test(content),
     `${templatePath} must load auth.css in its head block.`,
   );
 }
@@ -85,7 +85,7 @@ const adminTemplates = [
 for (const templatePath of adminTemplates) {
   const content = fs.readFileSync(path.join(root, templatePath), 'utf8');
   assert(
-    /{% block page_styles %}[\\s\\S]*?href="\\/styles\\/backoffice\\.css"[\\s\\S]*?{% endblock %}/.test(content),
+    /{% block page_styles %}[\s\S]*?href="\\/styles\\/backoffice\\.css"[\s\S]*?{% endblock %}/.test(content),
     `${templatePath} must load backoffice.css before responsive.css.`,
   );
 }
