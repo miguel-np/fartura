@@ -9,7 +9,6 @@ use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Uid\Uuid;
 use Throwable;
 
 final readonly class AsyncTransactionalMailer implements Mailer
@@ -28,8 +27,12 @@ final readonly class AsyncTransactionalMailer implements Mailer
 
         try {
             $payload = $this->cipher->encrypt($recipient, $subject, $body);
-            $operationId = Uuid::v7()->toRfc4122();
-            $idempotencyKey = hash_hmac('sha256', $operationId, $this->appSecret);
+            $idempotencyPayload = json_encode([
+                'recipient' => strtolower(trim($recipient)),
+                'subject' => $subject,
+                'body' => $body,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            $idempotencyKey = hash_hmac('sha256', $idempotencyPayload, $this->appSecret);
 
             $this->bus->dispatch(new EncryptedTransactionalEmailMessage(
                 $idempotencyKey,
