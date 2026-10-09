@@ -109,3 +109,12 @@ Patrones de composición que deben reutilizarse en nuevas pantallas:
 - **Motion:** las transiciones son enhancement y respetan `prefers-reduced-motion: reduce`.
 
 Las pantallas pueden cambiar densidad o composición según contexto, pero no deben introducir una segunda escala visual equivalente.
+
+## Contrato de microinteracciones y movimiento (#207)
+
+- El movimiento nunca comunica por sí solo un estado funcional; botones, progreso y feedback conservan su semántica sin transición.
+- La escala de motion usa los tokens fast/base/slow (140/180/280 ms). Las animaciones de entrada son decorativas y no retrasan el contenido SSR.
+- `visual-polish.js` debe conservar un fallback visible si `IntersectionObserver` no existe y no debe inyectar estilos inline incompatibles con la CSP.
+- Con `prefers-reduced-motion: reduce`, no se aplica la clase que activa reveals y CSS fuerza opacidad visible, transformación neutra y ausencia de animación/transición para cubrir cambios de preferencia en ejecución.
+- Foco visible, orden de teclado y targets de al menos 44px tienen prioridad sobre hover, elevación, zoom de imagen o reveal.
+- Para validar un cambio se deben ejecutar las pruebas de navegador con preferencia normal, reduced motion y `IntersectionObserver` no disponible. Registrar el SHA y el resultado real; la existencia del test no cuenta como ejecución.
