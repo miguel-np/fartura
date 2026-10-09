@@ -3,8 +3,10 @@ import { check, sleep } from 'k6';
 import { parseHTML } from 'k6/html';
 
 const baseUrl = (__ENV.BASE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
-const parsedBase = new URL(baseUrl);
-const targetEnv = (__ENV.LOAD_TARGET_ENV || (['localhost', '127.0.0.1', '::1'].includes(parsedBase.hostname) ? 'local' : '')).toLowerCase();
+const originMatch = /^https?:\\/\\/(\\[[0-9a-f:.]+\\]|[^/:?#]+)(?::\\d+)?\\/?$/i.exec(baseUrl);
+if (!originMatch) throw new Error('BASE_URL must be an HTTP(S) origin without a path, query, or fragment.');
+const hostname = originMatch[1].replace(/^\\[|\\]$/g, '').toLowerCase();
+const targetEnv = (__ENV.LOAD_TARGET_ENV || (['localhost', '127.0.0.1', '::1'].includes(hostname) ? 'local' : '')).toLowerCase();
 const peakVUs = Number(__ENV.LOAD_VUS || 5);
 const users = (__ENV.LOAD_TEST_USERS || '').split(',').map((value) => value.trim()).filter(Boolean);
 const password = __ENV.LOAD_TEST_PASSWORD || '';
@@ -19,7 +21,7 @@ const reviewsPath = recipePath.replace(/\/$/, '') + (locale === 'gl' ? '/opinion
 if (!['local', 'development', 'staging', 'production'].includes(targetEnv)) {
   throw new Error('Set LOAD_TARGET_ENV to local, development, staging, or production.');
 }
-if (targetEnv === 'local' && !['localhost', '127.0.0.1', '::1'].includes(parsedBase.hostname)) {
+if (targetEnv === 'local' && !['localhost', '127.0.0.1', '::1'].includes(hostname)) {
   throw new Error('LOAD_TARGET_ENV=local is only allowed for localhost URLs.');
 }
 if (targetEnv === 'production' && __ENV.CONFIRM_PRODUCTION_LOAD !== 'YES') {
