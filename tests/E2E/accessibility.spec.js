@@ -52,11 +52,17 @@ test.describe('critical SSR accessibility and responsive checks', () => {
       const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
       const page = await context.newPage();
 
-      for (const path of ['/', '/buscar', '/registro', '/login', '/recuperar-contrasena', '/verificar-email']) {
+      const authPaths = ['/registro', '/login', '/recuperar-contrasena', '/verificar-email'];
+      for (const path of ['/', '/buscar', ...authPaths]) {
         await page.goto(path, { waitUntil: 'networkidle' });
         await assertAccessiblePage(page);
-        await expect(page.locator('.auth-page')).toHaveCount(1);
-        await expect(page.locator('.auth-card')).toHaveCount(1);
+        if (authPaths.includes(path)) {
+          await expect(page.locator('.auth-page')).toHaveCount(1);
+          await expect(page.locator('.auth-card')).toHaveCount(1);
+        } else {
+          await expect(page.locator('.auth-page')).toHaveCount(0);
+          await expect(page.locator('.auth-card')).toHaveCount(0);
+        }
         await expect(page.locator('[style]')).toHaveCount(0);
       }
 
