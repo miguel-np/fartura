@@ -15,7 +15,6 @@
 
 html {
   max-inline-size: 100%;
-  overflow-x: clip;
 }
 
 body {
