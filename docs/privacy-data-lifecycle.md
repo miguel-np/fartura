@@ -43,6 +43,6 @@ La operación mantiene las referencias necesarias para integridad y auditoría.
 
 ## Minimización de logs
 
-Los eventos de seguridad usan el identificador interno de usuario cuando necesitan correlación. No deben registrar email, contraseñas, tokens, códigos 2FA, identificadores de sesión ni cabeceras completas. Los logs de aplicación se emiten a stderr; la retención final de esos logs debe configurarse con el mismo o menor horizonte que la necesidad operativa.
+Los eventos de seguridad usan el identificador interno de usuario cuando necesitan correlación. No deben registrar email, contraseñas, tokens, códigos 2FA, identificadores de sesión ni cabeceras completas. Los logs de aplicación se emiten a stderr; la retención final de esos logs debe configurarse con el mismo o menor horizonte que la necesidad operativa. Cada petición HTTP usa un identificador aleatorio de correlación, sin incluir datos de la cuenta. Las trazas operativas filtran los argumentos de las excepciones; no deben recopilar cuerpos de petición, tokens, cookies, contraseñas ni cabeceras completas.
 
 La analítica de producto está separada de los logs operativos y sigue el contrato documentado en \`docs/product-analytics.md\`.

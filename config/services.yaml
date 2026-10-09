@@ -68,6 +68,9 @@ services:
     arguments:
       $metricsToken: '%env(FARTURA_METRICS_TOKEN)%'
 
+  App\Shared\UI\Http\RequestIdProcessor:
+    tags: ['monolog.processor']
+
   App\Shared\Infrastructure\Session\SessionRegistry:
     arguments:
       $redis: '@Redis'

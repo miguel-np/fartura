@@ -2,7 +2,7 @@
 
 ## Arquitectura
 
-La producción expone /health/live, /health/ready y /metrics. Los logs de aplicación siguen siendo JSON a stderr y deben ser recogidos por Docker/systemd o por el agente de logs del VPS.
+La producción expone /health/live, /health/ready y /metrics. Los logs de aplicación siguen siendo JSON a stderr y deben ser recogidos por Docker/systemd o por el agente de logs del VPS. Cada petición HTTP recibe un `X-Request-Id` aleatorio generado en servidor; el procesador de Monolog lo añade a los eventos emitidos durante esa petición. No se acepta como identificador confiable el valor enviado por el cliente.
 
 La integración de alertas es agnóstica al proveedor. ops/monitor-production.sh ejecuta comprobaciones desde fuera de PHP y entrega las alertas mediante un webhook HTTPS.
 
@@ -35,6 +35,8 @@ Los errores también quedan en stderr de systemd: journalctl -u fartura-monitor.
 Configurar un scraper Prometheus/Grafana/servicio equivalente para https://<FARTURA_DOMAIN>/metrics enviando el header `Authorization: Bearer <FARTURA_METRICS_TOKEN>` y un agente de logs del VPS para recoger stderr de Docker. Retención inicial recomendada: logs 14 días y métricas 30 días.
 
 Para CPU, memoria y disco, el monitor local genera alertas; las métricas de infraestructura deben recogerse mediante el agente del VPS elegido por el operador. No publicar un node exporter sin controles de red.
+
+El endpoint exporta las clases HTTP 1xx–5xx cuando Redis está disponible. `fartura_http_metrics_available` indica si esos contadores pudieron consultarse; `fartura_messenger_queue_metrics_available` indica si las profundidades de cola pudieron medirse. Si una dependencia falla, no se publica una profundidad de cola falsa de cero. Los fallos de readiness/métricas se registran con dependencia y clase de excepción, sin mensaje bruto ni argumentos.
 
 ## Instalación
 
