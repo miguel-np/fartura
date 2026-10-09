@@ -54,7 +54,7 @@ test.describe('critical SSR accessibility and responsive checks', () => {
 
       const authPaths = ['/registro', '/login', '/recuperar-contrasena', '/verificar-email'];
       for (const path of ['/', '/buscar', ...authPaths]) {
-        await page.goto(path, { waitUntil: 'domcontentloaded' });
+        await page.goto(path, { waitUntil: 'networkidle' });
         await assertAccessiblePage(page);
         if (authPaths.includes(path)) {
           await expect(page.locator('.auth-page')).toHaveCount(1);
@@ -81,7 +81,7 @@ test.describe('critical SSR accessibility and responsive checks', () => {
       const context = await browser.newContext({ viewport });
       const page = await context.newPage();
 
-      await page.goto('/login', { waitUntil: 'domcontentloaded' });
+      await page.goto('/login', { waitUntil: 'networkidle' });
       await expect(page.locator('.auth-shell')).toBeVisible();
       await expect(page.locator('.auth-card')).toBeVisible();
       await expect(page.locator('.auth-submit')).toBeVisible();
@@ -95,7 +95,7 @@ test.describe('critical SSR accessibility and responsive checks', () => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
 
-    await page.goto('/es', { waitUntil: 'domcontentloaded' });
+    await page.goto('/es', { waitUntil: 'networkidle' });
     await expect(page.locator('nav.site-nav').getByRole('link', { name: 'Recetas', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('nav.site-nav').getByRole('link', { name: 'Colecciones', exact: true })).toHaveAttribute('href', /acceder|login/);
     await expect(page.locator('nav.site-nav').getByRole('search')).toBeVisible();
@@ -108,7 +108,7 @@ test.describe('critical SSR accessibility and responsive checks', () => {
     const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
     const page = await context.newPage();
 
-    await page.goto('/buscar', { waitUntil: 'domcontentloaded' });
+    await page.goto('/buscar', { waitUntil: 'networkidle' });
     expect(await page.evaluate(() => window.innerWidth)).toBe(375);
 
     const mobileNav = page.locator('nav.mobile-nav');
@@ -130,7 +130,7 @@ test.describe('critical SSR accessibility and responsive checks', () => {
     await page.getByLabel('Contraseña').fill(editorPassword);
     await page.getByRole('button', { name: 'Acceder' }).click();
     await page.waitForURL('**/');
-    await page.goto('/editor/recetas/nueva', { waitUntil: 'domcontentloaded' });
+    await page.goto('/editor/recetas/nueva', { waitUntil: 'networkidle' });
 
     await assertAccessiblePage(page);
     await expect(page.locator('fieldset').filter({ has: page.locator('[data-dynamic-list="ingredients"]') })).toHaveCount(1);
@@ -140,7 +140,7 @@ test.describe('critical SSR accessibility and responsive checks', () => {
 
 
 test('skip link moves focus to the main content', async ({ page }) => {
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.goto('/', { waitUntil: 'networkidle' });
   await page.keyboard.press('Tab');
   await expect(page.locator('.skip-link')).toBeFocused();
   await page.keyboard.press('Enter');
@@ -148,7 +148,7 @@ test('skip link moves focus to the main content', async ({ page }) => {
 });
 
 test('autocomplete exposes loading state without mixing status into the listbox', async ({ page }) => {
-  await page.goto('/buscar', { waitUntil: 'domcontentloaded' });
+  await page.goto('/buscar', { waitUntil: 'networkidle' });
 
   const form = page.locator('form.js-recipe-search').first();
   const input = form.locator('input[type="search"]');
@@ -170,7 +170,7 @@ test('autocomplete exposes loading state without mixing status into the listbox'
 });
 
 test('offline state is announced and cleared when connection returns', async ({ page }) => {
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.goto('/', { waitUntil: 'networkidle' });
   const networkStatus = page.locator('[data-network-status]');
 
   await page.context().setOffline(true);
@@ -188,7 +188,7 @@ test('reduced-motion preference disables scroll animation', async ({ browser }) 
   });
   const page = await context.newPage();
 
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.goto('/', { waitUntil: 'networkidle' });
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe('auto');
 
   await context.close();
