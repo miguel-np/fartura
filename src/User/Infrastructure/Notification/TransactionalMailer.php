@@ -50,7 +50,7 @@ final class TransactionalMailer implements Mailer
                 throw $e;
             }
 
-            throw new RuntimeException('Unable to deliver the email.', 0, $e);
+            throw new RuntimeException('Unable to deliver the email.');
         }
     }
 
