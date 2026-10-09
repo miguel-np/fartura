@@ -10,6 +10,14 @@ TIMESTAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 BACKUP_FILE="$BACKUP_DIR/daily/fartura-$TIMESTAMP.dump"
 BACKUP_NAME="$(basename "$BACKUP_FILE")"
 
+VERIFY_DIR=""
+cleanup_verify() {
+  [ -z "$VERIFY_DIR" ] || [ ! -d "$VERIFY_DIR" ] || rm -rf "$VERIFY_DIR"
+}
+trap cleanup_verify EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
 [ -L "$CURRENT" ] || { echo "No current release is available." >&2; exit 1; }
 [ -f "$CURRENT/.env" ] || { echo "Missing $CURRENT/.env" >&2; exit 1; }
 
@@ -90,10 +98,12 @@ case "$REMOTE_ENABLED" in
     REMOTE_URI="s3://$REMOTE_BUCKET/$REMOTE_KEY"
     LOCAL_CHECKSUM="$(sha256sum "$BACKUP_FILE" | awk '{print $1}')"
     LOCAL_SIZE="$(wc -c < "$BACKUP_FILE" | tr -d '[:space:]')"
+    VERIFY_DIR="$(mktemp -d "$BACKUP_DIR/.remote-verify.XXXXXX")"
 
     remote_aws() {
       docker compose --project-name "$PROJECT" --project-directory "$CURRENT" -f "$CURRENT/compose.prod.yaml" --profile backup run --rm --no-deps \
         --volume "$BACKUP_DIR/daily:/backups/daily:ro" \
+        --volume "$VERIFY_DIR:/remote-verify" \
         backup-cli "$@"
     }
 
@@ -102,21 +112,28 @@ case "$REMOTE_ENABLED" in
     remote_aws s3 cp "/backups/daily/$BACKUP_NAME.sha256" "$REMOTE_URI.sha256" \
       --endpoint-url "$REMOTE_ENDPOINT" --only-show-errors
 
-    REMOTE_SIZE="$(remote_aws s3api head-object --bucket "$REMOTE_BUCKET" --key "$REMOTE_KEY" \
-      --endpoint-url "$REMOTE_ENDPOINT" --query 'ContentLength' --output text)"
-    REMOTE_CHECKSUM="$(remote_aws s3api head-object --bucket "$REMOTE_BUCKET" --key "$REMOTE_KEY" \
-      --endpoint-url "$REMOTE_ENDPOINT" --query 'Metadata.sha256' --output text)"
-    remote_aws s3api head-object --bucket "$REMOTE_BUCKET" --key "$REMOTE_KEY.sha256" \
-      --endpoint-url "$REMOTE_ENDPOINT" --query 'ContentLength' --output text >/dev/null
+    # Verify the actual remote bytes, not only user-supplied object metadata.
+    remote_aws s3 cp "$REMOTE_URI" "/remote-verify/$BACKUP_NAME" \
+      --endpoint-url "$REMOTE_ENDPOINT" --only-show-errors
+    remote_aws s3 cp "$REMOTE_URI.sha256" "/remote-verify/$BACKUP_NAME.sha256" \
+      --endpoint-url "$REMOTE_ENDPOINT" --only-show-errors
+    (
+      cd "$VERIFY_DIR"
+      sha256sum --check "$BACKUP_NAME.sha256"
+    )
+    REMOTE_CHECKSUM="$(sha256sum "$VERIFY_DIR/$BACKUP_NAME" | awk '{print $1}')"
+    REMOTE_SIZE="$(wc -c < "$VERIFY_DIR/$BACKUP_NAME" | tr -d '[:space:]')"
 
     [ "$REMOTE_SIZE" = "$LOCAL_SIZE" ] || {
-      echo "Remote backup verification failed: object size differs from the local dump." >&2
+      echo "Remote backup verification failed: downloaded object size differs from the local dump." >&2
       exit 1
     }
     [ "$REMOTE_CHECKSUM" = "$LOCAL_CHECKSUM" ] || {
-      echo "Remote backup verification failed: object SHA-256 metadata does not match the local dump." >&2
+      echo "Remote backup verification failed: downloaded object SHA-256 differs from the local dump." >&2
       exit 1
     }
+    rm -rf "$VERIFY_DIR"
+    VERIFY_DIR=""
     echo "Remote backup uploaded and verified: s3://$REMOTE_BUCKET/$REMOTE_KEY ($REMOTE_SIZE bytes)."
     ;;
   false|0|"")
