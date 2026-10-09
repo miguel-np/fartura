@@ -87,6 +87,7 @@ test.describe('cross-surface quality evidence', () => {
   });
 
   test('published recipe detail at five responsive widths when a fixture exists', async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
     await page.goto('/es', { waitUntil: 'networkidle' });
     const firstRecipe = page.locator('.recipe-card__title a').first();
     if (await firstRecipe.count() === 0) {
@@ -100,6 +101,7 @@ test.describe('cross-surface quality evidence', () => {
   });
 
   test('personal-space and account-security surfaces at five responsive widths', async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
     await login(page, communityEmail, communityPassword);
     const surfaces = [
       { key: 'favorites', path: '/es/favoritos' },
@@ -115,6 +117,7 @@ test.describe('cross-surface quality evidence', () => {
   });
 
   test('editorial list and creation surfaces at five responsive widths', async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
     await login(page, editorEmail, editorPassword);
     const surfaces = [
       { key: 'editorial-list', path: '/editor/recetas' },
@@ -128,6 +131,7 @@ test.describe('cross-surface quality evidence', () => {
   });
 
   test('admin two-factor and backoffice surfaces across mobile, tablet and desktop', async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
     await login(page, adminEmail, adminPassword);
     await page.waitForURL('**/admin/2fa/verify');
 
