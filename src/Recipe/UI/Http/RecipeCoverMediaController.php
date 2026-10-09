@@ -47,7 +47,7 @@ final readonly class RecipeCoverMediaController
 
         try {
             $payload = json_decode($request->getContent(), true, 512, JSON_THROW_ON_ERROR);
-        } catch (\\JsonException) {
+        } catch (\JsonException) {
             return ApiErrorResponse::create(400, 'invalid_json', 'Request body contains invalid JSON.');
         }
 
