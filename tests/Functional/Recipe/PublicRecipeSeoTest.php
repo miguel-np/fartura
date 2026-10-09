@@ -88,6 +88,8 @@ final class PublicRecipeSeoTest extends WebTestCase
         $crawler = $client->getCrawler();
 
         self::assertCount(1, $crawler->filterXPath('//*[@data-cooking-mode-open]'));
+        self::assertCount(1, $crawler->filterXPath('//*[@data-share-recipe]'));
+        self::assertCount(1, $crawler->filterXPath('//header[contains(concat(" ", normalize-space(@class), " "), " recipe-header--text-only ")]'));
         self::assertSame('2', $crawler->filterXPath('//*[@data-servings-output]')->text());
         self::assertSame('1', $crawler->filterXPath('//*[@data-recipe-step="1"]')->attr('data-recipe-step'));
         self::assertSame('500', $crawler->filterXPath('//*[@data-ingredient-quantity]')->attr('data-ingredient-quantity'));
