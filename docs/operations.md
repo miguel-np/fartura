@@ -155,6 +155,8 @@ La métrica de aplicación no debe considerarse un sistema de trazas. Los incide
 
 El backup diario se ejecuta mediante `ops/backup.sh` y el timer systemd descrito en `docs/recovery.md`. Los dumps diarios viven fuera del worktree de la release y tienen SHA-256 y validación estructural.
 
+La copia fuera del VPS es opcional hasta configurar `FARTURA_BACKUP_REMOTE_ENABLED=true` y las credenciales dedicadas documentadas en `docs/recovery.md`. Cuando está activada, el trabajo falla si la copia remota o la comprobación de tamaño/metadatos no se completan; la purga local ocurre solo después del éxito remoto. No se debe reutilizar el bucket de media para los dumps de PostgreSQL.
+
 Los snapshots pre-<sha>-<timestamp>.dump creados durante un despliegue siguen siendo una protección adicional.
 
 El restore drill utiliza PostgreSQL efímero y prueba una restauración completa del dump. Los objetivos operativos iniciales son RPO 24 h y RTO 60 min; no son SLA.
