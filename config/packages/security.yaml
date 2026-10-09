@@ -20,6 +20,7 @@ security:
       security: false
 
     main:
+      entry_point: App\Shared\UI\Http\ApiAuthenticationEntryPoint
       lazy: true
       provider: users
       user_checker: App\User\Infrastructure\Security\FarturaUserChecker
