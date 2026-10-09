@@ -87,6 +87,7 @@ async function measurePage(page, path) {
       : null,
     jsResources: performance.getEntriesByType('resource').filter((entry) => /\/js\//.test(entry.name)).map((entry) => entry.name),
     cssResource: performance.getEntriesByType('resource').find((entry) => /\/styles\/app\.css(?:\?|$)/.test(entry.name))?.transferSize ?? null,
+    cssResources: performance.getEntriesByType('resource').filter((entry) => /\/styles\/[^/?]+\.css(?:\?|$)/.test(entry.name)).map((entry) => entry.name),
   }));
 
   expect(metrics.lcp, `LCP missing for ${path}`).not.toBeNull();
@@ -128,6 +129,11 @@ test('public performance budgets cover home, search and recipe', async ({ page }
   for (const path of Object.keys(measurements)) {
     const cssSize = measurements[path].cssResource;
     if (cssSize !== null) expect(cssSize, `CSS budget exceeded on ${path}`).toBeLessThan(20 * 1024);
+
+    const routeScopedStyles = measurements[path].cssResources.filter((resource) =>
+      /\/styles\/(?:auth|backoffice)\.css(?:\?|$)/.test(resource),
+    );
+    expect(routeScopedStyles, `Route-specific auth/backoffice CSS loaded on public page ${path}`).toEqual([]);
   }
   test.info().attach('performance-metrics.json', { body: JSON.stringify(measurements, null, 2), contentType: 'application/json' });
 });
