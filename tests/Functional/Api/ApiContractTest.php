@@ -37,6 +37,19 @@ final class ApiContractTest extends WebTestCase
         self::assertSame('A valid image file is required.', $payload['error']['message']);
     }
 
+    public function testRecipeCoverErrorsUseStableEnvelope(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->givenUser(['ROLE_EDITOR']));
+        $client->request('PUT', '/api/editor/recipes/not-a-uuid/cover');
+
+        self::assertResponseStatusCodeSame(404);
+        self::assertResponseHeaderSame('content-type', 'application/json');
+        $payload = $this->jsonResponse($client);
+        self::assertSame('not_found', $payload['error']['code']);
+        self::assertSame('Recipe not found.', $payload['error']['message']);
+    }
+
     public function testInvalidCommunityPayloadReturnsStableValidationContract(): void
     {
         $client = static::createClient();

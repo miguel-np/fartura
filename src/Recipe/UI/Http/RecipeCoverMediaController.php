@@ -8,6 +8,7 @@ use App\Media\Application\Port\MediaAssetRepository;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Shared\Security\IdentifiableUserInterface;
+use App\Shared\UI\Http\ApiErrorResponse;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -34,7 +35,7 @@ final readonly class RecipeCoverMediaController
         }
 
         if (null === $recipe || $recipe->authorId() !== $user->getUserId()) {
-            return new JsonResponse(['error' => 'Recipe not found.'], Response::HTTP_NOT_FOUND);
+            return ApiErrorResponse::create(Response::HTTP_NOT_FOUND, 'not_found', 'Recipe not found.');
         }
 
         if ('DELETE' === $request->getMethod()) {
@@ -44,24 +45,29 @@ final readonly class RecipeCoverMediaController
             return new JsonResponse(['coverMediaId' => null]);
         }
 
-        $payload = json_decode($request->getContent(), true);
+        try {
+            $payload = json_decode($request->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        } catch (\\JsonException) {
+            return ApiErrorResponse::create(400, 'invalid_json', 'Request body contains invalid JSON.');
+        }
+
         $mediaAssetId = is_array($payload) ? ($payload['mediaAssetId'] ?? null) : null;
         if (!is_string($mediaAssetId) || '' === trim($mediaAssetId)) {
-            return new JsonResponse(['error' => 'mediaAssetId is required.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return ApiErrorResponse::create(Response::HTTP_UNPROCESSABLE_ENTITY, 'validation_failed', 'mediaAssetId is required.');
         }
 
         $asset = $this->assets->get($mediaAssetId);
         if (null === $asset || $asset->uploaderId() !== $user->getUserId()) {
-            return new JsonResponse(['error' => 'Media asset not found.'], Response::HTTP_NOT_FOUND);
+            return ApiErrorResponse::create(Response::HTTP_NOT_FOUND, 'not_found', 'Media asset not found.');
         }
         if ('ready' !== $asset->status()->value) {
-            return new JsonResponse(['error' => 'Media asset is not ready.'], Response::HTTP_CONFLICT);
+            return ApiErrorResponse::create(Response::HTTP_CONFLICT, 'conflict', 'Media asset is not ready.');
         }
 
         try {
             $recipe->attachCoverMedia($mediaAssetId);
-        } catch (InvalidArgumentException $exception) {
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        } catch (InvalidArgumentException) {
+            return ApiErrorResponse::create(Response::HTTP_UNPROCESSABLE_ENTITY, 'validation_failed', 'The selected media asset cannot be used as a recipe cover.');
         }
 
         $this->recipes->save($recipe);
