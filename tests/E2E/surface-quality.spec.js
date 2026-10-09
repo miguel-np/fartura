@@ -38,6 +38,14 @@ async function captureSurface(page, testInfo, surface, viewport) {
 
   expect(response, surface.key + ': navigation should return an HTTP response').not.toBeNull();
   expect(response.status(), surface.key + ': route should not be an HTTP error').toBeLessThan(400);
+
+  const expectedPath = new URL(surface.path, page.url()).pathname;
+  const actualPath = new URL(page.url()).pathname;
+  expect(
+    actualPath,
+    surface.key + ': route unexpectedly redirected to a different page',
+  ).toBe(expectedPath);
+
   await expect(page.locator('#main-content')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', /^(es|gl)(-|$)/);
 
