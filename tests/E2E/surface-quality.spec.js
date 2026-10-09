@@ -4,12 +4,21 @@ const communityEmail = process.env.E2E_COMMUNITY_EMAIL || 'e2e-community@example
 const communityPassword = process.env.E2E_COMMUNITY_PASSWORD || 'E2eCommunity!123456';
 const editorEmail = process.env.E2E_EDITOR_EMAIL || 'e2e-editor@example.test';
 const editorPassword = process.env.E2E_EDITOR_PASSWORD || 'E2eEditor!123456';
+const adminEmail = process.env.E2E_ADMIN_EMAIL || 'e2e-admin@example.test';
+const adminPassword = process.env.E2E_ADMIN_PASSWORD || 'E2eAdmin!123456';
+const adminRecoveryCode = (process.env.E2E_ADMIN_RECOVERY_CODES || 'AAAAA-BBBBB,CCCCC-DDDDD,EEEEE-FFFFF').split(',')[0].trim();
 
 const fullViewports = [
   { width: 320, height: 740 },
   { width: 375, height: 812 },
   { width: 768, height: 1024 },
   { width: 1280, height: 800 },
+  { width: 1440, height: 900 },
+];
+
+const roleViewports = [
+  { width: 320, height: 740 },
+  { width: 768, height: 1024 },
   { width: 1440, height: 900 },
 ];
 
@@ -112,6 +121,29 @@ test.describe('cross-surface quality evidence', () => {
     ];
     for (const surface of surfaces) {
       for (const viewport of fullViewports) {
+        await captureSurface(page, testInfo, surface, viewport);
+      }
+    }
+  });
+
+  test('admin two-factor and backoffice surfaces across mobile, tablet and desktop', async ({ page }, testInfo) => {
+    await login(page, adminEmail, adminPassword);
+    await page.waitForURL('**/admin/2fa/verify');
+
+    for (const viewport of roleViewports) {
+      await captureSurface(page, testInfo, { key: 'admin-two-factor', path: '/admin/2fa/verify' }, viewport);
+    }
+
+    await page.getByLabel('Código').fill(adminRecoveryCode);
+    await page.getByRole('button', { name: 'Verificar', exact: true }).click();
+    await page.waitForURL('**/admin', { timeout: 10000 });
+
+    const surfaces = [
+      { key: 'admin-dashboard', path: '/admin' },
+      { key: 'admin-reviews', path: '/admin/opiniones' },
+    ];
+    for (const surface of surfaces) {
+      for (const viewport of roleViewports) {
         await captureSurface(page, testInfo, surface, viewport);
       }
     }
