@@ -2678,3 +2678,23 @@ details.nav-language {
 @media (prefers-reduced-motion: reduce) {
   .nav-language__trigger::after { transform: none; }
 }
+
+/* Motion contract: essential content must remain visible with reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .fartura-motion .reveal-on-scroll,
+  .fartura-motion .reveal-on-scroll.is-visible {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
+    transition-delay: 0ms !important;
+  }
+
+  .nav-language__trigger,
+  .nav-language__options,
+  .home-hero .hero-actions .button {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
