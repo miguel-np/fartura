@@ -43,13 +43,14 @@ final class PasswordRecoveryController extends AbstractController
     {
         $email = trim((string) $request->request->get('email'));
         $message = null;
+        $messageType = 'success';
 
         if ($request->isMethod('POST')) {
             $limit = $this->passwordResetLimiter->create($this->rateLimitKey($email, $request))->consume(1);
             if (!$limit->isAccepted()) {
                 return $this->render(
                     'security/password_reset_request.html.twig',
-                    ['email' => $email, 'message' => 'Has realizado demasiadas solicitudes. Inténtalo de nuevo más tarde.'],
+                    ['email' => $email, 'message' => 'Has realizado demasiadas solicitudes. Inténtalo de nuevo más tarde.', 'message_type' => 'error'],
                     $this->rateLimitedResponse($limit->getRetryAfter()->getTimestamp() - time()),
                 );
             }
@@ -57,7 +58,7 @@ final class PasswordRecoveryController extends AbstractController
             if (!$this->isCsrfTokenValid('password_reset_request', (string) $request->request->get('_token'))) {
                 return $this->render(
                     'security/password_reset_request.html.twig',
-                    ['email' => $email, 'message' => 'La sesión ha caducado. Vuelve a intentarlo.'],
+                    ['email' => $email, 'message' => 'La sesión ha caducado. Vuelve a intentarlo.', 'message_type' => 'error'],
                     new Response('', Response::HTTP_BAD_REQUEST),
                 );
             }
@@ -75,14 +76,18 @@ final class PasswordRecoveryController extends AbstractController
                     UrlGeneratorInterface::ABSOLUTE_URL,
                 );
 
-                $this->mailer->send(
-                    $user->email(),
-                    'Recupera tu contraseña | Fartura',
-                    sprintf(
-                        "Solicitaste restablecer la contraseña de tu cuenta de Fartura.\n\nAbre este enlace para elegir una nueva contraseña:\n\n%s\n\nEl enlace caduca en 1 hora y solo puede utilizarse una vez.\n\nSi no has solicitado este cambio, ignora este mensaje.",
-                        $url,
-                    ),
-                );
+                try {
+                    $this->mailer->send(
+                        $user->email(),
+                        'Recupera tu contraseña | Fartura',
+                        sprintf(
+                            "Solicitaste restablecer la contraseña de tu cuenta de Fartura.\n\nAbre este enlace para elegir una nueva contraseña:\n\n%s\n\nEl enlace caduca en 1 hora y solo puede utilizarse una vez.\n\nSi no has solicitado este cambio, ignora este mensaje.",
+                            $url,
+                        ),
+                    );
+                } catch (\RuntimeException) {
+                    // The mailer records a sanitized operational error; keep the response indistinguishable.
+                }
             }
 
             $message = 'Si existe una cuenta con ese correo, recibirás un enlace para continuar. Revisa también la carpeta de spam.';
@@ -91,6 +96,7 @@ final class PasswordRecoveryController extends AbstractController
         return $this->render('security/password_reset_request.html.twig', [
             'email' => $email,
             'message' => $message,
+            'message_type' => $messageType,
         ]);
     }
 

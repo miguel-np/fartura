@@ -19,7 +19,7 @@ Fartura aplica defensa en profundidad, mínimo privilegio, validación server-si
 - Los enlaces usados, revocados o caducados dejan de ser válidos; su consumo se hace dentro de una transacción con bloqueo pesimista.
 - Solicitudes de recuperación y verificación responden de forma genérica para no revelar si un correo existe.
 - Recuperación y reenvío protegidos por rate limiting y CSRF en formularios.
-- Entrega de correo desacoplada detrás de `App\User\Application\Notification\Mailer`; producción puede usar un proveedor HTTPS (`MAILER_MODE=resend`) o un MTA local (`MAILER_MODE=php_mail`). Las credenciales del proveedor viven únicamente fuera del repositorio y los fallos de entrega se registran sin direcciones completas, tokens ni claves.
+- Entrega de correo desacoplada detrás de `App\User\Application\Notification\Mailer`; producción puede usar un proveedor HTTPS (`MAILER_MODE=resend`) o un MTA local (`MAILER_MODE=php_mail`). Las credenciales del proveedor viven únicamente fuera del repositorio y los fallos de entrega se registran con clase de excepción y un HMAC del destinatario, sin dirección completa, tokens, claves ni mensaje bruto de la excepción. Registro, recuperación y reenvío de verificación mantienen una respuesta pública genérica si falla el transporte; mientras el envío siga siendo síncrono, el reintento queda disponible mediante el flujo de verificación/recuperación y no implica entrega garantizada.
 - Logout gestionado por firewall.
 - Logout protegido con CSRF y limpieza de cookies/storage.
 - Mutaciones de comunidad protegidas con CSRF explícito y rate limiting.

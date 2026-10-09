@@ -55,6 +55,7 @@ final class TransactionalMailerTest extends TestCase
             'Fartura <no-reply@example.com>',
             'https://api.resend.com/emails',
             'test-api-key',
+            'test-app-secret',
         );
 
         $mailer->send('User@example.com', 'Verifica tu correo', 'Contenido del mensaje.');
@@ -101,6 +102,7 @@ final class TransactionalMailerTest extends TestCase
             'no-reply@example.com',
             'https://api.resend.com/emails',
             'test-api-key',
+            'test-app-secret',
         );
 
         $this->expectExceptionObject(new \RuntimeException('Unable to deliver the email.'));
@@ -117,6 +119,7 @@ final class TransactionalMailerTest extends TestCase
             'no-reply@example.com',
             '',
             '',
+            'test-app-secret',
         );
 
         $this->expectExceptionObject(new \RuntimeException('Unable to deliver the email.'));
@@ -127,7 +130,10 @@ final class TransactionalMailerTest extends TestCase
     public function testUnsupportedTransportIsRejected(): void
     {
         $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects(self::never())->method('error');
+        $logger->expects(self::once())->method('error')->with(
+            'Transactional email delivery failed.',
+            self::callback(static fn (array $context): bool => isset($context['recipient_hash'], $context['exception']) && !isset($context['message'])),
+        );
 
         $mailer = new TransactionalMailer(
             new MockHttpClient(),
@@ -136,6 +142,7 @@ final class TransactionalMailerTest extends TestCase
             'no-reply@example.com',
             '',
             '',
+            'test-app-secret',
         );
 
         $this->expectExceptionObject(new \RuntimeException('Unsupported MAILER_MODE "smtp".'));
