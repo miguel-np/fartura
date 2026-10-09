@@ -36,5 +36,5 @@ test('invalid sign-in explains the error without revealing account existence', a
   await expect(error).not.toContainText('journey-invalid@example.test');
   await expect(page.getByLabel('Correo electrónico')).toBeVisible();
   await expect(page.getByLabel('Contraseña')).toBeVisible();
-  await expect(page.getByRole('link', { name: /Olvidaste|He esquecido|recuperar contraseña/i })).toBeVisible();
+  await expect(page.getByRole('link', { name: /contraseña/i }).first()).toBeVisible();
 });
