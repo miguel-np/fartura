@@ -30,6 +30,7 @@ composer validate --strict --no-check-publish
 php bin/console lint:yaml config
 php bin/console lint:twig templates
 php bin/console lint:container
+php bin/console doctrine:schema:validate --skip-sync
 
 printf '%s\n' '== Code style, static analysis, tests and architecture =='
 vendor/bin/php-cs-fixer fix --dry-run --diff
