@@ -12,6 +12,7 @@ final readonly class ReviewCreateRequest
         #[Assert\NotNull]
         #[Assert\Range(min: 1, max: 5)]
         public ?int $rating = null,
+        #[Assert\NotBlank(normalizer: 'trim')]
         #[Assert\Length(max: 5000)]
         public ?string $body = null,
     ) {}

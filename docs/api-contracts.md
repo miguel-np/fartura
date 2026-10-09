@@ -87,7 +87,7 @@ Request fields:
 
 - `{recipeId}` must be a UUID.
 - `rating` is required and must be an integer from 1 to 5.
-- `body` is optional and has a maximum length of 5000 characters.
+- `body` is required, must contain non-whitespace text after trimming, and has a maximum length of 5000 characters.
 
 `POST /api/community/reports`
 

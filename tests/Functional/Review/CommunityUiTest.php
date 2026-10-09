@@ -18,6 +18,34 @@ use Symfony\Component\Uid\Uuid;
 
 final class CommunityUiTest extends WebTestCase
 {
+    public function testReviewCreationRejectsWhitespaceOnlyComment(): void
+    {
+        $client = static::createClient();
+        $user = $this->givenUser();
+        [$recipeId, $slug] = $this->givenPublishedRecipe($user);
+
+        $crawler = $client->request('GET', '/es/acceder');
+        $form = $crawler->selectButton('Acceder')->form([
+            '_username' => $user->getUserIdentifier(),
+            '_password' => 'correct-password',
+        ]);
+        $client->submit($form);
+
+        $crawler = $client->request('GET', '/es/recetas/' . $slug);
+        $form = $crawler->selectButton('Enviar opinión')->form();
+        $form['rating']->setValue('5');
+        $form['body']->setValue('   ');
+        $client->submit($form);
+
+        self::assertResponseRedirects();
+
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        self::assertSame(0, (int) $connection->fetchOne(
+            'SELECT COUNT(*) FROM recipe_review WHERE user_id = :user AND recipe_id = :recipe',
+            ['user' => $user->id(), 'recipe' => $recipeId],
+        ));
+    }
+
     public function testUserCanToggleFavoriteAndSubmitReviewFromRecipePage(): void
     {
         $client = static::createClient();
