@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\User\Infrastructure\Notification;
 
+use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+
+#[AsMessageHandler]
 final readonly class SendEncryptedTransactionalEmailHandler
 {
     public function __construct(
