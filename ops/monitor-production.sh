@@ -39,19 +39,22 @@ ready_status="$(curl --silent --output /dev/null --write-out '%{http_code}' --ma
 live_status="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 "https://$DOMAIN/health/live" || true)"
 [ "$live_status" = "200" ] || alert "/health/live returned HTTP $live_status."
 
-async_messages="$(printf '%s\n' "$metrics" | awk '$1 == "fartura_messenger_async_messages" {print $2; exit}')"
-[ -n "$async_messages" ] || async_messages=0
-case "$async_messages" in
-  ''|*[!0-9]*) alert "Unable to parse Messenger async queue depth." ;;
-  *) [ "$async_messages" -lt "$QUEUE_WARN" ] || alert "Messenger async queue depth is $async_messages (threshold $QUEUE_WARN)." ;;
-esac
+queue_metrics_available="$(printf '%s\n' "$metrics" | awk '$1 == "fartura_messenger_queue_metrics_available" {print $2; exit}')"
+if [ "$queue_metrics_available" != "1" ]; then
+  alert "Messenger queue metrics are unavailable; queue depth cannot be verified."
+else
+  async_messages="$(printf '%s\n' "$metrics" | awk '$1 == "fartura_messenger_async_messages" {print $2; exit}')"
+  case "$async_messages" in
+    ''|*[!0-9]*) alert "Unable to parse Messenger async queue depth." ;;
+    *) [ "$async_messages" -lt "$QUEUE_WARN" ] || alert "Messenger async queue depth is $async_messages (threshold $QUEUE_WARN)." ;;
+  esac
 
-failed_messages="$(printf '%s\n' "$metrics" | awk '$1 == "fartura_messenger_failed_messages" {print $2; exit}')"
-[ -n "$failed_messages" ] || failed_messages=0
-case "$failed_messages" in
-  ''|*[!0-9]*) alert "Unable to parse Messenger failed queue depth." ;;
-  *) [ "$failed_messages" -eq 0 ] || alert "Messenger failed queue contains $failed_messages messages." ;;
-esac
+  failed_messages="$(printf '%s\n' "$metrics" | awk '$1 == "fartura_messenger_failed_messages" {print $2; exit}')"
+  case "$failed_messages" in
+    ''|*[!0-9]*) alert "Unable to parse Messenger failed queue depth." ;;
+    *) [ "$failed_messages" -eq 0 ] || alert "Messenger failed queue contains $failed_messages messages." ;;
+  esac
+fi
 
 postgres_up="$(printf '%s\n' "$metrics" | awk '$1 == "fartura_postgres_up" {print $2; exit}')"
 [ "$postgres_up" = "1" ] || alert "PostgreSQL is reported unavailable."
@@ -59,15 +62,29 @@ postgres_up="$(printf '%s\n' "$metrics" | awk '$1 == "fartura_postgres_up" {prin
 redis_up="$(printf '%s\n' "$metrics" | awk '$1 == "fartura_redis_up" {print $2; exit}')"
 [ "$redis_up" = "1" ] || alert "Redis is reported unavailable."
 
-http_5xx="$(printf '%s\n' "$metrics" | awk '$1 == "fartura_http_responses_total{status_class=\"5xx\"}" {print $2; exit}')"
-[ -n "$http_5xx" ] || http_5xx=0
-previous_5xx=0
-[ -f "$STATE_FILE" ] && previous_5xx="$(cat "$STATE_FILE")"
-printf '%s\n' "$http_5xx" > "$STATE_FILE"
-case "$http_5xx:$previous_5xx" in
-  *[!0-9:]* ) alert "Unable to parse HTTP 5xx counters." ;;
-  * ) [ "$http_5xx" -le "$previous_5xx" ] || alert "New HTTP 5xx responses detected: $((http_5xx - previous_5xx)) since the previous check." ;;
-esac
+http_metrics_available="$(printf '%s\n' "$metrics" | awk '$1 == "fartura_http_metrics_available" {print $2; exit}')"
+if [ "$http_metrics_available" != "1" ]; then
+  alert "HTTP response metrics are unavailable; new 5xx responses cannot be verified."
+else
+  http_5xx="$(printf '%s\n' "$metrics" | awk '$1 == "fartura_http_responses_total{status_class=\"5xx\"}" {print $2; exit}')"
+  case "$http_5xx" in
+    ''|*[!0-9]*) alert "Unable to parse HTTP 5xx counter; previous state was preserved." ;;
+    *)
+      previous_5xx=0
+      [ -f "$STATE_FILE" ] && previous_5xx="$(cat "$STATE_FILE")"
+      case "$previous_5xx" in
+        ''|*[!0-9]*)
+          alert "Stored HTTP 5xx counter is invalid; establishing a new baseline."
+          printf '%s\n' "$http_5xx" > "$STATE_FILE"
+          ;;
+        *)
+          printf '%s\n' "$http_5xx" > "$STATE_FILE"
+          [ "$http_5xx" -le "$previous_5xx" ] || alert "New HTTP 5xx responses detected: $((http_5xx - previous_5xx)) since the previous check."
+          ;;
+      esac
+      ;;
+  esac
+fi
 
 worker_state="$(docker compose --project-name "$PROJECT" --project-directory "$CURRENT" -f "$CURRENT/compose.prod.yaml" ps --status running --services 2>/dev/null || true)"
 printf '%s\n' "$worker_state" | grep -qx 'worker' || alert "Messenger worker is not running."

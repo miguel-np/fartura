@@ -66,10 +66,16 @@ final readonly class IdempotencyMiddleware implements MiddlewareInterface
 
             return $result;
         } catch (\Throwable $exception) {
-            $this->store->fail($key, $exception->getMessage());
+            try {
+                $this->store->fail($key, $exception::class);
+            } catch (\Throwable $storageException) {
+                $this->logger->critical('Messenger job failure state could not be persisted.', $context + [
+                    'exception_class' => $storageException::class,
+                ]);
+            }
 
             $this->logger->error('Messenger job processing failed.', $context + [
-                'error' => $exception->getMessage(),
+                'exception_class' => $exception::class,
             ]);
 
             throw $exception;

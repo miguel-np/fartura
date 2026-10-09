@@ -10,5 +10,8 @@ interface IdempotencyStore
 
     public function complete(string $key): void;
 
-    public function fail(string $key, string $reason): void;
+    /**
+     * Persist a safe diagnostic classification, never an exception message or arbitrary payload.
+     */
+    public function fail(string $key, string $safeReason): void;
 }
