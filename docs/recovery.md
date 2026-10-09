@@ -27,7 +27,7 @@ Para automatizarlo en el VPS:
 4. Habilitar el timer con \`systemctl enable --now fartura-backup.timer\`.
 5. Verificar \`systemctl list-timers fartura-backup.timer\`.
 
-La copia fuera del VPS es opt-in para no activar un destino no configurado. El servicio `backup-cli` usa la imagen fijada `amazon/aws-cli:2.37.5`, disponible solo mediante el perfil Compose `backup`. Cuando se activa, el script sube el dump y el sidecar SHA-256 a un bucket privado distinto del bucket de imágenes y verifica que el objeto remoto informa del mismo tamaño y checksum registrado.
+La copia fuera del VPS es opt-in para no activar un destino no configurado. El servicio `backup-cli` usa la imagen fijada `amazon/aws-cli:2.37.5`, disponible solo mediante el perfil Compose `backup`. Cuando se activa, el script sube el dump y el sidecar SHA-256 a un bucket privado distinto del bucket de imágenes, descarga temporalmente el objeto y calcula su SHA-256 sobre los bytes recuperados; compara checksum y tamaño con el original antes de purgar backups locales antiguos. Esta verificación de ida y vuelta genera tráfico de salida/entrada adicional aproximadamente del tamaño del dump, por lo que debe tenerse en cuenta en almacenamiento de gran volumen.
 
 ### Configuración de copia remota
 
