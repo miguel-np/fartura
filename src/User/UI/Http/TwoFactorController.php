@@ -138,7 +138,7 @@ final class TwoFactorController extends AbstractController
             if (!$limit->isAccepted()) {
                 return $this->render(
                     'security/2fa_verify.html.twig',
-                    ['error' => 'Has realizado demasiados intentos. Inténtalo más tarde.', 'csrf_token_id' => 'account_2fa_verify'],
+                    ['error' => 'two_factor.rate_limited', 'csrf_token_id' => 'account_2fa_verify'],
                     new Response('', Response::HTTP_TOO_MANY_REQUESTS),
                 );
             }
@@ -161,7 +161,7 @@ final class TwoFactorController extends AbstractController
 
                 return $this->render(
                     'security/2fa_verify.html.twig',
-                    ['error' => 'Código no válido.', 'csrf_token_id' => 'account_2fa_verify'],
+                    ['error' => 'two_factor.invalid', 'csrf_token_id' => 'account_2fa_verify'],
                     new Response('', Response::HTTP_UNPROCESSABLE_ENTITY),
                 );
             }
