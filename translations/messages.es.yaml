@@ -341,6 +341,13 @@ login:
   no_account: ¿No tienes cuenta? Regístrate
   forgot_password: ¿Has olvidado tu contraseña?
   verify_email: ¿Necesitas verificar tu correo?
+  story_intro: Tu cocina, tus colecciones y tus recetas guardadas, siempre a mano.
+  story_resume: Retoma tus recetas desde cualquier dispositivo.
+  story_favorites: Guarda favoritos y colecciones.
+  story_security: Protege tu cuenta con controles de seguridad claros.
+  card_kicker: Acceso
+  card_title: Entrar en Fartura
+  card_intro: Introduce tus credenciales para continuar.
 profile:
   kicker: Tu espacio
   intro: Organiza tu actividad de Fartura y modifica tu identidad pública sin mezclarla con tareas de cuenta.
