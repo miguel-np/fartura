@@ -14,6 +14,12 @@ test.describe('visual baseline capture and viewport invariants', () => {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(surface.path);
         await expect(page.locator('#main-content')).toBeVisible();
+        if (surface.key.startsWith('search-')) {
+          await expect(page.locator('#search-q')).toBeVisible();
+        }
+        if (surface.key === 'search-no-results') {
+          await expect(page.getByText('No hemos encontrado recetas que coincidan con tu búsqueda.')).toBeVisible();
+        }
 
         const dimensions = await page.evaluate(() => ({
           documentWidth: document.documentElement.scrollWidth,
