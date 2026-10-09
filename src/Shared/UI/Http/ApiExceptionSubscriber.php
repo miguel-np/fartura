@@ -41,6 +41,7 @@ final class ApiExceptionSubscriber implements EventSubscriberInterface
         $status = $this->statusCode($exception);
         $code = $this->errorCode($status);
         $message = $this->publicMessage($status);
+        /** @var array{fields?: array<string, list<string>>, retryAfter?: string} $details */
         $details = [];
         $responseHeaders = [];
 
