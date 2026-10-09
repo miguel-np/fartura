@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   quality:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     env:
       AWS_REGION: auto
       AWS_ENDPOINT_URL: https://ci.invalid.r2.cloudflarestorage.com
