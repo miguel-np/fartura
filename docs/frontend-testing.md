@@ -2,7 +2,8 @@
 
 Fartura mantiene dos niveles de comprobación de navegador:
 
-- **Accesibilidad/responsive**: `tests/E2E/accessibility.spec.js`.
+- **Accesibilidad/responsive**: `tests/E2E/accessibility.spec.js` and `tests/E2E/responsive-resilience.spec.js`.
+- **Auditoría de superficies / evidencia visual**: `tests/E2E/surface-quality.spec.js` captures public, authentication, recipe, personal-space, account-security and editorial screens at 320, 375, 768, 1280 and 1440 CSS px. It attaches full-page screenshots and geometry reports to the Playwright result; it does not perform pixel-diff comparison or replace a human visual review.
 - **Flujos E2E**: `tests/E2E/critical-flows.spec.js`, con los recorridos de registro/login/logout, búsqueda/receta, editorial crear/editar/publicar, favoritos, colecciones, opiniones, moderación y fallos de autorización.
 
 Los tests se ejecutan contra una instancia real de Symfony y PostgreSQL/Redis del CI, nunca contra producción ni servicios externos.
