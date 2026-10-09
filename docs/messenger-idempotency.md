@@ -21,9 +21,9 @@ Cada operación guarda:
 - contador de intentos;
 - estado `processing`, `completed` o `failed`;
 - lease de 50 minutos, por debajo del `redeliver_timeout` de una hora de la cola `async` para recuperar trabajos cuyo worker haya muerto;
-- último error conocido.
+- clase de excepción o clasificación segura del último fallo; nunca el mensaje bruto, argumentos, credenciales ni tokens.
 
-Una entrega duplicada mientras otra ejecución sigue dentro de su lease se confirma sin volver a ejecutar el handler. Una operación `completed` se ignora en futuras entregas. Una operación `failed` puede volver a ejecutarse en el siguiente retry o en un replay manual. Si un worker muere después del efecto externo y antes de marcar `completed`, el lease permite el replay; por eso los handlers deben usar claves estables y efectos externos deterministas o idempotentes.
+El campo `last_error` solo contiene una clasificación segura (normalmente la clase de excepción), no el texto libre de la excepción. Los logs siguen el mismo criterio y no registran mensajes arbitrarios. Una entrega duplicada mientras otra ejecución sigue dentro de su lease se confirma sin volver a ejecutar el handler. Una operación `completed` se ignora en futuras entregas. Una operación `failed` puede volver a ejecutarse en el siguiente retry o en un replay manual. Si un worker muere después del efecto externo y antes de marcar `completed`, el lease permite el replay; por eso los handlers deben usar claves estables y efectos externos deterministas o idempotentes.
 
 ## Matriz actual
 

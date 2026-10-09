@@ -155,8 +155,13 @@ final readonly class DoctrineIdempotencyStore implements IdempotencyStore
         );
     }
 
-    public function fail(string $key, string $reason): void
+    public function fail(string $key, string $safeReason): void
     {
+        // Only persist a safe exception class/category, never a free-form error message.
+        $lastError = class_exists($safeReason) && is_a($safeReason, \Throwable::class, true)
+            ? $safeReason
+            : 'unknown_error';
+
         $this->connection->executeStatement(
             <<<'SQL'
             UPDATE messenger_idempotency
@@ -168,7 +173,7 @@ final readonly class DoctrineIdempotencyStore implements IdempotencyStore
             SQL,
             [
                 'idempotency_key' => $key,
-                'last_error' => mb_substr(trim($reason), 0, 4000),
+                'last_error' => $lastError,
                 'updated_at' => new \DateTimeImmutable(),
             ],
             ['updated_at' => Types::DATETIME_IMMUTABLE],
