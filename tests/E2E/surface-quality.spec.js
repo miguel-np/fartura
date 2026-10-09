@@ -6,7 +6,7 @@ const editorEmail = process.env.E2E_EDITOR_EMAIL || 'e2e-editor@example.test';
 const editorPassword = process.env.E2E_EDITOR_PASSWORD || 'E2eEditor!123456';
 const adminEmail = process.env.E2E_ADMIN_EMAIL || 'e2e-admin@example.test';
 const adminPassword = process.env.E2E_ADMIN_PASSWORD || 'E2eAdmin!123456';
-const adminRecoveryCode = (process.env.E2E_ADMIN_RECOVERY_CODES || 'AAAAA-BBBBB,CCCCC-DDDDD,EEEEE-FFFFF').split(',')[0].trim();
+const adminRecoveryCodes = (process.env.E2E_ADMIN_RECOVERY_CODES || 'AAAAA-BBBBB,CCCCC-DDDDD,EEEEE-FFFFF').split(',').map((code) => code.trim());
 
 const fullViewports = [
   { width: 320, height: 740 },
@@ -134,7 +134,8 @@ test.describe('cross-surface quality evidence', () => {
       await captureSurface(page, testInfo, { key: 'admin-two-factor', path: '/admin/2fa/verify' }, viewport);
     }
 
-    await page.getByLabel('Código').fill(adminRecoveryCode);
+    const recoveryCode = adminRecoveryCodes[Math.min(testInfo.retry, adminRecoveryCodes.length - 1)];
+    await page.getByLabel('Código').fill(recoveryCode);
     await page.getByRole('button', { name: 'Verificar', exact: true }).click();
     await page.waitForURL('**/admin', { timeout: 10000 });
 
