@@ -20,7 +20,7 @@ No ejecutar `printenv`, `env`, `docker compose config` sin filtrar ni comandos q
 
 ## 2. Smoke test de escritura/lectura/borrado
 
-Una vez desplegada esta revisión, ejecutar en la VPS:
+Una vez desplegada esta revisión, ejecutar en la VPS mediante la invocación directa (o con `sh ops/validate-media-storage.sh` desde el checkout de esa release):
 
 ```sh
 ROOT="${FARTURA_ROOT:-/opt/fartura}"
