@@ -29,6 +29,7 @@
 - [Desarrollo](development.md)
 - [Calidad](quality.md)
 - [Testing frontend](frontend-testing.md)
+- [Pruebas de carga](load-testing.md)
 - [CI/CD](ci-cd.md)
 
 ## Seguridad, privacidad y comunidad

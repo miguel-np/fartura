@@ -1,0 +1,58 @@
+# Pruebas de carga y presupuestos de capacidad
+
+## Alcance
+
+Los scripts k6 de esta carpeta son una primera suite reproducible y de solo lectura. No hacen publicaciones, no cambian favoritos, no suben imágenes y no deben apuntar a producción por defecto.
+
+- `tests/load/public.js`: Home, búsqueda, autocomplete, ficha de receta y formulario de acceso.
+- `tests/load/authenticated-read.js`: login real con CSRF y lecturas autenticadas de favoritos, colecciones, opiniones de una receta y una variante pública de imagen.
+
+Cada VU del escenario autenticado requiere una cuenta de prueba propia. Usa recetas e imágenes creadas para el entorno de prueba; nunca cuentas ni datos personales de usuarios reales.
+
+## Requisitos
+
+Instala k6 desde el repositorio oficial del sistema operativo. La aplicación objetivo tiene que estar desplegada y lista, con fixtures y credenciales de carga. No uses URLs con tokens, datos personales ni secretos dentro de las rutas.
+
+## Carga de lectura pública
+
+Para desarrollo local, sustituye el slug por una receta publicada del entorno local:
+
+```sh
+export BASE_URL=http://127.0.0.1:8000
+export LOAD_TARGET_ENV=local
+export LOAD_TEST_RECIPE_PATH=/es/recetas/<slug-publicado-de-prueba>
+export LOAD_VUS=5
+k6 run --summary-export=load-public-summary.json tests/load/public.js
+```
+
+La suite aborta si `/health/ready` no responde 200. La carga por defecto sube de 1 VU a la mitad del pico configurado, mantiene el pico durante 60 segundos y baja a cero. El máximo permitido por el script es 50 VU para evitar incrementos accidentales excesivos.
+
+## Carga autenticada de solo lectura
+
+Prepara al menos una cuenta dedicada por VU, con la misma contraseña de test, y una receta publicada con una variante de imagen disponible:
+
+```sh
+export BASE_URL=https://fartura-staging.example.invalid
+export LOAD_TARGET_ENV=staging
+export LOAD_TEST_USERS=load-user-01@example.test,load-user-02@example.test,load-user-03@example.test
+export LOAD_TEST_PASSWORD='<contraseña-del-entorno-de-test>'
+export LOAD_TEST_RECIPE_PATH=/es/recetas/<slug-publicado-de-prueba>
+export LOAD_TEST_MEDIA_PATH=/media/recipes/<id-prueba>/cover/thumb.webp
+export LOAD_VUS=3
+k6 run --summary-export=load-authenticated-summary.json tests/load/authenticated-read.js
+```
+
+Configura valores solo en el terminal/secret store del entorno, nunca en el repositorio ni en informes. Usa al menos tantos usuarios como VU configurados, porque cada VU mantiene una sesión propia.
+
+## Umbrales de partida
+
+Los scripts aplican presupuestos iniciales para laboratorio: menos del 1 % de respuestas HTTP fallidas, más del 99 % de checks correctos, y límites p95/p99 por flujo (Home/receta/login: 1–2 s; búsqueda: 1,2–2,5 s; autocomplete/media: 0,5–1 s). No son una SLA ni resultados medidos: deben revisarse después de obtener una primera línea base en el mismo tipo de máquina que el entorno objetivo.
+
+El resumen de k6 proporciona throughput, contadores de errores y latencias avg/mediana/p90/p95/p99. Durante la misma ventana, recoge por separado los datos de Prometheus `/metrics` y del host: conexiones activas/máximas de PostgreSQL, uso/latencia de Redis, backlog de las colas `async`/`failed`, CPU y memoria de app/worker/database. Correlaciona los puntos temporales con el resumen de k6; el script cliente no puede inferir esos recursos de servidor por sí solo.
+
+## Seguridad y límites actuales
+
+- El target local se limita a loopback. Los targets remotos deben declarar `LOAD_TARGET_ENV=development` o `staging`.
+- Para un target declarado `production`, además se exige `CONFIRM_PRODUCTION_LOAD=YES`. Esto es una segunda barrera técnica, no una autorización: hace falta aprobar ventana, nivel de carga, rollback y propietario del servicio antes de lanzar nada contra producción.
+- La suite solo lee los flujos cubiertos. Publicación de opiniones, escritura de favoritos, subida de imágenes, generación de variantes y medición de backlog de Messenger necesitan escenarios mutantes separados, fixtures descartables, limpieza y observación de colas.
+- No se ha ejecutado esta carga contra un entorno real durante la implementación. Hasta correrla y analizar los recursos del servidor, la issue #127 sigue abierta.
