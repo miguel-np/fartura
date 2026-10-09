@@ -5,6 +5,12 @@
 {% set profile_active = current_route in ['profile_edit', 'profile_reviews'] %}
 {% set home_active = current_route == 'home' %}
 {% set explore_active = current_route in ['search_recipes', 'recipe_public'] %}
+{% set locale_equivalent_routes = ['home', 'search_recipes', 'community_favorites', 'community_collections', 'community_collection_show', 'community_reviews', 'profile_edit', 'profile_reviews'] %}
+{% set locale_change_route = current_route in locale_equivalent_routes ? current_route : 'home' %}
+{% set locale_change_params = locale_change_route == current_route ? app.request.attributes.get('_route_params')|default({}) : {} %}
+{% if locale_change_route == 'search_recipes' and app.request.query.get('q') is not empty %}
+  {% set locale_change_params = locale_change_params|merge({q: app.request.query.get('q')}) %}
+{% endif %}
 
 <header class="site-header">
   <nav class="site-nav" aria-label="{{ 'nav.main'|trans }}">
@@ -40,10 +46,15 @@
           {% endif %}
         </div>
 
-        <div class="nav-language" aria-label="{{ 'nav.language'|trans }}">
-          <a lang="es" hreflang="es" href="{{ path('home', {_locale: 'es'}) }}"{% if app.request.locale == 'es' %} aria-current="true"{% endif %}>Español</a>
-          <a lang="gl" hreflang="gl" href="{{ path('home', {_locale: 'gl'}) }}"{% if app.request.locale == 'gl' %} aria-current="true"{% endif %}>Galego</a>
-        </div>
+        <details class="nav-language">
+          <summary class="nav-language__trigger" aria-label="{{ 'nav.language'|trans }}: {{ app.request.locale == 'gl' ? 'Galego' : 'Español' }}">
+            <span lang="{{ app.request.locale }}">{{ app.request.locale == 'gl' ? 'Galego' : 'Español' }}</span>
+          </summary>
+          <div class="nav-language__options">
+            <a lang="es" hreflang="es" href="{{ path(locale_change_route, locale_change_params|merge({_locale: 'es'})) }}"{% if app.request.locale == 'es' %} aria-current="true"{% endif %}>Español</a>
+            <a lang="gl" hreflang="gl" href="{{ path(locale_change_route, locale_change_params|merge({_locale: 'gl'})) }}"{% if app.request.locale == 'gl' %} aria-current="true"{% endif %}>Galego</a>
+          </div>
+        </details>
       </div>
     </div>
 
@@ -73,15 +84,19 @@
 
   <nav class="mobile-nav" aria-label="{{ 'nav.mobile'|trans }}">
     <a class="mobile-nav-link{% if home_active %} is-active{% endif %}" href="{{ path('home') }}"{% if home_active %} aria-current="page"{% endif %}>
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></svg>
       <span>{{ 'nav.home'|trans }}</span>
     </a>
     <a class="mobile-nav-link{% if explore_active %} is-active{% endif %}" href="{{ path('search_recipes') }}"{% if explore_active %} aria-current="page"{% endif %}>
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
       <span>{{ 'nav.explore'|trans }}</span>
     </a>
     <a class="mobile-nav-link{% if favorites_active %} is-active{% endif %}" href="{% if app.user %}{{ path('community_favorites') }}{% else %}{{ path('app_login') }}{% endif %}"{% if favorites_active %} aria-current="page"{% endif %}>
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
       <span>{{ 'nav.favorites'|trans }}</span>
     </a>
     <a class="mobile-nav-link{% if profile_active %} is-active{% endif %}" href="{% if app.user %}{{ path('profile_edit') }}{% else %}{{ path('app_login') }}{% endif %}"{% if profile_active %} aria-current="page"{% endif %}>
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
       <span>{{ 'nav.mobile_profile'|trans }}</span>
     </a>
   </nav>
