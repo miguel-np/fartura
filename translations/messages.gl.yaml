@@ -252,6 +252,8 @@ community:
   favorite_added: Receita gardada nos teus favoritos.
   favorite_removed: Receita eliminada dos teus favoritos.
   rating_invalid: A valoración debe estar entre 1 e 5.
+  review_body_required: O comentario é obrigatorio.
+  review_body_too_long: O comentario non pode superar os 5000 caracteres.
   review_submitted: Grazas pola túa opinión. Xa está publicada.
   review_edited: Opinión modificada.
   review_edit_failed: Non se puido modificar a opinión.
