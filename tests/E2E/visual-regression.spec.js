@@ -30,10 +30,15 @@ test.describe('visual baseline capture and viewport invariants', () => {
           `${surface.key} overflows at ${width}px (${JSON.stringify(dimensions)})`,
         ).toBeLessThanOrEqual(dimensions.viewportWidth + 1);
 
+        const screenshotPath = testInfo.outputPath(`${surface.key}-${width}.png`);
         await page.screenshot({
-          path: testInfo.outputPath(`${surface.key}-${width}.png`),
+          path: screenshotPath,
           fullPage: true,
           animations: 'disabled',
+        });
+        await testInfo.attach(`${surface.key}-${width}`, {
+          path: screenshotPath,
+          contentType: 'image/png',
         });
       }
     });
