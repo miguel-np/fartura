@@ -109,6 +109,8 @@ Caddy termina HTTPS y reenvía los headers necesarios. Symfony confía únicamen
 
 ### Media
 
+Production validation procedure: see [Media production validation](media-production-validation.md). The R2 bucket must remain private; a successful application health check alone does not prove object storage or the image worker works.
+
 El primer despliegue sigue siendo de un solo VPS, pero las imágenes de receta no se almacenan en el disco del VPS.
 
 Producción usa **Cloudflare R2** como object storage mediante su API S3-compatible. La configuración de aplicación usa:
