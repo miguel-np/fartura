@@ -33,6 +33,9 @@ final class CommunityUiTest extends WebTestCase
 
         $crawler = $client->request('GET', '/es/recetas/' . $slug);
         self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->selectButton('☆ Guardar en favoritos'));
+        self::assertCount(1, $crawler->filterXPath('//*[@data-share-recipe]'));
+        self::assertCount(1, $crawler->filterXPath('//*[@data-cooking-mode-open]'));
 
         $form = $crawler->selectButton('☆ Guardar en favoritos')->form();
         $client->submit($form);
