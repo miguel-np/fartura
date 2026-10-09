@@ -12,7 +12,7 @@ BACKUP_NAME="${1:-}"
 [ -n "$BACKUP_NAME" ] || { echo "Usage: $0 fartura-YYYYMMDDTHHMMSSZ.dump" >&2; exit 2; }
 
 case "$BACKUP_NAME" in
-  fartura-????????T??????Z.dump) ;;
+  fartura-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z.dump) ;;
   *) echo "Backup name must match fartura-YYYYMMDDTHHMMSSZ.dump." >&2; exit 2 ;;
 esac
 case "$BACKUP_NAME" in
