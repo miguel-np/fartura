@@ -158,7 +158,7 @@ final readonly class DoctrineIdempotencyStore implements IdempotencyStore
     public function fail(string $key, string $safeReason): void
     {
         // Only persist a safe exception class/category, never a free-form error message.
-        $lastError = 1 === preg_match('/\A[A-Za-z_][A-Za-z0-9_\\\\]{0,254}\z/', $safeReason)
+        $lastError = class_exists($safeReason) && is_a($safeReason, \Throwable::class, true)
             ? $safeReason
             : 'unknown_error';
 
