@@ -2579,3 +2579,24 @@ legend {
     transform: none;
   }
 }
+
+/* Reveal delays are classes, not runtime inline styles (compatible with CSP). */
+.fartura-motion .reveal-delay-0 { --reveal-delay: 0ms; }
+.fartura-motion .reveal-delay-1 { --reveal-delay: 45ms; }
+.fartura-motion .reveal-delay-2 { --reveal-delay: 90ms; }
+.fartura-motion .reveal-delay-3 { --reveal-delay: 135ms; }
+.fartura-motion .reveal-delay-4 { --reveal-delay: 180ms; }
+.fartura-motion .reveal-delay-5 { --reveal-delay: 225ms; }
+.fartura-motion .reveal-delay-6 { --reveal-delay: 270ms; }
+.fartura-motion .reveal-delay-7 { --reveal-delay: 315ms; }
+.fartura-motion .reveal-delay-8 { --reveal-delay: 320ms; }
+
+/* A recipe without cover media should use the full editorial header width. */
+.recipe-header--text-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+.recipe-header--text-only .recipe-header__content {
+  width: 100%;
+  max-width: 58rem;
+  margin-inline: auto;
+}
