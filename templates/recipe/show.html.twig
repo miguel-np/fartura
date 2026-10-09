@@ -59,7 +59,7 @@
   data-analytics-event-on-load="recipe_opened"
   data-analytics-recipe-id="{{ recipe_id }}"
   data-analytics-locale="{{ app.request.locale }}">
-  <header class="recipe-header">
+  <header class="recipe-header{% if not cover_image_url %} recipe-header--text-only{% endif %}">
     {% if cover_image_url %}
       <figure class="recipe-cover-media">
         <img src="{{ cover_image_url }}" alt="{{ recipe.title|e('html_attr') }}" loading="eager" decoding="async" fetchpriority="high">
@@ -87,11 +87,6 @@
           <button type="button" class="button" data-cooking-mode-open>{{ 'recipe.start_cooking'|trans }}</button>
         </div>
         <div class="recipe-actions__secondary">
-      {{ render(path('community_favorite_button', {recipeId: recipe_id, return: app.request.requestUri})) }}
-      <button type="button" class="button button-secondary" data-share-recipe data-share-url="{{ canonical }}" data-share-title="{{ recipe.title|e('html_attr') }}" data-share-copied-label="{{ 'recipe.share_copied'|trans }}" data-share-shared-label="{{ 'recipe.share_shared'|trans }}" data-share-error-label="{{ 'recipe.share_error'|trans }}"
-        data-analytics-recipe-id="{{ recipe_id }}" data-analytics-locale="{{ app.request.locale }}">{{ 'recipe.share'|trans }}</button>
-      <p class="recipe-action-status visually-hidden" data-share-status role="status" aria-live="polite" hidden></p>
-      <button type="button" class="button" data-cooking-mode-open>{{ 'recipe.start_cooking'|trans }}</button>
       {% if app.user %}
         <form class="inline-form" method="post" action="{{ path('community_report', {targetType: 'recipe', targetId: recipe_id}) }}">
           <input type="hidden" name="_token" value="{{ csrf_token('report_recipe_' ~ recipe_id) }}">

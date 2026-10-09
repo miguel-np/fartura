@@ -44,3 +44,17 @@ Las variantes no se crean localmente si ya existe el mismo significado en el sis
 ## Fuente de verdad
 
 Para color, tipografía, spacing, radios, elevación, motion y estados reutilizables consultar [Sistema de diseño](design-system.md).
+
+
+## Patrones de pantalla compartidos
+
+Las siguientes clases forman parte del contrato visual reutilizable:
+
+- `.page-header`
+- `.section-header`
+- `.form-card` / `.form-wide`
+- `.empty-state` / `.status` / `.flash`
+- `.table-wrapper`
+- `.pagination`
+
+Las variaciones de producto deben resolverse sobre esta semántica y no mediante estilos equivalentes aislados en una plantilla.

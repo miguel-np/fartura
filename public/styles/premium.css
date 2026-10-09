@@ -2108,3 +2108,495 @@ main {
 .recipe-meta--facts {
   min-width: 0;
 }
+
+/* ---- Application-wide editorial composition (#187) ------------------------ */
+/*
+ * The Home remains the visual reference, but page surfaces reuse the same
+ * editorial grammar instead of copying the Home's composition verbatim.
+ * Keep these rules token-driven so new screens inherit the same baseline.
+ */
+
+.page-header {
+  align-items: flex-end;
+  margin-block-end: clamp(1.5rem, 4vw, 2.75rem);
+  padding-block-end: 1.25rem;
+  border-block-end: 1px solid var(--ds-color-border);
+}
+
+.page-header > div:first-child {
+  min-width: 0;
+  max-width: 58rem;
+}
+
+.page-header h1 {
+  margin: 0;
+  max-width: 18ch;
+  font-size: clamp(2.25rem, 5vw, 4rem);
+  line-height: var(--ds-line-height-tight);
+  letter-spacing: -.045em;
+}
+
+.page-header .page-intro {
+  margin-block: .75rem 0;
+  max-width: 62ch;
+  font-size: var(--ds-font-size-lg);
+  color: var(--ds-color-text-muted);
+}
+
+.page-header .section-kicker {
+  margin-block-end: .55rem;
+}
+
+.page-header > a:not(.button),
+.page-header > div + a:not(.button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ds-control-height);
+  padding: .45rem 1rem;
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-color-surface);
+  color: var(--ds-color-text);
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: var(--ds-shadow-xs);
+  transition:
+    border-color var(--px-motion-fast) ease,
+    box-shadow var(--px-motion-fast) ease,
+    color var(--px-motion-fast) ease,
+    transform var(--px-motion-fast) ease;
+}
+
+.page-header > a:not(.button):hover,
+.page-header > a:not(.button):focus-visible {
+  border-color: var(--ds-color-primary);
+  color: var(--ds-color-primary-hover);
+  box-shadow: var(--ds-shadow-sm);
+  transform: translateY(-1px);
+}
+
+.section-header {
+  align-items: flex-end;
+  margin-block-end: 1.35rem;
+}
+
+.section-header h2 {
+  margin: 0;
+  max-width: 22ch;
+  font-size: clamp(1.75rem, 4vw, 2.7rem);
+  letter-spacing: -.04em;
+}
+
+.section-header p {
+  max-width: 62ch;
+}
+
+.form-card {
+  width: 100%;
+  max-width: 42rem;
+  padding: clamp(1.1rem, 3vw, 1.75rem);
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-color-surface);
+  box-shadow: var(--ds-shadow-sm);
+}
+
+.form-card.form-wide {
+  max-width: 66rem;
+}
+
+.form-card form {
+  gap: var(--ds-space-lg);
+}
+
+.form-card p {
+  margin: 0;
+}
+
+.form-card fieldset {
+  margin: 0;
+}
+
+.form-card .form-actions {
+  align-items: center;
+  margin-block-start: .25rem;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-sm);
+}
+
+.form-actions > a:not(.button),
+.form-actions > button + a:not(.button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ds-control-height);
+  padding-inline: .25rem;
+  color: var(--ds-color-text-muted);
+  font-weight: 700;
+}
+
+input,
+textarea,
+select {
+  border-color: var(--ds-color-border-strong);
+  background: var(--ds-color-surface);
+  box-shadow: inset 0 1px 0 rgb(43 33 24 / .03);
+}
+
+input:hover,
+textarea:hover,
+select:hover {
+  border-color: var(--ds-color-border-strong);
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  border-color: var(--ds-color-primary);
+  outline: none;
+  box-shadow: var(--ds-focus-ring), inset 0 1px 0 rgb(43 33 24 / .03);
+}
+
+input[aria-invalid="true"],
+textarea[aria-invalid="true"],
+select[aria-invalid="true"] {
+  border-color: var(--ds-color-error-text);
+}
+
+fieldset {
+  border-color: var(--ds-color-border);
+  background: var(--ds-color-surface-raised);
+}
+
+legend {
+  font-family: var(--ds-font-display);
+  font-size: var(--ds-font-size-xl);
+}
+
+.field-error {
+  margin-block-start: .4rem;
+  color: var(--ds-color-error-text);
+  font-weight: 650;
+}
+
+.empty-state {
+  display: grid;
+  place-items: center;
+  gap: .75rem;
+  min-height: 12rem;
+  margin-block: 1.25rem;
+  padding: clamp(2rem, 6vw, 3.25rem) 1.25rem;
+  border: 1px dashed var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-lg);
+  background:
+    radial-gradient(circle at 50% 15%, rgb(232 176 75 / .12), transparent 12rem),
+    var(--ds-color-surface);
+  color: var(--ds-color-text-muted);
+  text-align: center;
+  box-shadow: var(--ds-shadow-xs);
+}
+
+.empty-state::before {
+  content: "✦";
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ds-color-primary-soft);
+  color: var(--ds-color-primary);
+  font-size: 1rem;
+}
+
+.empty-state a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ds-control-height);
+  margin-block-start: .25rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-color-surface);
+  color: var(--ds-color-primary);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.empty-state a:hover {
+  border-color: var(--ds-color-primary);
+  background: var(--ds-color-primary-soft);
+}
+
+.table-wrapper {
+  margin-block: 1.25rem 2rem;
+  padding: .25rem;
+  overflow-x: auto;
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-color-surface);
+  box-shadow: var(--ds-shadow-xs);
+  overscroll-behavior-inline: contain;
+}
+
+.table-wrapper table {
+  min-width: 44rem;
+  border-radius: calc(var(--ds-radius-lg) - .25rem);
+  overflow: hidden;
+}
+
+.table-wrapper th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--ds-color-surface-warm);
+  color: var(--ds-color-text-subtle);
+  font-size: .72rem;
+  letter-spacing: .08em;
+}
+
+.table-wrapper td,
+.table-wrapper th {
+  padding: .8rem .75rem;
+  border-block-end-color: var(--ds-color-border);
+}
+
+.table-wrapper tbody tr:last-child td {
+  border-block-end: 0;
+}
+
+.table-wrapper tbody tr:hover td {
+  background: rgb(246 238 231 / .42);
+}
+
+.table-wrapper td:last-child {
+  min-width: 12rem;
+}
+
+.inline-form {
+  display: inline-flex;
+  margin: 0 .25rem .25rem 0;
+}
+
+.dashboard-grid {
+  gap: 1.25rem;
+}
+
+.dashboard-card {
+  min-width: 0;
+  padding: clamp(1.15rem, 3vw, 1.5rem);
+}
+
+.dashboard-card h2 {
+  font-size: clamp(1.25rem, 2vw, 1.55rem);
+}
+
+.dashboard-card p {
+  max-width: 42ch;
+}
+
+.review-list {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1.25rem;
+}
+
+.review-list .review {
+  margin: 0;
+  padding: clamp(1.1rem, 3vw, 1.5rem);
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-color-surface);
+  box-shadow: var(--ds-shadow-sm);
+}
+
+.review-list .review h2 {
+  margin-block: 0 .5rem;
+  font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+}
+
+.review-list .review .rating {
+  margin: 0 0 .5rem;
+}
+
+.badge {
+  vertical-align: middle;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  list-style: none;
+  margin: 2rem 0;
+  padding: 0;
+}
+
+.pagination a,
+.pagination span {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding-inline: .75rem;
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-color-surface);
+  color: var(--ds-color-text);
+  text-decoration: none;
+  font-weight: 800;
+}
+
+.pagination a:hover {
+  border-color: var(--ds-color-primary);
+  color: var(--ds-color-primary);
+  background: var(--ds-color-primary-soft);
+}
+
+.pagination span[aria-current="page"] {
+  border-color: var(--ds-color-primary);
+  background: var(--ds-color-primary);
+  color: var(--ds-color-on-primary);
+}
+
+.search-results {
+  margin-block-start: 2.25rem;
+}
+
+.search-results .recipe-grid {
+  margin-block-start: 1.5rem;
+}
+
+.editorial-section {
+  margin-block: 2.5rem;
+}
+
+.editorial-section + .editorial-section {
+  margin-block-start: 3.5rem;
+}
+
+.dynamic-row {
+  min-width: 0;
+  border-block-end-color: var(--ds-color-border);
+}
+
+.dynamic-row > p {
+  min-width: 0;
+}
+
+.dynamic-row input,
+.dynamic-row textarea,
+.dynamic-row select {
+  min-width: 0;
+}
+
+.status,
+.flash {
+  border-radius: var(--ds-radius-md);
+}
+
+:where(.form-card, .dashboard-card, .recipe-header, .recipe-aside, .personal-summary-card, .personal-collection-card, .discovery-action):focus-within {
+  outline: 1px solid transparent;
+}
+
+@media (max-width: 800px) {
+  .page-header {
+    align-items: flex-start;
+  }
+
+  .page-header h1 {
+    max-width: none;
+  }
+
+  .page-header > a:not(.button),
+  .page-header > div + a:not(.button) {
+    width: 100%;
+  }
+
+  .form-card {
+    max-width: none;
+  }
+
+  .table-wrapper {
+    margin-inline: -.25rem;
+    border-radius: var(--ds-radius-md);
+  }
+}
+
+@media (max-width: 640px) {
+  .page-header {
+    gap: .85rem;
+    padding-block-end: 1rem;
+  }
+
+  .page-header h1 {
+    font-size: clamp(2rem, 10vw, 3rem);
+  }
+
+  .page-header .form-actions,
+  .form-card .form-actions {
+    width: 100%;
+  }
+
+  .form-actions > * {
+    flex: 1 1 12rem;
+  }
+
+  .form-actions > a:not(.button) {
+    justify-content: center;
+  }
+
+  .table-wrapper {
+    padding: .15rem;
+  }
+
+  .table-wrapper table {
+    min-width: 36rem;
+  }
+
+  .empty-state {
+    min-height: 10rem;
+    border-radius: var(--ds-radius-md);
+  }
+
+  .review-list .review {
+    border-radius: var(--ds-radius-md);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-header > a:not(.button),
+  .empty-state a {
+    transition: none;
+  }
+
+  .page-header > a:not(.button):hover {
+    transform: none;
+  }
+}
+
+/* Reveal delays are classes, not runtime inline styles (compatible with CSP). */
+.fartura-motion .reveal-delay-0 { --reveal-delay: 0ms; }
+.fartura-motion .reveal-delay-1 { --reveal-delay: 45ms; }
+.fartura-motion .reveal-delay-2 { --reveal-delay: 90ms; }
+.fartura-motion .reveal-delay-3 { --reveal-delay: 135ms; }
+.fartura-motion .reveal-delay-4 { --reveal-delay: 180ms; }
+.fartura-motion .reveal-delay-5 { --reveal-delay: 225ms; }
+.fartura-motion .reveal-delay-6 { --reveal-delay: 270ms; }
+.fartura-motion .reveal-delay-7 { --reveal-delay: 315ms; }
+.fartura-motion .reveal-delay-8 { --reveal-delay: 320ms; }
+
+/* A recipe without cover media should use the full editorial header width. */
+.recipe-header--text-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+.recipe-header--text-only .recipe-header__content {
+  width: 100%;
+  max-width: 58rem;
+  margin-inline: auto;
+}

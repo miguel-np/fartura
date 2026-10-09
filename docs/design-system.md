@@ -92,3 +92,20 @@ Antes de cerrar una superficie:
 - evita overflow horizontal en móvil;
 - no crea una segunda variante con la misma semántica;
 - no rompe los callers existentes de los partials Twig.
+
+
+## Composición editorial transversal (#187)
+
+El sistema visual se aplica a toda la aplicación mediante una gramática compartida, no mediante una copia de la Home.
+
+Patrones de composición que deben reutilizarse en nuevas pantallas:
+
+- **Page header:** `.page-header` para título, contexto, introducción y acción principal.
+- **Section header:** `.section-header` para separar descubrimiento, contenido y áreas de gestión.
+- **Surface:** `.form-card`, `.dashboard-card`, `.recipe-header`, `.recipe-aside` y las tarjetas personales comparten borde, radio, elevación y foco.
+- **Feedback:** `.status`, `.flash` y `.empty-state` mantienen una salida útil y consistente.
+- **Dense content:** `.table-wrapper` encapsula el overflow horizontal deliberado.
+- **Navigation controls:** botones, paginación y acciones inline comparten targets y foco accesible.
+- **Motion:** las transiciones son enhancement y respetan `prefers-reduced-motion: reduce`.
+
+Las pantallas pueden cambiar densidad o composición según contexto, pero no deben introducir una segunda escala visual equivalente.
