@@ -136,14 +136,23 @@ final class AccountSecurityController extends AbstractController
 
         $token = $this->tokenService->issue($user, UserSecurityTokenType::EmailVerification, new \DateInterval('P1D'));
         $url = $this->generateUrl('app_email_verify', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL);
-        $this->mailer->send(
-            $user->email(),
-            'Verifica tu nuevo correo electrónico | Fartura',
-            sprintf(
-                "Has cambiado el correo de tu cuenta de Fartura.\n\nConfirma el nuevo correo abriendo este enlace:\n\n%s\n\nEl enlace caduca en 24 horas y solo puede utilizarse una vez.",
-                $url,
-            ),
-        );
+        $emailQueued = true;
+        try {
+            $this->mailer->send(
+                $user->email(),
+                'Verifica tu nuevo correo electrónico | Fartura',
+                sprintf(
+                    "Has cambiado el correo de tu cuenta de Fartura.\n\nConfirma el nuevo correo abriendo este enlace:\n\n%s\n\nEl enlace caduca en 24 horas y solo puede utilizarse una vez.",
+                    $url,
+                ),
+            );
+        } catch (\\RuntimeException $exception) {
+            $emailQueued = false;
+            $this->securityLogger->warning('security.email_verification_enqueue_failed', [
+                'user_id' => $user->getUserId(),
+                'exception_class' => $exception::class,
+            ]);
+        }
 
         $this->securityLogger->notice('security.email_changed', [
             'user_id' => $user->getUserId(),
@@ -152,7 +161,11 @@ final class AccountSecurityController extends AbstractController
 
         $request->getSession()->clear();
         $this->tokenStorage->setToken(null);
-        $this->addFlash('success', 'Hemos enviado un enlace de verificación al nuevo correo.');
+        if ($emailQueued) {
+            $this->addFlash('success', 'Hemos enviado un enlace de verificación al nuevo correo.');
+        } else {
+            $this->addFlash('error', 'El correo se ha cambiado, pero no se ha podido encolar el enlace. Solicita un nuevo enlace de verificación.');
+        }
 
         return $this->redirectToRoute('app_login', [], 303);
     }
