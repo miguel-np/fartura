@@ -157,7 +157,7 @@ final class RecipeEditorialController
         }
 
         if (!$this->isValidCsrfToken($request, 'editor_recipe_translation_publish')) {
-            return new JsonResponse(['error' => 'Invalid CSRF token.'], 403);
+            return ApiErrorResponse::create(403, 'forbidden', 'You are not allowed to perform this action.');
         }
 
         $recipe = $this->ownedRecipe($id, $user);

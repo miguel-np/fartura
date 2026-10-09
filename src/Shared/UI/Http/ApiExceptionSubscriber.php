@@ -75,7 +75,8 @@ final class ApiExceptionSubscriber implements EventSubscriberInterface
 
         if ($status >= 500) {
             $this->logger->error('Unhandled API exception.', [
-                'exception' => $exception,
+                'exception_class' => $exception::class,
+                'trace' => $this->safeTrace($exception),
                 'route' => $request->attributes->get('_route'),
             ]);
         }
@@ -140,6 +141,21 @@ final class ApiExceptionSubscriber implements EventSubscriberInterface
                 ? 'An unexpected server error occurred.'
                 : 'The request could not be completed.',
         };
+    }
+
+    /**
+     * Keep diagnostic frames useful without logging exception arguments, which may contain request data.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function safeTrace(\Throwable $exception): array
+    {
+        $frames = [];
+        foreach (array_slice($exception->getTrace(), 0, 20) as $frame) {
+            $frames[] = array_intersect_key($frame, array_flip(['file', 'line', 'class', 'type', 'function']));
+        }
+
+        return $frames;
     }
 
     private function containsInvalidJson(\Throwable $exception): bool
