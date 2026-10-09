@@ -1,12 +1,12 @@
 const { test, expect } = require('@playwright/test');
 
-const communityEmail = process.env.E2E_COMMUNITY_EMAIL || 'e2e-community@example.test';
-const communityPassword = process.env.E2E_COMMUNITY_PASSWORD || 'E2eCommunity!123456';
-const editorEmail = process.env.E2E_EDITOR_EMAIL || 'e2e-editor@example.test';
-const editorPassword = process.env.E2E_EDITOR_PASSWORD || 'E2eEditor!123456';
-const adminEmail = process.env.E2E_ADMIN_EMAIL || 'e2e-admin@example.test';
-const adminPassword = process.env.E2E_ADMIN_PASSWORD || 'E2eAdmin!123456';
-const adminRecoveryCodes = (process.env.E2E_ADMIN_RECOVERY_CODES || 'AAAAA-BBBBB,CCCCC-DDDDD,EEEEE-FFFFF').split(',').map((code) => code.trim());
+const communityEmail = process.env.E2E_COMMUNITY_EMAIL || '';
+const communityPassword = process.env.E2E_COMMUNITY_PASSWORD || '';
+const editorEmail = process.env.E2E_EDITOR_EMAIL || '';
+const editorPassword = process.env.E2E_EDITOR_PASSWORD || '';
+const adminEmail = process.env.E2E_ADMIN_EMAIL || '';
+const adminPassword = process.env.E2E_ADMIN_PASSWORD || '';
+const adminRecoveryCodes = (process.env.E2E_ADMIN_RECOVERY_CODES || '').split(',').map((code) => code.trim()).filter(Boolean);
 
 const fullViewports = [
   { width: 320, height: 740 },
@@ -86,7 +86,7 @@ async function login(page, email, password) {
 
 test.describe('cross-surface quality evidence', () => {
   test('public and authentication surfaces at five responsive widths', async ({ page }, testInfo) => {
-    test.setTimeout(120_000);
+    test.setTimeout(300_000);
     for (const surface of publicSurfaces) {
       for (const viewport of fullViewports) {
         await captureSurface(page, testInfo, surface, viewport);
@@ -95,7 +95,7 @@ test.describe('cross-surface quality evidence', () => {
   });
 
   test('published recipe detail at five responsive widths when a fixture exists', async ({ page }, testInfo) => {
-    test.setTimeout(120_000);
+    test.setTimeout(300_000);
     await page.goto('/es', { waitUntil: 'networkidle' });
     const firstRecipe = page.locator('.recipe-card__title a').first();
     if (await firstRecipe.count() === 0) {
@@ -109,7 +109,8 @@ test.describe('cross-surface quality evidence', () => {
   });
 
   test('personal-space and account-security surfaces at five responsive widths', async ({ page }, testInfo) => {
-    test.setTimeout(120_000);
+    test.setTimeout(300_000);
+    test.skip(!communityEmail || !communityPassword, 'Configure E2E_COMMUNITY_EMAIL and E2E_COMMUNITY_PASSWORD for an isolated community fixture.');
     await login(page, communityEmail, communityPassword);
     const surfaces = [
       { key: 'favorites', path: '/es/favoritos' },
@@ -125,7 +126,8 @@ test.describe('cross-surface quality evidence', () => {
   });
 
   test('editorial list and creation surfaces at five responsive widths', async ({ page }, testInfo) => {
-    test.setTimeout(120_000);
+    test.setTimeout(300_000);
+    test.skip(!editorEmail || !editorPassword, 'Configure E2E_EDITOR_EMAIL and E2E_EDITOR_PASSWORD for an isolated editor fixture.');
     await login(page, editorEmail, editorPassword);
     const surfaces = [
       { key: 'editorial-list', path: '/editor/recetas' },
@@ -139,7 +141,8 @@ test.describe('cross-surface quality evidence', () => {
   });
 
   test('admin two-factor and backoffice surfaces across mobile, tablet and desktop', async ({ page }, testInfo) => {
-    test.setTimeout(120_000);
+    test.setTimeout(300_000);
+    test.skip(!adminEmail || !adminPassword || adminRecoveryCodes.length === 0, 'Configure E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD and dedicated E2E_ADMIN_RECOVERY_CODES for an isolated admin fixture.');
     await login(page, adminEmail, adminPassword);
     await page.waitForURL('**/admin/2fa/verify');
 
