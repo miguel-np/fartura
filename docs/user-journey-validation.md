@@ -1,7 +1,7 @@
 # Protocolo de validación de journeys críticos
 
 ## Regla de evidencia
-Cada escenario debe ejecutarse contra un commit SHA concreto y registrar resultado, rol, estado inicial, viewport, pasos, resultado esperado/real, duración, errores y artefactos. Un test definido o aprobado estáticamente no equivale a un journey validado en navegador; esta revisión deja la ejecución como **pendiente** al no disponer de CI ni de una instancia local conectada al repositorio.
+Cada escenario debe ejecutarse contra un commit SHA concreto y registrar resultado, rol, estado inicial, viewport, pasos, resultado esperado/real, duración, errores y artefactos. Un test definido o aprobado estáticamente no equivale a un journey validado en navegador; la ejecución y revisión de los artefactos de esta ronda siguen **pendientes**.
 
 ## Journeys y criterios observables
 
