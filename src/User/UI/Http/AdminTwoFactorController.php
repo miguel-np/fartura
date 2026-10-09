@@ -41,7 +41,7 @@ final class AdminTwoFactorController extends AbstractController
                 return $this->render('security/2fa_setup.html.twig', [
                     'secret' => $pending,
                     'provisioning_uri' => $totp->provisioningUri($pending, $user->email()),
-                    'error' => 'El código no es válido.',
+                    'error' => 'two_factor.invalid',
                 ], new Response('', Response::HTTP_UNPROCESSABLE_ENTITY));
             }
 
