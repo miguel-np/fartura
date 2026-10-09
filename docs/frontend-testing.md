@@ -1,12 +1,16 @@
-# Frontend testing
+# Pruebas frontend
 
-Fartura mantiene dos niveles de comprobación de navegador:
+Fartura mantiene comprobaciones automatizadas de navegador en una instancia de Symfony con PostgreSQL y Redis de test. Los tests no se ejecutan contra producción ni contra servicios externos.
 
-- **Accesibilidad/responsive**: `tests/E2E/accessibility.spec.js` and `tests/E2E/responsive-resilience.spec.js`.
-- **Auditoría de superficies / evidencia visual**: `tests/E2E/surface-quality.spec.js` captures public, authentication, recipe, personal-space, account-security and editorial screens at 320, 375, 768, 1280 and 1440 CSS px. It attaches full-page screenshots and geometry reports to the Playwright result; it does not perform pixel-diff comparison or replace a human visual review.
-- **Flujos E2E**: `tests/E2E/critical-flows.spec.js`, con los recorridos de registro/login/logout, búsqueda/receta, editorial crear/editar/publicar, favoritos, colecciones, opiniones, moderación y fallos de autorización.
+## Suites
 
-Los tests se ejecutan contra una instancia real de Symfony y PostgreSQL/Redis del CI, nunca contra producción ni servicios externos.
+- **Accesibilidad base**: `tests/E2E/accessibility.spec.js` comprueba landmarks, idioma, etiquetas de formulario, IDs únicos, texto alternativo, jerarquía de encabezados, foco inicial, navegación móvil y estados de interacción.
+- **Resiliencia responsive**: `tests/E2E/responsive-resilience.spec.js` verifica overflow accidental en cinco anchos y estresa texto largo y texto ampliado.
+- **Auditoría de superficies y evidencia visual**: `tests/E2E/surface-quality.spec.js` captura las superficies públicas, autenticación, ficha de receta cuando hay una receta publicada, espacio personal, seguridad de cuenta, editorial, verificación 2FA y backoffice.
+- **Regresión visual de rutas públicas**: `tests/E2E/visual-regression.spec.js` captura Home y búsqueda.
+- **Microinteracciones / reduced motion**: `tests/E2E/motion-accessibility.spec.js`.
+- **Recorridos críticos**: `tests/E2E/critical-flows.spec.js` valida creación/publicación editorial, búsqueda, modo cocina, favoritos, colecciones, opiniones, moderación y autorización.
+- **Regresión de journeys**: `tests/E2E/user-journey-regression.spec.js` comprueba retorno a búsqueda con contexto y errores de autenticación.
 
 ## Ejecutar localmente
 
@@ -19,44 +23,18 @@ php tests/E2E/prepare.php
 BASE_URL=http://127.0.0.1:8000 npx playwright test
 ```
 
-La aplicación debe estar escuchando en `BASE_URL`. En CI se levanta automáticamente con PHP built-in server.
+La aplicación debe estar escuchando en `BASE_URL`. En CI se levanta automáticamente con PHP built-in server. Los tests usan un solo worker porque comparten fixtures; el flujo admin usa códigos de recuperación de test y selecciona un código distinto en cada reintento.
 
-## Criterios cubiertos por la auditoría de accesibilidad
+## Evidencia visual: qué demuestra y qué no
 
-Los tests comprueban:
+La suite de superficies captura pantalla completa y adjunta un informe geométrico para cada ruta/viewport; comprueba respuesta HTTP, landmark principal, idioma, IDs únicos, alt de imágenes y overflow del documento y del body. Los anchos son 320, 375, 768, 1280 y 1440 CSS px; el backoffice usa móvil pequeño, tablet y escritorio.
 
-- `lang` del documento y landmark principal.
-- navegación inicial por teclado.
-- controles de formulario etiquetados.
-- IDs únicos.
-- imágenes con `alt`.
-- jerarquía de headings sin saltos.
-- ausencia de overflow horizontal.
-- layouts en 375px, 768px y 1440px.
-- pantalla editorial con sus grupos de ingredientes y pasos.
-
-Los tests de navegador se ejecutan de forma serial para aislar fixtures compartidos. Conservan trace, screenshot y vídeo cuando fallan; CI publica el diagnóstico como artifact.
-
-
-## Flujos funcionales E2E
-
-La suite crítica se ejecuta contra el mismo runtime real que el CI, con fixtures aislados y un único worker, y valida:
-
-- registro, login y logout;
-- búsqueda y navegación a una receta publicada;
-- creación, edición versionada y publicación editorial;
-- favoritos y colecciones;
-- creación de una opinión pendiente;
-- moderación administrativa;
-- rechazo de acceso de un usuario normal a rutas editoriales y administrativas.
-
-La edición editorial crea una nueva versión de la receta en lugar de mutar una versión publicada.
-
+Estas capturas no son una comparación pixel a pixel con una baseline aprobada. Tampoco certifican contraste real, orden completo de teclado, comportamiento con lector de pantalla o comprensión humana de la jerarquía. La revisión visual, accesible y manual debe realizarse sobre los artefactos del run y documentar defectos con commit, ruta, rol, estado, viewport y captura. Hasta ejecutarlo y revisar los resultados, la auditoría se considera pendiente.
 
 ## Presupuestos de rendimiento
 
-Las páginas públicas críticas se comprueban de forma determinista con Playwright en Chromium mediante las APIs nativas de Performance. El test registra LCP, CLS e INP y falla si supera los presupuestos de referencia: **LCP 2.5 s**, **CLS 0.10** e **INP 200 ms**. También comprueba que las páginas públicas no carguen JavaScript global y que la hoja CSS principal permanezca por debajo de 20 KiB.
+`tests/E2E/performance.spec.js` registra LCP y CLS y mide la duración máxima de los eventos que expone la API Event Timing después de una interacción sintética. Los umbrales de laboratorio son **LCP ≤ 2,5 s**, **CLS ≤ 0,10** y **duración máxima observada de evento ≤ 200 ms** cuando el navegador ofrece muestras.
 
-Las mediciones se ejecutan contra el mismo Symfony + PostgreSQL + Redis del CI, sin servicios externos. La prueba crea su propia receta publicada para medir también /receitas/{slug} y mide Home, Search y Recipe con la misma preparación.
+La duración máxima observada es una métrica proxy, no INP de Core Web Vitals. No debe comunicarse como INP ni como datos de usuarios reales. INP requiere interacción representativa y medición con la implementación/captura correspondiente; el rendimiento de laboratorio debe complementarse con datos de campo cuando existan. La suite también controla los recursos JS permitidos y el tamaño transferido de la hoja CSS principal.
 
-No se añaden atributos de carga diferida ni URLs responsive artificiales mientras no haya imágenes públicas renderizadas por estas plantillas. Las imágenes responsive, formatos y dimensiones explícitas quedan coordinados con el pipeline de media y sus variantes de object storage.
+La suite crea una receta de test para medir la ficha de receta y recorre Home, búsqueda y receta contra el runtime de test. Las medidas de laboratorio pueden variar según la máquina/CI y no sustituyen pruebas de carga ni presupuestos de capacidad de backend.
