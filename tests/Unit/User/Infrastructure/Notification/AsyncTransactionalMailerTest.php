@@ -17,19 +17,20 @@ use Symfony\Component\Messenger\MessageBusInterface;
 #[CoversClass(AsyncTransactionalMailer::class)]
 final class AsyncTransactionalMailerTest extends TestCase
 {
-    public function testDispatchesAnEncryptedMessageWithStableOpaqueIdempotencyKey(): void
+    public function testDispatchesEncryptedMessagesWithStableContentDerivedIdempotencyKeys(): void
     {
         $cipher = new TransactionalEmailPayloadCipher('test-app-secret');
         $bus = $this->createMock(MessageBusInterface::class);
-        $mailer = new AsyncTransactionalMailer($bus, $cipher, new \Psr\Log\NullLogger(), 'test-app-secret');
+        $mailer = new AsyncTransactionalMailer($bus, $cipher, new \\Psr\\Log\\NullLogger(), 'test-app-secret');
 
         $recipient = 'alice@example.test';
         $subject = 'Reset password';
         $body = 'One-time URL with token=secret-token-42';
+        $keys = [];
 
-        $bus->expects(self::once())
+        $bus->expects(self::exactly(3))
             ->method('dispatch')
-            ->with(self::callback(static function (object $message) use ($cipher, $recipient, $subject, $body): bool {
+            ->with(self::callback(function (object $message) use ($cipher, $recipient, $subject, $body, &$keys): bool {
                 self::assertInstanceOf(EncryptedTransactionalEmailMessage::class, $message);
                 $serialized = serialize($message);
                 self::assertStringNotContainsString($recipient, $serialized);
@@ -44,12 +45,18 @@ final class AsyncTransactionalMailerTest extends TestCase
                     'subject' => $subject,
                     'body' => $body,
                 ], $cipher->decrypt($restored->nonce(), $restored->ciphertext()));
+                $keys[] = $message->idempotencyKey();
 
                 return true;
             }))
             ->willReturnCallback(static fn (object $message, array $stamps = []): Envelope => new Envelope($message, $stamps));
 
         $mailer->send($recipient, $subject, $body);
+        $mailer->send($recipient, $subject, $body);
+        $mailer->send($recipient, $subject, $body . ' refreshed');
+
+        self::assertSame($keys[0], $keys[1], 'Identical logical emails should have the same idempotency key.');
+        self::assertNotSame($keys[0], $keys[2], 'An updated token-bearing email must have a different idempotency key.');
     }
 
     public function testQueueFailureIsWrappedWithoutLeakingTheOriginalExceptionMessage(): void
