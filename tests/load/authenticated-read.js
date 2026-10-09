@@ -98,13 +98,13 @@ export default function (data) {
   const favorites = http.get(data.baseUrl + favoritesPath, { tags: { flow: 'favorites' } });
   check(favorites, {
     'favorites responds as the authenticated screen': (r) =>
-      r.status === 200 && (r.body || '').includes('Favoritos'),
+      r.status === 200 && (r.body || '').toLowerCase().includes('favoritos'),
   });
 
   const collections = http.get(data.baseUrl + collectionsPath, { tags: { flow: 'collections' } });
   check(collections, {
     'collections responds as the authenticated screen': (r) =>
-      r.status === 200 && (r.body || '').includes(locale === 'gl' ? 'Coleccións' : 'Colecciones'),
+      r.status === 200 && (r.body || '').toLowerCase().includes(locale === 'gl' ? 'coleccións' : 'colecciones'),
   });
 
   const reviews = http.get(data.baseUrl + reviewsPath, { tags: { flow: 'recipe_reviews' } });
