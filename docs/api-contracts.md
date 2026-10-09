@@ -41,12 +41,16 @@ Standard status mapping:
 | 401 | `authentication_required` | Authentication is required |
 | 403 | `forbidden` | Authenticated principal cannot perform the operation or CSRF is invalid |
 | 404 | `not_found` | Resource does not exist |
+| 405 | `method_not_allowed` | HTTP method is not supported for the resource |
 | 409 | `conflict` | Request conflicts with current resource state |
+| 410 | `resource_gone` | Resource or token is no longer available |
+| 413 | `payload_too_large` | Request body exceeds the supported size |
+| 415 | `unsupported_media_type` | Content type is not supported |
 | 422 | `validation_failed` | DTO or request parameter validation failed |
 | 429 | `rate_limited` | Rate limit exceeded |
 | 500 | `internal_error` | Unexpected server-side failure |
 
-Unexpected 5xx responses never expose exception classes, stack traces, SQL, filesystem paths, or other internal implementation details.
+Unexpected 5xx responses never expose exception classes, stack traces, SQL, filesystem paths, or other internal implementation details. Public messages for 4xx responses are selected centrally; controllers must not return raw exception messages. Requests under `/api/` that require authentication return the JSON envelope with `401` rather than redirecting to the HTML login form.
 
 ## Current mutation contracts
 

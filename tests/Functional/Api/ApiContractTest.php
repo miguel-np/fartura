@@ -12,6 +12,44 @@ use Symfony\Component\Uid\Uuid;
 
 final class ApiContractTest extends WebTestCase
 {
+    public function testUnauthenticatedApiRequestReturnsJsonInsteadOfLoginRedirect(): void
+    {
+        $client = static::createClient();
+        $client->request('POST', '/api/editor/media');
+
+        self::assertResponseStatusCodeSame(401);
+        self::assertResponseHeaderSame('content-type', 'application/json');
+        $payload = $this->jsonResponse($client);
+        self::assertSame('authentication_required', $payload['error']['code']);
+        self::assertSame('Authentication is required.', $payload['error']['message']);
+    }
+
+    public function testMediaValidationUsesStableErrorEnvelope(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->givenUser(['ROLE_EDITOR']));
+        $client->request('POST', '/api/editor/media');
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertResponseHeaderSame('content-type', 'application/json');
+        $payload = $this->jsonResponse($client);
+        self::assertSame('validation_failed', $payload['error']['code']);
+        self::assertSame('A valid image file is required.', $payload['error']['message']);
+    }
+
+    public function testRecipeCoverErrorsUseStableEnvelope(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->givenUser(['ROLE_EDITOR']));
+        $client->request('PUT', '/api/editor/recipes/not-a-uuid/cover');
+
+        self::assertResponseStatusCodeSame(404);
+        self::assertResponseHeaderSame('content-type', 'application/json');
+        $payload = $this->jsonResponse($client);
+        self::assertSame('not_found', $payload['error']['code']);
+        self::assertSame('Recipe not found.', $payload['error']['message']);
+    }
+
     public function testInvalidCommunityPayloadReturnsStableValidationContract(): void
     {
         $client = static::createClient();
@@ -84,13 +122,15 @@ final class ApiContractTest extends WebTestCase
         return $payload;
     }
 
-    private function givenUser(): UserRecord
+    /** @param list<string> $roles */
+    private function givenUser(array $roles = []): UserRecord
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $user = new UserRecord(
             Uuid::v7()->toRfc4122(),
             'api-' . bin2hex(random_bytes(4)) . '@example.test',
             'placeholder',
+            $roles,
         );
         $entityManager->persist($user);
         $entityManager->flush();
