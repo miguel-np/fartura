@@ -342,6 +342,13 @@ registration:
   check_email_sent: Si es necesario realizar alguna acción sobre esta cuenta, recibirás instrucciones en
   verify_before_access: Si tu cuenta aún necesita verificación, completa ese paso antes de acceder. Si ya está verificada, puedes acceder directamente o solicitar otro enlace si es necesario.
   request_another_link: Solicitar otro enlace
+  story_intro: "Un espacio propio para cocinar mejor, guardar lo que te gusta y construir tu recetario."
+  story_profile: "Tu perfil queda separado de tus publicaciones públicas."
+  story_verification: "La verificación de correo forma parte del acceso seguro."
+  story_security: "Puedes activar 2FA y gestionar tus sesiones después."
+  space_kicker: "Tu espacio"
+  create_card_title: "Crear una cuenta"
+  create_card_intro: "Empieza con lo imprescindible. Podrás completar tu perfil más adelante."
 login:
   title: Acceder
   heading: Acceder

@@ -87,6 +87,50 @@ final class TranslationCatalogIntegrityTest extends TestCase
         }
     }
 
+    public function testLiteralPhpTranslationReferencesExistInEveryLocale(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $catalogs = [];
+        foreach (self::LOCALES as $locale) {
+            $catalogs[$locale] = $this->flatten($this->loadCatalog($root, 'messages', $locale));
+        }
+
+        $paths = [
+            'src/Shared/UI/Http/ApiErrorLocalizer.php',
+            'src/Shared/UI/Http/ApiExceptionSubscriber.php',
+            'src/Media/UI/Http/MediaController.php',
+            'src/Recipe/UI/Http/RecipeCoverMediaController.php',
+            'src/Recipe/UI/Http/RecipeEditorialController.php',
+            'src/Recipe/UI/Http/EditorialUiController.php',
+            'src/User/UI/Http/AccountSecurityController.php',
+            'src/User/UI/Http/PasswordRecoveryController.php',
+            'src/User/UI/Http/EmailVerificationController.php',
+        ];
+        $patterns = [
+            '~->trans\\(\\s*[\'"](?<key>[A-Za-z][A-Za-z0-9_.-]*)[\'"]~',
+            '~->translate\\(\\s*\\$request\\s*,\\s*[\'"](?<key>[A-Za-z][A-Za-z0-9_.-]*)[\'"]~',
+            '~[\'"](?<key>api_error\\.[A-Za-z0-9_.-]+)[\'"]~',
+            '~[\'"](?<key>(?:account_security|auth_flow|registration|api_error|editorial|profile)\.[A-Za-z0-9_.-]+)[\'"]~',
+        ];
+
+        foreach ($paths as $path) {
+            $content = file_get_contents($root . '/' . $path);
+            self::assertNotFalse($content, 'Unable to read PHP source: ' . $path);
+            foreach ($patterns as $pattern) {
+                preg_match_all($pattern, $content, $matches, PREG_SET_ORDER);
+                foreach ($matches as $match) {
+                    foreach (self::LOCALES as $locale) {
+                        self::assertArrayHasKey(
+                            $match['key'],
+                            $catalogs[$locale],
+                            sprintf('Missing %s PHP translation key "%s" in %s.', $locale, $match['key'], $path),
+                        );
+                    }
+                }
+            }
+        }
+    }
+
     public function testCriticalAccountAndRecoveryTemplatesDoNotContainHardcodedVisibleCopy(): void
     {
         $root = dirname(__DIR__, 3);
@@ -105,6 +149,8 @@ final class TranslationCatalogIntegrityTest extends TestCase
         foreach ($paths as $path) {
             $content = file_get_contents($root . '/' . $path);
             self::assertNotFalse($content, 'Unable to read template: ' . $path);
+            $content = preg_replace('~\\{% block robots %\\}.*?\\{% endblock %\\}~s', '', $content);
+            self::assertNotNull($content);
             $withoutTwig = preg_replace('~\\{\\{.*?\\}\\}|\\{%.*?%\\}~s', '', $content);
             self::assertNotNull($withoutTwig);
             $visibleText = html_entity_decode(strip_tags($withoutTwig), ENT_QUOTES | ENT_HTML5, 'UTF-8');
