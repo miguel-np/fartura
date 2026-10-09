@@ -71,7 +71,8 @@ final class ApiExceptionSubscriber implements EventSubscriberInterface
 
         if ($status >= 500) {
             $this->logger->error('Unhandled API exception.', [
-                'exception' => $exception,
+                'exception_class' => $exception::class,
+                'trace' => $this->safeTrace($exception),
                 'route' => $request->attributes->get('_route'),
             ]);
         }
