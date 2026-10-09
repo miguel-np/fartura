@@ -31,8 +31,29 @@ El campo `last_error` solo contiene una clasificación segura (normalmente la cl
 | --- | --- | --- |
 | `GenerateImageVariantsMessage` | `assetId` | La fila de idempotencia serializa duplicados. Las rutas `recipes/variants/{assetId}/{name}.webp` son deterministas y se sobrescriben de forma segura al reintentar. El agregado `media_asset` termina en `ready` y los duplicados posteriores son no-op. |
 | `RuntimeProbeMessage` | No aplica | El probe solo escribe el mismo valor en caché bajo una clave derivada del token; se considera naturalmente idempotente y no necesita persistencia de procesamiento. |
-| Email transaccional asíncrono | No existe actualmente | Cuando se incorpore un mensaje, deberá adoptar una clave derivada del evento de negocio y un mecanismo de deduplicación del proveedor/outbox antes de producir efectos externos no reversibles. |
+| Email transaccional asíncrono | HMAC-SHA256 del payload canónico normalizado | Los dispatches del mismo destinatario, asunto y cuerpo comparten clave; cambios reales, como un nuevo token de un solo uso en el cuerpo, producen otra clave. La clave no permite recuperar el contenido y se conserva en reintentos. La idempotencia evita reejecutar operaciones ya marcadas como completadas, pero no convierte el proveedor de correo en exactly-once si el efecto externo se completó y falló la persistencia del estado. |
 | Mantenimiento / jobs futuros | No existe actualmente | Cada operación deberá definir una clave de negocio y documentar qué parte del efecto externo es idempotente antes de rutarse a `async`. |
+
+## Correo transaccional asíncrono
+
+En producción, el contrato `Mailer` encola `EncryptedTransactionalEmailMessage` por el transporte `async`. El handler descifra el payload solo dentro del worker y entrega el mensaje al adaptador del proveedor. El sobre persistido contiene el nonce, el ciphertext autenticado y una clave de idempotencia HMAC; no contiene en claro el destinatario, el asunto ni el cuerpo (incluidos los enlaces con tokens de un solo uso).
+
+El cifrado usa libsodium `secretbox` con una clave derivada de `APP_SECRET`. **No se debe rotar `APP_SECRET` mientras haya correos cifrados pendientes o en el transporte de fallidos.** Antes de rotarlo, detén los dispatchers, drena la cola y procesa o elimina de forma deliberada los mensajes fallidos; si ya hay mensajes pendientes, conserva la clave anterior hasta su resolución. No copies los mensajes ni los tokens a tickets o logs para depurar.
+
+El worker se mantiene mediante:
+
+```bash
+php bin/console messenger:consume async --keepalive --time-limit=3600 --memory-limit=256M
+```
+
+Los errores transitorios siguen la estrategia configurada (5 reintentos con backoff) y después van a `failed`. Inspección y replay:
+
+```bash
+php bin/console messenger:failed:show
+php bin/console messenger:failed:retry --force
+```
+
+El replay conserva la clave de idempotencia cifrada del mensaje. La idempotencia limita duplicados de procesamiento, pero no puede garantizar entrega exactly-once con un proveedor externo ante una caída ocurrida después de que el proveedor acepte el correo y antes de persistir `completed`.
 
 ## Recuperación
 

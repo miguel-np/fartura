@@ -82,7 +82,7 @@ services:
     alias: App\Shared\Infrastructure\Session\RedisSessionHandler
 
   App\User\Application\Notification\Mailer:
-    alias: App\User\Infrastructure\Notification\TransactionalMailer
+    alias: App\User\Infrastructure\Notification\AsyncTransactionalMailer
 
   App\User\UI\Http\SessionRevocationSubscriber:
     tags: ['kernel.event_subscriber']

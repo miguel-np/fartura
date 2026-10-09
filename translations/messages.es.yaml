@@ -493,6 +493,7 @@ account_security:
   email_unchanged: "El nuevo correo debe ser distinto del actual."
   email_in_use: "Ese correo electrónico ya está en uso."
   email_change_sent: "Hemos enviado un enlace de verificación al nuevo correo."
+  email_change_enqueue_failed: "El correo se ha cambiado, pero no se ha podido encolar el enlace. Solicita un nuevo enlace de verificación."
   session_revoked: "Sesión revocada."
   session_inactive: "La sesión ya no estaba activa."
   security_changes_limited: "Has realizado demasiados cambios de seguridad. Inténtalo más tarde."

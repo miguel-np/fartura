@@ -18,7 +18,8 @@ framework:
         options:
           auto_setup: false
           use_notify: true
-    routing: { }
+    routing:
+      'App\User\Infrastructure\Notification\EncryptedTransactionalEmailMessage': async
     buses:
       messenger.bus.default:
         middleware:

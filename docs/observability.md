@@ -53,3 +53,24 @@ sudo systemctl start fartura-monitor.service
 Alertas críticas: HTTPS/health, 5xx, worker detenido, backup ausente/fallido y disco alto. Alertas de capacidad: cola async alta y cola failed no vacía. El responsable inicial es el equipo/guardia configurado en FARTURA_ALERT_RECIPIENT.
 
 En staging validar fallos de readiness, worker, 5xx, backup antiguo y disco. Confirmar recepción y scraping autenticado de /metrics. Ejecutar restore drill.
+
+
+## Verificación automatizada en staging
+
+Después de desplegar el commit aprobado en staging, ejecuta el smoke check desde un host con salida HTTPS:
+
+```bash
+FARTURA_DOMAIN=staging.example.com \
+FARTURA_METRICS_TOKEN='…' \
+sh ops/verify-observability.sh
+```
+
+También admite `FARTURA_BASE_URL=https://staging.example.com`. La verificación comprueba liveness, readiness, acceso autenticado a `/metrics`, disponibilidad de métricas de colas y HTTP, estado de PostgreSQL/Redis y formato de los contadores. Nunca interpreta una métrica ausente como un cero sano. El token debe proporcionarse por el entorno y no se debe copiar a tickets ni a logs.
+
+El contrato del snapshot se prueba localmente con `sh tests/Ops/observability-metrics.test.sh`; esos tests no necesitan red ni credenciales.
+
+Después del smoke check, confirma en staging estos casos operativos en un entorno de pruebas controlado: llegada de `X-Request-Id` a los logs; alerta y recuperación al detener/reiniciar un worker; alerta si Redis o una familia de métricas no está disponible; preservación del último contador HTTP 5xx válido ante una lectura malformada; y ausencia de destinatarios, tokens, cuerpos de correo o mensajes arbitrarios de excepción en logs/alertas. No provoques fallos deliberados contra usuarios o servicios de producción.
+
+## Validación local sin minutos de GitHub Actions
+
+Con Composer dependencies instaladas, PostgreSQL/Redis accesibles, la base de datos de test creada y sus migraciones aplicadas, ejecuta `sh ops/validate-local.sh`. El script lanza validación de Composer, lint de YAML/Twig/container, schema validate, PHP-CS-Fixer, PHPStan, PHPUnit, Deptrac y pruebas shell de observabilidad. No ejecuta las pruebas E2E de navegador, la construcción de la imagen de producción ni la verificación real de staging. Esas comprobaciones siguen siendo necesarias antes de cerrar la aceptación operacional.

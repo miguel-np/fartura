@@ -138,11 +138,20 @@ final class AccountSecurityController extends AbstractController
 
         $token = $this->tokenService->issue($user, UserSecurityTokenType::EmailVerification, new \DateInterval('P1D'));
         $url = $this->generateUrl('app_email_verify', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL);
-        $this->mailer->send(
-            $user->email(),
-            $this->translator->trans('auth_flow.email_verify_changed_subject'),
-            $this->translator->trans('auth_flow.email_verify_changed_body', ['%url%' => $url]),
-        );
+        $emailQueued = true;
+        try {
+            $this->mailer->send(
+                $user->email(),
+                $this->translator->trans('auth_flow.email_verify_changed_subject'),
+                $this->translator->trans('auth_flow.email_verify_changed_body', ['%url%' => $url]),
+            );
+        } catch (\RuntimeException $exception) {
+            $emailQueued = false;
+            $this->securityLogger->warning('security.email_verification_enqueue_failed', [
+                'user_id' => $user->getUserId(),
+                'exception_class' => $exception::class,
+            ]);
+        }
 
         $this->securityLogger->notice('security.email_changed', [
             'user_id' => $user->getUserId(),
@@ -151,7 +160,11 @@ final class AccountSecurityController extends AbstractController
 
         $request->getSession()->clear();
         $this->tokenStorage->setToken(null);
-        $this->addFlash('success', $this->translator->trans('account_security.email_change_sent'));
+        if ($emailQueued) {
+            $this->addFlash('success', $this->translator->trans('account_security.email_change_sent'));
+        } else {
+            $this->addFlash('error', $this->translator->trans('account_security.email_change_enqueue_failed'));
+        }
 
         return $this->redirectToRoute('app_login', [], 303);
     }
