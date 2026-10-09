@@ -39,8 +39,7 @@
 
   const elements = [...document.querySelectorAll(selectors.join(','))];
   elements.forEach((element, index) => {
-    element.classList.add('reveal-on-scroll');
-    element.style.setProperty('--reveal-delay', String(Math.min(index * 45, 320)) + 'ms');
+    element.classList.add('reveal-on-scroll', 'reveal-delay-' + Math.min(index, 8));
   });
 
   if (!('IntersectionObserver' in window)) {
