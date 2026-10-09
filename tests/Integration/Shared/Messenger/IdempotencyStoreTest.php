@@ -41,6 +41,15 @@ final class IdempotencyStoreTest extends KernelTestCase
 
         $store->fail($failedKey, 'temporary failure');
 
+        self::assertSame(
+            'unknown_error',
+            $connection->fetchOne(
+                'SELECT last_error FROM messenger_idempotency WHERE idempotency_key = :key',
+                ['key' => $failedKey],
+            ),
+            'Free-form exception text must never be persisted.',
+        );
+
         $replay = $store->claim($failedKey, 'App\\Tests\\Messenger\\RetryableMessage');
         self::assertNotNull($replay);
         self::assertSame(2, $replay->attempt);
