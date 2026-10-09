@@ -103,7 +103,7 @@ final class AdminTwoFactorController extends AbstractController
                 return new \Symfony\Component\HttpFoundation\RedirectResponse('/admin');
             }
 
-            return $this->render('security/2fa_verify.html.twig', ['error' => 'Código no válido.'], new Response('', Response::HTTP_UNPROCESSABLE_ENTITY));
+            return $this->render('security/2fa_verify.html.twig', ['error' => 'two_factor.invalid'], new Response('', Response::HTTP_UNPROCESSABLE_ENTITY));
         }
 
         return $this->render('security/2fa_verify.html.twig', ['error' => null]);
