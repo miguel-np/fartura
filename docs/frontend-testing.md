@@ -20,10 +20,10 @@ Con PostgreSQL y Redis disponibles y el esquema de test migrado:
 npm install
 npx playwright install chromium
 php tests/E2E/prepare.php
-BASE_URL=http://127.0.0.1:8000 npx playwright test
+BASE_URL=http://127.0.0.1:8000 npm run test:e2e
 ```
 
-La aplicación debe estar escuchando en `BASE_URL`. En CI se levanta automáticamente con PHP built-in server. Los tests usan un solo worker porque comparten fixtures; el flujo admin usa códigos de recuperación de test y selecciona un código distinto en cada reintento.
+La aplicación debe estar escuchando en `BASE_URL`. En CI se levanta automáticamente con PHP built-in server. Los tests usan un solo worker porque comparten fixtures; el flujo admin usa códigos de recuperación de test y selecciona un código distinto en cada reintento. Para ejecutar solo el conjunto de auditoría UX/UI: `BASE_URL=http://127.0.0.1:8000 npm run test:ux-audit`.
 
 ## Evidencia visual: qué demuestra y qué no
 
