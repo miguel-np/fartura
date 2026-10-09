@@ -160,7 +160,15 @@ test.describe.serial('critical browser flows', () => {
       await page.waitForURL(/recetas/);
     }
     await page.getByLabel('Valoración').selectOption('5');
-    await page.getByLabel('Comentario (opcional)').fill(reviewBody);
+    await page.getByLabel('Comentario').fill('   ');
+    const invalidReviewResponse = page.waitForResponse((response) =>
+      response.request().method() === 'POST' && response.url().includes('/opiniones')
+    );
+    await page.getByRole('button', { name: 'Enviar opinión' }).click();
+    expect((await invalidReviewResponse).status()).toBe(303);
+    await expect(page.getByText('El comentario es obligatorio.')).toBeVisible();
+
+    await page.getByLabel('Comentario').fill(reviewBody);
     const reviewResponse = page.waitForResponse((response) =>
       response.request().method() === 'POST' && response.url().includes('/opiniones')
     );
