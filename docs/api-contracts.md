@@ -19,19 +19,19 @@ Malformed JSON is a `400`. Structurally valid JSON that violates DTO constraints
 
 ## Error contract
 
-API errors use the following stable envelope:
+API errors use the following stable envelope. The `code` is language-independent; human-readable messages follow the negotiated language:
 
     {
       "error": {
         "code": "validation_failed",
-        "message": "Request validation failed.",
+        "message": "La validación de la solicitud ha fallado.",
         "fields": {
-          "name": ["This value should not be blank."]
+          "name": ["Mensaje de validación localizado."]
         }
       }
     }
 
-`fields` is present for validation failures and maps DTO property paths to one or more messages.
+`fields` is present for validation failures and maps DTO property paths to one or more localized messages. Send `Accept-Language: gl` to receive Galician when supported; otherwise Spanish is the default. Responses include `Content-Language` and `Vary: Accept-Language`. Clients must branch on stable `error.code`, not the translated `message`.
 
 Standard status mapping:
 

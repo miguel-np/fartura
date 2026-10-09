@@ -6,6 +6,7 @@ namespace App\Media\UI\Http;
 
 use App\Media\Application\ImageUploadService;
 use App\Shared\Security\IdentifiableUserInterface;
+use App\Shared\UI\Http\ApiErrorLocalizer;
 use App\Shared\UI\Http\ApiErrorResponse;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -18,14 +19,17 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_EDITOR')]
 final readonly class MediaController
 {
-    public function __construct(private ImageUploadService $uploads) {}
+    public function __construct(
+        private ImageUploadService $uploads,
+        private ApiErrorLocalizer $apiErrorLocalizer,
+    ) {}
 
     #[Route('/api/editor/media', name: 'editor_media_upload', methods: ['POST'])]
     public function upload(Request $request, #[CurrentUser] IdentifiableUserInterface $user): JsonResponse
     {
         $file = $request->files->get('file');
         if (!$file instanceof UploadedFile || !$file->isValid()) {
-            return ApiErrorResponse::create(422, 'validation_failed', 'A valid image file is required.');
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(422, 'validation_failed', $this->apiErrorLocalizer->translate($request, 'api_error.image_required')), $request);
         }
 
         $contents = file_get_contents($file->getPathname());
@@ -36,7 +40,7 @@ final readonly class MediaController
         try {
             $asset = $this->uploads->store($contents, $user->getUserId());
         } catch (InvalidArgumentException $exception) {
-            return ApiErrorResponse::create(422, 'validation_failed', 'The uploaded image is invalid or unsupported.');
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(422, 'validation_failed', $this->apiErrorLocalizer->translate($request, 'api_error.image_invalid')), $request);
         }
 
         return new JsonResponse([

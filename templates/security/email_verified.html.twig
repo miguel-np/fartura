@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 {% block head %}<link rel="stylesheet" href="/styles/auth.css">{% endblock %}
 
-{% block title %}Correo verificado | Fartura{% endblock %}
+{% block title %}{{ 'auth_flow.email_verified_title'|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
@@ -9,15 +9,15 @@
   <div class="auth-shell auth-shell--single">
     <div class="auth-card">
       <div class="auth-card__header">
-        <span class="section-kicker">Cuenta verificada</span>
-        <h1 id="email-verified-heading">Correo verificado</h1>
-        <p>La dirección <strong>{{ email }}</strong> ya está verificada.</p>
+        <span class="section-kicker">{{ 'auth_flow.email_verified_kicker'|trans }}</span>
+        <h1 id="email-verified-heading">{{ 'auth_flow.email_verified_heading'|trans }}</h1>
+        <p>{{ 'auth_flow.email_verified_message'|trans({'%email%': email}) }}</p>
       </div>
 
-      <p class="auth-message auth-message--success" role="status">Ya puedes continuar con tu cuenta de Fartura.</p>
+      <p class="auth-message auth-message--success" role="status">{{ 'auth_flow.continue_account'|trans }}</p>
 
       <div class="auth-actions">
-        <a class="button auth-submit" href="{{ path('app_login') }}">Acceder a Fartura</a>
+        <a class="button auth-submit" href="{{ path('app_login') }}">{{ 'auth_flow.access_fartura'|trans }}</a>
       </div>
     </div>
   </div>

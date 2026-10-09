@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 {% block head %}<link rel="stylesheet" href="/styles/auth.css">{% endblock %}
 
-{% block title %}Enlace no válido | Fartura{% endblock %}
+{% block title %}{{ 'auth_flow.expired_title'|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
@@ -9,15 +9,15 @@
   <div class="auth-shell auth-shell--single">
     <div class="auth-card">
       <div class="auth-card__header">
-        <span class="section-kicker">Enlace temporal</span>
-        <h1 id="token-expired-heading">Enlace no válido o caducado</h1>
-        <p>Este enlace ya no puede utilizarse. Solicita uno nuevo para continuar.</p>
+        <span class="section-kicker">{{ 'auth_flow.expired_kicker'|trans }}</span>
+        <h1 id="token-expired-heading">{{ 'auth_flow.expired_heading'|trans }}</h1>
+        <p>{{ 'auth_flow.expired_intro'|trans }}</p>
       </div>
 
       <div class="auth-links auth-links--stack">
-        <a href="{{ path('app_password_reset_request') }}">Recuperar contraseña</a>
-        <a href="{{ path('app_email_verification_request') }}">Verificar correo</a>
-        <a href="{{ path('app_login') }}">Volver al acceso</a>
+        <a href="{{ path('app_password_reset_request') }}">{{ 'auth_flow.recover_password'|trans }}</a>
+        <a href="{{ path('app_email_verification_request') }}">{{ 'auth_flow.verify_email'|trans }}</a>
+        <a href="{{ path('app_login') }}">{{ 'auth_flow.back_to_access'|trans }}</a>
       </div>
     </div>
   </div>

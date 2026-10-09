@@ -17,6 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class EmailVerificationController extends AbstractController
 {
@@ -26,6 +27,7 @@ final class EmailVerificationController extends AbstractController
         private readonly Mailer $mailer,
         #[Target('email_verification')]
         private readonly RateLimiterFactoryInterface $emailVerificationLimiter,
+        private readonly TranslatorInterface $translator,
     ) {}
 
     #[Route('/verificar-email/{token}', name: 'app_email_verify', requirements: ['token' => '[a-f0-9]{64}'], methods: ['GET'])]
@@ -62,7 +64,7 @@ final class EmailVerificationController extends AbstractController
             if (!$limit->isAccepted()) {
                 return $this->render(
                     'security/email_verification_request.html.twig',
-                    ['email' => $email, 'message' => 'Has realizado demasiadas solicitudes. Inténtalo de nuevo más tarde.', 'message_type' => 'error'],
+                    ['email' => $email, 'message' => 'auth_flow.rate_limited', 'message_type' => 'error'],
                     $this->rateLimitedResponse($limit->getRetryAfter()->getTimestamp() - time()),
                 );
             }
@@ -70,7 +72,7 @@ final class EmailVerificationController extends AbstractController
             if (!$this->isCsrfTokenValid('email_verification_request', (string) $request->request->get('_token'))) {
                 return $this->render(
                     'security/email_verification_request.html.twig',
-                    ['email' => $email, 'message' => 'La sesión ha caducado. Vuelve a intentarlo.', 'message_type' => 'error'],
+                    ['email' => $email, 'message' => 'auth_flow.session_expired', 'message_type' => 'error'],
                     new Response('', Response::HTTP_BAD_REQUEST),
                 );
             }
@@ -91,13 +93,9 @@ final class EmailVerificationController extends AbstractController
                 try {
                     $this->mailer->send(
                         $user->email(),
-                        'Verifica tu correo electrónico | Fartura',
+                        $this->translator->trans('registration.verify_email_subject'),
                         sprintf(
-                            "Confirma tu cuenta de Fartura abriendo este enlace:
-
-%s
-
-El enlace caduca en 24 horas y solo puede utilizarse una vez.",
+                            $this->translator->trans('registration.verify_email_body', ['%url%' => $url]),
                             $url,
                         ),
                     );
@@ -106,7 +104,7 @@ El enlace caduca en 24 horas y solo puede utilizarse una vez.",
                 }
             }
 
-            $message = 'Si existe una cuenta pendiente de verificación con ese correo, recibirás un nuevo enlace.';
+            $message = 'auth_flow.email_verification_generic_success';
         }
 
         return $this->render('security/email_verification_request.html.twig', [

@@ -1,61 +1,61 @@
 {% extends 'base.html.twig' %}
 {% block head %}<link rel="stylesheet" href="/styles/auth.css">{% endblock %}
-{% block title %}Privacidad y datos | Fartura{% endblock %}
+{% block title %}{{ 'privacy_page.title'|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
 <section class="security-page" aria-labelledby="privacy-title">
   <header class="security-page__header">
-    <span class="section-kicker">Privacidad</span>
-    <h1 id="privacy-title">Tus datos y su ciclo de vida</h1>
-    <p>Puedes descargar los datos que Fartura mantiene sobre tu cuenta o solicitar su eliminación. Los controles de seguridad siguen separados de las acciones destructivas.</p>
+    <span class="section-kicker">{{ 'privacy_page.kicker'|trans }}</span>
+    <h1 id="privacy-title">{{ 'privacy_page.heading'|trans }}</h1>
+    <p>{{ 'privacy_page.intro'|trans }}</p>
   </header>
 
   <div class="security-grid">
     <section class="security-card" aria-labelledby="export-title">
       <div class="security-card__header">
-        <span class="section-kicker">Portabilidad</span>
-        <h2 id="export-title">Exportar tus datos</h2>
+        <span class="section-kicker">{{ 'privacy_page.portability'|trans }}</span>
+        <h2 id="export-title">{{ 'privacy_page.export_heading'|trans }}</h2>
       </div>
-      <p>La exportación incluye identidad, recetas propias, favoritos, colecciones, opiniones, denuncias realizadas y metadatos de imágenes. Nunca incluye contraseñas, secretos 2FA, identificadores de sesión ni tokens temporales.</p>
+      <p>{{ 'privacy_page.export_description'|trans }}</p>
       <p class="form-actions">
-        <a class="profile-action" href="{{ path('account_privacy_export') }}"><strong>Descargar JSON</strong><span>Genera una copia estructurada de tus datos soportados por Fartura.</span></a>
+        <a class="profile-action" href="{{ path('account_privacy_export') }}"><strong>{{ 'privacy_page.download_json'|trans }}</strong><span>{{ 'privacy_page.export_help'|trans }}</span></a>
       </p>
     </section>
 
     <section class="security-card" aria-labelledby="retention-title">
       <div class="security-card__header">
-        <span class="section-kicker">Retención</span>
-        <h2 id="retention-title">Qué ocurre con tus datos</h2>
+        <span class="section-kicker">{{ 'privacy_page.retention'|trans }}</span>
+        <h2 id="retention-title">{{ 'privacy_page.retention_heading'|trans }}</h2>
       </div>
       <ul>
-        <li>Favoritos y colecciones privadas se eliminan al cerrar la cuenta.</li>
-        <li>Recetas y opiniones públicas se conservan, pero su autor se anonimiza para preservar la integridad del catálogo y la conversación.</li>
-        <li>Imágenes privadas se eliminan del almacenamiento y de su registro.</li>
-        <li>Sesiones activas se revocan y los tokens temporales se eliminan.</li>
-        <li>Los registros de moderación y seguridad se conservan solo cuando son necesarios para integridad, abuso o auditoría, sin conservar el correo ni secretos de autenticación.</li>
+        <li>{{ 'privacy_page.retention_favorites'|trans }}</li>
+        <li>{{ 'privacy_page.retention_public_content'|trans }}</li>
+        <li>{{ 'privacy_page.retention_images'|trans }}</li>
+        <li>{{ 'privacy_page.retention_sessions'|trans }}</li>
+        <li>{{ 'privacy_page.retention_audit'|trans }}</li>
       </ul>
     </section>
 
     <section class="security-card security-card--wide security-danger" aria-labelledby="delete-title">
       <div class="security-card__header">
-        <span class="section-kicker">Eliminación</span>
-        <h2 id="delete-title">Cerrar y anonimizar la cuenta</h2>
-        <p>Esta acción es irreversible para los datos privados. Necesitas tu contraseña actual y, si utilizas 2FA, un segundo factor válido.</p>
+        <span class="section-kicker">{{ 'privacy_page.deletion'|trans }}</span>
+        <h2 id="delete-title">{{ 'privacy_page.delete_heading'|trans }}</h2>
+        <p>{{ 'privacy_page.delete_warning'|trans }}</p>
       </div>
       <form method="post" action="{{ path('account_privacy_delete') }}">
         <input type="hidden" name="_token" value="{{ csrf_token('account_privacy_delete') }}">
         <div class="auth-field">
-          <label for="privacy-password">Contraseña actual</label>
+          <label for="privacy-password">{{ 'privacy_page.current_password'|trans }}</label>
           <input id="privacy-password" name="current_password" type="password" autocomplete="current-password" required>
         </div>
         {% if user.twoFactorEnabled %}
           <div class="auth-field">
-            <label for="privacy-second-factor">Segundo factor</label>
+            <label for="privacy-second-factor">{{ 'privacy_page.second_factor'|trans }}</label>
             <input id="privacy-second-factor" name="second_factor" autocomplete="one-time-code" required>
           </div>
         {% endif %}
-        <p class="form-actions"><button class="button-danger" type="submit">Cerrar y anonimizar mi cuenta</button></p>
+        <p class="form-actions"><button class="button-danger" type="submit">{{ 'privacy_page.delete_account'|trans }}</button></p>
       </form>
     </section>
   </div>

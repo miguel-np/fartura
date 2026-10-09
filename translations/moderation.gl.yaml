@@ -1,6 +1,9 @@
 admin:
   reports: Denuncias de contido
   reports_help: Revisa denuncias de receitas, opinións, usuarios e media sen alterar a autoría orixinal.
+  report_queue: "Cola de denuncias"
+  open_reports: "Denuncias abertas"
+  open_report_queue: "Abrir a cola de denuncias"
   view_report_queue: Ver denuncias
   no_reports: Non hai denuncias rexistradas.
   target: Contido denunciado
