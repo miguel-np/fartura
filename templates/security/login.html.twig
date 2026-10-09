@@ -9,19 +9,19 @@
     <div class="auth-story">
       <span class="auth-story__eyebrow">Fartura</span>
       <h1 id="login-page-heading">{{ 'login.heading'|trans }}</h1>
-      <p>Tu cocina, tus colecciones y tus recetas guardadas, siempre a mano.</p>
+      <p>{{ 'login.story_intro'|trans }}</p>
       <ul class="auth-story__list">
-        <li>Retoma tus recetas desde cualquier dispositivo.</li>
-        <li>Guarda favoritos y colecciones personales.</li>
-        <li>Protege tu cuenta con controles de seguridad claros.</li>
+        <li>{{ 'login.story_resume'|trans }}</li>
+        <li>{{ 'login.story_favorites'|trans }}</li>
+        <li>{{ 'login.story_security'|trans }}</li>
       </ul>
     </div>
 
     <div class="auth-card">
       <div class="auth-card__header">
-        <span class="section-kicker">Acceso</span>
-        <h2>Entrar en Fartura</h2>
-        <p>Introduce tus credenciales para continuar.</p>
+        <span class="section-kicker">{{ 'login.card_kicker'|trans }}</span>
+        <h2>{{ 'login.card_title'|trans }}</h2>
+        <p>{{ 'login.card_intro'|trans }}</p>
       </div>
 
       <form class="auth-form" method="post" action="{{ path('app_login') }}" novalidate>
