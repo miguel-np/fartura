@@ -6,7 +6,7 @@ const editorEmail = process.env.E2E_EDITOR_EMAIL || '';
 const editorPassword = process.env.E2E_EDITOR_PASSWORD || '';
 const adminEmail = process.env.E2E_ADMIN_EMAIL || '';
 const adminPassword = process.env.E2E_ADMIN_PASSWORD || '';
-const adminRecoveryCodes = (process.env.E2E_ADMIN_RECOVERY_CODES || '').split(',').map((code) => code.trim()).filter(Boolean)
+const adminRecoveryCodes = (process.env.E2E_ADMIN_RECOVERY_CODES || '').split(',').map((code) => code.trim()).filter(Boolean);
 
 const fullViewports = [
   { width: 320, height: 740 },
