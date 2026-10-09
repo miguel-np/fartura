@@ -4,7 +4,7 @@ const editorEmail = process.env.E2E_EDITOR_EMAIL || 'e2e-editor@example.test';
 const editorPassword = process.env.E2E_EDITOR_PASSWORD || 'E2eEditor!123456';
 
 // The recipe-search enhancement is explicitly budgeted below.
-// Keep this assertion aligned with the SSR-first public performance contract.
+// The Event Timing maximum recorded here is a lab proxy, not a field INP measurement.
 
 async function loginAsEditor(page) {
   await page.goto('/login');
@@ -66,10 +66,25 @@ async function measurePage(page, path) {
   await page.goto(path, { waitUntil: 'networkidle' });
   await page.locator('.skip-link').focus();
   await expect(page.locator('.skip-link')).toBeFocused();
+
+  // Exercise one real interaction so the Event Timing observer is not merely passive.
+  const searchInput = page.locator('#home-search-q, #search-q').first();
+  if (await searchInput.count()) {
+    await searchInput.fill('tortilla');
+    await searchInput.press('Escape');
+  } else {
+    const cookingMode = page.locator('[data-cooking-mode-open]').first();
+    if (await cookingMode.count()) {
+      await cookingMode.click();
+      await page.locator('[data-cooking-mode-close]').click();
+    }
+  }
   await page.waitForTimeout(100);
   const metrics = await page.evaluate(() => ({
     ...window.__farturaPerf,
-    inp: window.__farturaPerf.events.length ? Math.max(...window.__farturaPerf.events) : null,
+    maxObservedEventDurationMs: window.__farturaPerf.events.length
+      ? Math.max(...window.__farturaPerf.events)
+      : null,
     jsResources: performance.getEntriesByType('resource').filter((entry) => /\/js\//.test(entry.name)).map((entry) => entry.name),
     cssResource: performance.getEntriesByType('resource').find((entry) => /\/styles\/app\.css(?:\?|$)/.test(entry.name))?.transferSize ?? null,
   }));
@@ -77,7 +92,9 @@ async function measurePage(page, path) {
   expect(metrics.lcp, `LCP missing for ${path}`).not.toBeNull();
   expect(metrics.lcp).toBeLessThanOrEqual(2500);
   expect(metrics.cls).toBeLessThanOrEqual(0.1);
-  if (metrics.inp !== null) expect(metrics.inp).toBeLessThanOrEqual(200);
+  if (metrics.maxObservedEventDurationMs !== null) {
+    expect(metrics.maxObservedEventDurationMs).toBeLessThanOrEqual(200);
+  }
   return metrics;
 }
 
