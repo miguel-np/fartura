@@ -58,7 +58,9 @@ TEMP_DIR="$(mktemp -d "$ROOT/restore-remote.XXXXXX")"
 cleanup() {
   rm -rf "$TEMP_DIR"
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 remote_aws() {
   docker compose --project-name "$PROJECT" --project-directory "$CURRENT" -f "$CURRENT/compose.prod.yaml" --profile backup run --rm --no-deps \
