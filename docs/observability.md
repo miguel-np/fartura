@@ -71,4 +71,4 @@ El contrato del snapshot se prueba localmente con `sh tests/Ops/observability-me
 
 ## Validación local sin minutos de GitHub Actions
 
-Con Composer dependencies instaladas y PostgreSQL/Redis accesibles mediante las URLs de entorno, ejecuta `sh ops/validate-local.sh`. El script lanza validación de Composer, lint de YAML/Twig/container, PHP-CS-Fixer, PHPStan, PHPUnit, Deptrac y pruebas shell de observabilidad. No ejecuta las pruebas de navegador, la construcción de la imagen de producción ni la verificación real de staging. Esas comprobaciones siguen siendo necesarias antes de cerrar la validación operacional.
+Con Composer dependencies instaladas, PostgreSQL/Redis accesibles, la base de datos de test creada y sus migraciones aplicadas, ejecuta `sh ops/validate-local.sh`. El script lanza validación de Composer, lint de YAML/Twig/container, PHP-CS-Fixer, PHPStan, PHPUnit, Deptrac y pruebas shell de observabilidad. No ejecuta las pruebas de navegador, la construcción de la imagen de producción ni la verificación real de staging. Esas comprobaciones siguen siendo necesarias antes de cerrar la validación operacional.
