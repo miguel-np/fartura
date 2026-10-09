@@ -24,12 +24,14 @@ final class TransactionalMailer implements Mailer
         private readonly string $apiUrl,
         #[Autowire('%env(MAILER_API_KEY)%')]
         private readonly string $apiKey,
+        #[Autowire('%kernel.secret%')]
+        private readonly string $recipientHashKey,
     ) {}
 
     public function send(string $recipient, string $subject, string $body): void
     {
         $mode = strtolower(trim($this->mode));
-        $recipientHash = hash('sha256', strtolower(trim($recipient)));
+        $recipientHash = hash_hmac('sha256', strtolower(trim($recipient)), $this->recipientHashKey);
 
         try {
             match ($mode) {
@@ -38,16 +40,15 @@ final class TransactionalMailer implements Mailer
                 default => throw new RuntimeException(sprintf('Unsupported MAILER_MODE "%s".', $mode)),
             };
         } catch (Throwable $e) {
-            if ($e instanceof RuntimeException && str_starts_with($e->getMessage(), 'Unsupported MAILER_MODE')) {
-                throw $e;
-            }
-
             $this->logger->error('Transactional email delivery failed.', [
                 'transport' => $mode,
                 'recipient_hash' => $recipientHash,
                 'exception' => $e::class,
-                'message' => $e->getMessage(),
             ]);
+
+            if ($e instanceof RuntimeException && str_starts_with($e->getMessage(), 'Unsupported MAILER_MODE')) {
+                throw $e;
+            }
 
             throw new RuntimeException('Unable to deliver the email.', 0, $e);
         }

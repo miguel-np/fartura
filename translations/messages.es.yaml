@@ -331,8 +331,8 @@ registration:
   verify_email_body: "Confirma tu cuenta de Fartura abriendo este enlace:\n\n%url%\n\nEl enlace caduca en 24 horas.\n\nSi no has creado esta cuenta, ignora este mensaje."
   check_email_title: Comprueba tu correo
   check_email_heading: Comprueba tu correo
-  check_email_sent: Hemos enviado un enlace de verificación a
-  verify_before_access: Debes verificarlo antes de acceder a tu cuenta.
+  check_email_sent: Si es necesario realizar alguna acción sobre esta cuenta, recibirás instrucciones en
+  verify_before_access: Si tu cuenta aún necesita verificación, completa ese paso antes de acceder. Si ya está verificada, puedes acceder directamente o solicitar otro enlace si es necesario.
   request_another_link: Solicitar otro enlace
 login:
   title: Acceder

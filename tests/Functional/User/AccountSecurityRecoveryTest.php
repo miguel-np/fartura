@@ -66,6 +66,45 @@ final class AccountSecurityRecoveryTest extends WebTestCase
         self::assertResponseStatusCodeSame(410);
     }
 
+    public function testMailDeliveryFailuresDoNotChangePublicAccountResponses(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $mailer = static::getContainer()->get(Mailer::class);
+        self::assertInstanceOf(InMemoryMailer::class, $mailer);
+        $mailer->reset();
+        $mailer->failOnSend(true);
+
+        $email = 'mail-failure-' . bin2hex(random_bytes(4)) . '@example.test';
+        $crawler = $client->request('GET', '/es/registro');
+        $form = $crawler->selectButton('Crear cuenta')->form([
+            'email' => $email,
+            'password' => 'a-very-long-password',
+        ]);
+        $client->submit($form);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Comprueba tu correo', (string) $client->getResponse()->getContent());
+        self::assertStringNotContainsString('Unable to deliver the email', (string) $client->getResponse()->getContent());
+
+        $recoveryUser = $this->createUser('mail-reset-' . bin2hex(random_bytes(4)) . '@example.test', 'old-password-123');
+        $crawler = $client->request('GET', '/recuperar-contrasena');
+        $form = $crawler->selectButton('Enviar enlace')->form(['email' => $recoveryUser->email()]);
+        $client->submit($form);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Si existe una cuenta con ese correo', (string) $client->getResponse()->getContent());
+
+        $verificationUser = $this->createUser('mail-verify-' . bin2hex(random_bytes(4)) . '@example.test', 'old-password-123');
+        $verificationUser->markEmailUnverified();
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+        $crawler = $client->request('GET', '/verificar-email');
+        $form = $crawler->selectButton('Enviar enlace')->form(['email' => $verificationUser->email()]);
+        $client->submit($form);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Si existe una cuenta pendiente de verificación', (string) $client->getResponse()->getContent());
+
+        $mailer->reset();
+    }
+
     public function testPasswordResetDoesNotEnumerateAccountsAndIsSingleUse(): void
     {
         $client = static::createClient();

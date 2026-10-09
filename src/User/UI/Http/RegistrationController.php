@@ -67,7 +67,7 @@ final class RegistrationController extends AbstractController
                 $existing = $this->entityManager->getRepository(UserRecord::class)->findOneBy(['email' => mb_strtolower($email)]);
 
                 if (null !== $existing) {
-                    return $this->renderRegistrationForm($email, $publicName, 'registration.account_conflict', 409);
+                    return $this->render('registration/check_email.html.twig', ['email' => $email]);
                 }
 
                 $user = new UserRecord(Uuid::v7()->toRfc4122(), $email, 'placeholder');
@@ -82,13 +82,17 @@ final class RegistrationController extends AbstractController
                 $verificationToken = $this->tokenService->issue($user, UserSecurityTokenType::EmailVerification, new \DateInterval('P1D'));
                 $verificationUrl = $this->generateUrl('app_email_verify', ['token' => $verificationToken], UrlGeneratorInterface::ABSOLUTE_URL);
 
-                $this->mailer->send(
-                    $user->email(),
-                    $this->translator->trans('registration.verify_email_subject', [], 'messages', $request->getLocale()),
-                    $this->translator->trans('registration.verify_email_body', ['%url%' => $verificationUrl], 'messages', $request->getLocale()),
-                );
+                try {
+                    $this->mailer->send(
+                        $user->email(),
+                        $this->translator->trans('registration.verify_email_subject', [], 'messages', $request->getLocale()),
+                        $this->translator->trans('registration.verify_email_body', ['%url%' => $verificationUrl], 'messages', $request->getLocale()),
+                    );
+                } catch (\RuntimeException) {
+                    // The mailer records a sanitized operational error; the public response remains generic.
+                }
 
-                return $this->render('registration/check_email.html.twig', ['email' => $user->email()]);
+                return $this->render('registration/check_email.html.twig', ['email' => $email]);
             }
 
             return $this->renderRegistrationForm($email, $publicName, $error, 422);

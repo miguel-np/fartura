@@ -55,13 +55,14 @@ final class EmailVerificationController extends AbstractController
     {
         $email = trim((string) $request->request->get('email'));
         $message = null;
+        $messageType = 'success';
 
         if ($request->isMethod('POST')) {
             $limit = $this->emailVerificationLimiter->create($this->rateLimitKey($email, $request))->consume(1);
             if (!$limit->isAccepted()) {
                 return $this->render(
                     'security/email_verification_request.html.twig',
-                    ['email' => $email, 'message' => 'Has realizado demasiadas solicitudes. Inténtalo de nuevo más tarde.'],
+                    ['email' => $email, 'message' => 'Has realizado demasiadas solicitudes. Inténtalo de nuevo más tarde.', 'message_type' => 'error'],
                     $this->rateLimitedResponse($limit->getRetryAfter()->getTimestamp() - time()),
                 );
             }
@@ -69,7 +70,7 @@ final class EmailVerificationController extends AbstractController
             if (!$this->isCsrfTokenValid('email_verification_request', (string) $request->request->get('_token'))) {
                 return $this->render(
                     'security/email_verification_request.html.twig',
-                    ['email' => $email, 'message' => 'La sesión ha caducado. Vuelve a intentarlo.'],
+                    ['email' => $email, 'message' => 'La sesión ha caducado. Vuelve a intentarlo.', 'message_type' => 'error'],
                     new Response('', Response::HTTP_BAD_REQUEST),
                 );
             }
@@ -87,18 +88,22 @@ final class EmailVerificationController extends AbstractController
                     UrlGeneratorInterface::ABSOLUTE_URL,
                 );
 
-                $this->mailer->send(
-                    $user->email(),
-                    'Verifica tu correo electrónico | Fartura',
-                    sprintf(
-                        "Confirma tu cuenta de Fartura abriendo este enlace:
+                try {
+                    $this->mailer->send(
+                        $user->email(),
+                        'Verifica tu correo electrónico | Fartura',
+                        sprintf(
+                            "Confirma tu cuenta de Fartura abriendo este enlace:
 
 %s
 
 El enlace caduca en 24 horas y solo puede utilizarse una vez.",
-                        $url,
-                    ),
-                );
+                            $url,
+                        ),
+                    );
+                } catch (\RuntimeException) {
+                    // The mailer records a sanitized operational error; keep the response indistinguishable.
+                }
             }
 
             $message = 'Si existe una cuenta pendiente de verificación con ese correo, recibirás un nuevo enlace.';
@@ -107,6 +112,7 @@ El enlace caduca en 24 horas y solo puede utilizarse una vez.",
         return $this->render('security/email_verification_request.html.twig', [
             'email' => $email,
             'message' => $message,
+            'message_type' => $messageType,
         ]);
     }
 

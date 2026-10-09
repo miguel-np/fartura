@@ -11,8 +11,14 @@ final class InMemoryMailer implements Mailer
     /** @var list<array{recipient:string,subject:string,body:string}> */
     private static array $messages = [];
 
+    private static bool $failOnSend = false;
+
     public function send(string $recipient, string $subject, string $body): void
     {
+        if (self::$failOnSend) {
+            throw new \RuntimeException('Simulated transactional email failure.');
+        }
+
         self::$messages[] = [
             'recipient' => $recipient,
             'subject' => $subject,
@@ -35,8 +41,14 @@ final class InMemoryMailer implements Mailer
         return self::$messages[array_key_last(self::$messages)];
     }
 
+    public function failOnSend(bool $fail): void
+    {
+        self::$failOnSend = $fail;
+    }
+
     public function reset(): void
     {
         self::$messages = [];
+        self::$failOnSend = false;
     }
 }
