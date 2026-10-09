@@ -1,5 +1,5 @@
 {% extends 'base.html.twig' %}
-{% block title %}Códigos de recuperación | Fartura{% endblock %}
+{% block title %}{{ 'two_factor.recovery_title'|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
@@ -7,9 +7,9 @@
   <div class="auth-shell auth-shell--single">
     <div class="auth-card">
       <div class="auth-card__header">
-        <span class="section-kicker">Guarda estos códigos</span>
-        <h1 id="recovery-codes-heading">Códigos de recuperación</h1>
-        <p>Cada código solo puede utilizarse una vez y no se volverán a mostrar. Guárdalos fuera de Fartura.</p>
+        <span class="section-kicker">{{ 'two_factor.recovery_kicker'|trans }}</span>
+        <h1 id="recovery-codes-heading">{{ 'two_factor.recovery_heading'|trans }}</h1>
+        <p>{{ 'two_factor.recovery_intro'|trans }}</p>
       </div>
 
       <ul class="auth-code-list">
@@ -19,7 +19,7 @@
       </ul>
 
       <div class="auth-actions">
-        <a class="button auth-submit" href="{{ path('account_security') }}">Continuar</a>
+        <a class="button auth-submit" href="{{ path('account_security') }}">{{ 'two_factor.continue'|trans }}</a>
       </div>
     </div>
   </div>
