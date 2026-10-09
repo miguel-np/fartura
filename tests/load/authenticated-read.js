@@ -3,9 +3,9 @@ import { check, sleep } from 'k6';
 import { parseHTML } from 'k6/html';
 
 const baseUrl = (__ENV.BASE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
-const originMatch = /^https?:\\/\\/(\\[[0-9a-f:.]+\\]|[^/:?#]+)(?::\\d+)?\\/?$/i.exec(baseUrl);
+const originMatch = /^https?:\/\/(\[[0-9a-f:.]+\]|[^/:?#]+)(?::\d+)?\/?$/i.exec(baseUrl);
 if (!originMatch) throw new Error('BASE_URL must be an HTTP(S) origin without a path, query, or fragment.');
-const hostname = originMatch[1].replace(/^\\[|\\]$/g, '').toLowerCase();
+const hostname = originMatch[1].replace(/^\[|\]$/g, '').toLowerCase();
 const targetEnv = (__ENV.LOAD_TARGET_ENV || (['localhost', '127.0.0.1', '::1'].includes(hostname) ? 'local' : '')).toLowerCase();
 const peakVUs = Number(__ENV.LOAD_VUS || 5);
 const users = (__ENV.LOAD_TEST_USERS || '').split(',').map((value) => value.trim()).filter(Boolean);
