@@ -15,6 +15,10 @@ Cada escenario debe ejecutarse contra un commit SHA concreto y registrar resulta
 | Moderar una opinión | Admin/autor | Encontrar contenido, entender estado y ejecutar acción autorizada | Acceso denegado, CSRF, acción destructiva/reversible, feedback | Suite crítica existente; pendiente de ejecutar |
 | Cambiar idioma | Cualquier rol | Conservar ruta y query si existe equivalente; fallback seguro si no | Teclado, enlaces localizados rotos y pérdida de contexto | PR #216 añade cobertura; pendiente de ejecutar |
 
+## Límite de la evidencia automatizada
+
+Los tests E2E verifican contratos observables y regresiones reproducibles, pero no demuestran por sí solos que una persona entienda la jerarquía, el lenguaje o la siguiente acción. La revisión con participantes, los hallazgos reales y su resolución continúan pendientes hasta que exista un registro fechado con tareas, roles, viewport, resultados y evidencias. No cerrar #187 únicamente porque los tests estén definidos o la CI haya aceptado el código.
+
 ## Métricas para evaluación con personas
 Para tareas moderadas/no moderadas, anotar tasa de finalización (éxito solo si se alcanza el resultado), tiempo hasta completar, pasos innecesarios, retrocesos, errores, solicitudes de ayuda y dudas expresadas. No fijar un umbral de tiempo sin medir una primera muestra. Separar observación de usuario, evaluación heurística y verificación automatizada.
 
