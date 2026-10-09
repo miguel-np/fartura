@@ -26,7 +26,7 @@ test.describe('responsive layout resilience', () => {
       const page = await context.newPage();
 
       for (const path of publicPaths) {
-        await page.goto(path, { waitUntil: 'domcontentloaded' });
+        await page.goto(path, { waitUntil: 'networkidle' });
         await assertNoAccidentalHorizontalOverflow(page);
         await expect(page.locator('main#main-content')).toBeVisible();
       }
@@ -37,7 +37,7 @@ test.describe('responsive layout resilience', () => {
 
   test('long editorial content and enlarged text do not widen the document', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.goto('/', { waitUntil: 'networkidle' });
 
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '200%';
