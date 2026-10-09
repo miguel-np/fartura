@@ -341,6 +341,39 @@ login:
   no_account: ¿No tienes cuenta? Regístrate
   forgot_password: ¿Has olvidado tu contraseña?
   verify_email: ¿Necesitas verificar tu correo?
+  story_intro: Tu cocina, tus colecciones y tus recetas guardadas, siempre a mano.
+  story_resume: Retoma tus recetas desde cualquier dispositivo.
+  story_favorites: Guarda favoritos y colecciones.
+  story_security: Protege tu cuenta con controles de seguridad claros.
+  card_kicker: Acceso
+  card_title: Entrar en Fartura
+  card_intro: Introduce tus credenciales para continuar.
+two_factor:
+  title: Verificación de seguridad
+  kicker: Verificación de seguridad
+  heading: Verifica tu identidad
+  intro: Introduce el código de tu aplicación de autenticación o uno de tus códigos de recuperación.
+  code_label: Código
+  submit: Verificar
+  invalid: El código no es válido.
+  rate_limited: Has realizado demasiados intentos. Inténtalo más tarde.
+  password_invalid: La contraseña actual no es válida.
+  second_factor_invalid: El segundo factor no es válido.
+  setup_title: Configurar la autenticación de dos factores
+  setup_heading: Configura la autenticación de dos factores
+  setup_intro: Escanea el URI de aprovisionamiento con tu aplicación TOTP o introduce manualmente el secreto.
+  setup_details_label: Datos de configuración 2FA
+  secret_label: Secreto
+  provisioning_uri_label: URI de aprovisionamiento
+  current_password_label: Contraseña actual
+  code_six_label: Código de 6 dígitos
+  enable: Activar 2FA
+  cancel: Cancelar
+  recovery_title: Códigos de recuperación
+  recovery_kicker: Guarda estos códigos
+  recovery_heading: Códigos de recuperación
+  recovery_intro: Cada código solo puede utilizarse una vez y no se volverán a mostrar. Guárdalos fuera de Fartura.
+  continue: Continuar
 profile:
   kicker: Tu espacio
   intro: Organiza tu actividad de Fartura y modifica tu identidad pública sin mezclarla con tareas de cuenta.

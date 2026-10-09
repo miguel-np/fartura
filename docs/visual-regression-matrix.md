@@ -6,19 +6,19 @@ Esta matriz define una línea base reproducible para inspeccionar la experiencia
 
 - Viewports de referencia: 320, 375, 768, 1280 y 1440 CSS px.
 - Entornos: Chromium automatizado para checks geométricos; revisión manual con teclado y tecnologías de asistencia antes de aprobar cambios visuales.
-- Evidencia automatizada: capturas emitidas por `tests/E2E/visual-regression.spec.js` como artefactos del test. Estas capturas no se comparan por píxel con una baseline versionada.
-- Baseline visual aprobada y capturas antes/después: **pendiente de ejecutar y revisar**.
+- Evidencia automatizada: `tests/E2E/visual-regression.spec.js` captura Home/búsqueda y `tests/E2E/surface-quality.spec.js` cubre rutas públicas, autenticación, ficha de receta cuando hay fixture, espacio personal, seguridad de cuenta y superficies editoriales. Se adjuntan capturas y comprobaciones geométricas al resultado Playwright; no se comparan por píxel con una baseline versionada.
+- Capturas generadas por la suite, revisión humana de diferencias, baseline visual aprobada y evidencia antes/después: **pendiente de ejecutar y revisar**. Una prueba escrita o una captura generada no se considera auditoría visual final.
 
 ## Matriz de superficies
 
 | Superficie | Rol | Estados mínimos | Viewports | Cobertura de este PR | Evidencia/estado |
 |---|---|---|---|---|---|
-| Home | Anónimo / autenticado | normal, imágenes ausentes, listas vacías, carga y error de red | 320, 375, 768, 1280, 1440 | captura + overflow automatizados en Home normal | Implementado; pendiente de ejecución y revisión visual |
-| Búsqueda | Anónimo / autenticado | vacía, resultados, cero resultados, autocomplete cargando/vacío/error | todos | captura + overflow para query vacía y sin coincidencias | Implementado; pendiente de ejecución y revisión visual |
-| Ficha de receta | Anónimo / autenticado | con/sin portada, texto largo, pasos extensos, feedback de acción | todos | revisión manual definida; no se automatiza en este PR | Pendiente |
-| Favoritos y colecciones | Autenticado | vacío, con resultados, filtro sin coincidencias, quitar/guardar | todos | cubierta por pruebas de flujo específicas | Pendiente de ejecución |
-| Perfil y cuenta | Anónimo / autenticado | login incorrecto, formularios inválidos, recuperación, 2FA, privacidad | todos | revisión manual por rol | Pendiente |
-| Editorial | Editor | listado/filtros, crear/editar/traducir, muchos ingredientes/pasos, validación | todos | reutiliza E2E existente; requiere ejecución | Pendiente de ejecución |
+| Home | Anónimo / autenticado | normal, imágenes ausentes, listas vacías, carga y error de red | 320, 375, 768, 1280, 1440 | captura, landmark principal, IDs únicos, alt de imagen y overflow | Automatización añadida; pendiente de ejecución y revisión visual |
+| Búsqueda | Anónimo / autenticado | vacía, resultados, cero resultados, autocomplete cargando/vacío/error | 320, 375, 768, 1280, 1440 | captura de query vacía y sin resultados, estructura y overflow | Automatización añadida; pendiente de ejecución y revisión visual |
+| Ficha de receta | Anónimo / autenticado | con/sin portada, texto largo, pasos extensos, feedback de acción | 320, 375, 768, 1280, 1440 | capturas de una receta publicada si la fixture existe | Condicional a fixture; pendiente de ejecución y revisión visual |
+| Favoritos y colecciones | Usuario autenticado | vacío, con resultados, filtro sin coincidencias, quitar/guardar | 320, 375, 768, 1280, 1440 | capturas y chequeos geométricos con sesión comunitaria | Automatización añadida; estados de datos y revisión visual pendientes |
+| Perfil y cuenta | Anónimo / autenticado | login incorrecto, formularios inválidos, recuperación, seguridad y sesiones | 320, 375, 768, 1280, 1440 | auth pública + perfil/seguridad autenticados; 2FA/privacy requieren ampliar casos | Parcialmente automatizado; ejecución y revisión visual pendientes |
+| Editorial | Editor | listado/filtros, crear/editar/traducir, muchos ingredientes/pasos, validación | 320, 375, 768, 1280, 1440 | capturas de listado y alta autenticados; edición/traducción siguen en suite funcional | Cobertura visual parcial; ejecución y revisión pendientes |
 | Backoffice | Admin | colas vacías/llenas, filtros, tablas anchas, fallo/éxito de moderación | todos | revisión por rol; no simulada como anónimo | Pendiente |
 | Navegación e idioma | Todos | foco, ruta equivalente, fallback, estado activo móvil y desktop | 320, 375, 768, 1280 | prueba E2E independiente en PR #216 | Pendiente de ejecución |
 | Opiniones | Anónimo / autor / moderador | vacío, contenido largo, cuerpo inválido, moderación y denuncia | todos | pruebas funcionales y E2E existentes/ampliadas | Pendiente de ejecución |

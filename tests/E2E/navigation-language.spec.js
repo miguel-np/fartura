@@ -21,3 +21,19 @@ test('locale switch preserves search context and mobile navigation stays labeled
   await expect(mobileNavigation.getByRole('link', { name: 'Perfil', exact: true })).toBeVisible();
   await expect(mobileNavigation.locator('svg[aria-hidden="true"]')).toHaveCount(4);
 });
+
+test('sign-in editorial copy follows the selected locale', async ({ page }) => {
+  await page.goto('/gl/entrar', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('heading', { level: 1, name: 'Entrar', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible();
+  await expect(page.getByText('A túa cociña, as túas coleccións e as túas receitas gardadas, sempre a man.')).toBeVisible();
+  await expect(page.getByText('Introduce as túas credenciais para continuar.')).toBeVisible();
+  await expect(page.getByText('Tu cocina, tus colecciones y tus recetas guardadas, siempre a mano.')).toHaveCount(0);
+
+  await page.goto('/es/acceder', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('heading', { level: 1, name: 'Acceder', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Acceder', exact: true })).toBeVisible();
+  await expect(page.getByText('Tu cocina, tus colecciones y tus recetas guardadas, siempre a mano.')).toBeVisible();
+  await expect(page.getByText('Introduce tus credenciales para continuar.')).toBeVisible();
+  await expect(page.getByText('A túa cociña, as túas coleccións e as túas receitas gardadas, sempre a man.')).toHaveCount(0);
+});

@@ -1,5 +1,6 @@
 {% extends 'base.html.twig' %}
-{% block title %}Verificación 2FA | Fartura{% endblock %}
+{% block head %}<link rel="stylesheet" href="/styles/auth.css">{% endblock %}
+{% block title %}{{ 'two_factor.title'|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
@@ -7,25 +8,25 @@
   <div class="auth-shell auth-shell--single">
     <div class="auth-card">
       <div class="auth-card__header">
-        <span class="section-kicker">Verificación de seguridad</span>
-        <h1 id="two-factor-verify-heading">Verificación de administrador</h1>
-        <p>Introduce el código de tu aplicación de autenticación o un código de recuperación.</p>
+        <span class="section-kicker">{{ 'two_factor.kicker'|trans }}</span>
+        <h1 id="two-factor-verify-heading">{{ 'two_factor.heading'|trans }}</h1>
+        <p>{{ 'two_factor.intro'|trans }}</p>
       </div>
 
       <form class="auth-form" method="post">
         <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id|default('2fa_verify')) }}">
 
         {% if error %}
-          <p id="two-factor-verify-error" class="auth-message auth-message--error" role="alert" aria-live="assertive">{{ error }}</p>
+          <p id="two-factor-verify-error" class="auth-message auth-message--error" role="alert" aria-live="assertive">{{ error|trans }}</p>
         {% endif %}
 
         <div class="auth-field">
-          <label for="code">Código</label>
+          <label for="code">{{ 'two_factor.code_label'|trans }}</label>
           <input id="code" name="code" autocomplete="one-time-code" required{% if error %} aria-describedby="two-factor-verify-error" aria-invalid="true"{% endif %}>
         </div>
 
         <div class="auth-actions">
-          <button class="auth-submit" type="submit">Verificar</button>
+          <button class="auth-submit" type="submit">{{ 'two_factor.submit'|trans }}</button>
         </div>
       </form>
     </div>

@@ -1,5 +1,6 @@
 {% extends 'base.html.twig' %}
-{% block title %}Configurar 2FA | Fartura{% endblock %}
+{% block head %}<link rel="stylesheet" href="/styles/auth.css">{% endblock %}
+{% block title %}{{ 'two_factor.setup_title'|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
@@ -7,19 +8,19 @@
   <div class="auth-shell auth-shell--single">
     <div class="auth-card">
       <div class="auth-card__header">
-        <span class="section-kicker">Seguridad de la cuenta</span>
-        <h1 id="two-factor-setup-heading">Configura la autenticación de dos factores</h1>
-        <p>Escanea el URI de aprovisionamiento con tu aplicación TOTP o introduce manualmente el secreto.</p>
+        <span class="section-kicker">{{ 'two_factor.kicker'|trans }}</span>
+        <h1 id="two-factor-setup-heading">{{ 'two_factor.setup_heading'|trans }}</h1>
+        <p>{{ 'two_factor.setup_intro'|trans }}</p>
       </div>
 
-      <div class="auth-form" aria-label="Datos de configuración 2FA">
+      <div class="auth-form" aria-label="{{ 'two_factor.setup_details_label'|trans }}">
         <div class="auth-field">
-          <label for="two-factor-secret">Secreto</label>
+          <label for="two-factor-secret">{{ 'two_factor.secret_label'|trans }}</label>
           <code id="two-factor-secret" class="auth-code auth-code--secret">{{ secret }}</code>
         </div>
 
         <div class="auth-field">
-          <label for="provisioning-uri">URI de aprovisionamiento</label>
+          <label for="provisioning-uri">{{ 'two_factor.provisioning_uri_label'|trans }}</label>
           <code id="provisioning-uri" class="auth-code">{{ provisioning_uri }}</code>
         </div>
       </div>
@@ -28,25 +29,25 @@
         <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id|default('2fa_setup')) }}">
 
         {% if error %}
-          <p id="two-factor-setup-error" class="auth-message auth-message--error" role="alert" aria-live="assertive">{{ error }}</p>
+          <p id="two-factor-setup-error" class="auth-message auth-message--error" role="alert" aria-live="assertive">{{ error|trans }}</p>
         {% endif %}
 
         {% if require_current_password|default(true) %}
           <div class="auth-field">
-            <label for="current-password">Contraseña actual</label>
+            <label for="current-password">{{ 'two_factor.current_password_label'|trans }}</label>
             <input id="current-password" name="current_password" type="password" autocomplete="current-password" required{% if error %} aria-describedby="two-factor-setup-error" aria-invalid="true"{% endif %}>
           </div>
         {% endif %}
 
         <div class="auth-field">
-          <label for="code">Código de 6 dígitos</label>
+          <label for="code">{{ 'two_factor.code_six_label'|trans }}</label>
           <input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required{% if error %} aria-describedby="two-factor-setup-error" aria-invalid="true"{% endif %}>
         </div>
 
         <div class="auth-actions">
-          <button class="auth-submit" type="submit">Activar 2FA</button>
+          <button class="auth-submit" type="submit">{{ 'two_factor.enable'|trans }}</button>
           <div class="auth-links">
-            <a href="{{ path('account_security') }}">Cancelar</a>
+            <a href="{{ path('account_security') }}">{{ 'two_factor.cancel'|trans }}</a>
           </div>
         </div>
       </form>

@@ -335,12 +335,45 @@ registration:
   verify_before_access: Se a túa conta aínda precisa verificación, completa ese paso antes de acceder. Se xa está verificada, podes acceder directamente ou solicitar outra ligazón se é necesario.
   request_another_link: Solicitar outra ligazón
 login:
-  title: Acceder
-  heading: Acceder
-  submit: Acceder
+  title: Entrar
+  heading: Entrar
+  submit: Entrar
   no_account: Non tes conta? Rexístrate
   forgot_password: Esqueciches o contrasinal?
   verify_email: Precisas verificar o teu correo?
+  story_intro: A túa cociña, as túas coleccións e as túas receitas gardadas, sempre a man.
+  story_resume: Retoma as túas receitas desde calquera dispositivo.
+  story_favorites: Garda favoritos e coleccións.
+  story_security: Protexe a túa conta con controis de seguridade claros.
+  card_kicker: Acceso
+  card_title: Entrar en Fartura
+  card_intro: Introduce as túas credenciais para continuar.
+two_factor:
+  title: Verificación de seguridade
+  kicker: Verificación de seguridade
+  heading: Verifica a túa identidade
+  intro: Introduce o código da túa aplicación de autenticación ou un dos teus códigos de recuperación.
+  code_label: Código
+  submit: Verificar
+  invalid: O código non é válido.
+  rate_limited: Fixeches demasiados intentos. Téntao máis tarde.
+  password_invalid: O contrasinal actual non é válido.
+  second_factor_invalid: O segundo factor non é válido.
+  setup_title: Configurar a autenticación de dous factores
+  setup_heading: Configura a autenticación de dous factores
+  setup_intro: Le o URI de configuración coa túa aplicación TOTP ou introduce o segredo manualmente.
+  setup_details_label: Datos de configuración 2FA
+  secret_label: Segredo
+  provisioning_uri_label: URI de configuración
+  current_password_label: Contrasinal actual
+  code_six_label: Código de 6 díxitos
+  enable: Activar 2FA
+  cancel: Cancelar
+  recovery_title: Códigos de recuperación
+  recovery_kicker: Garda estes códigos
+  recovery_heading: Códigos de recuperación
+  recovery_intro: Cada código só se pode usar unha vez e non volverá mostrarse. Garda os códigos fóra de Fartura.
+  continue: Continuar
 profile:
   kicker: O teu espazo
   intro: Organiza a túa actividade en Fartura e modifica a túa identidade pública sen mesturala coas tarefas da conta.

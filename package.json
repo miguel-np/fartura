@@ -2,7 +2,11 @@
   "name": "fartura-e2e",
   "private": true,
   "scripts": {
-    "check:css-contracts": "node scripts/check-css-contracts.js"
+    "check:css-contracts": "node scripts/check-css-contracts.js",
+    "test:e2e": "playwright test",
+    "test:ux-audit": "playwright test tests/E2E/surface-quality.spec.js tests/E2E/navigation-language.spec.js tests/E2E/motion-accessibility.spec.js tests/E2E/responsive-resilience.spec.js tests/E2E/visual-regression.spec.js"
   },
-  "devDependencies": { "@playwright/test": "1.55.1" }
+  "devDependencies": {
+    "@playwright/test": "1.55.1"
+  }
 }

@@ -1,43 +1,46 @@
 # Arquitectura y mantenimiento CSS
 
-## Orden actual
+## Orden común de carga
 
-`templates/base.html.twig` carga estas hojas en un orden deliberado:
+`templates/base.html.twig` carga las hojas comunes en este orden:
 
 1. `design-system.css`: tokens y aliases globales.
 2. `app.css`: base histórica y layout de la aplicación.
 3. `premium.css`: composición editorial y patrones de interacción.
-4. `backoffice.css`: componentes de operaciones.
+4. El bloque `page_styles`, reservado a estilos de vistas operativas que deben preceder los overrides responsive.
 5. `responsive.css`: ajustes transversales por viewport.
-6. `auth.css`: superficies de identidad y cuenta.
+6. El bloque `head`, donde cada vista añade su hoja de componente si la necesita.
 
-Este orden refleja la cascada real. No debe alterarse ni eliminarse una hoja sin revisar las dependencias visuales y ejecutar la matriz de regresión. La carga global de estilos específicos de backoffice/auth es una deuda de alcance de CSS que puede separarse cuando las plantillas/layouts y sus pruebas permitan verificar rutas, pero no se hace aquí a ciegas.
+Solo las vistas administrativas cargan `backoffice.css` desde `page_styles`; solo las vistas de autenticación y cuenta cargan `auth.css` desde `head`. Así, Home, búsqueda y fichas públicas no transfieren CSS de autenticación ni de backoffice. La ubicación del bloque operativo conserva la precedencia de `responsive.css` sobre el CSS administrativo, y el CSS de autenticación conserva su precedencia de página después de las reglas comunes.
 
 ## Responsabilidad de cada capa
 
-- Tokens, color, spacing, radios, elevación, tipografía y motion pertenecen a `design-system.css`.
-- `app.css` conserva la base existente y las reglas de compatibilidad mientras se migra gradualmente; no se debe reescribir todo el archivo minificado dentro de una issue cosmética.
-- `premium.css` puede definir composición de producto, pero debe consumir tokens existentes y evitar duplicar una primitiva con semántica equivalente.
-- `backoffice.css`, `responsive.css` y `auth.css` deben mantener el alcance de sus componentes; los ajustes responsive no deben introducir una paleta/escala paralela.
+- Tokens, color, espaciado, radios, elevación, tipografía y movimiento pertenecen a `design-system.css`.
+- `app.css` conserva la base existente y las reglas de compatibilidad mientras se migra gradualmente; no se debe reescribir el archivo histórico dentro de una issue cosmética.
+- `premium.css` define composición de producto y debe consumir tokens existentes en vez de duplicar primitivas semánticamente equivalentes.
+- `backoffice.css` y `auth.css` están acotadas a sus plantillas; `responsive.css` contiene invariantes transversales y no introduce una paleta paralela.
 
-## Contratos
+## Contratos automatizados
 
-`scripts/check-css-contracts.js` verifica tres invariantes baratas:
+`scripts/check-css-contracts.js` verifica:
 
-- el orden de los estilos cargados desde la plantilla base;
-- que cada referencia `var(--token)` tenga una definición en las hojas de la aplicación;
-- que existan reglas para los contratos compartidos de tarjeta, encabezados, formulario, estado vacío, tabla y paginación.
+- orden de estilos comunes y ausencia de hojas de autenticación/backoffice en la plantilla base;
+- carga de `auth.css` en las plantillas de cuenta/autenticación que la necesitan;
+- carga de `backoffice.css` en las vistas administrativas;
+- posición del bloque `page_styles` antes de `responsive.css`;
+- resolución de todas las referencias `var(--token)`;
+- existencia de contratos para tarjeta, encabezados, formulario, estado vacío, tabla y paginación.
 
-Ejecutar con `npm run check:css-contracts`. Esta comprobación no sustituye Stylelint, una inspección de especificidad ni Playwright/screenshot review; tampoco detecta conflictos semánticos entre dos reglas que estén bien formadas.
+Ejecutar con `npm run check:css-contracts`. El contrato no sustituye Stylelint, la inspección de especificidad, Playwright ni la revisión de capturas; tampoco detecta conflictos semánticos entre reglas válidas.
 
 ## Reglas para cambios nuevos
 
-1. Preferir tokens y clases de componente semánticas frente a selectores de etiquetas globales o selectores profundamente anidados.
-2. Evitar `!important`; si un override es imprescindible, documentar el motivo y limitar su alcance.
-3. No definir tokens de marca locales a un componente si el design system ya cubre el significado.
-4. Añadir estado focus-visible, disabled, pending, error y reduced-motion cuando el control lo requiera.
-5. No cambiar orden, extraer hojas o compactar selectores sin pruebas y capturas antes/después a 320/375/768/1280/1440px.
+1. Preferir tokens y clases semánticas frente a selectores globales o profundamente anidados.
+2. Evitar `!important`; si un override resulta imprescindible, documentar el motivo y limitar su alcance.
+3. No definir tokens locales si el sistema ya cubre el mismo significado.
+4. Implementar estados de foco, deshabilitado, pendiente, error y `prefers-reduced-motion` cuando proceda.
+5. No alterar la cascada sin pruebas y capturas antes/después a 320, 375, 768, 1280 y 1440 CSS px.
 
-## Limitación de esta entrega
+## Alcance de esta migración
 
-No se ha realizado una refactorización masiva de reglas ni se afirma que haya bajado la especificidad total; el objetivo del cambio es hacer comprobables los contratos y preparar una migración incremental con menos riesgo.
+La carga CSS se ha acotado por ruta, pero no se ha reescrito la cascada histórica ni se afirma que la especificidad global haya disminuido. Las capturas reales y su revisión siguen pendientes para validar la apariencia tras el cambio.

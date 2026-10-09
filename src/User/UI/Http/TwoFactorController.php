@@ -63,7 +63,7 @@ final class TwoFactorController extends AbstractController
                 return $this->render('security/2fa_setup.html.twig', [
                     'secret' => $pending,
                     'provisioning_uri' => $totp->provisioningUri($pending, $user->email()),
-                    'error' => 'Has realizado demasiados intentos. Inténtalo más tarde.',
+                    'error' => 'two_factor.rate_limited',
                     'csrf_token_id' => 'account_2fa_setup',
                 ], new Response('', Response::HTTP_TOO_MANY_REQUESTS));
             }
@@ -73,7 +73,7 @@ final class TwoFactorController extends AbstractController
                 return $this->render('security/2fa_setup.html.twig', [
                     'secret' => $pending,
                     'provisioning_uri' => $totp->provisioningUri($pending, $user->email()),
-                    'error' => 'La contraseña actual no es válida.',
+                    'error' => 'two_factor.password_invalid',
                     'csrf_token_id' => 'account_2fa_setup',
                 ], new Response('', Response::HTTP_UNPROCESSABLE_ENTITY));
             }
@@ -82,7 +82,7 @@ final class TwoFactorController extends AbstractController
                 return $this->render('security/2fa_setup.html.twig', [
                     'secret' => $pending,
                     'provisioning_uri' => $totp->provisioningUri($pending, $user->email()),
-                    'error' => 'El código no es válido.',
+                    'error' => 'two_factor.invalid',
                     'csrf_token_id' => 'account_2fa_setup',
                 ], new Response('', Response::HTTP_UNPROCESSABLE_ENTITY));
             }
@@ -138,7 +138,7 @@ final class TwoFactorController extends AbstractController
             if (!$limit->isAccepted()) {
                 return $this->render(
                     'security/2fa_verify.html.twig',
-                    ['error' => 'Has realizado demasiados intentos. Inténtalo más tarde.', 'csrf_token_id' => 'account_2fa_verify'],
+                    ['error' => 'two_factor.rate_limited', 'csrf_token_id' => 'account_2fa_verify'],
                     new Response('', Response::HTTP_TOO_MANY_REQUESTS),
                 );
             }
@@ -161,7 +161,7 @@ final class TwoFactorController extends AbstractController
 
                 return $this->render(
                     'security/2fa_verify.html.twig',
-                    ['error' => 'Código no válido.', 'csrf_token_id' => 'account_2fa_verify'],
+                    ['error' => 'two_factor.invalid', 'csrf_token_id' => 'account_2fa_verify'],
                     new Response('', Response::HTTP_UNPROCESSABLE_ENTITY),
                 );
             }
@@ -203,13 +203,13 @@ final class TwoFactorController extends AbstractController
 
         $limit = $this->twoFactorLimiter->create($this->rateKey($user, $request))->consume(1);
         if (!$limit->isAccepted()) {
-            $this->addFlash('error', 'Has realizado demasiados intentos. Inténtalo más tarde.');
+            $this->addFlash('error', 'two_factor.rate_limited');
 
             return $this->redirectToRoute('account_security', [], 303);
         }
 
         if (!$this->passwordHasher->isPasswordValid($user, (string) $request->request->get('current_password'))) {
-            $this->addFlash('error', 'La contraseña actual no es válida.');
+            $this->addFlash('error', 'two_factor.password_invalid');
 
             return $this->redirectToRoute('account_security', [], 303);
         }
@@ -221,7 +221,7 @@ final class TwoFactorController extends AbstractController
             : $totp->verify($cipher->decrypt($user->getTwoFactorSecret()), $code);
 
         if (!$valid) {
-            $this->addFlash('error', 'El segundo factor no es válido.');
+            $this->addFlash('error', 'two_factor.second_factor_invalid');
 
             return $this->redirectToRoute('account_security', [], 303);
         }
