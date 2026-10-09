@@ -47,7 +47,7 @@
         </div>
 
         <details class="nav-language">
-          <summary class="nav-language__trigger" aria-label="{{ 'nav.language'|trans }}">
+          <summary class="nav-language__trigger" aria-label="{{ 'nav.language'|trans }}: {{ app.request.locale == 'gl' ? 'Galego' : 'Español' }}">
             <span lang="{{ app.request.locale }}">{{ app.request.locale == 'gl' ? 'Galego' : 'Español' }}</span>
           </summary>
           <div class="nav-language__options">
