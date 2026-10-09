@@ -10,8 +10,9 @@
   const enterLabel = article.dataset.cookingEnterLabel || toggle.textContent.trim();
   const exitLabel = article.dataset.cookingExitLabel || enterLabel;
   const progressTemplate = article.dataset.cookingProgressLabel || '%completed%/%total%';
-  const markLabel = article.dataset.cookingMarkLabel || 'Marcar como completado';
-  const unmarkLabel = article.dataset.cookingUnmarkLabel || 'Marcar como pendiente';
+  const stepLabel = article.dataset.cookingStepLabel || '';
+  const markLabel = article.dataset.cookingMarkLabel || '';
+  const unmarkLabel = article.dataset.cookingUnmarkLabel || '';
 
   const updateProgress = () => {
     const completed = steps.filter((step) => step.getAttribute('aria-pressed') === 'true').length;
@@ -23,9 +24,10 @@
   const updateStep = (step, completed) => {
     step.setAttribute('aria-pressed', completed ? 'true' : 'false');
     const number = step.dataset.cookingStepNumber || '';
+    const stepPrefix = stepLabel ? `${stepLabel} ${number}` : number;
     step.setAttribute(
       'aria-label',
-      `Paso ${number}. ${completed ? unmarkLabel : markLabel}.`,
+      `${stepPrefix}. ${completed ? unmarkLabel : markLabel}.`,
     );
     updateProgress();
   };

@@ -214,7 +214,7 @@ final class EditorialUiController extends AbstractController
             return $this->redirectToRoute('editorial_recipe_list', [], 303);
         }
 
-        $this->addFlash('success', 'Receta publicada correctamente.');
+        $this->addFlash('success', 'editorial.recipe_published');
 
         return $this->redirectToRoute('editorial_recipe_list', [], 303);
     }

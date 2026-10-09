@@ -32,7 +32,7 @@
 
     const fallbackToClipboard = async () => {
       await copyText(url);
-      announce(button.dataset.shareCopiedLabel || 'Enlace copiado');
+      announce(button.dataset.shareCopiedLabel || '');
     };
 
     button.addEventListener('click', async () => {
@@ -43,7 +43,7 @@
               title: button.dataset.shareTitle || document.title,
               url,
             });
-            announce(button.dataset.shareSharedLabel || 'Receta compartida.');
+            announce(button.dataset.shareSharedLabel || '');
             window.FarturaAnalytics?.track('recipe_shared', {
               recipe_id: button.dataset.analyticsRecipeId,
               locale: button.dataset.analyticsLocale || document.documentElement.lang || 'es',
@@ -63,7 +63,7 @@
           locale: button.dataset.analyticsLocale || document.documentElement.lang || 'es',
         });
       } catch (error) {
-        announce(button.dataset.shareErrorLabel || 'No se ha podido compartir ni copiar el enlace.');
+        announce(button.dataset.shareErrorLabel || '');
       }
     });
   });
@@ -106,7 +106,7 @@
       modalProgressLabel.textContent = template.replace('%current%', activeStep).replace('%total%', steps.length);
     }
     if (prevButton) prevButton.disabled = activeStep === 1;
-    if (nextButton) nextButton.textContent = activeStep === steps.length ? '✓' : nextButton.dataset.nextLabel || 'Siguiente';
+    if (nextButton) nextButton.textContent = activeStep === steps.length ? '✓' : nextButton.dataset.nextLabel || '';
     window.localStorage.setItem(storageKey, String(activeStep));
   };
 

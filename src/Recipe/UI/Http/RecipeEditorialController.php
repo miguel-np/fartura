@@ -14,6 +14,7 @@ use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Recipe\UI\Http\Request\RecipeCreateRequest;
 use App\Shared\Security\PublicProfileUserInterface;
+use App\Shared\UI\Http\ApiErrorLocalizer;
 use App\Shared\UI\Http\ApiErrorResponse;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use InvalidArgumentException;
@@ -41,6 +42,7 @@ final class RecipeEditorialController
         private readonly RecipeVersionFactory $versionFactory,
         private readonly RecipeLocalizationFactory $localizationFactory,
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
+        private readonly ApiErrorLocalizer $apiErrorLocalizer,
     ) {}
 
     #[Route('/api/editor/recipes', name: 'editor_recipe_create', methods: ['POST'], format: 'json')]
@@ -89,14 +91,14 @@ final class RecipeEditorialController
         PublicProfileUserInterface $user,
     ): JsonResponse {
         if (!$this->isValidCsrfToken($request, 'editor_recipe_translation_save')) {
-            return ApiErrorResponse::create(403, 'forbidden', 'You are not allowed to perform this action.');
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(403, 'forbidden', $this->apiErrorLocalizer->translate($request, 'api_error.forbidden')), $request);
         }
 
         $recipe = $this->ownedRecipe($id, $user);
 
         $versions = $recipe->versions();
         if ([] === $versions) {
-            return ApiErrorResponse::create(409, 'conflict', 'The recipe cannot be published in its current state.');
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.recipe_unpublishable')), $request);
         }
 
         $latest = $versions[count($versions) - 1];
@@ -104,9 +106,9 @@ final class RecipeEditorialController
             $translation = $this->localizationFactory->create($recipe, $latest, $locale, $request->toArray());
             $this->localizations->save($translation);
         } catch (InvalidArgumentException $exception) {
-            return ApiErrorResponse::create(422, 'validation_failed', 'Translation data is invalid.');
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(422, 'validation_failed', $this->apiErrorLocalizer->translate($request, 'api_error.translation_invalid')), $request);
         } catch (UniqueConstraintViolationException) {
-            return ApiErrorResponse::create(409, 'conflict', 'Recipe slug is already in use for this locale.');
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.recipe_slug_conflict')), $request);
         }
 
         return new JsonResponse(['id' => $id, 'locale' => $locale, 'status' => 'draft'], 201);
@@ -116,11 +118,11 @@ final class RecipeEditorialController
     public function publish(string $id, Request $request, #[CurrentUser] PublicProfileUserInterface $user): JsonResponse
     {
         if (null === $user->publicDisplayName()) {
-            return ApiErrorResponse::create(409, 'conflict', 'A public display name is required before publishing recipes.');
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.public_name_required')), $request);
         }
 
         if (!$this->isValidCsrfToken($request, 'editorial_recipe_publish')) {
-            return ApiErrorResponse::create(403, 'forbidden', 'You are not allowed to perform this action.');
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(403, 'forbidden', $this->apiErrorLocalizer->translate($request, 'api_error.forbidden')), $request);
         }
 
         $recipe = $this->ownedRecipe($id, $user);
@@ -136,7 +138,7 @@ final class RecipeEditorialController
             $recipe->publishVersion($latest->versionNumber());
             $this->recipes->publish($recipe, $latest->versionNumber(), 'es');
         } catch (InvalidArgumentException $exception) {
-            return ApiErrorResponse::create(409, 'conflict', 'The recipe cannot be published in its current state.');
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.recipe_unpublishable')), $request);
         } catch (UniqueConstraintViolationException) {
             throw new ConflictHttpException('Recipe publication conflicted with another concurrent publication. Retry.');
         }
@@ -153,18 +155,18 @@ final class RecipeEditorialController
         PublicProfileUserInterface $user,
     ): JsonResponse {
         if (null === $user->publicDisplayName()) {
-            return ApiErrorResponse::create(409, 'conflict', 'A public display name is required before publishing recipes.');
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.public_name_required')), $request);
         }
 
         if (!$this->isValidCsrfToken($request, 'editor_recipe_translation_publish')) {
-            return ApiErrorResponse::create(403, 'forbidden', 'You are not allowed to perform this action.');
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(403, 'forbidden', $this->apiErrorLocalizer->translate($request, 'api_error.forbidden')), $request);
         }
 
         $recipe = $this->ownedRecipe($id, $user);
 
         $versions = $recipe->versions();
         if ([] === $versions) {
-            return ApiErrorResponse::create(409, 'conflict', 'The recipe cannot be published in its current state.');
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.recipe_unpublishable')), $request);
         }
 
         $latest = $versions[count($versions) - 1];
@@ -172,14 +174,14 @@ final class RecipeEditorialController
             if (RecipeStatus::Draft === $latest->status()) {
                 $recipe->publishVersion($latest->versionNumber());
             } elseif (RecipeStatus::Published !== $latest->status()) {
-                return ApiErrorResponse::create(409, 'conflict', 'Only the current recipe version can be published.');
+                return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.current_version_only')), $request);
             }
 
             $this->recipes->publish($recipe, $latest->versionNumber(), $locale);
         } catch (InvalidArgumentException $exception) {
-            return ApiErrorResponse::create(409, 'conflict', 'The recipe cannot be published in its current state.');
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.recipe_unpublishable')), $request);
         } catch (UniqueConstraintViolationException) {
-            return ApiErrorResponse::create(409, 'conflict', 'Recipe publication conflicted with another concurrent publication. Retry.');
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.publication_conflict')), $request);
         }
 
         return new JsonResponse(['id' => $id, 'status' => 'published', 'locale' => $locale]);

@@ -8,6 +8,7 @@ use App\Media\Application\Port\MediaAssetRepository;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Shared\Security\IdentifiableUserInterface;
+use App\Shared\UI\Http\ApiErrorLocalizer;
 use App\Shared\UI\Http\ApiErrorResponse;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -23,6 +24,7 @@ final readonly class RecipeCoverMediaController
     public function __construct(
         private RecipeRepository $recipes,
         private MediaAssetRepository $assets,
+        private ApiErrorLocalizer $apiErrorLocalizer,
     ) {}
 
     #[Route('/api/editor/recipes/{recipeId}/cover', name: 'editor_recipe_cover_media', methods: ['PUT', 'DELETE'])]
@@ -35,7 +37,7 @@ final readonly class RecipeCoverMediaController
         }
 
         if (null === $recipe || $recipe->authorId() !== $user->getUserId()) {
-            return ApiErrorResponse::create(Response::HTTP_NOT_FOUND, 'not_found', 'Recipe not found.');
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(Response::HTTP_NOT_FOUND, 'not_found', $this->apiErrorLocalizer->translate($request, 'api_error.recipe_not_found')), $request);
         }
 
         if ('DELETE' === $request->getMethod()) {
@@ -48,26 +50,26 @@ final readonly class RecipeCoverMediaController
         try {
             $payload = json_decode($request->getContent(), true, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
-            return ApiErrorResponse::create(400, 'invalid_json', 'Request body contains invalid JSON.');
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(400, 'invalid_json', $this->apiErrorLocalizer->translate($request, 'api_error.invalid_json')), $request);
         }
 
         $mediaAssetId = is_array($payload) ? ($payload['mediaAssetId'] ?? null) : null;
         if (!is_string($mediaAssetId) || '' === trim($mediaAssetId)) {
-            return ApiErrorResponse::create(Response::HTTP_UNPROCESSABLE_ENTITY, 'validation_failed', 'mediaAssetId is required.');
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(Response::HTTP_UNPROCESSABLE_ENTITY, 'validation_failed', $this->apiErrorLocalizer->translate($request, 'api_error.media_id_required')), $request);
         }
 
         $asset = $this->assets->get($mediaAssetId);
         if (null === $asset || $asset->uploaderId() !== $user->getUserId()) {
-            return ApiErrorResponse::create(Response::HTTP_NOT_FOUND, 'not_found', 'Media asset not found.');
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(Response::HTTP_NOT_FOUND, 'not_found', $this->apiErrorLocalizer->translate($request, 'api_error.media_not_found')), $request);
         }
         if ('ready' !== $asset->status()->value) {
-            return ApiErrorResponse::create(Response::HTTP_CONFLICT, 'conflict', 'Media asset is not ready.');
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(Response::HTTP_CONFLICT, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.media_not_ready')), $request);
         }
 
         try {
             $recipe->attachCoverMedia($mediaAssetId);
         } catch (InvalidArgumentException) {
-            return ApiErrorResponse::create(Response::HTTP_UNPROCESSABLE_ENTITY, 'validation_failed', 'The selected media asset cannot be used as a recipe cover.');
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(Response::HTTP_UNPROCESSABLE_ENTITY, 'validation_failed', $this->apiErrorLocalizer->translate($request, 'api_error.cover_media_invalid')), $request);
         }
 
         $this->recipes->save($recipe);

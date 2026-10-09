@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 {% block head %}<link rel="stylesheet" href="/styles/auth.css">{% endblock %}
 
-{% block title %}Verificar correo | Fartura{% endblock %}
+{% block title %}{{ 'auth_flow.email_verification_title'|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block body %}
@@ -9,28 +9,28 @@
   <div class="auth-shell auth-shell--single">
     <div class="auth-card">
       <div class="auth-card__header">
-        <span class="section-kicker">Cuenta</span>
-        <h1 id="email-verification-heading">Verificar correo electrónico</h1>
-        <p>Te enviaremos un nuevo enlace para confirmar que esta dirección te pertenece.</p>
+        <span class="section-kicker">{{ 'account_security.kicker_account'|trans }}</span>
+        <h1 id="email-verification-heading">{{ 'auth_flow.email_verification_heading'|trans }}</h1>
+        <p>{{ 'auth_flow.email_verification_intro'|trans }}</p>
       </div>
 
       <form class="auth-form" method="post" action="{{ path('app_email_verification_request') }}" novalidate>
         <input type="hidden" name="_token" value="{{ csrf_token('email_verification_request') }}">
 
         {% if message %}
-          <p id="email-verification-message" class="{{ message_type|default('success') == 'error' ? 'auth-message auth-message--error' : 'auth-message auth-message--success' }}" role="{{ message_type|default('success') == 'error' ? 'alert' : 'status' }}" aria-live="{{ message_type|default('success') == 'error' ? 'assertive' : 'polite' }}">{{ message }}</p>
+          <p id="email-verification-message" class="{{ message_type|default('success') == 'error' ? 'auth-message auth-message--error' : 'auth-message auth-message--success' }}" role="{{ message_type|default('success') == 'error' ? 'alert' : 'status' }}" aria-live="{{ message_type|default('success') == 'error' ? 'assertive' : 'polite' }}">{{ message|trans }}</p>
         {% endif %}
 
         <div class="auth-field">
-          <label for="verification-email">Correo electrónico</label>
+          <label for="verification-email">{{ 'auth_flow.email'|trans }}</label>
           <input id="verification-email" name="email" type="email" value="{{ email }}" autocomplete="email" required{% if message %} aria-describedby="email-verification-message"{% endif %}>
         </div>
 
         <div class="auth-actions">
-          <button class="auth-submit" type="submit">Enviar enlace</button>
+          <button class="auth-submit" type="submit">{{ 'auth_flow.send_link'|trans }}</button>
           <div class="auth-links">
-            <a href="{{ path('app_login') }}">Volver al acceso</a>
-            <a href="{{ path('app_register') }}">Crear una cuenta</a>
+            <a href="{{ path('app_login') }}">{{ 'auth_flow.back_to_access'|trans }}</a>
+            <a href="{{ path('app_register') }}">{{ 'auth_flow.create_account'|trans }}</a>
           </div>
         </div>
       </form>

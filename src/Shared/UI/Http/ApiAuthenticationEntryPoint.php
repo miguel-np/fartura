@@ -15,15 +15,19 @@ final class ApiAuthenticationEntryPoint implements AuthenticationEntryPointInter
 {
     public function __construct(
         private readonly UrlGeneratorInterface $urlGenerator,
+        private readonly ApiErrorLocalizer $apiErrorLocalizer,
     ) {}
 
     public function start(Request $request, ?AuthenticationException $authException = null): Response
     {
         if (str_starts_with($request->getPathInfo(), '/api/')) {
-            return ApiErrorResponse::create(
-                Response::HTTP_UNAUTHORIZED,
-                'authentication_required',
-                'Authentication is required.',
+            return $this->apiErrorLocalizer->localize(
+                ApiErrorResponse::create(
+                    Response::HTTP_UNAUTHORIZED,
+                    'authentication_required',
+                    $this->apiErrorLocalizer->translate($request, 'api_error.authentication_required'),
+                ),
+                $request,
             );
         }
 

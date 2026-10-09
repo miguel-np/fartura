@@ -25,6 +25,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[IsGranted('ROLE_USER')]
 final class AccountSecurityController extends AbstractController
@@ -42,6 +43,7 @@ final class AccountSecurityController extends AbstractController
         private readonly RateLimiterFactoryInterface $accountSecurityLimiter,
         #[Autowire(service: 'monolog.logger.security')]
         private readonly LoggerInterface $securityLogger,
+        private readonly TranslatorInterface $translator,
     ) {}
 
     #[Route(path: ['es' => '/es/cuenta/seguridad', 'gl' => '/gl/conta/seguridade'], name: 'account_security', methods: ['GET'])]
@@ -64,13 +66,13 @@ final class AccountSecurityController extends AbstractController
         $confirmation = (string) $request->request->get('new_password_confirmation');
 
         if (!$this->passwordHasher->isPasswordValid($user, (string) $request->request->get('current_password'))) {
-            $this->addFlash('error', 'La contraseña actual no es válida.');
+            $this->addFlash('error', $this->translator->trans('account_security.current_password_invalid'));
 
             return $this->redirectToRoute('account_security', [], 303);
         }
 
         if (mb_strlen($newPassword) < 12 || $newPassword !== $confirmation) {
-            $this->addFlash('error', 'La nueva contraseña debe tener al menos 12 caracteres y coincidir en ambos campos.');
+            $this->addFlash('error', $this->translator->trans('account_security.password_policy_invalid'));
 
             return $this->redirectToRoute('account_security', [], 303);
         }
@@ -103,25 +105,25 @@ final class AccountSecurityController extends AbstractController
 
         $newEmail = mb_strtolower(trim((string) $request->request->get('new_email')));
         if (!$this->passwordHasher->isPasswordValid($user, (string) $request->request->get('current_password'))) {
-            $this->addFlash('error', 'La contraseña actual no es válida.');
+            $this->addFlash('error', $this->translator->trans('account_security.current_password_invalid'));
 
             return $this->redirectToRoute('account_security', [], 303);
         }
 
         if (false === filter_var($newEmail, FILTER_VALIDATE_EMAIL)) {
-            $this->addFlash('error', 'Introduce un correo electrónico válido.');
+            $this->addFlash('error', $this->translator->trans('account_security.email_invalid'));
 
             return $this->redirectToRoute('account_security', [], 303);
         }
 
         if ($newEmail === $user->email()) {
-            $this->addFlash('error', 'El nuevo correo debe ser distinto del actual.');
+            $this->addFlash('error', $this->translator->trans('account_security.email_unchanged'));
 
             return $this->redirectToRoute('account_security', [], 303);
         }
 
         if (null !== $this->entityManager->getRepository(UserRecord::class)->findOneBy(['email' => $newEmail])) {
-            $this->addFlash('error', 'Ese correo electrónico ya está en uso.');
+            $this->addFlash('error', $this->translator->trans('account_security.email_in_use'));
 
             return $this->redirectToRoute('account_security', [], 303);
         }
@@ -140,11 +142,8 @@ final class AccountSecurityController extends AbstractController
         try {
             $this->mailer->send(
                 $user->email(),
-                'Verifica tu nuevo correo electrónico | Fartura',
-                sprintf(
-                    "Has cambiado el correo de tu cuenta de Fartura.\n\nConfirma el nuevo correo abriendo este enlace:\n\n%s\n\nEl enlace caduca en 24 horas y solo puede utilizarse una vez.",
-                    $url,
-                ),
+                $this->translator->trans('auth_flow.email_verify_changed_subject'),
+                $this->translator->trans('auth_flow.email_verify_changed_body', ['%url%' => $url]),
             );
         } catch (\RuntimeException $exception) {
             $emailQueued = false;
@@ -162,9 +161,9 @@ final class AccountSecurityController extends AbstractController
         $request->getSession()->clear();
         $this->tokenStorage->setToken(null);
         if ($emailQueued) {
-            $this->addFlash('success', 'Hemos enviado un enlace de verificación al nuevo correo.');
+            $this->addFlash('success', $this->translator->trans('account_security.email_change_sent'));
         } else {
-            $this->addFlash('error', 'El correo se ha cambiado, pero no se ha podido encolar el enlace. Solicita un nuevo enlace de verificación.');
+            $this->addFlash('error', $this->translator->trans('account_security.email_change_enqueue_failed'));
         }
 
         return $this->redirectToRoute('app_login', [], 303);
@@ -198,7 +197,7 @@ final class AccountSecurityController extends AbstractController
             return $this->redirectToRoute('app_login', [], 303);
         }
 
-        $this->addFlash('success', $revoked ? 'Sesión revocada.' : 'La sesión ya no estaba activa.');
+        $this->addFlash('success', $this->translator->trans($revoked ? 'account_security.session_revoked' : 'account_security.session_inactive'));
 
         return $this->redirectToRoute('account_security', [], 303);
     }
@@ -236,7 +235,7 @@ final class AccountSecurityController extends AbstractController
             return true;
         }
 
-        $this->addFlash('error', 'Has realizado demasiados cambios de seguridad. Inténtalo más tarde.');
+        $this->addFlash('error', $this->translator->trans('account_security.security_changes_limited'));
 
         return false;
     }
@@ -256,7 +255,7 @@ final class AccountSecurityController extends AbstractController
         }
 
         if (!$valid) {
-            $this->addFlash('error', 'El segundo factor no es válido.');
+            $this->addFlash('error', $this->translator->trans('account_security.second_factor_invalid'));
 
             return false;
         }

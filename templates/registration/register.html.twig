@@ -10,19 +10,19 @@
     <div class="auth-story">
       <span class="auth-story__eyebrow">Fartura</span>
       <h1 id="registration-page-heading">{{ 'registration.heading'|trans }}</h1>
-      <p>Un espacio propio para cocinar mejor, guardar lo que te gusta y construir tu recetario.</p>
+      <p>{{ 'registration.story_intro'|trans }}</p>
       <ul class="auth-story__list">
-        <li>Tu perfil queda separado de tus publicaciones públicas.</li>
-        <li>La verificación de correo forma parte del acceso seguro.</li>
-        <li>Puedes activar 2FA y gestionar tus sesiones después.</li>
+        <li>{{ 'registration.story_profile'|trans }}</li>
+        <li>{{ 'registration.story_verification'|trans }}</li>
+        <li>{{ 'registration.story_security'|trans }}</li>
       </ul>
     </div>
 
     <div class="auth-card">
       <div class="auth-card__header">
-        <span class="section-kicker">Tu espacio</span>
-        <h2>Crear una cuenta</h2>
-        <p>Empieza con lo imprescindible. Podrás completar tu perfil más adelante.</p>
+        <span class="section-kicker">{{ 'registration.space_kicker'|trans }}</span>
+        <h2>{{ 'registration.create_card_title'|trans }}</h2>
+        <p>{{ 'registration.create_card_intro'|trans }}</p>
       </div>
 
       <form class="auth-form" method="post" action="{{ path('app_register') }}" novalidate>

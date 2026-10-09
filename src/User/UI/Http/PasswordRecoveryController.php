@@ -22,6 +22,7 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class PasswordRecoveryController extends AbstractController
 {
@@ -36,6 +37,7 @@ final class PasswordRecoveryController extends AbstractController
         private readonly RateLimiterFactoryInterface $passwordResetLimiter,
         #[Autowire(service: 'monolog.logger.security')]
         private readonly LoggerInterface $securityLogger,
+        private readonly TranslatorInterface $translator,
     ) {}
 
     #[Route('/recuperar-contrasena', name: 'app_password_reset_request', methods: ['GET', 'POST'])]
@@ -50,7 +52,7 @@ final class PasswordRecoveryController extends AbstractController
             if (!$limit->isAccepted()) {
                 return $this->render(
                     'security/password_reset_request.html.twig',
-                    ['email' => $email, 'message' => 'Has realizado demasiadas solicitudes. Inténtalo de nuevo más tarde.', 'message_type' => 'error'],
+                    ['email' => $email, 'message' => 'auth_flow.rate_limited', 'message_type' => 'error'],
                     $this->rateLimitedResponse($limit->getRetryAfter()->getTimestamp() - time()),
                 );
             }
@@ -58,7 +60,7 @@ final class PasswordRecoveryController extends AbstractController
             if (!$this->isCsrfTokenValid('password_reset_request', (string) $request->request->get('_token'))) {
                 return $this->render(
                     'security/password_reset_request.html.twig',
-                    ['email' => $email, 'message' => 'La sesión ha caducado. Vuelve a intentarlo.', 'message_type' => 'error'],
+                    ['email' => $email, 'message' => 'auth_flow.session_expired', 'message_type' => 'error'],
                     new Response('', Response::HTTP_BAD_REQUEST),
                 );
             }
@@ -79,18 +81,15 @@ final class PasswordRecoveryController extends AbstractController
                 try {
                     $this->mailer->send(
                         $user->email(),
-                        'Recupera tu contraseña | Fartura',
-                        sprintf(
-                            "Solicitaste restablecer la contraseña de tu cuenta de Fartura.\n\nAbre este enlace para elegir una nueva contraseña:\n\n%s\n\nEl enlace caduca en 1 hora y solo puede utilizarse una vez.\n\nSi no has solicitado este cambio, ignora este mensaje.",
-                            $url,
-                        ),
+                        $this->translator->trans('auth_flow.email_password_reset_subject'),
+                        $this->translator->trans('auth_flow.email_password_reset_body', ['%url%' => $url]),
                     );
                 } catch (\RuntimeException) {
                     // The mailer records a sanitized operational error; keep the response indistinguishable.
                 }
             }
 
-            $message = 'Si existe una cuenta con ese correo, recibirás un enlace para continuar. Revisa también la carpeta de spam.';
+            $message = 'auth_flow.password_reset_generic_success';
         }
 
         return $this->render('security/password_reset_request.html.twig', [
@@ -119,7 +118,7 @@ final class PasswordRecoveryController extends AbstractController
                     'security/password_reset.html.twig',
                     [
                         'token' => $token,
-                        'error' => 'La sesión ha caducado. Vuelve a intentarlo.',
+                        'error' => 'auth_flow.session_expired',
                         'two_factor_required' => $user->isTwoFactorEnabled(),
                     ],
                     new Response('', Response::HTTP_BAD_REQUEST),
@@ -132,7 +131,7 @@ final class PasswordRecoveryController extends AbstractController
                     'security/password_reset.html.twig',
                     [
                         'token' => $token,
-                        'error' => 'Has realizado demasiados intentos. Inténtalo más tarde.',
+                        'error' => 'auth_flow.rate_limited',
                         'two_factor_required' => $user->isTwoFactorEnabled(),
                     ],
                     new Response('', Response::HTTP_TOO_MANY_REQUESTS),
@@ -148,7 +147,7 @@ final class PasswordRecoveryController extends AbstractController
                     'security/password_reset.html.twig',
                     [
                         'token' => $token,
-                        'error' => 'Necesitas verificar el segundo factor para restablecer esta cuenta.',
+                        'error' => 'auth_flow.password_reset_second_factor_required',
                         'two_factor_required' => true,
                     ],
                     new Response('', Response::HTTP_UNPROCESSABLE_ENTITY),
@@ -163,7 +162,7 @@ final class PasswordRecoveryController extends AbstractController
                     'security/password_reset.html.twig',
                     [
                         'token' => $token,
-                        'error' => 'La nueva contraseña debe tener al menos 12 caracteres y coincidir en ambos campos.',
+                        'error' => 'auth_flow.password_policy_invalid',
                         'two_factor_required' => $user->isTwoFactorEnabled(),
                     ],
                     new Response('', Response::HTTP_UNPROCESSABLE_ENTITY),

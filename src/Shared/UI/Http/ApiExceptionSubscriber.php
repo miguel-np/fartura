@@ -20,6 +20,7 @@ final class ApiExceptionSubscriber implements EventSubscriberInterface
 {
     public function __construct(
         private readonly LoggerInterface $logger,
+        private readonly ApiErrorLocalizer $apiErrorLocalizer,
     ) {}
 
     public static function getSubscribedEvents(): array
@@ -40,7 +41,7 @@ final class ApiExceptionSubscriber implements EventSubscriberInterface
         $exception = $event->getThrowable();
         $status = $this->statusCode($exception);
         $code = $this->errorCode($status);
-        $message = $this->publicMessage($status);
+        $message = $this->apiErrorLocalizer->translate($request, $this->publicMessageKey($status));
         /** @var array{fields?: array<string, list<string>>, retryAfter?: string} $details */
         $details = [];
         $responseHeaders = [];
@@ -61,7 +62,11 @@ final class ApiExceptionSubscriber implements EventSubscriberInterface
         if (null !== $validationFailure) {
             $violations = [];
             foreach ($validationFailure->getViolations() as $violation) {
-                $violations[(string) $violation->getPropertyPath()][] = (string) $violation->getMessage();
+                $violations[(string) $violation->getPropertyPath()][] = $this->apiErrorLocalizer->translateValidator(
+                    $request,
+                    (string) ($violation->getMessageTemplate() ?? $violation->getMessage()),
+                    $violation->getParameters(),
+                );
             }
             if ([] !== $violations) {
                 $details['fields'] = $violations;
@@ -70,7 +75,7 @@ final class ApiExceptionSubscriber implements EventSubscriberInterface
 
         if ($this->containsInvalidJson($exception)) {
             $code = 'invalid_json';
-            $message = 'Request body contains invalid JSON.';
+            $message = $this->apiErrorLocalizer->translate($request, 'api_error.invalid_json');
         }
 
         if ($status >= 500) {
@@ -81,7 +86,7 @@ final class ApiExceptionSubscriber implements EventSubscriberInterface
             ]);
         }
 
-        $event->setResponse(ApiErrorResponse::create($status, $code, $message, $details, $responseHeaders));
+        $event->setResponse($this->apiErrorLocalizer->localize(ApiErrorResponse::create($status, $code, $message, $details, $responseHeaders), $request));
     }
 
     private function statusCode(\Throwable $exception): int
@@ -123,23 +128,21 @@ final class ApiExceptionSubscriber implements EventSubscriberInterface
         };
     }
 
-    private function publicMessage(int $status): string
+    private function publicMessageKey(int $status): string
     {
         return match ($status) {
-            400 => 'Request is invalid.',
-            401 => 'Authentication is required.',
-            403 => 'You are not allowed to perform this action.',
-            404 => 'Resource not found.',
-            405 => 'HTTP method is not allowed for this resource.',
-            409 => 'Request conflicts with the current resource state.',
-            410 => 'The requested resource is no longer available.',
-            413 => 'Request payload is too large.',
-            415 => 'Unsupported request content type.',
-            422 => 'Request validation failed.',
-            429 => 'Too many requests. Try again later.',
-            default => $status >= 500
-                ? 'An unexpected server error occurred.'
-                : 'The request could not be completed.',
+            400 => 'api_error.bad_request',
+            401 => 'api_error.authentication_required',
+            403 => 'api_error.forbidden',
+            404 => 'api_error.not_found',
+            405 => 'api_error.method_not_allowed',
+            409 => 'api_error.conflict',
+            410 => 'api_error.resource_gone',
+            413 => 'api_error.payload_too_large',
+            415 => 'api_error.unsupported_media_type',
+            422 => 'api_error.validation_failed',
+            429 => 'api_error.rate_limited',
+            default => $status >= 500 ? 'api_error.internal_error' : 'api_error.request_failed',
         };
     }
 
