@@ -348,6 +348,17 @@ login:
   card_kicker: Acceso
   card_title: Entrar en Fartura
   card_intro: Introduce tus credenciales para continuar.
+two_factor:
+  title: Verificación de seguridad
+  kicker: Verificación de seguridad
+  heading: Verifica tu identidad
+  intro: Introduce el código de tu aplicación de autenticación o uno de tus códigos de recuperación.
+  code_label: Código
+  submit: Verificar
+  invalid: El código no es válido.
+  rate_limited: Has realizado demasiados intentos. Inténtalo más tarde.
+  password_invalid: La contraseña actual no es válida.
+  second_factor_invalid: El segundo factor no es válido.
 profile:
   kicker: Tu espacio
   intro: Organiza tu actividad de Fartura y modifica tu identidad pública sin mezclarla con tareas de cuenta.
