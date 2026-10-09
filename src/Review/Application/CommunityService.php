@@ -135,13 +135,21 @@ final class CommunityService
             throw new InvalidArgumentException('Rating must be between 1 and 5.');
         }
 
+        $body = trim((string) $body);
+        if ('' === $body) {
+            throw new InvalidArgumentException('Review body is required.');
+        }
+        if (mb_strlen($body) > 5000) {
+            throw new InvalidArgumentException('Review body exceeds 5000 characters.');
+        }
+
         $id = Uuid::v7()->toRfc4122();
         $this->connection->insert('recipe_review', [
             'id' => $id,
             'user_id' => $this->userId($userEmail),
             'recipe_id' => $recipeId,
             'rating' => $rating,
-            'body' => null === $body ? null : trim($body),
+            'body' => $body,
             'status' => 'published',
             'created_at' => (new DateTimeImmutable())->format('Y-m-d H:i:s'),
         ]);
@@ -221,6 +229,14 @@ final class CommunityService
             throw new InvalidArgumentException('Rating must be between 1 and 5.');
         }
 
+        $body = trim((string) $body);
+        if ('' === $body) {
+            throw new InvalidArgumentException('Review body is required.');
+        }
+        if (mb_strlen($body) > 5000) {
+            throw new InvalidArgumentException('Review body exceeds 5000 characters.');
+        }
+
         $updated = $this->connection->executeStatement(
             "UPDATE recipe_review
              SET rating = :rating,
@@ -229,7 +245,7 @@ final class CommunityService
              WHERE id = :id AND recipe_id = :recipe AND user_id = :user",
             [
                 'rating' => $rating,
-                'body' => null === $body ? null : trim($body),
+                'body' => $body,
                 'id' => $reviewId,
                 'recipe' => $recipeId,
                 'user' => $this->userId($userEmail),
