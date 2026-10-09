@@ -62,7 +62,7 @@ El restore drill debe ejecutarse al menos mensualmente y después de cambios imp
 Cuando la copia remota esté habilitada, `ops/restore-remote-backup.sh` descarga un dump elegido explícitamente, verifica el sidecar SHA-256, valida que PostgreSQL pueda inspeccionar el archivo y ejecuta el restore drill aislado:
 
 ```bash
-./ops/restore-remote-backup.sh fartura-20261009T020000Z.dump
+sh ./ops/restore-remote-backup.sh fartura-20261009T020000Z.dump
 ```
 
 El nombre debe coincidir exactamente con un backup existente bajo el prefijo configurado. El archivo se descarga a un directorio temporal con permisos restringidos y se elimina al terminar; si quieres conservar evidencia, copia el resultado del drill y su registro operativo fuera de ese directorio. Esta herramienta confirma la integridad por checksum y la restauración del esquema en PostgreSQL efímero, pero no prueba por sí sola una restauración completa de producción con DNS, secretos, media y tráfico real.
