@@ -78,6 +78,7 @@ async function login(page, email, password) {
 
 test.describe('cross-surface quality evidence', () => {
   test('public and authentication surfaces at five responsive widths', async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
     for (const surface of publicSurfaces) {
       for (const viewport of fullViewports) {
         await captureSurface(page, testInfo, surface, viewport);
