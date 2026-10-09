@@ -359,6 +359,21 @@ two_factor:
   rate_limited: Fixeches demasiados intentos. Téntao máis tarde.
   password_invalid: O contrasinal actual non é válido.
   second_factor_invalid: O segundo factor non é válido.
+  setup_title: Configurar a autenticación de dous factores
+  setup_heading: Configura a autenticación de dous factores
+  setup_intro: Le o URI de configuración coa túa aplicación TOTP ou introduce o segredo manualmente.
+  setup_details_label: Datos de configuración 2FA
+  secret_label: Segredo
+  provisioning_uri_label: URI de configuración
+  current_password_label: Contrasinal actual
+  code_six_label: Código de 6 díxitos
+  enable: Activar 2FA
+  cancel: Cancelar
+  recovery_title: Códigos de recuperación
+  recovery_kicker: Garda estes códigos
+  recovery_heading: Códigos de recuperación
+  recovery_intro: Cada código só se pode usar unha vez e non volverá mostrarse. Garda os códigos fóra de Fartura.
+  continue: Continuar
 profile:
   kicker: O teu espazo
   intro: Organiza a túa actividade en Fartura e modifica a túa identidade pública sen mesturala coas tarefas da conta.
