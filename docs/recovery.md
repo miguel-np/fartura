@@ -27,7 +27,25 @@ Para automatizarlo en el VPS:
 4. Habilitar el timer con \`systemctl enable --now fartura-backup.timer\`.
 5. Verificar \`systemctl list-timers fartura-backup.timer\`.
 
-Los backups de este procedimiento deben copiarse además a almacenamiento fuera del VPS. El repositorio no contiene credenciales ni una integración de destino remoto; esa integración queda separada del backup local.
+La copia fuera del VPS es opt-in para no activar un destino no configurado. El servicio `backup-cli` usa la imagen fijada `amazon/aws-cli:2.37.5`, disponible solo mediante el perfil Compose `backup`. Cuando se activa, el script sube el dump y el sidecar SHA-256 a un bucket privado distinto del bucket de imágenes y verifica que el objeto remoto informa del mismo tamaño y checksum registrado.
+
+### Configuración de copia remota
+
+Configura estas claves en el `.env` de la release, con valores sin comillas y sin incluir secretos en Git:
+
+```dotenv
+FARTURA_BACKUP_REMOTE_ENABLED=true
+FARTURA_BACKUP_AWS_REGION=auto
+FARTURA_BACKUP_S3_ENDPOINT=https://<endpoint-s3>
+FARTURA_BACKUP_S3_BUCKET=<bucket-privado-dedicado-a-backups>
+FARTURA_BACKUP_S3_PREFIX=postgres/daily
+FARTURA_BACKUP_S3_ACCESS_KEY_ID=<credencial-dedicada>
+FARTURA_BACKUP_S3_SECRET_ACCESS_KEY=<secreto-dedicado>
+```
+
+Mantén `FARTURA_BACKUP_REMOTE_ENABLED=false` (o sin definir) hasta que el destino exista y esté verificado. Al activarlo, todos los valores salvo el booleano y la región son obligatorios; los valores de acceso deben ser una credencial **dedicada** al bucket de backups, no las credenciales usadas por las imágenes. El script rechaza que el bucket de backups sea igual a `AWS_S3_BUCKET`, obliga a usar un endpoint HTTPS y no imprime credenciales. La política del bucket debe limitarse al prefijo de backups y permitir como mínimo escritura/lectura de objetos para la subida y la comprobación HEAD. Configura privacidad y cifrado en reposo en el proveedor, y una regla de ciclo de vida independiente para la retención remota.
+
+Con `FARTURA_BACKUP_REMOTE_ENABLED=true`, un error en credenciales, subida o comprobación hace que el trabajo falle y **no ejecute la purga local**; el dump local recién creado se conserva para investigación. Si la copia remota no está habilitada, el script registra una advertencia y conserva el flujo local existente. La verificación HEAD no sustituye a descargar una copia remota y restaurarla en un entorno aislado.
 
 ## Restore drill
 
