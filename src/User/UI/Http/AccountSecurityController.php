@@ -146,7 +146,7 @@ final class AccountSecurityController extends AbstractController
                     $url,
                 ),
             );
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $emailQueued = false;
             $this->securityLogger->warning('security.email_verification_enqueue_failed', [
                 'user_id' => $user->getUserId(),
