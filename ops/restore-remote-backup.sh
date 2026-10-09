@@ -82,4 +82,4 @@ docker run --rm \
   pg_restore --list /restore.dump >/dev/null
 
 echo "Remote dump and SHA-256 verified. Starting isolated restore drill."
-"$CURRENT/ops/restore-drill.sh" "$TEMP_DIR/$BACKUP_NAME"
+sh "$CURRENT/ops/restore-drill.sh" "$TEMP_DIR/$BACKUP_NAME"
