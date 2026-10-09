@@ -1,0 +1,119 @@
+const { test, expect } = require('@playwright/test');
+
+const communityEmail = process.env.E2E_COMMUNITY_EMAIL || 'e2e-community@example.test';
+const communityPassword = process.env.E2E_COMMUNITY_PASSWORD || 'E2eCommunity!123456';
+const editorEmail = process.env.E2E_EDITOR_EMAIL || 'e2e-editor@example.test';
+const editorPassword = process.env.E2E_EDITOR_PASSWORD || 'E2eEditor!123456';
+
+const fullViewports = [
+  { width: 320, height: 740 },
+  { width: 375, height: 812 },
+  { width: 768, height: 1024 },
+  { width: 1280, height: 800 },
+  { width: 1440, height: 900 },
+];
+
+const publicSurfaces = [
+  { key: 'home', path: '/es' },
+  { key: 'search-empty', path: '/es/buscar' },
+  { key: 'search-no-results', path: '/es/buscar?q=fartura-quality-no-match-9c41a3' },
+  { key: 'login', path: '/es/acceder' },
+  { key: 'registration', path: '/es/registro' },
+  { key: 'password-recovery', path: '/recuperar-contrasena' },
+  { key: 'email-verification', path: '/verificar-email' },
+];
+
+async function captureSurface(page, testInfo, surface, viewport) {
+  await page.setViewportSize({ width: viewport.width, height: viewport.height });
+  const response = await page.goto(surface.path, { waitUntil: 'networkidle' });
+
+  expect(response, surface.key + ': navigation should return an HTTP response').not.toBeNull();
+  expect(response.status(), surface.key + ': route should not be an HTTP error').toBeLessThan(400);
+  await expect(page.locator('#main-content')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', /^(es|gl)(-|$)/);
+
+  const geometry = await page.evaluate(() => {
+    const ids = [...document.querySelectorAll('[id]')].map((node) => node.id);
+    return {
+      viewportWidth: document.documentElement.clientWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      bodyWidth: document.body.scrollWidth,
+      mainCount: document.querySelectorAll('main#main-content').length,
+      duplicateIds: ids.filter((id, index) => ids.indexOf(id) !== index),
+      missingImageAlt: document.querySelectorAll('img:not([alt])').length,
+    };
+  });
+
+  expect(geometry.documentWidth, surface.key + ' document overflow at ' + viewport.width + 'px').toBeLessThanOrEqual(geometry.viewportWidth + 1);
+  expect(geometry.bodyWidth, surface.key + ' body overflow at ' + viewport.width + 'px').toBeLessThanOrEqual(geometry.viewportWidth + 1);
+  expect(geometry.mainCount, surface.key + ': exactly one main landmark').toBe(1);
+  expect(geometry.duplicateIds, surface.key + ': IDs must be unique').toEqual([]);
+  expect(geometry.missingImageAlt, surface.key + ': images must have an alt attribute').toBe(0);
+
+  const name = surface.key + '-' + viewport.width + '.png';
+  const screenshotPath = testInfo.outputPath(name);
+  await page.screenshot({ path: screenshotPath, fullPage: true, animations: 'disabled' });
+  await testInfo.attach(name, { path: screenshotPath, contentType: 'image/png' });
+  await testInfo.attach(surface.key + '-' + viewport.width + '-geometry.json', {
+    body: JSON.stringify(geometry, null, 2),
+    contentType: 'application/json',
+  });
+}
+
+async function login(page, email, password) {
+  await page.goto('/es/acceder', { waitUntil: 'networkidle' });
+  await page.getByLabel('Correo electrónico').fill(email);
+  await page.getByLabel('Contraseña').fill(password);
+  await page.getByRole('button', { name: 'Acceder', exact: true }).click();
+}
+
+test.describe('cross-surface quality evidence', () => {
+  test('public and authentication surfaces at five responsive widths', async ({ page }, testInfo) => {
+    for (const surface of publicSurfaces) {
+      for (const viewport of fullViewports) {
+        await captureSurface(page, testInfo, surface, viewport);
+      }
+    }
+  });
+
+  test('published recipe detail at five responsive widths when a fixture exists', async ({ page }, testInfo) => {
+    await page.goto('/es', { waitUntil: 'networkidle' });
+    const firstRecipe = page.locator('.recipe-card__title a').first();
+    if (await firstRecipe.count() === 0) {
+      test.skip(true, 'No published recipe fixture exists in the test database.');
+    }
+    const path = await firstRecipe.getAttribute('href');
+    expect(path).toMatch(/recetas|receitas/);
+    for (const viewport of fullViewports) {
+      await captureSurface(page, testInfo, { key: 'recipe-detail', path }, viewport);
+    }
+  });
+
+  test('personal-space and account-security surfaces at five responsive widths', async ({ page }, testInfo) => {
+    await login(page, communityEmail, communityPassword);
+    const surfaces = [
+      { key: 'favorites', path: '/es/favoritos' },
+      { key: 'collections', path: '/es/colecciones' },
+      { key: 'profile', path: '/es/perfil' },
+      { key: 'account-security', path: '/es/cuenta/seguridad' },
+    ];
+    for (const surface of surfaces) {
+      for (const viewport of fullViewports) {
+        await captureSurface(page, testInfo, surface, viewport);
+      }
+    }
+  });
+
+  test('editorial list and creation surfaces at five responsive widths', async ({ page }, testInfo) => {
+    await login(page, editorEmail, editorPassword);
+    const surfaces = [
+      { key: 'editorial-list', path: '/editor/recetas' },
+      { key: 'editorial-create', path: '/editor/recetas/nueva' },
+    ];
+    for (const surface of surfaces) {
+      for (const viewport of fullViewports) {
+        await captureSurface(page, testInfo, surface, viewport);
+      }
+    }
+  });
+});
