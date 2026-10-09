@@ -341,6 +341,13 @@ login:
   no_account: Non tes conta? Rexístrate
   forgot_password: Esqueciches o contrasinal?
   verify_email: Precisas verificar o teu correo?
+  story_intro: A túa cociña, as túas coleccións e as túas receitas gardadas, sempre a man.
+  story_resume: Retoma as túas receitas desde calquera dispositivo.
+  story_favorites: Garda favoritos e coleccións.
+  story_security: Protexe a túa conta con controis de seguridade claros.
+  card_kicker: Acceso
+  card_title: Entrar en Fartura
+  card_intro: Introduce as túas credenciais para continuar.
 profile:
   kicker: O teu espazo
   intro: Organiza a túa actividade en Fartura e modifica a túa identidade pública sen mesturala coas tarefas da conta.
