@@ -1,0 +1,35 @@
+const { test, expect } = require('@playwright/test');
+
+const viewports = [320, 375, 768, 1280, 1440];
+const surfaces = [
+  { key: 'home', path: '/es' },
+  { key: 'search-empty', path: '/es/buscar' },
+  { key: 'search-no-results', path: '/es/buscar?q=fartura-regression-query-with-no-matches' },
+];
+
+test.describe('visual baseline capture and viewport invariants', () => {
+  for (const surface of surfaces) {
+    test(`${surface.key}: no document-level horizontal overflow`, async ({ page }, testInfo) => {
+      for (const width of viewports) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(surface.path);
+        await expect(page.locator('#main-content')).toBeVisible();
+
+        const dimensions = await page.evaluate(() => ({
+          documentWidth: document.documentElement.scrollWidth,
+          viewportWidth: document.documentElement.clientWidth,
+        }));
+        expect(
+          dimensions.documentWidth,
+          `${surface.key} overflows at ${width}px (${JSON.stringify(dimensions)})`,
+        ).toBeLessThanOrEqual(dimensions.viewportWidth + 1);
+
+        await page.screenshot({
+          path: testInfo.outputPath(`${surface.key}-${width}.png`),
+          fullPage: true,
+          animations: 'disabled',
+        });
+      }
+    });
+  }
+});
