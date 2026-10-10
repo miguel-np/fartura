@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Recipe\Infrastructure\Persistence\Doctrine;
 
+use App\Recipe\Domain\Exception\RecipeVersionConflict;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\RecipeIngredient;
@@ -65,6 +66,38 @@ final class DoctrineRecipeRepository implements RecipeRepository
         foreach ($recipe->versions() as $version) {
             $this->syncSpanishLocalization(RecipeLocalization::fromSpanishVersion($recipe, $version));
         }
+    }
+
+    public function saveNewVersion(Recipe $recipe, int $expectedLatestVersion): void
+    {
+        $connection = $this->entityManager->getConnection();
+
+        $connection->transactional(function () use ($connection, $recipe, $expectedLatestVersion): void {
+            // Serialize editorial writes even when both requests read the aggregate before either commits.
+            $lockedId = $connection->fetchOne(
+                'SELECT id FROM recipe WHERE id = :id FOR UPDATE',
+                ['id' => $recipe->id()->value()],
+            );
+
+            $storedLatestVersion = false === $lockedId
+                ? 0
+                : (int) $connection->fetchOne(
+                    'SELECT COALESCE(MAX(version_number), 0) FROM recipe_version WHERE recipe_id = :id',
+                    ['id' => $recipe->id()->value()],
+                );
+
+            if ($storedLatestVersion !== $expectedLatestVersion) {
+                throw new RecipeVersionConflict($storedLatestVersion);
+            }
+
+            $versions = $recipe->versions();
+            $newestVersion = $versions[count($versions) - 1] ?? null;
+            if (null === $newestVersion || $newestVersion->versionNumber() !== $expectedLatestVersion + 1) {
+                throw new RecipeVersionConflict($storedLatestVersion);
+            }
+
+            $this->save($recipe);
+        });
     }
 
     public function publish(Recipe $recipe, int $versionNumber, string $locale): void

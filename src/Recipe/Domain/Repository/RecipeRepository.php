@@ -11,6 +11,12 @@ interface RecipeRepository
 {
     public function save(Recipe $recipe): void;
 
+    /**
+     * Persist a new version only if the stored latest version is the expected one.
+     * The operation must be atomic with respect to other editorial writes.
+     */
+    public function saveNewVersion(Recipe $recipe, int $expectedLatestVersion): void;
+
     public function publish(Recipe $recipe, int $versionNumber, string $locale): void;
 
     public function get(RecipeId $id): ?Recipe;
