@@ -75,7 +75,7 @@ test.describe.serial('critical browser flows', () => {
       }
       await route.continue();
     });
-    const saveDraftButton = page.getByRole('button', { name: 'Guardar borrador' });
+    const saveDraftButton = page.locator('form.backoffice__form button[type="submit"]');
     await saveDraftButton.click();
     await expect(saveDraftButton).toBeDisabled();
     releasePost();
