@@ -70,6 +70,85 @@ final class EditorialUiTest extends WebTestCase
         self::assertSame('published', $status);
     }
 
+    public function testStaleEditPreservesInputAndRequiresExplicitConfirmation(): void
+    {
+        $client = static::createClient();
+        $editor = $this->givenEditor();
+        $recipeId = Uuid::v7()->toRfc4122();
+        $slug = 'stale-edit-' . substr(str_replace('-', '', $recipeId), 0, 10);
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+
+        $connection->insert('recipe', [
+            'id' => $recipeId,
+            'slug' => $slug,
+            'author_id' => $editor->getUserId(),
+        ]);
+        $connection->insert('recipe_version', [
+            'id' => Uuid::v7()->toRfc4122(),
+            'recipe_id' => $recipeId,
+            'version_number' => 1,
+            'status' => 'draft',
+            'title' => 'Versión inicial',
+        ]);
+
+        $client->loginUser($editor);
+        $crawler = $client->request('GET', '/es/editor/recetas/' . $recipeId . '/editar');
+        self::assertResponseIsSuccessful();
+        self::assertSame('1', $crawler->filter('input[name="expected_version"]')->attr('value'));
+        $token = (string) $crawler->filter('input[name="_token"]')->attr('value');
+        self::assertNotSame('', $token);
+
+        // Simulate another tab saving a new version while this form stays open.
+        $connection->insert('recipe_version', [
+            'id' => Uuid::v7()->toRfc4122(),
+            'recipe_id' => $recipeId,
+            'version_number' => 2,
+            'status' => 'draft',
+            'title' => 'Versión guardada en otra pestaña',
+        ]);
+
+        $payload = [
+            '_token' => $token,
+            'expected_version' => '1',
+            'title' => 'Mis cambios conservados',
+            'slug' => $slug,
+            'description' => 'Descripción de mis cambios',
+            'prepMinutes' => '10',
+            'servings' => '2',
+            'ingredients' => [
+                ['reference' => 'harina', 'quantity' => '500', 'unit' => 'g'],
+            ],
+            'steps' => [
+                ['instruction' => 'Mezclar los ingredientes.'],
+            ],
+        ];
+
+        $client->request('POST', '/es/editor/recetas/' . $recipeId . '/editar', $payload);
+        self::assertResponseStatusCodeSame(409);
+        $response = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('Mis cambios conservados', $response);
+        self::assertStringContainsString('La receta ha cambiado mientras la editabas.', $response);
+        self::assertStringContainsString('Abrir la versión actual en otra pestaña', $response);
+        self::assertStringContainsString('name="expected_version" value="2"', $response);
+        self::assertSame(2, (int) $connection->fetchOne(
+            'SELECT COUNT(*) FROM recipe_version WHERE recipe_id = :id',
+            ['id' => $recipeId],
+        ));
+
+        // Resubmission confirms creating a new version based on the user's preserved input.
+        $payload['expected_version'] = '2';
+        $client->request('POST', '/es/editor/recetas/' . $recipeId . '/editar', $payload);
+        self::assertResponseRedirects('/es/editor/recetas', 303);
+        self::assertSame('Mis cambios conservados', $connection->fetchOne(
+            'SELECT title FROM recipe_version WHERE recipe_id = :id ORDER BY version_number DESC LIMIT 1',
+            ['id' => $recipeId],
+        ));
+        self::assertSame(3, (int) $connection->fetchOne(
+            'SELECT MAX(version_number) FROM recipe_version WHERE recipe_id = :id',
+            ['id' => $recipeId],
+        ));
+    }
+
     public function testEditorCannotPublishAnotherAuthorsRecipe(): void
     {
         $client = static::createClient();

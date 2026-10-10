@@ -135,6 +135,7 @@ final class EditorialUiController extends AbstractController
                 'edit_mode' => true,
                 'form_action' => $this->generateUrl('editorial_recipe_edit', ['id' => $id]),
                 'form_token_id' => 'editorial_recipe_edit_' . $id,
+                'expected_version' => $latest->versionNumber(),
             ]);
         }
 
@@ -144,6 +145,20 @@ final class EditorialUiController extends AbstractController
 
         $payload = $this->normalizePayload($request->request->all());
         $payload['slug'] = $recipe->slug()->value();
+
+        $expectedVersion = filter_var($request->request->get('expected_version'), FILTER_VALIDATE_INT);
+        if (false === $expectedVersion || $expectedVersion !== $latest->versionNumber()) {
+            return $this->render('editorial/new.html.twig', [
+                'errors' => [],
+                'old' => $payload,
+                'edit_mode' => true,
+                'version_conflict' => true,
+                'expected_version' => $latest->versionNumber(),
+                'current_version_url' => $this->generateUrl('editorial_recipe_edit', ['id' => $id]),
+                'form_action' => $this->generateUrl('editorial_recipe_edit', ['id' => $id]),
+                'form_token_id' => 'editorial_recipe_edit_' . $id,
+            ], new Response('', 409));
+        }
 
         try {
             $recipe->addVersion($this->versionFactory->draftVersion($payload, $latest->versionNumber() + 1));
@@ -155,6 +170,7 @@ final class EditorialUiController extends AbstractController
                 'edit_mode' => true,
                 'form_action' => $this->generateUrl('editorial_recipe_edit', ['id' => $id]),
                 'form_token_id' => 'editorial_recipe_edit_' . $id,
+                'expected_version' => $latest->versionNumber(),
             ], new Response('', 422));
         } catch (UniqueConstraintViolationException) {
             return $this->render('editorial/new.html.twig', [
@@ -163,6 +179,7 @@ final class EditorialUiController extends AbstractController
                 'edit_mode' => true,
                 'form_action' => $this->generateUrl('editorial_recipe_edit', ['id' => $id]),
                 'form_token_id' => 'editorial_recipe_edit_' . $id,
+                'expected_version' => $latest->versionNumber(),
             ], new Response('', 409));
         }
 
