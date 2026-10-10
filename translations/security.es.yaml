@@ -1,3 +1,4 @@
 Invalid credentials.: El correo o la contraseña no son correctos.
-Account is disabled.: La cuenta está desactivada.
-Account is locked.: La cuenta está bloqueada.
+Account is disabled.: No puedes acceder con esta cuenta en este momento.
+Account is locked.: El acceso a esta cuenta está bloqueado temporalmente.
+Email is not verified.: Verifica tu correo electrónico para acceder a Fartura.

@@ -18,11 +18,11 @@ final class FarturaUserChecker implements UserCheckerInterface
     public function checkPreAuth(UserInterface $user): void
     {
         if ($user instanceof UserRecord && !$user->isActive()) {
-            throw new CustomUserMessageAccountStatusException('Esta cuenta está desactivada.');
+            throw new CustomUserMessageAccountStatusException('Account is disabled.');
         }
 
         if ($user instanceof UserRecord && !$user->isEmailVerified()) {
-            throw new CustomUserMessageAccountStatusException('Debes verificar tu correo electrónico antes de acceder.');
+            throw new CustomUserMessageAccountStatusException('Email is not verified.');
         }
     }
 

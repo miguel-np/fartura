@@ -35,5 +35,5 @@ report:
   review: opinión
   submitted: Denuncia registrada.
   duplicate: Ya has denunciado este contenido.
-  failed: No se ha podido registrar la denuncia.
+  failed: No hemos podido registrar la denuncia. Inténtalo de nuevo en unos minutos.
   select: Selecciona un motivo

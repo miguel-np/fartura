@@ -131,6 +131,32 @@ final class TranslationCatalogIntegrityTest extends TestCase
         }
     }
 
+    public function testUserCheckerStatusMessagesExistInEverySecurityLocale(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $source = file_get_contents($root . '/src/User/Infrastructure/Security/FarturaUserChecker.php');
+        self::assertNotFalse($source, 'Unable to read the user checker.');
+
+        $keys = ['Account is disabled.', 'Email is not verified.'];
+        foreach ($keys as $key) {
+            self::assertStringContainsString(
+                "new CustomUserMessageAccountStatusException('" . $key . "')",
+                $source,
+            );
+        }
+
+        foreach (self::LOCALES as $locale) {
+            $catalog = $this->flatten($this->loadCatalog($root, 'security', $locale));
+            foreach ($keys as $key) {
+                self::assertArrayHasKey(
+                    $key,
+                    $catalog,
+                    sprintf('Missing %s security translation for user-checker message "%s".', $locale, $key),
+                );
+            }
+        }
+    }
+
     public function testCriticalAccountAndRecoveryTemplatesDoNotContainHardcodedVisibleCopy(): void
     {
         $root = dirname(__DIR__, 3);

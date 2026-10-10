@@ -28,7 +28,7 @@ common:
   minutes_short: min
   submitting: Enviando…
   loading: Cargando…
-  offline: Sin conexión. Comprueba tu red antes de volver a enviar el formulario.
+  offline: Ahora mismo no hay conexión. Comprueba tu red y vuelve a intentarlo cuando se restablezca.
   online: Conexión restaurada.
 search:
   autocomplete_empty: No hemos encontrado coincidencias.
@@ -118,7 +118,7 @@ recipe:
   decrease_servings: Reducir raciones
   increase_servings: Aumentar raciones
   share_shared: Receta compartida.
-  share_error: No se ha podido compartir ni copiar el enlace.
+  share_error: No hemos podido compartir ni copiar el enlace desde aquí. Puedes copiar la dirección de la receta manualmente.
   cooking_start: "Empezar modo cocina"
   cooking_exit: "Salir del modo cocina"
   cooking_progress: "%completed% de %total% pasos completados"
@@ -140,11 +140,11 @@ editorial:
   edit: Editar
   edit_recipe: Editar receta
   save_new_version: Guardar nueva versión
-  edit_not_found: La receta no existe o no tiene una versión editable.
-  edit_forbidden: No puedes editar la receta de otra persona.
-  recipe_no_versions: La receta no tiene versiones que publicar.
-  recipe_not_ready: La receta necesita al menos un ingrediente y un paso para publicarse.
-  publish_conflict: La publicación ha entrado en conflicto con otra publicación concurrente. Inténtalo de nuevo.
+  edit_not_found: No hemos encontrado una versión de esta receta que puedas editar. Vuelve a tu listado de recetas para continuar.
+  edit_forbidden: No puedes editar recetas de otras personas. Vuelve a tu listado de recetas para continuar.
+  recipe_no_versions: Esta receta aún no tiene una versión que puedas publicar. Guarda un borrador antes de continuar.
+  recipe_not_ready: Añade al menos un ingrediente y un paso antes de publicar la receta.
+  publish_conflict: La receta ha cambiado mientras trabajabas en ella. Revisa la versión más reciente antes de volver a publicar.
   version_saved: Nueva versión guardada como borrador.
   back_to_list: Volver al listado
   slug_help: Se genera a partir del título si lo dejas vacío (minúsculas, números y guiones).
@@ -168,12 +168,12 @@ editorial:
   translation_published: Traducción publicada correctamente.
   recipe_published: "Receta publicada correctamente."
   published_translation_readonly: Esta traducción ya está publicada. Para cambiarla, crea una nueva versión de la receta.
-  translation_invalid: Completa el título, el slug y todos los ingredientes y pasos traducidos.
-  translation_not_ready: La traducción o la versión de receta no están listas para publicarse.
-  slug_conflict: Ese slug ya está en uso en este idioma. Elige otro.
-  invalid_recipe: Revisa el título, los ingredientes y los pasos.
+  translation_invalid: Completa el título, el slug, los ingredientes y los pasos de la traducción.
+  translation_not_ready: Revisa la traducción y asegúrate de que la versión de la receta esté lista antes de publicar.
+  slug_conflict: Ese slug ya se utiliza en este idioma. Prueba con otro.
+  invalid_recipe: Revisa el título, los ingredientes y los pasos antes de guardar.
   draft_created: Receta creada como borrador. Completa cada idioma antes de publicarlo.
-  name_required_before_publish: Añade tu nombre público al perfil antes de publicar recetas.
+  name_required_before_publish: Añade un nombre público a tu perfil para que aparezca junto a tus recetas.
   backoffice_intro: Gestiona borradores, publicaciones y traducciones sin perder de vista el contexto de trabajo.
   search_placeholder: "Título, slug o estado…"
   form_intro: Completa primero la información esencial y después trabaja ingredientes y pasos en bloques independientes.
@@ -195,7 +195,7 @@ admin:
   recipe_unpublished: Receta no publicada
   approve: Aprobar
   reject: Rechazar
-  moderation_status_invalid: Estado de moderación no válido.
+  moderation_status_invalid: No hemos podido actualizar el estado de moderación. Actualiza la página e inténtalo de nuevo.
   review_approved: Opinión aprobada.
   review_rejected: Opinión rechazada.
   dashboard_intro: Opera moderación y contenido editorial desde un único espacio, con la misma jerarquía visual que Fartura.
@@ -259,14 +259,14 @@ community:
   created_at: 'Creada el %date%'
   favorite_added: Receta guardada en tus favoritos.
   favorite_removed: Receta eliminada de tus favoritos.
-  rating_invalid: La valoración debe estar entre 1 y 5.
-  review_body_required: El comentario es obligatorio.
-  review_body_too_long: El comentario no puede superar los 5000 caracteres.
+  rating_invalid: Elige una valoración entre 1 y 5.
+  review_body_required: Escribe un comentario antes de enviar tu opinión.
+  review_body_too_long: El comentario puede tener hasta 5000 caracteres. Acórtalo para continuar.
   review_submitted: Gracias por tu opinión. Ya está publicada.
   review_edited: Opinión modificada.
-  review_edit_failed: No se ha podido modificar la opinión.
-  review_delete_failed: No se ha podido eliminar la opinión.
-  collection_name_invalid: El nombre de la colección es obligatorio y no puede superar los 120 caracteres.
+  review_edit_failed: No hemos podido guardar los cambios de tu opinión. Inténtalo de nuevo.
+  review_delete_failed: No hemos podido eliminar tu opinión. Inténtalo de nuevo.
+  collection_name_invalid: Introduce un nombre para la colección de hasta 120 caracteres.
   collection_created: Colección creada.
   reviews_kicker: Comunidad
   reviews_title: Opiniones
@@ -286,7 +286,7 @@ community:
   anonymous_author: Usuario de Fartura
   reject_review: Rechazar opinión
   review_rejected: Opinión rechazada y retirada de la vista pública.
-  review_reject_forbidden: No puedes moderar esta opinión.
+  review_reject_forbidden: No tienes permiso para moderar esta opinión.
   my_review: Tu opinión
   edit_review: Modificar opinión
   delete_review: Eliminar opinión
@@ -308,7 +308,7 @@ community:
   choose_collection: Elige una colección
   create_collection_first: Crea una colección para organizar tus recetas.
   collection_item_added: Receta añadida a la colección.
-  collection_item_failed: No se ha podido actualizar la colección.
+  collection_item_failed: No hemos podido actualizar la colección. Inténtalo de nuevo.
   remove_from_collection: Quitar de la colección
   favorites_summary: Recetas que has guardado para volver a ellas.
   collections_summary: Colecciones personales para ordenar ideas de cocina.
@@ -329,11 +329,11 @@ registration:
   password_help: Mínimo 12 caracteres.
   create: Crear cuenta
   have_account: ¿Ya tienes cuenta? Accede
-  display_name_required: Introduce un nombre público de hasta 80 caracteres.
+  display_name_required: Elige un nombre público de hasta 80 caracteres.
   valid_email: Introduce una dirección de correo electrónico válida.
-  password_minimum: La contraseña debe tener al menos 12 caracteres.
-  account_conflict: No se ha podido crear la cuenta con ese correo electrónico.
-  session_expired: La sesión ha caducado. Vuelve a intentarlo.
+  password_minimum: Usa una contraseña de al menos 12 caracteres.
+  account_conflict: No hemos podido crear la cuenta con esos datos. Revisa la información e inténtalo de nuevo.
+  session_expired: Tu sesión ha caducado por seguridad. Vuelve a acceder para continuar.
   created: Cuenta creada correctamente. Ya puedes acceder.
   verify_email_subject: Verifica tu correo electrónico | Fartura
   verify_email_body: "Confirma tu cuenta de Fartura abriendo este enlace:\n\n%url%\n\nEl enlace caduca en 24 horas.\n\nSi no has creado esta cuenta, ignora este mensaje."
@@ -370,10 +370,10 @@ two_factor:
   intro: Introduce el código de tu aplicación de autenticación o uno de tus códigos de recuperación.
   code_label: Código
   submit: Verificar
-  invalid: El código no es válido.
-  rate_limited: Has realizado demasiados intentos. Inténtalo más tarde.
-  password_invalid: La contraseña actual no es válida.
-  second_factor_invalid: El segundo factor no es válido.
+  invalid: El código no es válido. Compruébalo e inténtalo de nuevo.
+  rate_limited: Por seguridad, espera un momento antes de volver a intentarlo.
+  password_invalid: Comprueba tu contraseña actual e inténtalo de nuevo.
+  second_factor_invalid: El código de verificación no es válido. Comprueba el código e inténtalo de nuevo.
   setup_title: Configurar la autenticación de dos factores
   setup_heading: Configura la autenticación de dos factores
   setup_intro: Escanea el URI de aprovisionamiento con tu aplicación TOTP o introduce manualmente el secreto.
@@ -408,8 +408,8 @@ profile:
   title: Mi perfil
   public_name: Nombre público
   public_name_help: Este nombre se mostrará como autor de tus recetas. Tu correo no se mostrará.
-  display_name_required: Introduce un nombre público de hasta 80 caracteres.
-  name_required_before_publish: Añade tu nombre público al perfil antes de publicar recetas.
+  display_name_required: Elige un nombre público de hasta 80 caracteres.
+  name_required_before_publish: Añade un nombre público a tu perfil para que aparezca junto a tus recetas.
   save: Guardar cambios
   saved: Perfil actualizado.
   my_reviews: Mis opiniones
@@ -494,16 +494,16 @@ account_security:
   close_current_session: "Cerrar esta sesión"
   revoke_session: "Revocar sesión"
   close_all_sessions: "Cerrar todas las sesiones"
-  current_password_invalid: "La contraseña actual no es válida."
-  password_policy_invalid: "La nueva contraseña debe tener al menos 12 caracteres y coincidir en ambos campos."
-  email_invalid: "Introduce un correo electrónico válido."
-  email_unchanged: "El nuevo correo debe ser distinto del actual."
+  current_password_invalid: "Comprueba tu contraseña actual e inténtalo de nuevo."
+  password_policy_invalid: "Usa una contraseña de al menos 12 caracteres y asegúrate de que ambos campos coincidan."
+  email_invalid: "Introduce una dirección de correo válida para continuar."
+  email_unchanged: "El nuevo correo debe ser distinto del que utilizas ahora."
   email_in_use: "Ese correo electrónico ya está en uso."
   email_change_sent: "Hemos enviado un enlace de verificación al nuevo correo."
-  email_change_enqueue_failed: "El correo se ha cambiado, pero no se ha podido encolar el enlace. Solicita un nuevo enlace de verificación."
+  email_change_enqueue_failed: "Hemos actualizado tu correo, pero no hemos podido iniciar su verificación. Solicita un nuevo enlace para confirmar el cambio."
   session_revoked: "Sesión revocada."
   session_inactive: "La sesión ya no estaba activa."
-  security_changes_limited: "Has realizado demasiados cambios de seguridad. Inténtalo más tarde."
+  security_changes_limited: "Por seguridad, espera un momento antes de volver a cambiar los ajustes de tu cuenta."
   second_factor_invalid: "El segundo factor no es válido."
 privacy_page:
   title: "Privacidad y datos"
@@ -558,15 +558,15 @@ auth_flow:
   access_fartura: "Acceder a Fartura"
   expired_title: "Enlace no válido"
   expired_kicker: "Enlace temporal"
-  expired_heading: "Enlace no válido o caducado"
-  expired_intro: "Este enlace ya no puede utilizarse. Solicita uno nuevo para continuar."
+  expired_heading: "Este enlace ya no es válido o ha caducado"
+  expired_intro: "Solicita un enlace nuevo para continuar con el proceso."
   recover_password: "Recuperar contraseña"
-  rate_limited: "Has realizado demasiadas solicitudes. Inténtalo de nuevo más tarde."
+  rate_limited: "Por seguridad, espera un momento antes de volver a intentarlo."
   session_expired: "La sesión ha caducado. Vuelve a intentarlo."
   password_reset_generic_success: "Si existe una cuenta con ese correo, recibirás un enlace para continuar. Revisa también la carpeta de spam."
   email_verification_generic_success: "Si existe una cuenta pendiente de verificación con ese correo, recibirás un nuevo enlace."
-  password_reset_second_factor_required: "Necesitas verificar el segundo factor para restablecer esta cuenta."
-  password_policy_invalid: "La nueva contraseña debe tener al menos 12 caracteres y coincidir en ambos campos."
+  password_reset_second_factor_required: "Para restablecer esta cuenta, primero verifica el segundo factor de seguridad."
+  password_policy_invalid: "Usa una contraseña de al menos 12 caracteres y asegúrate de que ambos campos coincidan."
   email_password_reset_subject: "Recupera tu contraseña | Fartura"
   email_password_reset_body: "Has solicitado restablecer la contraseña de tu cuenta de Fartura.\n\nAbre este enlace para elegir una nueva contraseña:\n\n%url%\n\nEl enlace caduca en 1 hora y solo puede utilizarse una vez.\n\nSi no has solicitado este cambio, ignora este mensaje."
   email_verify_changed_subject: "Verifica tu nuevo correo electrónico | Fartura"
@@ -576,49 +576,49 @@ pagination:
   previous: "Anterior"
   next: "Siguiente"
 api_error:
-  bad_request: "La solicitud no es válida."
-  authentication_required: "Se requiere autenticación."
-  forbidden: "No tienes permiso para realizar esta acción."
-  not_found: "No se ha encontrado el recurso."
-  method_not_allowed: "El método HTTP no está permitido para este recurso."
-  conflict: "La solicitud entra en conflicto con el estado actual del recurso."
-  resource_gone: "El recurso solicitado ya no está disponible."
-  payload_too_large: "El contenido de la solicitud es demasiado grande."
-  unsupported_media_type: "El tipo de contenido de la solicitud no es compatible."
-  validation_failed: "La validación de la solicitud ha fallado."
-  rate_limited: "Has realizado demasiadas solicitudes. Inténtalo más tarde."
-  internal_error: "Se ha producido un error inesperado en el servidor."
-  request_failed: "No se ha podido completar la solicitud."
-  invalid_json: "El cuerpo de la solicitud contiene JSON no válido."
-  image_required: "Se requiere un archivo de imagen válido."
-  image_invalid: "La imagen cargada no es válida o no es compatible."
-  recipe_not_found: "No se ha encontrado la receta."
-  media_id_required: "El campo mediaAssetId es obligatorio."
-  media_not_found: "No se ha encontrado el recurso multimedia."
-  media_not_ready: "El recurso multimedia aún no está listo."
-  cover_media_invalid: "El recurso multimedia seleccionado no se puede utilizar como portada de receta."
-  recipe_unpublishable: "La receta no se puede publicar en su estado actual."
-  translation_invalid: "Los datos de la traducción no son válidos."
-  recipe_slug_conflict: "Ya existe una receta con ese slug para este idioma."
-  public_name_required: "Debes definir un nombre público antes de publicar recetas."
-  current_version_only: "Solo se puede publicar la versión actual de la receta."
-  publication_conflict: "La publicación de la receta ha entrado en conflicto con otra publicación. Inténtalo de nuevo."
+  bad_request: "La solicitud no tiene un formato válido. Revisa los datos e inténtalo de nuevo."
+  authentication_required: "Necesitas iniciar sesión para continuar."
+  forbidden: "No tienes acceso a esta acción."
+  not_found: "No hemos encontrado el recurso solicitado."
+  method_not_allowed: "Esta operación no está disponible para este recurso."
+  conflict: "La información ha cambiado y no hemos podido completar la operación. Actualiza la página e inténtalo de nuevo."
+  resource_gone: "Este recurso ya no está disponible."
+  payload_too_large: "El archivo o los datos enviados superan el tamaño permitido."
+  unsupported_media_type: "Este formato no es compatible. Comprueba el tipo de archivo e inténtalo de nuevo."
+  validation_failed: "Revisa los datos enviados y corrige los campos indicados."
+  rate_limited: "Por seguridad, espera un momento antes de volver a intentarlo."
+  internal_error: "No hemos podido completar la solicitud por un problema inesperado. Inténtalo de nuevo más tarde."
+  request_failed: "No hemos podido completar la solicitud. Inténtalo de nuevo en unos momentos."
+  invalid_json: "El contenido de la solicitud no tiene un formato JSON válido."
+  image_required: "Selecciona un archivo de imagen válido para continuar."
+  image_invalid: "No hemos podido utilizar esta imagen. Comprueba el formato y vuelve a intentarlo."
+  recipe_not_found: "No hemos encontrado esa receta o ya no está disponible."
+  media_id_required: "Indica qué recurso multimedia quieres utilizar."
+  media_not_found: "No hemos encontrado el recurso multimedia solicitado."
+  media_not_ready: "La imagen aún se está preparando. Espera un momento e inténtalo de nuevo."
+  cover_media_invalid: "Esta imagen no se puede utilizar como portada. Elige otra imagen."
+  recipe_unpublishable: "La receta aún no está lista para publicarse. Revisa los campos pendientes e inténtalo de nuevo."
+  translation_invalid: "Revisa la traducción y completa los datos indicados antes de publicarla."
+  recipe_slug_conflict: "Ese slug ya está en uso en este idioma. Prueba con otro."
+  public_name_required: "Añade un nombre público a tu perfil para que aparezca junto a tus recetas."
+  current_version_only: "Solo puedes publicar la versión más reciente de la receta. Actualiza la página y vuelve a intentarlo."
+  publication_conflict: "La receta ha cambiado mientras trabajabas en ella. Revisa la versión más reciente antes de volver a publicar."
 
 errors:
   title: Error
-  heading: Algo ha ido mal
-  unexpected: Se ha producido un error inesperado. Inténtalo de nuevo en unos minutos.
-  not_found: Página no encontrada
-  not_found_help: La página que buscas no existe o ha sido movida.
+  heading: No hemos podido completar la acción
+  unexpected: No hemos podido completar tu solicitud. Inténtalo de nuevo en unos minutos.
+  not_found: No hemos encontrado esta página
+  not_found_help: Puede que la dirección haya cambiado o que la página ya no esté disponible.
   home: Volver al inicio
-  e403: No tienes permiso para realizar esta acción.
-  e404: No hemos encontrado este recurso.
-  e409: La operación entra en conflicto con el estado actual.
-  e422: Los datos enviados no son válidos.
-  e429: Has realizado demasiadas solicitudes.
+  e403: No tienes acceso a esta página o acción.
+  e404: No hemos encontrado lo que buscabas.
+  e409: La información ha cambiado y no hemos podido completar la acción. Actualiza la página e inténtalo de nuevo.
+  e422: Hay algunos datos que revisar. Comprueba el formulario y vuelve a intentarlo.
+  e429: Por seguridad, espera un momento antes de volver a intentarlo.
   e401: Necesitas iniciar sesión para continuar.
-  e500: No se ha podido completar la solicitud.
-  e429_hint: Espera un momento antes de volver a intentarlo.
-  e5xx_hint: Se ha producido un error inesperado. Vuelve a intentarlo más tarde.
-  e422_hint: Revisa los datos del formulario y vuelve a intentarlo.
-  e_other_hint: La operación no se ha completado. Puedes volver al inicio y continuar desde allí.
+  e500: No hemos podido completar tu solicitud ahora mismo.
+  e429_hint: Espera un momento y vuelve a intentarlo.
+  e5xx_hint: Puede tratarse de un problema temporal. Inténtalo de nuevo en unos minutos.
+  e422_hint: Revisa los campos señalados y corrige la información antes de continuar.
+  e_other_hint: No hemos podido completar esta acción. Puedes volver al inicio y continuar desde allí.

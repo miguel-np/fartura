@@ -21,7 +21,7 @@ final class ApiContractTest extends WebTestCase
         self::assertResponseHeaderSame('content-type', 'application/json');
         $payload = $this->jsonResponse($client);
         self::assertSame('authentication_required', $payload['error']['code']);
-        self::assertSame('Se requiere autenticación.', $payload['error']['message']);
+        self::assertSame('Necesitas iniciar sesión para continuar.', $payload['error']['message']);
     }
 
     public function testApiErrorMessagesFollowTheNegotiatedLanguage(): void
@@ -33,7 +33,7 @@ final class ApiContractTest extends WebTestCase
         self::assertResponseHeaderSame('content-language', 'gl');
         self::assertStringContainsString('Accept-Language', (string) $client->getResponse()->headers->get('Vary'));
         $payload = $this->jsonResponse($client);
-        self::assertSame('Requírese autenticación.', $payload['error']['message']);
+        self::assertSame('Precisas iniciar sesión para continuar.', $payload['error']['message']);
     }
 
     public function testMediaValidationUsesStableErrorEnvelope(): void
@@ -46,7 +46,7 @@ final class ApiContractTest extends WebTestCase
         self::assertResponseHeaderSame('content-type', 'application/json');
         $payload = $this->jsonResponse($client);
         self::assertSame('validation_failed', $payload['error']['code']);
-        self::assertSame('Se requiere un archivo de imagen válido.', $payload['error']['message']);
+        self::assertSame('Selecciona un archivo de imagen válido para continuar.', $payload['error']['message']);
     }
 
     public function testRecipeCoverErrorsUseStableEnvelope(): void
@@ -59,7 +59,7 @@ final class ApiContractTest extends WebTestCase
         self::assertResponseHeaderSame('content-type', 'application/json');
         $payload = $this->jsonResponse($client);
         self::assertSame('not_found', $payload['error']['code']);
-        self::assertSame('No se ha encontrado la receta.', $payload['error']['message']);
+        self::assertSame('No hemos encontrado esa receta o ya no está disponible.', $payload['error']['message']);
     }
 
     public function testInvalidCommunityPayloadReturnsStableValidationContract(): void
@@ -109,7 +109,7 @@ final class ApiContractTest extends WebTestCase
         $payload = $this->jsonResponse($client);
 
         self::assertSame('invalid_json', $payload['error']['code']);
-        self::assertSame('El cuerpo de la solicitud contiene JSON no válido.', $payload['error']['message']);
+        self::assertSame('El contenido de la solicitud no tiene un formato JSON válido.', $payload['error']['message']);
         self::assertStringNotContainsString('NotEncodableValueException', (string) $client->getResponse()->getContent());
     }
 
