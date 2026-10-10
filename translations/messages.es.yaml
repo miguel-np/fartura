@@ -140,6 +140,10 @@ editorial:
   edit: Editar
   edit_recipe: Editar receta
   save_new_version: Guardar nueva versión
+  saving: Guardando…
+  concurrent_edit_title: La receta ha cambiado mientras la editabas.
+  concurrent_edit_help: Otra edición ha guardado una versión mientras tenías este formulario abierto. Hemos conservado aquí tus cambios sin guardarlos. Abre la versión actual en otra pestaña para compararla. Si quieres guardar tus cambios como siguiente versión, vuelve a pulsar «Guardar nueva versión» después de revisarlos.
+  open_current_version: Abrir la versión actual en otra pestaña
   edit_not_found: No hemos encontrado una versión de esta receta que puedas editar. Vuelve a tu listado de recetas para continuar.
   edit_forbidden: No puedes editar recetas de otras personas. Vuelve a tu listado de recetas para continuar.
   recipe_no_versions: Esta receta aún no tiene una versión que puedas publicar. Guarda un borrador antes de continuar.

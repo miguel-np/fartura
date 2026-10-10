@@ -67,7 +67,18 @@ test.describe.serial('critical browser flows', () => {
     await page.locator('input[name="ingredients[0][quantity]"]').fill('500');
     await page.locator('input[name="ingredients[0][unit]"]').fill('g');
     await page.locator('textarea[name="steps[0][instruction]"]').fill('Mezclar los ingredientes.');
-    await page.getByRole('button', { name: 'Guardar borrador' }).click();
+    let releasePost;
+    const postCanContinue = new Promise((resolve) => { releasePost = resolve; });
+    await page.route('**/editor/recetas/nueva', async (route) => {
+      if (route.request().method() === 'POST') {
+        await postCanContinue;
+      }
+      await route.continue();
+    });
+    const saveDraftButton = page.getByRole('button', { name: 'Guardar borrador' });
+    await saveDraftButton.click();
+    await expect(saveDraftButton).toBeDisabled();
+    releasePost();
     await page.waitForURL('**/editor/recetas');
 
     const row = page.getByRole('row').filter({ hasText: recipeTitle });

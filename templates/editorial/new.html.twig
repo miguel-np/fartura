@@ -23,7 +23,19 @@
     </div>
   {% endif %}
 
-  <form class="backoffice__form" method="post" action="{{ form_action|default(path('editorial_recipe_new')) }}" data-dynamic-form data-controller="dynamic-form">
+  {% if version_conflict|default(false) %}
+    <div class="status status-error" role="alert">
+      <h2>{{ 'editorial.concurrent_edit_title'|trans }}</h2>
+      <p>{{ 'editorial.concurrent_edit_help'|trans }}</p>
+      <p><a href="{{ current_version_url }}" target="_blank" rel="noopener">{{ 'editorial.open_current_version'|trans }}</a></p>
+    </div>
+  {% endif %}
+
+  <form class="backoffice__form" method="post" action="{{ form_action|default(path('editorial_recipe_new')) }}" data-dynamic-form data-controller="dynamic-form submit-once" data-action="submit->submit-once#submit">
+    <input type="hidden" name="_token" value="{{ csrf_token(form_token_id|default('editorial_recipe')) }}">
+    {% if edit_mode|default(false) %}
+      <input type="hidden" name="expected_version" value="{{ expected_version }}">
+    {% endif %}
     <div class="backoffice__form-card">
       <section class="backoffice__form-section">
         <h2>{{ 'editorial.basic_information'|trans }}</h2>
@@ -82,7 +94,7 @@
     </div>
 
     <div class="backoffice__form-actions">
-      <button type="submit">{{ edit_mode|default(false) ? 'editorial.save_new_version'|trans : 'editorial.save_draft'|trans }}</button>
+      <button type="submit" data-loading-label="{{ 'editorial.saving'|trans }}">{{ edit_mode|default(false) ? 'editorial.save_new_version'|trans : 'editorial.save_draft'|trans }}</button>
       <a class="button button-secondary" href="{{ path('editorial_recipe_list') }}">{{ 'editorial.back_to_list'|trans }}</a>
     </div>
   </form>
