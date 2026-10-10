@@ -42,7 +42,8 @@ final class ImageUploadServiceTest extends TestCase
             ->with(self::isInstanceOf(\App\Media\Application\GenerateImageVariantsMessage::class))
             ->willReturn(new Envelope(new \App\Media\Application\GenerateImageVariantsMessage('probe')));
 
-        $asset = (new ImageUploadService($storage, $repository, $bus, $this->createMock(LoggerInterface::class)))->store($contents, 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa');
+        $service = new ImageUploadService($storage, $repository, $bus, $this->createMock(LoggerInterface::class));
+        $asset = $service->store($contents, 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa');
 
         self::assertSame('pending', $asset->status()->value);
         self::assertSame('image/png', $asset->mimeType());
@@ -84,7 +85,9 @@ final class ImageUploadServiceTest extends TestCase
         $storage->expects(self::once())->method('delete');
 
         $repository = $this->createMock(MediaAssetRepository::class);
-        $repository->expects(self::once())->method('save')->willThrowException(new RuntimeException('database unavailable'));
+        $repository->expects(self::once())
+            ->method('save')
+            ->willThrowException(new RuntimeException('database unavailable'));
 
         $bus = $this->createMock(MessageBusInterface::class);
         $bus->expects(self::never())->method('dispatch');
@@ -112,7 +115,6 @@ final class ImageUploadServiceTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $service->store('not an image', 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa');
     }
-
 
     private function pngContents(): string
     {

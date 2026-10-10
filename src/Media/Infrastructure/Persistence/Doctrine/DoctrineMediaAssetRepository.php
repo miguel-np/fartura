@@ -7,7 +7,6 @@ namespace App\Media\Infrastructure\Persistence\Doctrine;
 use App\Media\Application\Port\MediaAssetRepository;
 use App\Media\Domain\Model\MediaAsset;
 use App\Media\Domain\Model\MediaAssetStatus;
-use App\Media\Domain\Model\MediaAssetStatus;
 use App\Media\Infrastructure\Persistence\Doctrine\Entity\MediaAssetRecord;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Types\Types;
