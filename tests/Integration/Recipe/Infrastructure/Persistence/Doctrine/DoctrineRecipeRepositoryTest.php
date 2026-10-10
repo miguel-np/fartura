@@ -71,6 +71,59 @@ final class DoctrineRecipeRepositoryTest extends KernelTestCase
         self::assertSame('Cocer las patatas.', $loaded->versions()[0]->steps()[0]->instruction());
     }
 
+    public function testConcurrentEditorialSaveCannotOverwriteANewerVersion(): void
+    {
+        self::bootKernel();
+
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $userId = Uuid::v7()->toRfc4122();
+        $entityManager->persist(new UserRecord(
+            $userId,
+            'race-' . substr(str_replace('-', '', $userId), 0, 8) . '@example.test',
+            'placeholder',
+            ['ROLE_EDITOR'],
+        ));
+        $entityManager->flush();
+
+        $repository = self::getContainer()->get(RecipeRepository::class);
+        $id = RecipeId::fromString(Uuid::v7()->toRfc4122());
+        $slug = Slug::fromString('race-' . substr(str_replace('-', '', $id->value()), 0, 10));
+        $recipe = Recipe::create(
+            $id,
+            $slug,
+            $userId,
+            RecipeVersion::draft(1, 'Versión inicial', 'Contenido original.', 10, 20, 2, 'easy'),
+        );
+        $repository->save($recipe);
+
+        // Both requests read version 1 before the first request commits version 2.
+        $staleRequest = $repository->get($id);
+        $winningRequest = $repository->get($id);
+        self::assertNotNull($staleRequest);
+        self::assertNotNull($winningRequest);
+
+        $winningRequest->addVersion(RecipeVersion::draft(2, 'Versión ganadora', 'Guardado confirmado.', 10, 20, 2, 'easy'));
+        $repository->saveNewVersion($winningRequest, 1);
+
+        $staleRequest->addVersion(RecipeVersion::draft(2, 'Versión obsoleta', 'No debe sobrescribir.', 10, 20, 2, 'easy'));
+        try {
+            $repository->saveNewVersion($staleRequest, 1);
+            self::fail('A stale save must be rejected after a concurrent version commit.');
+        } catch (\App\Recipe\Domain\Exception\RecipeVersionConflict $exception) {
+            self::assertSame(2, $exception->currentVersion);
+        }
+
+        $connection = $entityManager->getConnection();
+        self::assertSame(2, (int) $connection->fetchOne(
+            'SELECT MAX(version_number) FROM recipe_version WHERE recipe_id = :id',
+            ['id' => $id->value()],
+        ));
+        self::assertSame('Versión ganadora', $connection->fetchOne(
+            'SELECT title FROM recipe_version WHERE recipe_id = :id AND version_number = 2',
+            ['id' => $id->value()],
+        ));
+    }
+
     public function testPublishedVersionConstraintIsEnforcedByPostgres(): void
     {
         self::bootKernel();

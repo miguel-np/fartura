@@ -9,8 +9,10 @@ use App\Media\Application\Port\ObjectStorage;
 use App\Media\Domain\Model\MediaAsset;
 use finfo;
 use InvalidArgumentException;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Uid\Uuid;
+use Throwable;
 
 final readonly class ImageUploadService
 {
@@ -23,6 +25,7 @@ final readonly class ImageUploadService
         private ObjectStorage $storage,
         private MediaAssetRepository $assets,
         private MessageBusInterface $bus,
+        private LoggerInterface $logger,
     ) {}
 
     public function store(string $contents, string $uploaderId): MediaAsset
@@ -60,9 +63,33 @@ final readonly class ImageUploadService
             strlen($contents),
         );
 
-        $this->storage->putPrivate($path, $contents, $mime);
-        $this->assets->save($asset);
-        $this->bus->dispatch(new GenerateImageVariantsMessage($assetId));
+        try {
+            $this->storage->putPrivate($path, $contents, $mime);
+            $this->assets->save($asset);
+        } catch (Throwable $exception) {
+            try {
+                // A failed upload or database insert must not leave an unreferenced original.
+                $this->storage->delete($path);
+            } catch (Throwable $cleanupException) {
+                $this->logger->critical('An original media object could not be cleaned up after upload persistence failed.', [
+                    'asset_id' => $assetId,
+                    'object_path' => $path,
+                    'exception_class' => $cleanupException::class,
+                ]);
+            }
+
+            throw $exception;
+        }
+
+        try {
+            $this->bus->dispatch(new GenerateImageVariantsMessage($assetId));
+        } catch (Throwable $exception) {
+            // Keep the persisted asset pending: media:recover-pending can safely requeue it.
+            $this->logger->error('Media processing dispatch failed; the pending asset is eligible for recovery.', [
+                'asset_id' => $assetId,
+                'exception_class' => $exception::class,
+            ]);
+        }
 
         return $asset;
     }

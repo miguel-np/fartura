@@ -20,6 +20,7 @@ framework:
           use_notify: true
     routing:
       'App\User\Infrastructure\Notification\EncryptedTransactionalEmailMessage': async
+      'App\Media\Application\GenerateImageVariantsMessage': async
     buses:
       messenger.bus.default:
         middleware:

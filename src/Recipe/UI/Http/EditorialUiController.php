@@ -7,6 +7,7 @@ namespace App\Recipe\UI\Http;
 use App\Recipe\Application\Query\EditorialRecipeListQuery;
 use App\Recipe\Application\RecipeLocalizationFactory;
 use App\Recipe\Application\RecipeVersionFactory;
+use App\Recipe\Domain\Exception\RecipeVersionConflict;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\RecipeLocalization;
@@ -162,7 +163,18 @@ final class EditorialUiController extends AbstractController
 
         try {
             $recipe->addVersion($this->versionFactory->draftVersion($payload, $latest->versionNumber() + 1));
-            $this->recipes->save($recipe);
+            $this->recipes->saveNewVersion($recipe, $latest->versionNumber());
+        } catch (RecipeVersionConflict $exception) {
+            return $this->render('editorial/new.html.twig', [
+                'errors' => [],
+                'old' => $payload,
+                'edit_mode' => true,
+                'version_conflict' => true,
+                'expected_version' => $exception->currentVersion,
+                'current_version_url' => $this->generateUrl('editorial_recipe_edit', ['id' => $id]),
+                'form_action' => $this->generateUrl('editorial_recipe_edit', ['id' => $id]),
+                'form_token_id' => 'editorial_recipe_edit_' . $id,
+            ], new Response('', 409));
         } catch (InvalidArgumentException $exception) {
             return $this->render('editorial/new.html.twig', [
                 'errors' => ['editorial.invalid_recipe'],
