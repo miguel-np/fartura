@@ -504,7 +504,7 @@ account_security:
   session_revoked: "Sesión revogada."
   session_inactive: "A sesión xa non estaba activa."
   security_changes_limited: "Por seguridade, agarda un momento antes de volver cambiar os axustes da túa conta."
-  second_factor_invalid: "O segundo factor non é válido."
+  second_factor_invalid: "O código de verificación non é válido. Comproba o código e téntao de novo."
 privacy_page:
   title: "Privacidade e datos"
   kicker: "Privacidade"
@@ -562,7 +562,7 @@ auth_flow:
   expired_intro: "Solicita unha nova ligazón para continuar co proceso."
   recover_password: "Recuperar o contrasinal"
   rate_limited: "Por seguridade, agarda un momento antes de intentalo de novo."
-  session_expired: "A sesión caducou. Téntao de novo."
+  session_expired: "A sesión caducou por seguridade. Volve acceder para continuar."
   password_reset_generic_success: "Se existe unha conta con ese correo, recibirás unha ligazón para continuar. Revisa tamén o cartafol de correo non desexado."
   email_verification_generic_success: "Se existe unha conta pendente de verificación con ese correo, recibirás unha nova ligazón."
   password_reset_second_factor_required: "Para restablecer esta conta, primeiro verifica o segundo factor de seguridade."
