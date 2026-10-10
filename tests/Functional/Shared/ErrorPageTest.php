@@ -19,13 +19,13 @@ final class ErrorPageTest extends WebTestCase
             'Puede que la dirección haya cambiado o que la página ya no esté disponible.',
             $crawler->filter('.empty-state')->text(),
         );
-        self::assertSame(1, $crawler->filterXPath('//a[normalize-space(.)="Volver ao inicio"]')->count());
+        self::assertSame(1, $crawler->filterXPath('//a[normalize-space(.)="Volver al inicio"]')->count());
     }
 
     public function testGalicianNotFoundPageIsLocalizedAndOffersANextStep(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/gl/paxina-que-non-existe');
+        $crawler = $client->request('GET', '/gl/receitas/receita-que-non-existe');
 
         self::assertResponseStatusCodeSame(404);
         self::assertSame('Non atopamos esta páxina', trim($crawler->filter('h1')->text()));
