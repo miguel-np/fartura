@@ -19,7 +19,7 @@ final class ErrorPageTest extends WebTestCase
             'Puede que la dirección haya cambiado o que la página ya no esté disponible.',
             $crawler->filter('.empty-state')->text(),
         );
-        self::assertSame(1, $crawler->filterXPath('//a[normalize-space(.)="Volver al inicio"]')->count());
+        self::assertSame(1, $crawler->filterXPath('//a[normalize-space(.)="Volver ao inicio"]')->count());
     }
 
     public function testGalicianNotFoundPageIsLocalizedAndOffersANextStep(): void
