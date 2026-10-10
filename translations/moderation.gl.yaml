@@ -35,5 +35,5 @@ report:
   review: opinión
   submitted: Denuncia rexistrada.
   duplicate: Xa denunciaches este contido.
-  failed: Non se puido rexistrar a denuncia.
+  failed: Non puidemos rexistrar a denuncia. Téntao de novo nuns minutos.
   select: Selecciona un motivo
