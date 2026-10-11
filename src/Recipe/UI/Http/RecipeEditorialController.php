@@ -7,6 +7,7 @@ namespace App\Recipe\UI\Http;
 use App\Recipe\Application\RecipeLocalizationFactory;
 use App\Recipe\Application\RecipeSlugGenerator;
 use App\Recipe\Application\RecipeVersionFactory;
+use App\Recipe\Domain\Exception\RecipeSlugConflict;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\RecipeStatus;
@@ -77,8 +78,8 @@ final class RecipeEditorialController
 
         try {
             $this->recipes->save($recipe);
-        } catch (UniqueConstraintViolationException) {
-            throw new ConflictHttpException('Recipe slug or published version already exists.');
+        } catch (RecipeSlugConflict|UniqueConstraintViolationException) {
+            throw new ConflictHttpException('A unique recipe slug could not be reserved. Retry the request.');
         }
 
         return new JsonResponse(['id' => $recipe->id()->value(), 'slug' => $recipe->slug()->value(), 'status' => 'draft'], 201);
