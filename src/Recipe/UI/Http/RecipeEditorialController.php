@@ -7,6 +7,7 @@ namespace App\Recipe\UI\Http;
 use App\Recipe\Application\RecipeLocalizationFactory;
 use App\Recipe\Application\RecipeSlugGenerator;
 use App\Recipe\Application\RecipeVersionFactory;
+use App\Recipe\Domain\Exception\RecipeSlugConflict;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\RecipeStatus;
@@ -107,6 +108,8 @@ final class RecipeEditorialController
         try {
             $translation = $this->localizationFactory->create($recipe, $latest, $locale, $request->toArray());
             $this->localizations->save($translation);
+        } catch (RecipeSlugConflict) {
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.recipe_slug_conflict')), $request);
         } catch (InvalidArgumentException $exception) {
             return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(422, 'validation_failed', $this->apiErrorLocalizer->translate($request, 'api_error.translation_invalid')), $request);
         } catch (UniqueConstraintViolationException) {
