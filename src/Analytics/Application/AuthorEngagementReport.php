@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Analytics\Application;
 
-use Doctrine\DBAL\Connection;
 use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
 
 final class AuthorEngagementReport
 {
