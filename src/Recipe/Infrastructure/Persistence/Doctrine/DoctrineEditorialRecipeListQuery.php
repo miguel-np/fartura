@@ -36,7 +36,7 @@ final class DoctrineEditorialRecipeListQuery implements EditorialRecipeListQuery
             $parameters['author_id'] = $authorId;
         }
 
-        /** @var list<array{id: string, slug: string, title: string|null, latest_status: string|null, published: int|string, es_published: int|string|null, gl_published: int|string|null, es_slug: string|null}> $rows */
+        /** @var list<array{id: string, author_id: string, slug: string, title: string|null, latest_status: string|null, published: int|string, es_published: int|string|null, gl_published: int|string|null, es_slug: string|null}> $rows */
         $rows = $this->connection->fetchAllAssociative(
             <<<SQL
             SELECT
