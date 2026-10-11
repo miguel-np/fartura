@@ -41,6 +41,7 @@ final class DoctrineEditorialRecipeListQuery implements EditorialRecipeListQuery
             <<<SQL
             SELECT
                 r.id,
+                r.author_id,
                 r.slug,
                 latest.title,
                 latest.status AS latest_status,
@@ -82,6 +83,7 @@ final class DoctrineEditorialRecipeListQuery implements EditorialRecipeListQuery
         return array_map(
             static fn(array $row): EditorialRecipeListItem => new EditorialRecipeListItem(
                 id: (string) $row['id'],
+                author_id: (string) $row['author_id'],
                 slug: (string) $row['slug'],
                 title: null === $row['title'] ? '(sin título)' : (string) $row['title'],
                 latest_status: null === $row['latest_status']
