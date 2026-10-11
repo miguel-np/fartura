@@ -113,6 +113,57 @@ final class ApiContractTest extends WebTestCase
         self::assertStringNotContainsString('NotEncodableValueException', (string) $client->getResponse()->getContent());
     }
 
+    public function testRecipeApiDerivesUniqueSlugsAndIgnoresClientProvidedSlug(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $client->loginUser($this->givenUser(['ROLE_EDITOR']));
+        $csrf = $this->csrfToken($client, 'editor_recipe_create');
+        $title = 'Tarta de manzana API ' . bin2hex(random_bytes(4));
+        $request = [
+            'title' => $title,
+            'slug' => 'custom-slug-must-be-ignored',
+            'ingredients' => [
+                ['reference' => 'manzana', 'quantity' => '2', 'unit' => 'ud'],
+            ],
+            'steps' => [
+                ['instruction' => 'Cortar y hornear.'],
+            ],
+        ];
+        $headers = [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_CSRF_TOKEN' => $csrf,
+        ];
+
+        $client->request(
+            'POST',
+            '/api/editor/recipes',
+            server: $headers,
+            content: json_encode($request, JSON_THROW_ON_ERROR),
+        );
+
+        self::assertResponseStatusCodeSame(201);
+        $first = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $baseSlug = (new \Symfony\Component\String\Slugger\AsciiSlugger('es'))->slug($title)->lower()->toString();
+        self::assertSame($baseSlug, $first['slug']);
+        self::assertNotSame('custom-slug-must-be-ignored', $first['slug']);
+
+        $client->request(
+            'POST',
+            '/api/editor/recipes',
+            server: $headers,
+            content: json_encode($request, JSON_THROW_ON_ERROR),
+        );
+
+        self::assertResponseStatusCodeSame(201);
+        $second = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertNotSame($first['slug'], $second['slug']);
+        self::assertSame(
+            $first['slug'] . '-' . substr(str_replace('-', '', (string) $second['id']), -8),
+            $second['slug'],
+        );
+    }
+
     private function csrfToken(\Symfony\Bundle\FrameworkBundle\KernelBrowser $client, string $id): string
     {
         $token = bin2hex(random_bytes(32));
