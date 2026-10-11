@@ -129,6 +129,7 @@ recipe:
   step_label: "Paso"
 editorial:
   my_recipes: Mis recetas
+  all_recipes: Catálogo de recetas
   new_recipe: Nueva receta
   contribution_area: Comunidad
   publish_now: Publicar receta
