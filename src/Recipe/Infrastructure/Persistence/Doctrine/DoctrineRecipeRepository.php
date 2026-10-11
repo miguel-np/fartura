@@ -109,10 +109,20 @@ final class DoctrineRecipeRepository implements RecipeRepository
         });
     }
 
+    public function softDelete(RecipeId $id, string $authorId): bool
+    {
+        $affected = $this->entityManager->getConnection()->executeStatement(
+            'UPDATE recipe SET deleted_at = CURRENT_TIMESTAMP WHERE id = :id AND author_id = :author_id AND deleted_at IS NULL',
+            ['id' => $id->value(), 'author_id' => $authorId],
+        );
+
+        return 1 === $affected;
+    }
+
     public function findPublished(): array
     {
         /** @var list<RecipeRecord> $records */
-        $records = $this->entityManager->getRepository(RecipeRecord::class)->findAll();
+        $records = $this->entityManager->getRepository(RecipeRecord::class)->findBy(['deletedAt' => null]);
         $recipes = [];
 
         foreach ($records as $record) {
@@ -128,7 +138,7 @@ final class DoctrineRecipeRepository implements RecipeRepository
     public function findByAuthor(string $authorId): array
     {
         /** @var list<RecipeRecord> $records */
-        $records = $this->entityManager->getRepository(RecipeRecord::class)->findBy(['authorId' => $authorId]);
+        $records = $this->entityManager->getRepository(RecipeRecord::class)->findBy(['authorId' => $authorId, 'deletedAt' => null]);
         $recipes = [];
 
         foreach ($records as $record) {
@@ -146,7 +156,7 @@ final class DoctrineRecipeRepository implements RecipeRepository
         return 1 === (int) $this->entityManager->getConnection()->fetchOne(
             <<<'SQL'
             SELECT CASE
-                WHEN EXISTS (SELECT 1 FROM recipe WHERE slug = :slug)
+                WHEN EXISTS (SELECT 1 FROM recipe WHERE slug = :slug AND deleted_at IS NULL)
                   OR EXISTS (SELECT 1 FROM recipe_localized_slug WHERE locale = 'es' AND slug = :slug)
                 THEN 1
                 ELSE 0
@@ -161,7 +171,7 @@ final class DoctrineRecipeRepository implements RecipeRepository
         /** @var RecipeRecord|null $record */
         $record = $this->entityManager->getRepository(RecipeRecord::class)->findOneBy(['slug' => $slug]);
 
-        if (null === $record) {
+        if (null === $record || null !== $record->deletedAt()) {
             return null;
         }
 
@@ -184,6 +194,7 @@ final class DoctrineRecipeRepository implements RecipeRepository
              FROM recipe r
              INNER JOIN recipe_version v ON v.recipe_id = r.id
              WHERE v.status = :status
+               AND r.deleted_at IS NULL
              ORDER BY r.slug ASC
              LIMIT :limit OFFSET :offset',
             [
@@ -205,7 +216,7 @@ final class DoctrineRecipeRepository implements RecipeRepository
         /** @var RecipeRecord|null $record */
         $record = $this->entityManager->find(RecipeRecord::class, $id->value());
 
-        if (null === $record) {
+        if (null === $record || null !== $record->deletedAt()) {
             return null;
         }
 
