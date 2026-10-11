@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Recipe\UI\Http;
 
 use App\Recipe\Application\RecipeLocalizationFactory;
+use App\Recipe\Application\RecipeSlugGenerator;
 use App\Recipe\Application\RecipeVersionFactory;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\RecipeStatus;
-use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Recipe\UI\Http\Request\RecipeCreateRequest;
@@ -41,6 +41,7 @@ final class RecipeEditorialController
         private readonly RecipeLocalizationRepository $localizations,
         private readonly RecipeVersionFactory $versionFactory,
         private readonly RecipeLocalizationFactory $localizationFactory,
+        private readonly RecipeSlugGenerator $slugGenerator,
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
         private readonly ApiErrorLocalizer $apiErrorLocalizer,
     ) {}
@@ -57,9 +58,10 @@ final class RecipeEditorialController
             throw new AccessDeniedHttpException('Invalid CSRF token.');
         }
 
+        $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
         $recipe = Recipe::create(
-            RecipeId::fromString(Uuid::v7()->toRfc4122()),
-            Slug::fromString($payload->slug),
+            $recipeId,
+            $this->slugGenerator->generate($payload->title, 'es', $recipeId),
             $user->getUserId(),
             $this->versionFactory->draftVersion([
                 'title' => $payload->title,
@@ -79,7 +81,7 @@ final class RecipeEditorialController
             throw new ConflictHttpException('Recipe slug or published version already exists.');
         }
 
-        return new JsonResponse(['id' => $recipe->id()->value(), 'status' => 'draft'], 201);
+        return new JsonResponse(['id' => $recipe->id()->value(), 'slug' => $recipe->slug()->value(), 'status' => 'draft'], 201);
     }
 
     #[Route('/api/editor/recipes/{id}/translations/{locale}', name: 'editor_recipe_translation_save', methods: ['PUT'])]
