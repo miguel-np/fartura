@@ -385,9 +385,34 @@ final class EditorialUiTest extends WebTestCase
     {
         $client = static::createClient();
         $user = $this->givenUser();
-        $title = 'Receta para retirar ' . bin2hex(random_bytes(4));
-        $recipeId = $this->givenRecipe($user, $title);
         $client->loginUser($user);
+
+        $crawler = $client->request('GET', '/es/editor/recetas/nueva');
+        $title = 'Receta publicada para retirar ' . bin2hex(random_bytes(4));
+        $form = $crawler->selectButton('Publicar receta')->form();
+        $form['title'] = $title;
+        $form['ingredients[0][reference]'] = 'patatas';
+        $form['steps[0][instruction]'] = 'Cocer las patatas hasta que estén tiernas.';
+        $client->submit($form);
+
+        self::assertResponseRedirects('/es/editor/recetas', 303);
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $recipe = $connection->fetchAssociative(
+            'SELECT r.id, v.status FROM recipe r INNER JOIN recipe_version v ON v.recipe_id = r.id WHERE v.title = :title',
+            ['title' => $title],
+        );
+        self::assertNotFalse($recipe);
+        $recipeId = (string) $recipe['id'];
+        self::assertSame('published', $recipe['status']);
+
+        $slug = $connection->fetchOne(
+            "SELECT slug FROM recipe_localized_slug WHERE recipe_id = :id AND locale = 'es' AND is_current = TRUE",
+            ['id' => $recipeId],
+        );
+        self::assertIsString($slug);
+        $client->request('GET', '/es/recetas/' . $slug);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
 
         $crawler = $client->request('GET', '/es/editor/recetas');
         self::assertResponseIsSuccessful();
@@ -401,10 +426,21 @@ final class EditorialUiTest extends WebTestCase
         $client->request('GET', '/es/editor/recetas');
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString($title, (string) $client->getResponse()->getContent());
-        self::assertFalse(static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne(
+        self::assertFalse($connection->fetchOne(
             'SELECT id FROM recipe WHERE id = :id AND deleted_at IS NULL',
             ['id' => $recipeId],
         ));
+        self::assertNotFalse($connection->fetchOne(
+            'SELECT deleted_at FROM recipe WHERE id = :id AND deleted_at IS NOT NULL',
+            ['id' => $recipeId],
+        ));
+        self::assertSame(1, (int) $connection->fetchOne(
+            'SELECT COUNT(*) FROM recipe_version WHERE recipe_id = :id',
+            ['id' => $recipeId],
+        ));
+
+        $client->request('GET', '/es/recetas/' . $slug);
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testAuthorCannotSoftDeleteAnotherAuthorsRecipe(): void
