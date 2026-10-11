@@ -25,8 +25,8 @@ Esta decisión es provisional y se puede revisar con evidencia.
 
 ## Límites conocidos
 
-- El índice ejecuta un recuento por idioma.
-- Una petición de segmento calcula el número de segmentos y después carga la página solicitada.
+- El índice ejecuta un recuento por idioma para enumerar los segmentos existentes.
+- Las peticiones de segmento no repiten ese recuento: consultan directamente la página solicitada y devuelven 404 si un segmento posterior al primero no contiene resultados.
 - La paginación mediante `OFFSET` puede degradarse en los segmentos muy alejados del principio a medida que crece el catálogo.
 - Los segmentos se limitan a 50.000 URLs; la estrategia también debe respetar el límite de tamaño XML admitido por los buscadores.
 - La generación dinámica no garantiza que cualquier catálogo futuro mantenga latencia baja sin medirlo.
