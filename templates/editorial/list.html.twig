@@ -65,10 +65,12 @@
                 <div class="backoffice__actions">
                   {{ ui.action_link('editorial.edit'|trans, path('editorial_recipe_edit', {id: recipe.id}), 'secondary', 'small') }}
                   {% if recipe.spanish_slug %}{{ ui.action_link('editorial.view_public'|trans, path('recipe_public', {_locale: 'es', slug: recipe.spanish_slug}), 'secondary', 'small') }}{% endif %}
-                  <form method="post" action="{{ path('editorial_recipe_delete', {id: recipe.id}) }}" onsubmit="return confirm('{{ 'editorial.delete_confirm'|trans|e('js') }}')">
-                    <input type="hidden" name="_token" value="{{ csrf_token('editorial_recipe_delete_' ~ recipe.id) }}">
-                    {{ ui.button('editorial.delete'|trans, 'submit', 'secondary', 'small') }}
-                  </form>
+                  {% if recipe.author_id == app.user.userId %}
+                    <form method="post" action="{{ path('editorial_recipe_delete', {id: recipe.id}) }}" onsubmit="return confirm('{{ 'editorial.delete_confirm'|trans|e('js') }}')">
+                      <input type="hidden" name="_token" value="{{ csrf_token('editorial_recipe_delete_' ~ recipe.id) }}">
+                      {{ ui.button('editorial.delete'|trans, 'submit', 'secondary', 'small') }}
+                    </form>
+                  {% endif %}
                   {% if recipe.publishable %}
                     <form method="post" action="{{ path('editorial_recipe_publish', {id: recipe.id}) }}">
                       <input type="hidden" name="_token" value="{{ csrf_token('editorial_recipe_publish') }}">
