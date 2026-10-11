@@ -203,6 +203,8 @@ final class EditorialUiTest extends WebTestCase
         self::assertSame('1', $engagement->filter('[data-author-engagement-summary] [data-engagement-metric="cooking_starts"] .backoffice__stat-value')->text());
         self::assertSame('1', $engagement->filter('[data-author-engagement-summary] [data-engagement-metric="completed_steps"] .backoffice__stat-value')->text());
         self::assertStringContainsString('Actividad (30 d)', (string) $client->getResponse()->getContent());
+        self::assertSame('1', $engagement->filter('[data-author-recipe-metrics] [data-author-recipe-metric="opens"] strong')->text());
+        self::assertSame('1', $engagement->filter('[data-author-recipe-metrics] [data-author-recipe-metric="saves"] strong')->text());
 
         $client->request('GET', '/es/recetas/' . $row['slug']);
         self::assertResponseIsSuccessful();
