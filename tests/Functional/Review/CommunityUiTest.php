@@ -250,7 +250,7 @@ final class CommunityUiTest extends WebTestCase
             'rating' => 5,
             'body' => 'Opinión de una receta posteriormente retirada.',
             'status' => 'published',
-            'created_at' => (new \\DateTimeImmutable())->format('Y-m-d H:i:s'),
+            'created_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
         ]);
 
         $community = static::getContainer()->get(CommunityService::class);
