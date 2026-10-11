@@ -58,8 +58,21 @@ final class AuthorEngagementReport
                   FROM recipe_version published_version
                   INNER JOIN recipe_localization localization
                       ON localization.version_id = published_version.id
+                     AND localization.recipe_id = r.id
+                  INNER JOIN recipe_localized_slug public_slug
+                      ON public_slug.recipe_id = localization.recipe_id
+                     AND public_slug.locale = localization.locale
+                     AND public_slug.slug = localization.slug
+                     AND public_slug.is_current = TRUE
+                     AND public_slug.is_public = TRUE
                   WHERE published_version.recipe_id = r.id
                     AND published_version.status = 'published'
+                    AND published_version.version_number = (
+                        SELECT MAX(latest_version.version_number)
+                        FROM recipe_version latest_version
+                        WHERE latest_version.recipe_id = r.id
+                          AND latest_version.status = 'published'
+                    )
                     AND localization.is_published = TRUE
               )
               AND NOT EXISTS (
