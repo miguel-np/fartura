@@ -114,6 +114,30 @@ final class RecipeEditorialController
         return new JsonResponse(['id' => $id, 'locale' => $locale, 'status' => 'draft'], 201);
     }
 
+    #[Route('/api/editor/recipes/{id}/archive', name: 'editor_recipe_archive_api', methods: ['POST'], format: 'json')]
+    public function archive(string $id, Request $request, #[CurrentUser] PublicProfileUserInterface $user): JsonResponse
+    {
+        if (!$this->isValidCsrfToken($request, 'editor_recipe_archive')) {
+            return $this->apiErrorLocalizer->localize(
+                ApiErrorResponse::create(403, 'forbidden', $this->apiErrorLocalizer->translate($request, 'api_error.forbidden')),
+                $request,
+            );
+        }
+
+        $recipe = $this->ownedRecipe($id, $user);
+        if ([] === $recipe->versions()) {
+            return $this->apiErrorLocalizer->localize(
+                ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.recipe_unpublishable')),
+                $request,
+            );
+        }
+
+        $recipe->archive();
+        $this->recipes->save($recipe);
+
+        return new JsonResponse(['id' => $id, 'status' => 'archived']);
+    }
+
     #[Route('/api/editor/recipes/{id}/publish', name: 'editor_recipe_publish', methods: ['POST'], format: 'json')]
     public function publish(string $id, Request $request, #[CurrentUser] PublicProfileUserInterface $user): JsonResponse
     {
