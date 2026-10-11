@@ -57,7 +57,7 @@ final class RecipeSlugGeneratorTest extends TestCase
 
         $generator = new RecipeSlugGenerator($localizations);
         $slug = $generator->generate(
-            '🍲',
+            '!!!',
             'gl',
             RecipeId::fromString('6f2c9b0c-4b7f-4fb9-a8b9-08f0d9ef6d1a'),
         );
