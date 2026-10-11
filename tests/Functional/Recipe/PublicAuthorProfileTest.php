@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Recipe;
 
+use App\Analytics\Application\AuthorEngagementReport;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\RecipeIngredient;
@@ -14,6 +15,7 @@ use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
+use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Uid\Uuid;
@@ -103,6 +105,28 @@ final class PublicAuthorProfileTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Usuario eliminado', (string) $client->getResponse()->getContent());
         self::assertSame(0, $client->getCrawler()->filter('.recipe-author a')->count());
+    }
+
+    public function testAuthorEngagementExcludesRecipesWithoutCurrentPublicSlugs(): void
+    {
+        static::createClient();
+        $authorId = $this->givenAuthor();
+        [$recipeId] = $this->publishRecipe($authorId, 'Receta sin URL pública', 'Receita sen URL pública');
+
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->executeStatement(
+            'UPDATE recipe_localized_slug SET is_public = FALSE WHERE recipe_id = :recipe_id',
+            ['recipe_id' => $recipeId],
+        );
+
+        $report = static::getContainer()->get(AuthorEngagementReport::class)->forAuthor(
+            $authorId,
+            new DateTimeImmutable('-30 days'),
+            new DateTimeImmutable(),
+        );
+
+        self::assertSame(0, $report['summary']['published_recipes']);
+        self::assertSame([], $report['recipes']);
     }
 
     private function givenAuthor(): string
