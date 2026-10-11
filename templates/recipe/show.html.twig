@@ -217,8 +217,7 @@
     </div>
   </section>
 
-  {% if related_recipes is not empty %}
-    {% if author_profile_available and author_name %}
+  {% if author_profile_available and author_name %}
       <section class="author-discovery" aria-labelledby="author-discovery-title">
         <div class="section-header">
           <div>
@@ -231,6 +230,7 @@
       </section>
     {% endif %}
 
+  {% if related_recipes is not empty %}
     <section class="discovery-section" aria-labelledby="related-recipes-title">
       <div class="section-header">
         <div>

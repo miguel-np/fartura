@@ -33,3 +33,6 @@ body.is-cooking{overflow:hidden}
   .cooking-mode__controls{position:sticky;bottom:0;padding-block:1rem;background:linear-gradient(transparent,var(--color-bg) 20%)}
   .cooking-mode__controls>*{flex:1}
 }
+
+.author-discovery{margin-block:2rem;padding-block:1rem;border-block:1px solid var(--color-border)}
+@media(max-width:640px){.author-discovery .section-header{align-items:flex-start;flex-direction:column}}
