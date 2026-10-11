@@ -401,7 +401,7 @@ final class EditorialUiTest extends WebTestCase
         $client->request('GET', '/es/editor/recetas');
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString($title, (string) $client->getResponse()->getContent());
-        self::assertNull(static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne(
+        self::assertFalse(static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne(
             'SELECT id FROM recipe WHERE id = :id AND deleted_at IS NULL',
             ['id' => $recipeId],
         ));
