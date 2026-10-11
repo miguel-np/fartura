@@ -39,7 +39,7 @@
     <div class="backoffice__form-card">
       <section class="backoffice__form-section">
         <h2>{{ 'editorial.basic_information'|trans }}</h2>
-        <p><label for="recipe-title">{{ 'editorial.title'|trans }}<input id="recipe-title" name="title" value="{{ old.title ?? '' }}" maxlength="180" required autofocus></label></p>
+        <p><label for="recipe-title">{{ 'editorial.title'|trans }}<input id="recipe-title" name="title" value="{{ old.title ?? '' }}" maxlength="180" required autofocus></label><span class="hint">{{ 'editorial.slug_auto_help'|trans }}</span></p>
       </section>
 
       <fieldset class="backoffice__form-section">
@@ -99,9 +99,7 @@
               {% for level in ['fácil', 'media', 'difícil'] %}<option value="{{ level }}" {% if (old.difficulty ?? '') == level %}selected{% endif %}>{{ ('difficulty.' ~ level)|trans }}</option>{% endfor %}
             </select></label></p>
           </div>
-          {% if not (edit_mode|default(false)) %}
-            <p><label for="recipe-slug">{{ 'editorial.custom_slug'|trans }} <span class="hint">{{ 'editorial.slug_help'|trans }}</span><input id="recipe-slug" name="slug" value="{{ old.slug ?? '' }}" maxlength="180" pattern="[a-z0-9]+(-[a-z0-9]+)*"></label></p>
-          {% endif %}
+
         </section>
       </details>
     </div>

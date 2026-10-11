@@ -11,6 +11,7 @@ use App\Recipe\Domain\Model\RecipeStep;
 use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeRepository;
+use App\Review\Application\CommunityService;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -223,6 +224,63 @@ final class CommunityUiTest extends WebTestCase
         $client->request('GET', '/es/favoritos?q=sin-resultados');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('No hay recetas guardadas que coincidan con esa búsqueda.', (string) $client->getResponse()->getContent());
+    }
+
+    public function testSoftDeletedRecipeDisappearsFromFavoritesAndPublicUrl(): void
+    {
+        $client = static::createClient();
+        $user = $this->givenUser();
+        [$recipeId, $slug] = $this->givenPublishedRecipe($user);
+
+        $crawler = $client->request('GET', '/es/acceder');
+        $form = $crawler->selectButton('Acceder')->form([
+            '_username' => $user->getUserIdentifier(),
+            '_password' => 'correct-password',
+        ]);
+        $client->submit($form);
+
+        $crawler = $client->request('GET', '/es/recetas/' . $slug);
+        $client->submit($crawler->selectButton('☆ Guardar en favoritos')->form());
+
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->insert('recipe_review', [
+            'id' => Uuid::v7()->toRfc4122(),
+            'user_id' => $user->id(),
+            'recipe_id' => $recipeId,
+            'rating' => 5,
+            'body' => 'Opinión de una receta posteriormente retirada.',
+            'status' => 'published',
+            'created_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
+        ]);
+
+        $community = static::getContainer()->get(CommunityService::class);
+        $collectionId = $community->createCollection($user->getUserIdentifier(), 'Recetas después');
+        $community->addRecipeToCollection($user->getUserIdentifier(), $collectionId, $recipeId);
+
+        $recipes = static::getContainer()->get(RecipeRepository::class);
+        self::assertTrue($recipes->softDelete(RecipeId::fromString($recipeId), $user->id()));
+
+        $client->request('GET', '/es/favoritos');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('Receta comunitaria', (string) $client->getResponse()->getContent());
+
+        $client->request('GET', '/es/perfil/opiniones');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('Opinión de una receta posteriormente retirada.', (string) $client->getResponse()->getContent());
+
+        $collection = $community->getCollectionForUser($user->getUserIdentifier(), $collectionId, 'es');
+        self::assertNotNull($collection);
+        self::assertSame([], $collection['items']);
+        $collections = $community->listCollections($user->getUserIdentifier());
+        $visibleCollection = array_values(array_filter(
+            $collections,
+            static fn(array $item): bool => $item['id'] === $collectionId,
+        ));
+        self::assertCount(1, $visibleCollection);
+        self::assertSame(0, (int) $visibleCollection[0]['item_count']);
+
+        $client->request('GET', '/es/recetas/' . $slug);
+        self::assertResponseStatusCodeSame(404);
     }
 
     private function givenUser(): UserRecord

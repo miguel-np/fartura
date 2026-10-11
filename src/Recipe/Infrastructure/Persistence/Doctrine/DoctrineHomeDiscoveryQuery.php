@@ -267,13 +267,14 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                     ON ic.version_id = v.id
                 LEFT JOIN step_counts sc
                     ON sc.version_id = v.id
-                WHERE NOT EXISTS (
+                WHERE r.deleted_at IS NULL
+                  AND NOT EXISTS (
                     SELECT 1
                     FROM content_moderation cm
                     WHERE cm.target_type = 'recipe'
                       AND cm.target_id = r.id
                       AND cm.visibility = 'hidden'
-                )
+                  )
             ),
             candidate_ids AS (
                 (SELECT id FROM published

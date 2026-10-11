@@ -123,6 +123,9 @@ final class PostgresRecipeSearch implements SearchEngine
                         )
                     END AS freshness_score
                 FROM recipe_localized_slug s
+                INNER JOIN recipe r
+                    ON r.id = s.recipe_id
+                   AND r.deleted_at IS NULL
                 INNER JOIN recipe_localization l
                     ON l.recipe_id = s.recipe_id
                    AND l.locale = s.locale
