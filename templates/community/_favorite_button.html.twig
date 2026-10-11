@@ -1,8 +1,5 @@
 {% if app.user %}
-  <form class="inline-form" method="post" action="{{ path('community_favorite_toggle', {recipeId: recipe_id}) }}"
-    data-analytics-submit-event="{{ is_favorite ? 'favorite_removed' : 'favorite_added' }}"
-    data-analytics-recipe-id="{{ recipe_id }}"
-    data-analytics-locale="{{ app.request.locale }}">
+  <form class="inline-form" method="post" action="{{ path('community_favorite_toggle', {recipeId: recipe_id}) }}">
     <input type="hidden" name="_token" value="{{ csrf_token('favorite_' ~ recipe_id) }}">
     <input type="hidden" name="_return" value="{{ return }}">
     <button type="submit" class="button-secondary">
