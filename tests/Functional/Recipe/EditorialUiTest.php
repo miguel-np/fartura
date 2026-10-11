@@ -68,6 +68,47 @@ final class EditorialUiTest extends WebTestCase
         self::assertSame('published', $status);
     }
 
+    public function testCommunityUserCanSaveAnIncompleteDraft(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->givenUser());
+
+        $crawler = $client->request('GET', '/es/editor/recetas/nueva');
+        self::assertResponseIsSuccessful();
+
+        $title = 'Borrador incompleto ' . bin2hex(random_bytes(4));
+        $form = $crawler->selectButton('Guardar borrador')->form();
+        $form['title'] = $title;
+        $client->submit($form);
+
+        self::assertResponseRedirects('/es/editor/recetas', 303);
+        $status = static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne(
+            'SELECT status FROM recipe_version WHERE title = :title',
+            ['title' => $title],
+        );
+
+        self::assertSame('draft', $status);
+    }
+
+    public function testCommunityUserCannotPublishWithoutIngredientsAndSteps(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->givenUser());
+
+        $crawler = $client->request('GET', '/es/editor/recetas/nueva');
+        $title = 'Receta sin completar ' . bin2hex(random_bytes(4));
+        $form = $crawler->selectButton('Publicar receta')->form();
+        $form['title'] = $title;
+        $client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
+        self::assertSame(0, (int) static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM recipe_version WHERE title = :title',
+            ['title' => $title],
+        ));
+    }
+
     public function testVerifiedCommunityUserCanPublishRecipeWithoutEditorialRole(): void
     {
         $client = static::createClient();
