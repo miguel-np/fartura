@@ -10,4 +10,7 @@ interface EditorialRecipeListQuery
 {
     /** @return list<EditorialRecipeListItem> */
     public function findByAuthor(string $authorId): array;
+
+    /** @return list<EditorialRecipeListItem> */
+    public function findAll(): array;
 }
