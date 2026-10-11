@@ -66,7 +66,13 @@
                   {% if recipe.publishable %}
                     <form method="post" action="{{ path('editorial_recipe_publish', {id: recipe.id}) }}">
                       <input type="hidden" name="_token" value="{{ csrf_token('editorial_recipe_publish') }}">
-                      {{ ui.button('editorial.publish'|trans, 'submit', 'primary', 'small') }}
+                      {{ ui.button((recipe.latest_status.value == 'archived' ? 'editorial.republish' : 'editorial.publish')|trans, 'submit', 'primary', 'small') }}
+                    </form>
+                  {% endif %}
+                  {% if recipe.latest_status and recipe.latest_status.value != 'archived' %}
+                    <form method="post" action="{{ path('editorial_recipe_archive', {id: recipe.id}) }}">
+                      <input type="hidden" name="_token" value="{{ csrf_token('editorial_recipe_archive_' ~ recipe.id) }}">
+                      {{ ui.button('editorial.archive_recipe'|trans, 'submit', 'secondary', 'small') }}
                     </form>
                   {% endif %}
                 </div>
