@@ -71,6 +71,9 @@ final class PublicRecipeSeoTest extends WebTestCase
             self::assertStringContainsString('lastmod', (string) $client->getResponse()->getContent());
         }
 
+        $client->request('GET', '/sitemap-es-999.xml');
+        self::assertResponseStatusCodeSame(404);
+
         $this->publishNewSpanishSlug($recipeId, $localizations);
         $client->request('GET', '/es/recetas/' . $spanishSlug);
         self::assertResponseRedirects('/es/recetas/empanada-nueva', 301);
