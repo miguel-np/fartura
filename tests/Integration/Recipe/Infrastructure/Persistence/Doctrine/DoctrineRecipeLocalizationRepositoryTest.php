@@ -162,6 +162,48 @@ final class DoctrineRecipeLocalizationRepositoryTest extends KernelTestCase
         ));
     }
 
+    public function testSitemapQueriesExcludeGloballyHiddenPublishedRecipesFromListAndCount(): void
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+        $entityManager = $container->get(EntityManagerInterface::class);
+
+        $userId = Uuid::v7()->toRfc4122();
+        $entityManager->persist(new UserRecord($userId, 'sitemap-hidden-' . bin2hex(random_bytes(4)) . '@example.test', 'placeholder'));
+        $entityManager->flush();
+
+        $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
+        $recipe = $this->recipe($recipeId, $userId, 'hidden-sitemap-' . bin2hex(random_bytes(4)));
+        $recipes = $container->get(RecipeRepository::class);
+        $localizations = $container->get(RecipeLocalizationRepository::class);
+        $recipes->save($recipe);
+        $recipe->publishVersion(1);
+        $recipes->save($recipe);
+        $localizations->publish($recipeId, 1, 'es');
+
+        $slug = $localizations->findPublishedBySlug('es', $recipe->slug()->value())?->slug()->value();
+        self::assertNotNull($slug);
+        $countBeforeModeration = $localizations->countPublished('es');
+        $slugsBeforeModeration = array_map(
+            static fn($entry): string => $entry->slug,
+            $localizations->findPublishedSitemapPage('es', 50000, 0),
+        );
+        self::assertContains($slug, $slugsBeforeModeration);
+
+        $entityManager->getConnection()->executeStatement(
+            "INSERT INTO content_moderation (target_type, target_id, visibility, updated_at)
+             VALUES ('recipe', :target_id, 'hidden', CURRENT_TIMESTAMP)",
+            ['target_id' => $recipeId->value()],
+        );
+
+        self::assertSame($countBeforeModeration - 1, $localizations->countPublished('es'));
+        $slugsAfterModeration = array_map(
+            static fn($entry): string => $entry->slug,
+            $localizations->findPublishedSitemapPage('es', 50000, 0),
+        );
+        self::assertNotContains($slug, $slugsAfterModeration);
+    }
+
     private function recipe(RecipeId $id, string $authorId, string $slug): Recipe
     {
         $version = RecipeVersion::draft(1, 'Tortilla');

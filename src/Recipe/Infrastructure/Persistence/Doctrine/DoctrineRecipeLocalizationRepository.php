@@ -368,6 +368,13 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
               AND s.is_current = TRUE
               AND s.is_public = TRUE
               AND l.is_published = TRUE
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM content_moderation cm
+                  WHERE cm.target_type = 'recipe'
+                    AND cm.target_id = s.recipe_id
+                    AND cm.visibility = 'hidden'
+              )
             ORDER BY s.slug ASC
             LIMIT :limit OFFSET :offset
         SQL, ['locale' => $locale, 'limit' => $limit, 'offset' => $offset], [
@@ -401,6 +408,13 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
               AND s.is_current = TRUE
               AND s.is_public = TRUE
               AND l.is_published = TRUE
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM content_moderation cm
+                  WHERE cm.target_type = 'recipe'
+                    AND cm.target_id = s.recipe_id
+                    AND cm.visibility = 'hidden'
+              )
         SQL, ['locale' => $locale]);
     }
 
