@@ -37,7 +37,7 @@ final class ProductAnalyticsReport
                 ) AS homepage_recipe_impressions,
                 COUNT(*) FILTER (WHERE event_name = 'favorite_added') AS favorites_added,
                 COUNT(*) FILTER (WHERE event_name = 'author_profile_opened') AS author_profile_opens,
-                COUNT(*) FILTER (WHERE event_name = 'author_recipe_clicked') AS author_profile_recipe_clicks
+                COUNT(*) FILTER (WHERE event_name = 'author_recipe_clicked' AND properties ->> 'surface' = 'author_profile') AS author_profile_recipe_clicks
             FROM product_analytics_event
             WHERE occurred_at >= :from
               AND occurred_at < :to
@@ -79,7 +79,6 @@ final class ProductAnalyticsReport
             'save_rate' => $this->rate($favoritesAdded, $recipeOpens),
             'author_profile_opens' => $authorProfileOpens,
             'author_profile_recipe_clicks' => $authorProfileRecipeClicks,
-            'author_profile_recipe_click_rate' => $this->rate($authorProfileRecipeClicks, $authorProfileOpens),
         ];
     }
 

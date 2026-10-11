@@ -64,8 +64,8 @@
             analytics_surface: 'author_profile',
             analytics_rank: loop.index,
             cover_media_id: recipe.coverMediaId,
-            meta: recipe.getTotalMinutes is not null
-              ? [('recipe.total_time'|trans ~ ': ' ~ recipe.getTotalMinutes ~ ' ' ~ 'common.minutes'|trans)]
+            meta: recipe.totalMinutes is not null
+              ? [('recipe.total_time'|trans ~ ': ' ~ recipe.totalMinutes ~ ' ' ~ 'common.minutes'|trans)]
               : []
           }) }}
         {% endfor %}

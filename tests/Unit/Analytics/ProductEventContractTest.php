@@ -55,6 +55,16 @@ final class ProductEventContractTest extends TestCase
         );
     }
 
+    public function testAuthorProfileOpenDoesNotAcceptAuthorIdentifier(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        ProductEventContract::normalize('author_profile_opened', 1, [
+            'locale' => 'es',
+            'author_id' => Uuid::v7()->toRfc4122(),
+        ]);
+    }
+
     public function testRejectsUnknownPropertyAndPersonalData(): void
     {
         $this->expectException(InvalidArgumentException::class);

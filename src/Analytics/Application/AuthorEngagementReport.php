@@ -35,7 +35,7 @@ final class AuthorEngagementReport
                 COUNT(e.id) FILTER (WHERE e.event_name = 'cooking_mode_started') AS cooking_starts,
                 COUNT(e.id) FILTER (WHERE e.event_name = 'cooking_step_completed') AS completed_steps,
                 COUNT(e.id) FILTER (WHERE e.event_name = 'related_recipe_clicked' AND e.properties ->> 'surface' = 'related') AS related_clicks,
-                COUNT(e.id) FILTER (WHERE e.event_name = 'author_recipe_clicked') AS author_recipe_clicks
+                COUNT(e.id) FILTER (WHERE e.event_name = 'author_recipe_clicked' AND e.properties ->> 'surface' = 'author_profile') AS author_recipe_clicks
             FROM recipe r
             LEFT JOIN product_analytics_event e
                 ON e.properties ->> 'recipe_id' = r.id::text

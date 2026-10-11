@@ -26,7 +26,7 @@ El contrato actual es \`schema_version=1\` y los nombres de evento son finitos y
 | \`cooking_step_completed\` | \`recipe_id\`, \`locale\`, \`step_number\` |
 
 Los eventos se envían a \`POST /api/analytics/events\`.
-Las aperturas de perfil se cuentan de forma agregada por idioma sin almacenar el ID del perfil visitado ni un historial de visitas por autor.
+Las aperturas de perfil se cuentan de forma agregada por idioma sin almacenar el ID del perfil visitado ni un historial de visitas por autor. Los clics de continuación se aceptan para surface=author_profile y se agregan como eventos, no como usuarios únicos.
 
 ## Sesiones y usuarios
 
@@ -52,7 +52,7 @@ Las búsquedas no almacenan el texto consultado. Los eventos de búsqueda sin re
 - impresiones y CTR de resultados de búsqueda;
 - impresiones y CTR de recetas de homepage;
 - favoritos añadidos y tasa de guardado;
-- aperturas agregadas de perfiles de autor, clics desde perfiles hacia recetas y tasa agregada de continuación perfil → receta.
+- aperturas agregadas de perfiles de autor y clics desde perfiles hacia recetas; se cuentan eventos, no usuarios únicos.
 - En el espacio editorial, los autores ven un resumen privado de sus propias recetas públicas en una ventana móvil de 30 días: impresiones en listados, aperturas, guardados, compartidos, inicios del modo cocina, pasos completados y clics desde recetas relacionadas o perfiles de autor. También se muestran aperturas y guardados por receta.
 - Los datos de autor se agregan por receta y se consultan en el momento de cargar el espacio editorial; no se crea un perfil de seguimiento individual ni se divulgan métricas ajenas.
 - El resumen excluye borradores, recetas retiradas, y recetas cuya visibilidad esté oculta por moderación. Las métricas no representan una puntuación de calidad y no deben usarse como ranking automático.
