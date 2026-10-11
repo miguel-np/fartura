@@ -46,7 +46,7 @@ final class SeoController
             $totalSitemapFiles += $partCounts[$locale];
         }
         if ($totalSitemapFiles > self::MAX_SITEMAP_INDEX_FILES) {
-            throw new \\Symfony\\Component\\HttpKernel\\Exception\\ServiceUnavailableHttpException(
+            throw new \Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException(
                 null,
                 'Sitemap index capacity exceeded; hierarchical sitemap indexing is required.',
             );
