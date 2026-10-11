@@ -13,9 +13,10 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final class SeoController
 {
-    private const MAX_SITEMAP_URLS = 50000;
+    private const MAX_SITEMAP_URLS_PER_FILE = 50000;
+    private const MAX_SITEMAP_FILES_PER_LOCALE = 50000;
     private const MAX_SITEMAP_INDEX_FILES = 50000;
-    private const FIRST_PAGE_RECIPE_LIMIT = self::MAX_SITEMAP_URLS - 1;
+    private const FIRST_PAGE_RECIPE_LIMIT = self::MAX_SITEMAP_URLS_PER_FILE - 1;
     private const LOCALES = ['es', 'gl'];
 
     public function __construct(
@@ -70,12 +71,12 @@ final class SeoController
     {
         // A sitemap index may reference at most 50,000 sitemap files.
         // Avoid a full database count on every segment request.
-        if ($page < 1 || $page > self::MAX_SITEMAP_URLS) {
+        if ($page < 1 || $page > self::MAX_SITEMAP_FILES_PER_LOCALE) {
             throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException();
         }
 
-        $offset = 1 === $page ? 0 : self::FIRST_PAGE_RECIPE_LIMIT + (($page - 2) * self::MAX_SITEMAP_URLS);
-        $limit = 1 === $page ? self::FIRST_PAGE_RECIPE_LIMIT : self::MAX_SITEMAP_URLS;
+        $offset = 1 === $page ? 0 : self::FIRST_PAGE_RECIPE_LIMIT + (($page - 2) * self::MAX_SITEMAP_URLS_PER_FILE);
+        $limit = 1 === $page ? self::FIRST_PAGE_RECIPE_LIMIT : self::MAX_SITEMAP_URLS_PER_FILE;
         $entries = $this->localizations->findPublishedSitemapPage($locale, $limit, $offset);
         if (1 !== $page && [] === $entries) {
             throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException();
@@ -115,7 +116,7 @@ final class SeoController
             return 1;
         }
 
-        return 1 + (int) ceil(($recipeCount - self::FIRST_PAGE_RECIPE_LIMIT) / self::MAX_SITEMAP_URLS);
+        return 1 + (int) ceil(($recipeCount - self::FIRST_PAGE_RECIPE_LIMIT) / self::MAX_SITEMAP_URLS_PER_FILE);
     }
 
     private function escape(string $value): string
