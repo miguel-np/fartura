@@ -9,6 +9,7 @@ use App\Review\Application\CommunityService;
 use App\Shared\Application\PersonalSpaceService;
 use App\Shared\Security\IdentifiableUserInterface;
 use InvalidArgumentException;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,6 +24,7 @@ final class CommunityUiController extends AbstractController
         private readonly CommunityService $community,
         private readonly PersonalSpaceService $personalSpace,
         private readonly ProductAnalytics $analytics,
+        private readonly LoggerInterface $logger,
     ) {}
 
     #[Route(path: ['es' => '/es/recetas/{recipeId}/favorito', 'gl' => '/gl/receitas/{recipeId}/favorito'], name: 'community_favorite_button', methods: ['GET'])]
@@ -49,12 +51,21 @@ final class CommunityUiController extends AbstractController
         if (!$session->isStarted()) {
             $session->start();
         }
-        $this->analytics->record(
-            $added ? 'favorite_added' : 'favorite_removed',
-            $session->getId(),
-            $user->getUserId(),
-            ['recipe_id' => $recipeId, 'locale' => $request->getLocale()],
-        );
+        $eventName = $added ? 'favorite_added' : 'favorite_removed';
+        try {
+            $this->analytics->record(
+                $eventName,
+                $session->getId(),
+                $user->getUserId(),
+                ['recipe_id' => $recipeId, 'locale' => $request->getLocale()],
+            );
+        } catch (\Throwable $exception) {
+            // Analytics must never turn a successful favorite change into a failed user action.
+            $this->logger->warning('Unable to record a favorite engagement event.', [
+                'event_name' => $eventName,
+                'error_class' => $exception::class,
+            ]);
+        }
 
         $this->addFlash('success', $added ? 'community.favorite_added' : 'community.favorite_removed');
 
