@@ -164,6 +164,7 @@ final class CommunityService
         return $this->connection->fetchAllAssociative(
             'SELECT rv.id, rv.rating, rv.body, rv.status, rv.created_at
              FROM recipe_review rv
+             INNER JOIN recipe r ON r.id = rv.recipe_id AND r.deleted_at IS NULL
              WHERE rv.user_id = :user AND rv.recipe_id = :recipe
              ORDER BY rv.created_at DESC',
             ['user' => $this->userId($userEmail), 'recipe' => $recipeId],
@@ -200,7 +201,8 @@ final class CommunityService
                 INNER JOIN recipe_version v
                     ON v.id = l.version_id
                    AND v.status = 'published'
-                WHERE NOT EXISTS (
+                WHERE r.deleted_at IS NULL
+                  AND NOT EXISTS (
                     SELECT 1 FROM content_moderation cm
                     WHERE cm.target_type = 'recipe'
                       AND cm.target_id = r.id
@@ -355,6 +357,7 @@ final class CommunityService
         return $this->connection->fetchAllAssociative(
             "SELECT rv.id, rv.rating, rv.body, rv.created_at, u.public_display_name AS author_name
              FROM recipe_review rv
+             INNER JOIN recipe r ON r.id = rv.recipe_id AND r.deleted_at IS NULL
              INNER JOIN app_user u ON u.id = rv.user_id
              WHERE rv.recipe_id = :recipe
                AND rv.status IN ('published', 'approved')
