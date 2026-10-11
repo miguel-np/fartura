@@ -180,6 +180,7 @@ final class EditorialUiTest extends WebTestCase
         $user = $this->givenUser();
         $title = 'Receta propia traducible ' . bin2hex(random_bytes(4));
         $recipeId = $this->givenRecipe($user, $title);
+        $translationSlug = 'receita-propia-traducida-' . bin2hex(random_bytes(4));
         $client->loginUser($user);
 
         $crawler = $client->request('GET', '/es/editor/recetas/' . $recipeId . '/traduccion/gl');
@@ -190,7 +191,7 @@ final class EditorialUiTest extends WebTestCase
         $client->request('POST', '/es/editor/recetas/' . $recipeId . '/traduccion/gl', [
             '_token' => $saveToken,
             'title' => 'Receita propia traducida',
-            'slug' => 'receita-propia-traducida',
+            'slug' => $translationSlug,
             'description' => 'Descrición traducida',
             'ingredients' => [],
             'steps' => [],
