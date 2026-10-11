@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Recipe\Infrastructure\Persistence\Doctrine;
 
+use App\Recipe\Application\RecipeSlugGenerator;
 use App\Recipe\Domain\Exception\RecipeVersionConflict;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
@@ -28,6 +29,7 @@ final class DoctrineRecipeRepository implements RecipeRepository
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly RecipeLocalizationRepository $localizations,
+        private readonly RecipeSlugGenerator $slugGenerator,
     ) {}
 
     public function save(Recipe $recipe): void
@@ -36,18 +38,51 @@ final class DoctrineRecipeRepository implements RecipeRepository
         $record = $this->entityManager->find(RecipeRecord::class, $recipe->id()->value());
 
         if (null === $record) {
-            $record = new RecipeRecord(
-                $recipe->id()->value(),
-                $recipe->slug()->value(),
-                $recipe->authorId(),
-                $recipe->coverMediaId(),
-            );
-            $this->entityManager->persist($record);
-        } else {
-            $record->changeSlug($recipe->slug()->value());
-            $record->changeCoverMedia($recipe->coverMediaId());
+            $this->entityManager->getConnection()->transactional(function () use ($recipe): void {
+                $connection = $this->entityManager->getConnection();
+                $lockKey = 'recipe-slug:es:' . $recipe->slug()->value();
+                $connection->executeQuery(
+                    'SELECT pg_advisory_xact_lock(hashtextextended(:lock_key, 0))',
+                    ['lock_key' => $lockKey],
+                );
+
+                if ($this->localizations->slugIsInUse('es', $recipe->slug()->value())) {
+                    $initialVersion = $recipe->versions()[0] ?? null;
+                    if (null === $initialVersion) {
+                        throw new \InvalidArgumentException('A recipe needs a version before it can be saved.');
+                    }
+
+                    $recipe->changeSlug($this->slugGenerator->generate($initialVersion->title(), 'es', $recipe->id()));
+                    $connection->executeQuery(
+                        'SELECT pg_advisory_xact_lock(hashtextextended(:lock_key, 0))',
+                        ['lock_key' => 'recipe-slug:es:' . $recipe->slug()->value()],
+                    );
+
+                    if ($this->localizations->slugIsInUse('es', $recipe->slug()->value())) {
+                        throw new \InvalidArgumentException('A unique recipe slug could not be reserved.');
+                    }
+                }
+
+                $record = new RecipeRecord(
+                    $recipe->id()->value(),
+                    $recipe->slug()->value(),
+                    $recipe->authorId(),
+                    $recipe->coverMediaId(),
+                );
+                $this->entityManager->persist($record);
+                $this->persistRecipeState($recipe, $record);
+            });
+
+            return;
         }
 
+        $record->changeSlug($recipe->slug()->value());
+        $record->changeCoverMedia($recipe->coverMediaId());
+        $this->persistRecipeState($recipe, $record);
+    }
+
+    private function persistRecipeState(Recipe $recipe, RecipeRecord $record): void
+    {
         $desiredVersions = [];
 
         foreach ($recipe->versions() as $version) {
