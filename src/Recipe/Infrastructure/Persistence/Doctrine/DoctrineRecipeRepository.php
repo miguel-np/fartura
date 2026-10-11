@@ -76,9 +76,11 @@ final class DoctrineRecipeRepository implements RecipeRepository
             return;
         }
 
-        $record->changeSlug($recipe->slug()->value());
-        $record->changeCoverMedia($recipe->coverMediaId());
-        $this->persistRecipeState($recipe, $record);
+        $this->entityManager->getConnection()->transactional(function () use ($recipe, $record): void {
+            $record->changeSlug($recipe->slug()->value());
+            $record->changeCoverMedia($recipe->coverMediaId());
+            $this->persistRecipeState($recipe, $record);
+        });
     }
 
     private function persistRecipeState(Recipe $recipe, RecipeRecord $record): void
