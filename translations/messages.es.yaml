@@ -8,6 +8,7 @@ nav:
   profile: Mi perfil
   my_recipes: Mis recetas
   share_recipe: Compartir receta
+  create_recipe: Crear
   admin: Administración
   logout: Salir
   login: Acceder
