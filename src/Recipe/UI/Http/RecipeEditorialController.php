@@ -33,7 +33,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Uid\Uuid;
 
-#[IsGranted('ROLE_USER')]
+#[IsGranted('ROLE_EDITOR')]
 final class RecipeEditorialController
 {
     public function __construct(
@@ -82,7 +82,6 @@ final class RecipeEditorialController
         return new JsonResponse(['id' => $recipe->id()->value(), 'status' => 'draft'], 201);
     }
 
-    #[IsGranted('ROLE_EDITOR')]
     #[Route('/api/editor/recipes/{id}/translations/{locale}', name: 'editor_recipe_translation_save', methods: ['PUT'])]
     public function saveTranslation(
         string $id,
@@ -118,6 +117,10 @@ final class RecipeEditorialController
     #[Route('/api/editor/recipes/{id}/publish', name: 'editor_recipe_publish', methods: ['POST'], format: 'json')]
     public function publish(string $id, Request $request, #[CurrentUser] PublicProfileUserInterface $user): JsonResponse
     {
+        if (null === $user->publicDisplayName()) {
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.public_name_required')), $request);
+        }
+
         if (!$this->isValidCsrfToken($request, 'editorial_recipe_publish')) {
             return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(403, 'forbidden', $this->apiErrorLocalizer->translate($request, 'api_error.forbidden')), $request);
         }
@@ -143,7 +146,6 @@ final class RecipeEditorialController
         return new JsonResponse(['id' => $id, 'status' => 'published', 'locale' => 'es']);
     }
 
-    #[IsGranted('ROLE_EDITOR')]
     #[Route('/api/editor/recipes/{id}/translations/{locale}/publish', name: 'editor_recipe_translation_publish', methods: ['POST'])]
     public function publishTranslation(
         string $id,
