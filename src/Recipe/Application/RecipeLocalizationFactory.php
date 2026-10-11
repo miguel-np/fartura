@@ -40,7 +40,7 @@ final class RecipeLocalizationFactory
         $slug = $savedLocalization?->slug()->value()
             ?? ('es' === $locale
                 ? $recipe->slug()->value()
-                : ($this->localizations->currentSlugForRecipe($recipe->id(), $locale)
+                : ($this->localizations->reservedSlugForRecipe($recipe->id(), $locale)
                     ?? $this->slugGenerator->generate($title, $locale, $recipe->id())->value()));
 
         $rawIngredients = $payload['ingredients'] ?? [];
