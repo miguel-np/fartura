@@ -75,7 +75,6 @@ final class DoctrineRecipeRepository implements RecipeRepository
 
     private function ensureUniqueRootSlug(Recipe $recipe): void
     {
-        $connection = $this->entityManager->getConnection();
         $candidate = $recipe->slug()->value();
         $this->lockSlug($candidate);
 
