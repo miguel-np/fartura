@@ -55,6 +55,18 @@ final class ProductEventContractTest extends TestCase
         );
     }
 
+    public function testAuthorRecipeClickRequiresAuthorProfileSurface(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        ProductEventContract::normalize('author_recipe_clicked', 1, [
+            'recipe_id' => Uuid::v7()->toRfc4122(),
+            'surface' => 'related',
+            'locale' => 'es',
+            'rank' => 1,
+        ]);
+    }
+
     public function testAuthorProfileOpenDoesNotAcceptAuthorIdentifier(): void
     {
         $this->expectException(InvalidArgumentException::class);
