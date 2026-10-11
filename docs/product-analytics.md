@@ -49,6 +49,9 @@ Las búsquedas no almacenan el texto consultado. Los eventos de búsqueda sin re
 - impresiones y CTR de resultados de búsqueda;
 - impresiones y CTR de recetas de homepage;
 - favoritos añadidos y tasa de guardado.
+- En el espacio editorial, los autores ven un resumen privado de sus propias recetas públicas en una ventana móvil de 30 días: impresiones en listados, aperturas, guardados, compartidos, inicios del modo cocina y pasos completados. También se muestran aperturas y guardados por receta.
+- Los datos de autor se agregan por receta y se consultan en el momento de cargar el espacio editorial; no se crea un perfil de seguimiento individual ni se divulgan métricas ajenas.
+- El resumen excluye borradores, recetas retiradas, y recetas cuya visibilidad esté oculta por moderación. Las métricas no representan una puntuación de calidad y no deben usarse como ranking automático.
 
 Las tasas se calculan sobre eventos, no sobre perfiles persistentes.
 
@@ -68,6 +71,7 @@ Al eliminar una cuenta, los eventos vinculados a su UUID pasan a \`actor_type=an
 
 ## Rendimiento
 
-El script del navegador es propio y pequeño, no bloquea la carga y usa \`sendBeacon\`/fetch con \`keepalive\`. Los eventos se envían después de impresiones, clicks o acciones; ninguna operación de analítica bloquea la acción principal del usuario.
+El script del navegador es propio y pequeño, no bloquea la carga y usa \`sendBeacon\`/fetch con \`keepalive\` para impresiones, navegación, compartidos y acciones del modo cocina. El cambio de favorito registra el evento en el servidor tras persistir la mutación, con manejo *best-effort*: un fallo de analítica se registra sin invalidar el cambio del usuario.
 
 El endpoint tiene rate limiting específico y un límite de payload de 8 KiB.
+La consulta de engagement por autor usa un índice parcial por id de receta extraído de `properties` y fecha del evento, limitado a los eventos que alimentan el informe. La ventana de consulta se mantiene acotada a 30 días y la retención general continúa siendo de 90 días.

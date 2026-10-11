@@ -71,6 +71,18 @@
   const page = document.querySelector('.recipe-page');
   if (!page) return;
 
+  const analyticsRecipeId = page.dataset.analyticsRecipeId;
+  const analyticsLocale = page.dataset.analyticsLocale || document.documentElement.lang || 'es';
+  const trackCookingEvent = (eventName, stepNumber = null) => {
+    if (!analyticsRecipeId) return;
+    const properties = {
+      recipe_id: analyticsRecipeId,
+      locale: analyticsLocale,
+    };
+    if (null !== stepNumber) properties.step_number = stepNumber;
+    window.FarturaAnalytics?.track(eventName, properties);
+  };
+
   const cookingMode = page.querySelector('[data-cooking-mode]');
   const steps = [...page.querySelectorAll('[data-recipe-step]')];
   const currentStep = page.querySelector('[data-cooking-current-step]');
@@ -114,6 +126,7 @@
     if (!cookingMode) return;
     cookingMode.hidden = false;
     document.body.classList.add('is-cooking', 'cooking-mode');
+    trackCookingEvent('cooking_mode_started');
     renderStep();
     cookingMode.querySelector('[data-cooking-mode-close]')?.focus();
   };
@@ -132,6 +145,7 @@
     const pressed = currentStep.getAttribute('aria-pressed') === 'true';
     currentStep.setAttribute('aria-pressed', String(!pressed));
     currentStep.classList.toggle('is-complete', !pressed);
+    if (!pressed) trackCookingEvent('cooking_step_completed', activeStep);
   };
   currentStep?.addEventListener('click', toggleCurrentStep);
   currentStep?.addEventListener('keydown', (event) => {
