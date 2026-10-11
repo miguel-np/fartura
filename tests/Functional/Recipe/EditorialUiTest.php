@@ -174,14 +174,69 @@ final class EditorialUiTest extends WebTestCase
         self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
     }
 
-    public function testCommunityUserCannotAccessEditorOnlyTranslationTools(): void
+public function testCommunityUserCanTranslateOwnRecipeAndSeesTranslationActions(): void
     {
         $client = static::createClient();
-        $client->loginUser($this->givenUser());
+        $user = $this->givenUser();
+        $title = 'Receta propia traducible ' . bin2hex(random_bytes(4));
+        $recipeId = $this->givenRecipe($user, $title);
+        $client->loginUser($user);
 
-        $client->request('GET', '/es/editor/recetas/' . Uuid::v7()->toRfc4122() . '/traduccion/gl');
+        $client->request('GET', '/es/editor/recetas/' . $recipeId . '/traduccion/gl');
+        self::assertResponseIsSuccessful();
 
-        self::assertResponseStatusCodeSame(403);
+        $client->request('GET', '/es/editor/recetas');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
+        self::assertStringContainsString('/es/editor/recetas/' . $recipeId . '/traduccion/gl', (string) $client->getResponse()->getContent());
+    }
+
+    public function testCommunityUserCannotTranslateAnotherAuthorsRecipe(): void
+    {
+        $client = static::createClient();
+        $owner = $this->givenUser();
+        $user = $this->givenUser();
+        $recipeId = $this->givenRecipe($owner, 'Receta ajena no editable');
+        $client->loginUser($user);
+
+        $client->request('GET', '/es/editor/recetas/' . $recipeId . '/traduccion/gl');
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testEditorCanManageTranslationsAcrossTheCatalogue(): void
+    {
+        $client = static::createClient();
+        $owner = $this->givenUser();
+        $editor = $this->givenEditor();
+        $title = 'Receta ajena gestionable ' . bin2hex(random_bytes(4));
+        $recipeId = $this->givenRecipe($owner, $title);
+        $client->loginUser($editor);
+
+        $crawler = $client->request('GET', '/es/editor/recetas');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
+        self::assertStringContainsString('/es/editor/recetas/' . $recipeId . '/traduccion/gl', (string) $client->getResponse()->getContent());
+
+        $token = $crawler->filterXPath('//form[contains(@action, "/editor/recetas/") and contains(@action, "/publicar")]//input[@name="_token"]')->first()->attr('value');
+        self::assertNotNull($token);
+
+        $client->request('GET', '/es/editor/recetas/' . $recipeId . '/traduccion/gl');
+        self::assertResponseIsSuccessful();
+
+        $client->request('GET', '/es/editor/recetas/' . $recipeId . '/editar');
+        self::assertResponseIsSuccessful();
+
+        // The API is editor-only and must not re-apply an owner-only check.
+        // This draft is intentionally incomplete, so domain validation returns 409 rather than 403.
+        $client->request(
+            'POST',
+            '/api/editor/recipes/' . $recipeId . '/publish',
+            [],
+            [],
+            ['HTTP_X_CSRF_TOKEN' => (string) $token],
+        );
+        self::assertResponseStatusCodeSame(409);
     }
 
     public function testStaleEditPreservesInputAndRequiresExplicitConfirmation(): void
@@ -263,45 +318,17 @@ final class EditorialUiTest extends WebTestCase
         ));
     }
 
-    public function testEditorCannotPublishAnotherAuthorsRecipe(): void
+public function testCommunityUserCannotPublishAnotherAuthorsRecipe(): void
     {
         $client = static::createClient();
-        $attacker = $this->givenEditor();
-        $owner = $this->givenEditor();
-        $recipeId = Uuid::v7()->toRfc4122();
-        $versionId = Uuid::v7()->toRfc4122();
-        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
-        $connection->insert('recipe', [
-            'id' => $recipeId,
-            'slug' => 'owned-by-another-' . substr(str_replace('-', '', $recipeId), 0, 10),
-            'author_id' => $owner->getUserId(),
-        ]);
-        $connection->insert('recipe_version', [
-            'id' => $versionId,
-            'recipe_id' => $recipeId,
-            'version_number' => 1,
-            'status' => 'draft',
-            'title' => 'Receta de otro autor',
-        ]);
-
-        $attackerRecipeId = Uuid::v7()->toRfc4122();
-        $connection->insert('recipe', [
-            'id' => $attackerRecipeId,
-            'slug' => 'owned-by-attacker-' . substr(str_replace('-', '', $attackerRecipeId), -10),
-            'author_id' => $attacker->getUserId(),
-        ]);
-        $connection->insert('recipe_version', [
-            'id' => Uuid::v7()->toRfc4122(),
-            'recipe_id' => $attackerRecipeId,
-            'version_number' => 1,
-            'status' => 'draft',
-            'title' => 'Borrador del atacante',
-        ]);
-
+        $attacker = $this->givenUser();
+        $owner = $this->givenUser();
+        $recipeId = $this->givenRecipe($owner, 'Receta de otro autor');
+        $this->givenRecipe($attacker, 'Borrador del atacante');
         $client->loginUser($attacker);
 
         $crawler = $client->request('GET', '/es/editor/recetas');
-        $token = $crawler->filterXPath('//form[contains(@action, "/editor/recetas/") and contains(@action, "/publicar")]//input[@name="_token"]')->attr('value');
+        $token = $crawler->filterXPath('//form[contains(@action, "/editor/recetas/") and contains(@action, "/publicar")]//input[@name="_token"]')->first()->attr('value');
         self::assertNotNull($token);
 
         $client->request('POST', '/api/editor/recipes/' . $recipeId . '/publish');
@@ -312,18 +339,17 @@ final class EditorialUiTest extends WebTestCase
             '/api/editor/recipes/' . $recipeId . '/publish',
             [],
             [],
-            ['HTTP_X_CSRF_TOKEN' => $token],
+            ['HTTP_X_CSRF_TOKEN' => (string) $token],
         );
         self::assertResponseStatusCodeSame(403);
-        self::assertStringContainsString(
-            'another author',
-            (string) $client->getResponse()->getContent(),
-        );
 
         $client->request('POST', '/es/editor/recetas/' . $recipeId . '/publicar', ['_token' => $token]);
 
         self::assertResponseStatusCodeSame(403);
-        self::assertSame('draft', $connection->fetchOne('SELECT status FROM recipe_version WHERE id = :id', ['id' => $versionId]));
+        self::assertSame('draft', static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne(
+            'SELECT status FROM recipe_version WHERE recipe_id = :id',
+            ['id' => $recipeId],
+        ));
     }
 
     public function testAnonymousUserCannotAccessEditorialArea(): void
@@ -333,6 +359,26 @@ final class EditorialUiTest extends WebTestCase
         $client->request('GET', '/es/editor/recetas');
 
         self::assertResponseRedirects('/es/acceder');
+    }
+
+    private function givenRecipe(UserRecord $owner, string $title): string
+    {
+        $recipeId = Uuid::v7()->toRfc4122();
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->insert('recipe', [
+            'id' => $recipeId,
+            'slug' => 'permission-test-' . substr(str_replace('-', '', $recipeId), 0, 12),
+            'author_id' => $owner->getUserId(),
+        ]);
+        $connection->insert('recipe_version', [
+            'id' => Uuid::v7()->toRfc4122(),
+            'recipe_id' => $recipeId,
+            'version_number' => 1,
+            'status' => 'draft',
+            'title' => $title,
+        ]);
+
+        return $recipeId;
     }
 
     private function givenEditor(): UserRecord
