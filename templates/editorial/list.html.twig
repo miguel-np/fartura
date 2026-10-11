@@ -47,6 +47,14 @@
           <span class="backoffice__stat-label">{{ 'editorial.engagement_completed_steps'|trans }}</span>
           <p class="backoffice__stat-value">{{ author_engagement.summary.completed_steps }}</p>
         </article>
+        <article class="backoffice__stat" data-engagement-metric="related_clicks">
+          <span class="backoffice__stat-label">{{ 'editorial.engagement_related_clicks'|trans }}</span>
+          <p class="backoffice__stat-value">{{ author_engagement.summary.related_clicks }}</p>
+        </article>
+        <article class="backoffice__stat" data-engagement-metric="author_recipe_clicks">
+          <span class="backoffice__stat-label">{{ 'editorial.engagement_author_recipe_clicks'|trans }}</span>
+          <p class="backoffice__stat-value">{{ author_engagement.summary.author_recipe_clicks }}</p>
+        </article>
       </div>
       <p class="backoffice__result-count">{{ 'editorial.engagement_note'|trans }}</p>
     {% else %}

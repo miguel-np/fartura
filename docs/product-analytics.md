@@ -18,12 +18,15 @@ El contrato actual es \`schema_version=1\` y los nombres de evento son finitos y
 | \`favorite_added\` / \`favorite_removed\` | \`recipe_id\`, \`locale\` |
 | \`review_published\` | \`recipe_id\`, \`locale\` |
 | \`related_recipe_clicked\` | \`recipe_id\`, \`surface=related\`, \`locale\`, \`rank\` |
+| author_profile_opened | locale; sin ID del perfil visitado |
+| author_recipe_clicked | recipe_id, surface=author_profile, locale, rank |
 | \`collection_entered\` / \`collection_exited\` | \`locale\`, opcional \`collection_id\` y \`surface\` |
 | \`recipe_shared\` | \`recipe_id\`, \`locale\` |
 | \`cooking_mode_started\` / \`cooking_mode_exited\` | \`recipe_id\`, \`locale\` |
 | \`cooking_step_completed\` | \`recipe_id\`, \`locale\`, \`step_number\` |
 
 Los eventos se envían a \`POST /api/analytics/events\`.
+Las aperturas de perfil se cuentan de forma agregada por idioma sin almacenar el ID del perfil visitado ni un historial de visitas por autor.
 
 ## Sesiones y usuarios
 
@@ -75,3 +78,4 @@ El script del navegador es propio y pequeño, no bloquea la carga y usa \`sendBe
 
 El endpoint tiene rate limiting específico y un límite de payload de 8 KiB.
 La consulta de engagement por autor usa un índice parcial por id de receta extraído de `properties` y fecha del evento, limitado a los eventos que alimentan el informe. La ventana de consulta se mantiene acotada a 30 días y la retención general continúa siendo de 90 días.
+Las nuevas señales de descubrimiento reutilizan el índice parcial y siguen la retención común de 90 días.
