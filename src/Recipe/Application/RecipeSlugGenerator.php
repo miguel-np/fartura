@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Recipe\Application;
 
+use App\Recipe\Domain\Exception\RecipeSlugConflict;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
@@ -49,7 +50,7 @@ final readonly class RecipeSlugGenerator
             }
         }
 
-        throw new InvalidArgumentException('A unique recipe slug could not be generated.');
+        throw new RecipeSlugConflict('A unique recipe slug could not be generated.');
     }
 
     private function isReserved(string $locale, string $slug): bool
