@@ -143,7 +143,6 @@ final class DoctrineRecipeLocalizationRepositoryTest extends KernelTestCase
         $secondId = RecipeId::fromString(Uuid::v7()->toRfc4122());
         $second = $this->recipe($secondId, $userId, 'other-slug');
         $recipes->save($second);
-        $this->expectException(\InvalidArgumentException::class);
         $localizations->save(new RecipeLocalization(
             $secondId,
             1,
@@ -160,6 +159,15 @@ final class DoctrineRecipeLocalizationRepositoryTest extends KernelTestCase
                 ['position' => 2, 'instruction' => 'Mesturar.'],
             ],
         ));
+
+        $saved = $localizations->findForVersionAndLocale($secondId, 1, 'gl');
+        self::assertNotNull($saved);
+        self::assertNotSame('shared-slug', $saved->slug()->value());
+        self::assertMatchesRegularExpression(
+            '/^outra-receita-' . substr(str_replace('-', '', $secondId->value()), -8) . '$/',
+            $saved->slug()->value(),
+        );
+        self::assertSame('Receita compartida', $localizations->findPublishedBySlug('gl', 'shared-slug')?->title());
     }
 
     public function testSitemapQueriesExcludeGloballyHiddenPublishedRecipesFromListAndCount(): void
