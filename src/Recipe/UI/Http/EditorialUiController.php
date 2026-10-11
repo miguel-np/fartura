@@ -346,6 +346,14 @@ final class EditorialUiController extends AbstractController
             $payload = $this->normalizeTranslationPayload($request->request->all());
             try {
                 $this->localizations->save($this->localizationFactory->create($recipe, $version, $locale, $payload));
+            } catch (RecipeSlugConflict) {
+                return $this->render('editorial/translation.html.twig', [
+                    'recipe_id' => $id,
+                    'locale' => $locale,
+                    'translation' => $payload,
+                    'published' => false,
+                    'errors' => ['editorial.slug_conflict'],
+                ], new Response('', 409));
             } catch (InvalidArgumentException) {
                 return $this->render('editorial/translation.html.twig', [
                     'recipe_id' => $id,
