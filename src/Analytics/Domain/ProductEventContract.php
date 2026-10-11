@@ -56,6 +56,14 @@ final class ProductEventContract
             'required' => ['recipe_id', 'surface', 'locale', 'rank'],
             'allowed' => ['recipe_id', 'surface', 'locale', 'rank'],
         ],
+        'author_profile_opened' => [
+            'required' => ['locale'],
+            'allowed' => ['locale'],
+        ],
+        'author_recipe_clicked' => [
+            'required' => ['recipe_id', 'surface', 'locale', 'rank'],
+            'allowed' => ['recipe_id', 'surface', 'locale', 'rank'],
+        ],
         'collection_entered' => [
             'required' => ['locale'],
             'allowed' => ['collection_id', 'surface', 'locale'],
@@ -89,6 +97,7 @@ final class ProductEventContract
         'favorites',
         'collection',
         'collections',
+        'author_profile',
     ];
 
     private const array LOCALES = ['es', 'gl'];
