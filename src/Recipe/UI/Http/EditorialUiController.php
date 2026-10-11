@@ -50,7 +50,10 @@ final class EditorialUiController extends AbstractController
             $status = '';
         }
 
-        $allRecipes = $this->editorialRecipeList->findByAuthor($user->getUserId());
+        $isGlobalCatalog = $this->isGranted('ROLE_EDITOR');
+        $allRecipes = $isGlobalCatalog
+            ? $this->editorialRecipeList->findAll()
+            : $this->editorialRecipeList->findByAuthor($user->getUserId());
         $recipes = array_values(array_filter($allRecipes, static function ($recipe) use ($query, $status): bool {
             if ('' !== $status && $recipe->latest_status?->value !== $status) {
                 return false;
@@ -68,6 +71,7 @@ final class EditorialUiController extends AbstractController
         return $this->render('editorial/list.html.twig', [
             'recipes' => $recipes,
             'total_recipes' => count($allRecipes),
+            'list_title_key' => $isGlobalCatalog ? 'editorial.all_recipes' : 'editorial.my_recipes',
             'query' => $query,
             'status' => $status,
         ]);
@@ -133,7 +137,7 @@ final class EditorialUiController extends AbstractController
             throw $this->createNotFoundException('editorial.edit_not_found');
         }
 
-        if ($recipe->authorId() !== $user->getUserId()) {
+        if ($recipe->authorId() !== $user->getUserId() && !$this->isGranted('ROLE_EDITOR')) {
             throw $this->createAccessDeniedException('editorial.edit_forbidden');
         }
 
@@ -251,7 +255,7 @@ final class EditorialUiController extends AbstractController
             throw $this->createNotFoundException('editorial.edit_not_found');
         }
 
-        if ($recipe->authorId() !== $user->getUserId()) {
+        if ($recipe->authorId() !== $user->getUserId() && !$this->isGranted('ROLE_EDITOR')) {
             throw $this->createAccessDeniedException('editorial.edit_forbidden');
         }
 
@@ -282,7 +286,6 @@ final class EditorialUiController extends AbstractController
         return $this->redirectToRoute('editorial_recipe_list', [], 303);
     }
 
-    #[IsGranted('ROLE_EDITOR')]
     #[Route(path: ['es' => '/es/editor/recetas/{id}/traduccion/{locale}', 'gl' => '/gl/editor/receitas/{id}/traducion/{locale}'], name: 'editorial_recipe_translation', requirements: ['locale' => 'es|gl'], methods: ['GET', 'POST'])]
     public function translation(string $id, string $locale, Request $request, #[CurrentUser] PublicProfileUserInterface $user): Response
     {
@@ -386,7 +389,7 @@ final class EditorialUiController extends AbstractController
         } catch (InvalidArgumentException) {
             return [null, null];
         }
-        if (null === $recipe || $recipe->authorId() !== $user->getUserId()) {
+        if (null === $recipe || ($recipe->authorId() !== $user->getUserId() && !$this->isGranted('ROLE_EDITOR'))) {
             return [null, null];
         }
         $versions = $recipe->versions();
