@@ -1,0 +1,98 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'author_profile.title'|trans({'%name%': author_name}) }} | Fartura{% endblock %}
+{% block robots %}{{ total_recipes > 0 ? 'index,follow' : 'noindex,follow' }}{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="/styles/author-profile.css">{% endblock %}
+{% block head %}
+  <meta name="description" content="{{ 'author_profile.meta_description'|trans({'%name%': author_name})|e('html_attr') }}">
+  <link rel="canonical" href="{{ canonical }}">
+  {% for locale, url in alternates %}
+    <link rel="alternate" hreflang="{{ locale }}" href="{{ url }}">
+  {% endfor %}
+  {% if previous_url %}<link rel="prev" href="{{ previous_url }}">{% endif %}
+  {% if next_url %}<link rel="next" href="{{ next_url }}">{% endif %}
+  <meta property="og:type" content="profile">
+  <meta property="og:title" content="{{ 'author_profile.title'|trans({'%name%': author_name})|e('html_attr') }}">
+  <meta property="og:description" content="{{ 'author_profile.meta_description'|trans({'%name%': author_name})|e('html_attr') }}">
+  <meta property="og:url" content="{{ canonical }}">
+{% endblock %}
+
+{% block body %}
+<nav class="recipe-breadcrumbs" aria-label="{{ 'nav.breadcrumbs'|trans }}">
+  <ol>
+    <li><a href="{{ path('home') }}">{{ 'nav.breadcrumb_home'|trans }}</a></li>
+    <li><a href="{{ path('search_recipes') }}">{{ 'nav.breadcrumb_explore'|trans }}</a></li>
+    <li aria-current="page">{{ author_name }}</li>
+  </ol>
+</nav>
+
+<section class="author-profile"
+  aria-labelledby="author-profile-title"
+  data-analytics-event-on-load="author_profile_opened"
+  data-analytics-locale="{{ app.request.locale }}">
+  <header class="author-profile__header">
+    <span class="section-kicker">{{ 'author_profile.kicker'|trans }}</span>
+    <h1 id="author-profile-title">{{ author_name }}</h1>
+    <p>{{ 'author_profile.intro'|trans({'%name%': author_name}) }}</p>
+    <p class="author-profile__count">
+      {% if total_recipes == 1 %}
+        {{ 'author_profile.recipe_count_single'|trans }}
+      {% else %}
+        {{ 'author_profile.recipe_count'|trans({'%count%': total_recipes}) }}
+      {% endif %}
+    </p>
+  </header>
+
+  {% if recipes is not empty %}
+    <section aria-labelledby="author-recipes-title">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">{{ 'author_profile.recipes_kicker'|trans }}</span>
+          <h2 id="author-recipes-title">{{ 'author_profile.recipes_title'|trans }}</h2>
+        </div>
+      </div>
+      <ul class="recipe-grid">
+        {% for recipe in recipes %}
+          {{ include('components/_recipe_card.html.twig', {
+            title: recipe.title,
+            url: path('recipe_public', recipe.contentLocale != app.request.locale
+              ? {slug: recipe.slug, content_locale: recipe.contentLocale, from: app.request.requestUri}
+              : {slug: recipe.slug, from: app.request.requestUri}),
+            description: recipe.description,
+            analytics_recipe_id: recipe.id,
+            analytics_event: 'author_recipe_clicked',
+            analytics_surface: 'author_profile',
+            analytics_rank: loop.index,
+            cover_media_id: recipe.coverMediaId,
+            meta: recipe.getTotalMinutes is not null
+              ? [('recipe.total_time'|trans ~ ': ' ~ recipe.getTotalMinutes ~ ' ' ~ 'common.minutes'|trans)]
+              : []
+          }) }}
+        {% endfor %}
+      </ul>
+
+      {% if page_count > 1 %}
+        <nav class="author-profile__pagination" aria-label="{{ 'pagination.aria_label'|trans }}">
+          <div>
+            {% if previous_url %}
+              <a class="button button-secondary" rel="prev" href="{{ previous_url }}">{{ 'author_profile.previous'|trans }}</a>
+            {% endif %}
+          </div>
+          <p aria-current="page">{{ 'author_profile.page'|trans({'%current%': current_page, '%total%': page_count}) }}</p>
+          <div>
+            {% if next_url %}
+              <a class="button button-secondary" rel="next" href="{{ next_url }}">{{ 'author_profile.next'|trans }}</a>
+            {% endif %}
+          </div>
+        </nav>
+      {% endif %}
+    </section>
+  {% else %}
+    <div class="empty-state">
+      <h2>{{ 'author_profile.empty_title'|trans }}</h2>
+      <p>{{ 'author_profile.empty_text'|trans }}</p>
+      <p><a class="button button-secondary" href="{{ path('search_recipes') }}">{{ 'author_profile.browse'|trans }}</a></p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
