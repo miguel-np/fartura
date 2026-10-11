@@ -39,8 +39,7 @@
     <div class="backoffice__form-card">
       <section class="backoffice__form-section">
         <h2>{{ 'editorial.basic_information'|trans }}</h2>
-        <p><label for="recipe-title">{{ 'editorial.title'|trans }}<input id="recipe-title" name="title" value="{{ old.title ?? '' }}" maxlength="180" required></label></p>
-        <p><label for="recipe-slug">{{ 'editorial.slug'|trans }} <span class="hint">{{ 'editorial.slug_help'|trans }}</span><input id="recipe-slug" name="slug" value="{{ old.slug ?? '' }}" maxlength="180" pattern="[a-z0-9]+(-[a-z0-9]+)*"{% if edit_mode|default(false) %} readonly{% endif %}></label></p>
+        <p><label for="recipe-title">{{ 'editorial.title'|trans }}<input id="recipe-title" name="title" value="{{ old.title ?? '' }}" maxlength="180" required></label><span class="hint">{{ 'editorial.slug_auto_help'|trans }}</span></p>
         <p><label for="recipe-description">{{ 'editorial.description'|trans }}<textarea id="recipe-description" name="description">{{ old.description ?? '' }}</textarea></label></p>
       </section>
 
