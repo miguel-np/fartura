@@ -65,7 +65,7 @@ final class DoctrineRecipeLocalizationRepositoryTest extends KernelTestCase
         self::assertSame($galicianBefore + 1, $localizations->countPublished('gl'));
         self::assertTrue($localizations->slugIsInUse('es', 'empanada-es'));
         self::assertTrue($localizations->slugIsInUse('gl', 'empanada-gl'));
-        self::assertSame('empanada-es', $localizations->currentSlugForRecipe($recipeId, 'es'));
+        self::assertSame('empanada-es', $localizations->reservedSlugForRecipe($recipeId, 'es'));
         self::assertSame('empanada-gl', $localizations->currentSlugForRecipe($recipeId, 'gl'));
 
         $sitemapSlugs = array_map(
