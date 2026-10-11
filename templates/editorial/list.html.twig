@@ -1,6 +1,7 @@
 {% extends 'base.html.twig' %}
 {% import 'components/_macros.html.twig' as ui %}
 {% block title %}{{ list_title_key|trans }} | Fartura{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="/styles/backoffice.css">{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 {% block body %}
 <section class="backoffice">
@@ -11,6 +12,50 @@
   } only %}
 
   <p class="backoffice__form-actions"><a class="button" href="{{ path('editorial_recipe_new') }}">{{ 'editorial.new_recipe'|trans }}</a></p>
+
+  <section class="backoffice__toolbar" aria-labelledby="author-engagement-title" data-author-engagement>
+    <div class="backoffice__toolbar-header">
+      <div>
+        <h2 id="author-engagement-title">{{ 'editorial.engagement_title'|trans }}</h2>
+        <p class="backoffice__result-count">{{ 'editorial.engagement_intro'|trans({'%days%': engagement_days}) }}</p>
+      </div>
+      <p class="backoffice__result-count">{{ 'editorial.engagement_published_count'|trans({'%count%': author_engagement.summary.published_recipes}) }}</p>
+    </div>
+    {% if author_engagement.summary.published_recipes > 0 %}
+      <div class="backoffice__stats" data-author-engagement-summary>
+        <article class="backoffice__stat" data-engagement-metric="impressions">
+          <span class="backoffice__stat-label">{{ 'editorial.engagement_impressions'|trans }}</span>
+          <p class="backoffice__stat-value">{{ author_engagement.summary.impressions }}</p>
+        </article>
+        <article class="backoffice__stat" data-engagement-metric="opens">
+          <span class="backoffice__stat-label">{{ 'editorial.engagement_opens'|trans }}</span>
+          <p class="backoffice__stat-value">{{ author_engagement.summary.opens }}</p>
+        </article>
+        <article class="backoffice__stat" data-engagement-metric="saves">
+          <span class="backoffice__stat-label">{{ 'editorial.engagement_saves'|trans }}</span>
+          <p class="backoffice__stat-value">{{ author_engagement.summary.saves }}</p>
+        </article>
+        <article class="backoffice__stat" data-engagement-metric="shares">
+          <span class="backoffice__stat-label">{{ 'editorial.engagement_shares'|trans }}</span>
+          <p class="backoffice__stat-value">{{ author_engagement.summary.shares }}</p>
+        </article>
+        <article class="backoffice__stat" data-engagement-metric="cooking_starts">
+          <span class="backoffice__stat-label">{{ 'editorial.engagement_cooking_starts'|trans }}</span>
+          <p class="backoffice__stat-value">{{ author_engagement.summary.cooking_starts }}</p>
+        </article>
+        <article class="backoffice__stat" data-engagement-metric="completed_steps">
+          <span class="backoffice__stat-label">{{ 'editorial.engagement_completed_steps'|trans }}</span>
+          <p class="backoffice__stat-value">{{ author_engagement.summary.completed_steps }}</p>
+        </article>
+      </div>
+      <p class="backoffice__result-count">{{ 'editorial.engagement_note'|trans }}</p>
+    {% else %}
+      <div class="backoffice__empty">
+        <h3>{{ 'editorial.engagement_empty_title'|trans }}</h3>
+        <p>{{ 'editorial.engagement_empty_text'|trans }}</p>
+      </div>
+    {% endif %}
+  </section>
 
   <section class="backoffice__toolbar" aria-labelledby="editorial-filters-title">
     <div class="backoffice__toolbar-header">
@@ -43,6 +88,7 @@
         <table class="backoffice__table">
           <thead><tr>
             <th scope="col">{{ 'editorial.title'|trans }}</th>
+            <th scope="col">{{ 'editorial.engagement_column'|trans({'%days%': engagement_days}) }}</th>
             <th scope="col">{{ 'editorial.slug'|trans }}</th>
             <th scope="col">{{ 'editorial.status'|trans }}</th>
             <th scope="col">{{ 'editorial.translations'|trans }}</th>
@@ -52,6 +98,17 @@
           {% for recipe in recipes %}
             <tr>
               <td>{{ recipe.title }}</td>
+              <td>
+                {% set recipe_impact = author_engagement.recipes[recipe.id]|default(null) %}
+                {% if recipe.author_id == app.user.userId and recipe_impact is not null %}
+                  <div class="backoffice__actions" data-author-recipe-metrics>
+                    <span>{{ 'editorial.engagement_opens_short'|trans }}: <strong>{{ recipe_impact.opens }}</strong></span>
+                    <span>{{ 'editorial.engagement_saves_short'|trans }}: <strong>{{ recipe_impact.saves }}</strong></span>
+                  </div>
+                {% else %}
+                  <span aria-label="{{ 'editorial.engagement_no_data'|trans }}">—</span>
+                {% endif %}
+              </td>
               <td><code>{{ recipe.slug }}</code></td>
               <td>{% if recipe.latest_status %}{{ ui.badge(('recipe_status.' ~ recipe.latest_status.value)|trans, recipe.latest_status.value) }}{% else %}—{% endif %}</td>
               <td>
