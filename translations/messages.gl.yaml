@@ -137,6 +137,9 @@ editorial:
   translations: Traducións
   view_public: Ver publicación
   publish: Publicar
+  republish: Volver publicar
+  archive_recipe: Arquivar receita
+  recipe_archived: A receita arquivouse e deixou de ser pública.
   edit: Editar
   edit_recipe: Editar receita
   save_new_version: Gardar nova versión
