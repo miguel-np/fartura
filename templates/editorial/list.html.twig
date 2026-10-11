@@ -102,8 +102,8 @@
                 {% set recipe_impact = author_engagement.recipes[recipe.id]|default(null) %}
                 {% if recipe.author_id == app.user.userId and recipe_impact is not null %}
                   <div class="backoffice__actions" data-author-recipe-metrics>
-                    <span>{{ 'editorial.engagement_opens_short'|trans }}: <strong>{{ recipe_impact.opens }}</strong></span>
-                    <span>{{ 'editorial.engagement_saves_short'|trans }}: <strong>{{ recipe_impact.saves }}</strong></span>
+                    <span data-author-recipe-metric="opens">{{ 'editorial.engagement_opens_short'|trans }}: <strong>{{ recipe_impact.opens }}</strong></span>
+                    <span data-author-recipe-metric="saves">{{ 'editorial.engagement_saves_short'|trans }}: <strong>{{ recipe_impact.saves }}</strong></span>
                   </div>
                 {% else %}
                   <span aria-label="{{ 'editorial.engagement_no_data'|trans }}">—</span>
