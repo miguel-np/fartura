@@ -1,11 +1,11 @@
 {% extends 'base.html.twig' %}
 {% import 'components/_macros.html.twig' as ui %}
-{% block title %}{{ 'editorial.my_recipes'|trans }} | Fartura{% endblock %}
+{% block title %}{{ list_title_key|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 {% block body %}
 <section class="backoffice">
   {% include 'admin/_header.html.twig' with {
-    title: 'editorial.my_recipes'|trans,
+    title: list_title_key|trans,
     intro: 'editorial.backoffice_intro'|trans,
     kicker: 'editorial.contribution_area'|trans
   } only %}
@@ -45,7 +45,7 @@
             <th scope="col">{{ 'editorial.title'|trans }}</th>
             <th scope="col">{{ 'editorial.slug'|trans }}</th>
             <th scope="col">{{ 'editorial.status'|trans }}</th>
-            {% if is_granted('ROLE_EDITOR') %}<th scope="col">{{ 'editorial.translations'|trans }}</th>{% endif %}
+            <th scope="col">{{ 'editorial.translations'|trans }}</th>
             <th scope="col">{{ 'editorial.actions'|trans }}</th>
           </tr></thead>
           <tbody>
@@ -54,7 +54,6 @@
               <td>{{ recipe.title }}</td>
               <td><code>{{ recipe.slug }}</code></td>
               <td>{% if recipe.latest_status %}{{ ui.badge(('recipe_status.' ~ recipe.latest_status.value)|trans, recipe.latest_status.value) }}{% else %}—{% endif %}</td>
-{% if is_granted('ROLE_EDITOR') %}
               <td>
                 <div class="backoffice__actions">
                   {% for locale in ['es', 'gl'] %}
@@ -62,7 +61,6 @@
                   {% endfor %}
                 </div>
               </td>
-              {% endif %}
               <td>
                 <div class="backoffice__actions">
                   {{ ui.action_link('editorial.edit'|trans, path('editorial_recipe_edit', {id: recipe.id}), 'secondary', 'small') }}
