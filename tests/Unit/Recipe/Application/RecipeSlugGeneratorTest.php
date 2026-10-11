@@ -16,9 +16,9 @@ final class RecipeSlugGeneratorTest extends TestCase
     {
         $id = RecipeId::fromString('6f2c9b0c-4b7f-4fb9-a8b9-08f0d9ef6d1a');
         $localizations = $this->createMock(RecipeLocalizationRepository::class);
-        $localizations->expects(self::once())->method('slugIsInUse')->with('es', 'tarta-de-manzana')->willReturn(false);
+        $localizations->expects(self::never())->method('slugIsInUse');
         $recipes = $this->createMock(RecipeRepository::class);
-        $recipes->expects(self::never())->method('slugExists');
+        $recipes->expects(self::once())->method('slugExists')->with('tarta-de-manzana')->willReturn(false);
 
         $slug = (new RecipeSlugGenerator($recipes, $localizations))->generate('Tarta de manzana', 'es', $id);
 
@@ -29,12 +29,12 @@ final class RecipeSlugGeneratorTest extends TestCase
     {
         $id = RecipeId::fromString('6f2c9b0c-4b7f-4fb9-a8b9-08f0d9ef6d1a');
         $localizations = $this->createMock(RecipeLocalizationRepository::class);
-        $localizations
-            ->expects(self::exactly(2))
-            ->method('slugIsInUse')
-            ->willReturnOnConsecutiveCalls(true, false);
+        $localizations->expects(self::never())->method('slugIsInUse');
         $recipes = $this->createMock(RecipeRepository::class);
-        $recipes->expects(self::never())->method('slugExists');
+        $recipes
+            ->expects(self::exactly(2))
+            ->method('slugExists')
+            ->willReturnOnConsecutiveCalls(true, false);
 
         $slug = (new RecipeSlugGenerator($recipes, $localizations))->generate('Tarta de manzana', 'es', $id);
 
