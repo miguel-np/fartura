@@ -78,6 +78,33 @@ final class SearchPageTest extends WebTestCase
         self::assertNotContains($draftTitle, $titles);
     }
 
+    public function testSearchAndHomepageExcludeLogicallyDeletedRecipes(): void
+    {
+        $client = static::createClient();
+        [$title, $slug, $recipeId] = $this->givenPublishedRecipe('Receta retirada ' . bin2hex(random_bytes(4)));
+
+        static::getContainer()->get(EntityManagerInterface::class)->getConnection()->executeStatement(
+            'UPDATE recipe SET deleted_at = CURRENT_TIMESTAMP WHERE id = :id AND deleted_at IS NULL',
+            ['id' => $recipeId],
+        );
+
+        $client->request('GET', '/es/buscar', ['q' => $title], [], ['HTTP_ACCEPT' => 'application/json']);
+        self::assertResponseIsSuccessful();
+        $search = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertNotContains($title, array_column($search['results'], 'title'));
+
+        $client->request('GET', '/es');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString($title, (string) $client->getResponse()->getContent());
+
+        $client->request('GET', '/es/recetas/' . $slug);
+        self::assertResponseStatusCodeSame(404);
+
+        $client->request('GET', '/sitemap-es-1.xml');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('/es/recetas/' . $slug, (string) $client->getResponse()->getContent());
+    }
+
     public function testAutocompleteReturnsLimitedSuggestions(): void
     {
         $client = static::createClient();
