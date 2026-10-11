@@ -16,6 +16,7 @@ final readonly class EditorialRecipeListItem
      */
     public function __construct(
         public string $id,
+        public string $author_id,
         public string $slug,
         public string $title,
         public ?RecipeStatus $latest_status,
