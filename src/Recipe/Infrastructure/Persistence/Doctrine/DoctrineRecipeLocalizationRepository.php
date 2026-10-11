@@ -175,6 +175,7 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
         $row = $this->connection->fetchAssociative(<<<'SQL'
             SELECT l.*
             FROM recipe_localized_slug s
+            INNER JOIN recipe r ON r.id = s.recipe_id AND r.deleted_at IS NULL
             INNER JOIN recipe_localization l
                 ON l.recipe_id = s.recipe_id AND l.locale = s.locale AND l.slug = s.slug
             INNER JOIN recipe_version v
@@ -209,6 +210,7 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
         $row = $this->connection->fetchAssociative(<<<'SQL'
             SELECT l.*
             FROM recipe_localized_slug s
+            INNER JOIN recipe r ON r.id = s.recipe_id AND r.deleted_at IS NULL
             INNER JOIN recipe_localization l
                 ON l.recipe_id = s.recipe_id AND l.locale = s.locale AND l.slug = s.slug
             INNER JOIN recipe_version v
@@ -246,6 +248,7 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
         $rows = $this->connection->fetchAllAssociative(<<<'SQL'
             SELECT l.*
             FROM recipe_localization l
+            INNER JOIN recipe r ON r.id = l.recipe_id AND r.deleted_at IS NULL
             INNER JOIN recipe_version v ON v.id = l.version_id AND v.status = 'published'
             WHERE l.recipe_id = :recipe_id
               AND v.version_number = :version_number
@@ -269,6 +272,7 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
         $rows = $this->connection->fetchAllAssociative(<<<'SQL'
             SELECT l.*
             FROM recipe_localized_slug s
+            INNER JOIN recipe r ON r.id = s.recipe_id AND r.deleted_at IS NULL
             INNER JOIN recipe_localization l
                 ON l.recipe_id = s.recipe_id AND l.locale = s.locale AND l.slug = s.slug
             INNER JOIN recipe_version v
@@ -300,6 +304,7 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
                             l.locale ASC
                     ) AS row_number
                 FROM recipe_localized_slug s
+                INNER JOIN recipe r ON r.id = s.recipe_id AND r.deleted_at IS NULL
                 INNER JOIN recipe_localization l
                     ON l.recipe_id = s.recipe_id AND l.locale = s.locale AND l.slug = s.slug
                 INNER JOIN recipe_version v
@@ -329,6 +334,7 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
         $current = $this->connection->fetchOne(<<<'SQL'
             SELECT current_slug.slug
             FROM recipe_localized_slug old_slug
+            INNER JOIN recipe r ON r.id = old_slug.recipe_id AND r.deleted_at IS NULL
             INNER JOIN recipe_localized_slug current_slug
                 ON current_slug.recipe_id = old_slug.recipe_id
                AND current_slug.locale = old_slug.locale
@@ -360,6 +366,7 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
         $rows = $this->connection->fetchAllAssociative(<<<'SQL'
             SELECT s.recipe_id, v.version_number, s.locale, s.slug, l.modified_at
             FROM recipe_localized_slug s
+            INNER JOIN recipe r ON r.id = s.recipe_id AND r.deleted_at IS NULL
             INNER JOIN recipe_localization l
                 ON l.recipe_id = s.recipe_id AND l.locale = s.locale AND l.slug = s.slug
             INNER JOIN recipe_version v
@@ -400,6 +407,7 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
         return (int) $this->connection->fetchOne(<<<'SQL'
             SELECT COUNT(DISTINCT s.slug)
             FROM recipe_localized_slug s
+            INNER JOIN recipe r ON r.id = s.recipe_id AND r.deleted_at IS NULL
             INNER JOIN recipe_localization l
                 ON l.recipe_id = s.recipe_id AND l.locale = s.locale AND l.slug = s.slug
             INNER JOIN recipe_version v

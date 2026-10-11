@@ -4,7 +4,7 @@ export default class extends Controller {
     add(event) {
         const button = event.currentTarget;
         const listName = button.dataset.dynamicAdd;
-        const list = this.element.querySelector(`[data-dynamic-list="${listName}"]`);
+        const list = this.element.querySelector('[data-dynamic-list="' + listName + '"]');
 
         if (!list) {
             return;
@@ -18,11 +18,7 @@ export default class extends Controller {
         }
 
         const clone = lastRow.cloneNode(true);
-        const nextIndex = rows.length;
-
         clone.querySelectorAll('input, textarea, select').forEach((field) => {
-            field.name = field.name.replace(/\\[\\d+\\]/, `[${nextIndex}]`);
-
             if (field.type === 'checkbox') {
                 field.checked = false;
             } else {
@@ -31,5 +27,47 @@ export default class extends Controller {
         });
 
         list.appendChild(clone);
+        this.reindexRows(list);
+
+        const firstField = clone.querySelector('input:not([type="checkbox"]), textarea, select');
+        if (firstField) {
+            firstField.focus();
+        }
+    }
+
+    remove(event) {
+        const row = event.currentTarget.closest('[data-dynamic-row]');
+        const list = row ? row.parentElement : null;
+
+        if (!row || !list) {
+            return;
+        }
+
+        const rows = list.querySelectorAll('[data-dynamic-row]');
+        if (rows.length <= 1) {
+            row.querySelectorAll('input, textarea, select').forEach((field) => {
+                if (field.type === 'checkbox') {
+                    field.checked = false;
+                } else {
+                    field.value = '';
+                }
+            });
+            const firstField = row.querySelector('input:not([type="checkbox"]), textarea, select');
+            if (firstField) {
+                firstField.focus();
+            }
+            return;
+        }
+
+        row.remove();
+        this.reindexRows(list);
+    }
+
+    reindexRows(list) {
+        list.querySelectorAll('[data-dynamic-row]').forEach((row, index) => {
+            row.querySelectorAll('input, textarea, select').forEach((field) => {
+                field.name = field.name.replace(/\[\d+\]/, '[' + index + ']');
+            });
+        });
     }
 }

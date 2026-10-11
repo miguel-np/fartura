@@ -29,10 +29,11 @@
             <a class="nav-link{% if profile_active %} is-active{% endif %}" href="{{ path('profile_edit') }}"{% if profile_active %} aria-current="page"{% endif %}>
               {{ 'nav.profile'|trans }}
             </a>
+            <a class="nav-link nav-link-primary" href="{{ path('editorial_recipe_new') }}">{{ 'nav.share_recipe'|trans }}</a>
             <details class="account-menu">
               <summary class="account-menu-trigger">{{ 'nav.more'|trans }}</summary>
               <div class="account-menu-panel">
-                {% if is_granted('ROLE_EDITOR') %}
+                {% if is_granted('ROLE_USER') %}
                   <a class="account-menu-link" href="{{ path('editorial_recipe_list') }}">{{ 'nav.my_recipes'|trans }}</a>
                 {% endif %}
                 {% if is_granted('ROLE_ADMIN') %}
@@ -94,6 +95,10 @@
     <a class="mobile-nav-link{% if favorites_active %} is-active{% endif %}" href="{% if app.user %}{{ path('community_favorites') }}{% else %}{{ path('app_login') }}{% endif %}"{% if favorites_active %} aria-current="page"{% endif %}>
       <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
       <span>{{ 'nav.favorites'|trans }}</span>
+    </a>
+    <a class="mobile-nav-link" href="{% if app.user %}{{ path('editorial_recipe_new') }}{% else %}{{ path('app_login') }}{% endif %}">
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+      <span>{{ 'nav.create_recipe'|trans }}</span>
     </a>
     <a class="mobile-nav-link{% if profile_active %} is-active{% endif %}" href="{% if app.user %}{{ path('profile_edit') }}{% else %}{{ path('app_login') }}{% endif %}"{% if profile_active %} aria-current="page"{% endif %}>
       <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>

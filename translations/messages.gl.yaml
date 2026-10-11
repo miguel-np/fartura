@@ -7,6 +7,11 @@ nav:
   collections: Coleccións
   profile: O meu perfil
   my_recipes: As miñas receitas
+  delete: Eliminar
+  delete_confirm: Queres retirar esta receita? Deixará de ser pública, pero conservarase internamente.
+  recipe_deleted: A receita retirouse e xa non é pública.
+  share_recipe: Compartir receita
+  create_recipe: Crear
   admin: Administración
   logout: Saír
   login: Entrar
@@ -127,7 +132,17 @@ recipe:
   step_label: "Paso"
 editorial:
   my_recipes: As miñas receitas
+  all_recipes: Catálogo de receitas
   new_recipe: Nova receita
+  contribution_area: Comunidade
+  publish_now: Publicar receita
+  save_and_publish: Gardar cambios e publicar
+  optional_details: Máis detalles (opcional)
+  custom_slug: Enderezo personalizado (opcional)
+  ingredients_help: Engade un ingrediente por fila. A cantidade, unidade e preparación son opcionais.
+  steps_help: Describe cada paso en orde. Podes completar outros datos máis adiante.
+  remove_ingredient: Eliminar ingrediente
+  remove_step: Eliminar paso
   empty: Aínda non creaches ningunha receita.
   create_first: Crea a primeira
   title: Título
@@ -151,7 +166,7 @@ editorial:
   publish_conflict: A receita cambiou mentres traballabas nela. Revisa a versión máis recente antes de volver publicala.
   version_saved: Nova versión gardada como borrador.
   back_to_list: Volver á lista
-  slug_help: Xérase a partir do título se o deixas baleiro (minúsculas, números e guións).
+  slug_help: Se a deixas baleira, o enderezo xérase a partir do título. Podes personalizalo aquí se o precisas.
   description: Descrición
   not_specified: Sen indicar
   ingredient: Ingrediente
@@ -176,11 +191,11 @@ editorial:
   translation_not_ready: Revisa a tradución e asegúrate de que a versión da receita estea lista antes de publicar.
   slug_conflict: Ese slug xa se utiliza neste idioma. Proba con outro.
   invalid_recipe: Revisa o título, os ingredientes e os pasos antes de gardar.
-  draft_created: Receita creada como borrador. Completa cada idioma antes de publicala.
+  draft_created: Borrador gardado. Podes seguir editándoo antes de publicalo.
   name_required_before_publish: Engade un nome público ao teu perfil para que apareza xunto ás túas receitas.
-  backoffice_intro: Xestiona borradores, publicacións e traducións sen perder de vista o contexto de traballo.
+  backoffice_intro: Todas as túas receitas, cos seus borradores e publicacións, nun mesmo lugar.
   search_placeholder: "Título, slug ou estado…"
-  form_intro: Completa primeiro a información esencial e despois traballa ingredientes e pasos en bloques independentes.
+  form_intro: Comeza cun título, engade ingredientes e explica os pasos. Podes gardar un borrador cando queiras ou publicar ao completar a receita.
   translation_intro: Axusta o contido desta tradución sen saír do contexto editorial.
   basic_information: Información básica
   recipe_metadata: Metadatos da receita

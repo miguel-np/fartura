@@ -17,11 +17,31 @@ final class DoctrineEditorialRecipeListQuery implements EditorialRecipeListQuery
 
     public function findByAuthor(string $authorId): array
     {
-        /** @var list<array{id: string, slug: string, title: string|null, latest_status: string|null, published: int|string, es_published: int|string|null, gl_published: int|string|null, es_slug: string|null}> $rows */
+        return $this->findRecipes($authorId);
+    }
+
+    public function findAll(): array
+    {
+        return $this->findRecipes(null);
+    }
+
+    /**
+     * @return list<EditorialRecipeListItem>
+     */
+    private function findRecipes(?string $authorId): array
+    {
+        $authorFilter = null === $authorId ? 'WHERE r.deleted_at IS NULL' : 'WHERE r.author_id = :author_id AND r.deleted_at IS NULL';
+        $parameters = ['published_status' => RecipeStatus::Published->value];
+        if (null !== $authorId) {
+            $parameters['author_id'] = $authorId;
+        }
+
+        /** @var list<array{id: string, author_id: string, slug: string, title: string|null, latest_status: string|null, published: int|string, es_published: int|string|null, gl_published: int|string|null, es_slug: string|null}> $rows */
         $rows = $this->connection->fetchAllAssociative(
-            <<<'SQL'
+            <<<SQL
             SELECT
                 r.id,
+                r.author_id,
                 r.slug,
                 latest.title,
                 latest.status AS latest_status,
@@ -54,18 +74,16 @@ final class DoctrineEditorialRecipeListQuery implements EditorialRecipeListQuery
                 WHERE rl.recipe_id = r.id
                   AND rl.version_id = latest.id
             ) tr ON TRUE
-            WHERE r.author_id = :author_id
+            {$authorFilter}
             ORDER BY r.id ASC
             SQL,
-            [
-                'published_status' => RecipeStatus::Published->value,
-                'author_id' => $authorId,
-            ],
+            $parameters,
         );
 
         return array_map(
             static fn(array $row): EditorialRecipeListItem => new EditorialRecipeListItem(
                 id: (string) $row['id'],
+                author_id: (string) $row['author_id'],
                 slug: (string) $row['slug'],
                 title: null === $row['title'] ? '(sin título)' : (string) $row['title'],
                 latest_status: null === $row['latest_status']

@@ -1,14 +1,16 @@
 {% extends 'base.html.twig' %}
 {% import 'components/_macros.html.twig' as ui %}
-{% block title %}{{ 'editorial.my_recipes'|trans }} | Fartura{% endblock %}
+{% block title %}{{ list_title_key|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 {% block body %}
 <section class="backoffice">
   {% include 'admin/_header.html.twig' with {
-    title: 'editorial.my_recipes'|trans,
+    title: list_title_key|trans,
     intro: 'editorial.backoffice_intro'|trans,
-    kicker: 'admin.editorial_area'|trans
+    kicker: 'editorial.contribution_area'|trans
   } only %}
+
+  <p class="backoffice__form-actions"><a class="button" href="{{ path('editorial_recipe_new') }}">{{ 'editorial.new_recipe'|trans }}</a></p>
 
   <section class="backoffice__toolbar" aria-labelledby="editorial-filters-title">
     <div class="backoffice__toolbar-header">
@@ -33,7 +35,7 @@
     <div class="backoffice__empty">
       <h2>{{ query or status ? 'admin.no_filtered_editorial'|trans : 'editorial.empty'|trans }}</h2>
       <p>{{ query or status ? 'admin.no_filtered_editorial_help'|trans : 'editorial.create_first'|trans }}</p>
-      {% if query or status %}<a class="button button-secondary" href="{{ path('editorial_recipe_list') }}">{{ 'admin.clear_filters'|trans }}</a>{% endif %}
+      {% if query or status %}<a class="button button-secondary" href="{{ path('editorial_recipe_list') }}">{{ 'admin.clear_filters'|trans }}</a>{% else %}<a class="button" href="{{ path('editorial_recipe_new') }}">{{ 'editorial.new_recipe'|trans }}</a>{% endif %}
     </div>
   {% else %}
     <div class="backoffice__table-shell">
@@ -63,6 +65,12 @@
                 <div class="backoffice__actions">
                   {{ ui.action_link('editorial.edit'|trans, path('editorial_recipe_edit', {id: recipe.id}), 'secondary', 'small') }}
                   {% if recipe.spanish_slug %}{{ ui.action_link('editorial.view_public'|trans, path('recipe_public', {_locale: 'es', slug: recipe.spanish_slug}), 'secondary', 'small') }}{% endif %}
+                  {% if recipe.author_id == app.user.userId %}
+                    <form method="post" action="{{ path('editorial_recipe_delete', {id: recipe.id}) }}" onsubmit="return confirm('{{ 'editorial.delete_confirm'|trans|e('js') }}')">
+                      <input type="hidden" name="_token" value="{{ csrf_token('editorial_recipe_delete_' ~ recipe.id) }}">
+                      {{ ui.button('editorial.delete'|trans, 'submit', 'secondary', 'small') }}
+                    </form>
+                  {% endif %}
                   {% if recipe.publishable %}
                     <form method="post" action="{{ path('editorial_recipe_publish', {id: recipe.id}) }}">
                       <input type="hidden" name="_token" value="{{ csrf_token('editorial_recipe_publish') }}">

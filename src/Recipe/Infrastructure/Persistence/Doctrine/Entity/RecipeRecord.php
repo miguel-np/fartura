@@ -19,6 +19,9 @@ final class RecipeRecord
     #[ORM\OrderBy(['versionNumber' => 'ASC'])]
     private Collection $versions;
 
+    #[ORM\Column(name: 'deleted_at', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $deletedAt = null;
+
     public function __construct(
         #[ORM\Id]
         #[ORM\Column(type: 'guid', length: 36)]
@@ -31,6 +34,16 @@ final class RecipeRecord
         private ?string $coverMediaId = null,
     ) {
         $this->versions = new ArrayCollection();
+    }
+
+    public function deletedAt(): ?\DateTimeImmutable
+    {
+        return $this->deletedAt;
+    }
+
+    public function markDeleted(): void
+    {
+        $this->deletedAt ??= new \DateTimeImmutable();
     }
 
     public function id(): string

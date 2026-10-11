@@ -10,6 +10,15 @@ export default class extends Controller {
         this.element.dataset.submitting = 'true';
         this.element.setAttribute('aria-busy', 'true');
 
+        const submitter = event.submitter;
+        if (submitter instanceof HTMLButtonElement && submitter.name) {
+            const intent = document.createElement('input');
+            intent.type = 'hidden';
+            intent.name = submitter.name;
+            intent.value = submitter.value;
+            this.element.appendChild(intent);
+        }
+
         this.element.querySelectorAll('button[type="submit"], input[type="submit"]').forEach((control) => {
             control.disabled = true;
 
