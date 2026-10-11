@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Recipe\Infrastructure\Persistence\Doctrine;
 
+use App\Recipe\Domain\Exception\RecipeSlugConflict;
 use App\Recipe\Domain\Exception\RecipeVersionConflict;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
@@ -21,6 +22,7 @@ use App\Recipe\Infrastructure\Persistence\Doctrine\Entity\RecipeStepRecord;
 use App\Recipe\Infrastructure\Persistence\Doctrine\Entity\RecipeVersionRecord;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\String\Slugger\AsciiSlugger;
 use Symfony\Component\Uid\Uuid;
 
 final class DoctrineRecipeRepository implements RecipeRepository
@@ -32,40 +34,89 @@ final class DoctrineRecipeRepository implements RecipeRepository
 
     public function save(Recipe $recipe): void
     {
-        /** @var RecipeRecord|null $record */
-        $record = $this->entityManager->find(RecipeRecord::class, $recipe->id()->value());
+        $this->entityManager->getConnection()->transactional(function () use ($recipe): void {
+            /** @var RecipeRecord|null $record */
+            $record = $this->entityManager->find(RecipeRecord::class, $recipe->id()->value());
 
-        if (null === $record) {
-            $record = new RecipeRecord(
-                $recipe->id()->value(),
-                $recipe->slug()->value(),
-                $recipe->authorId(),
-                $recipe->coverMediaId(),
-            );
-            $this->entityManager->persist($record);
-        } else {
-            $record->changeSlug($recipe->slug()->value());
-            $record->changeCoverMedia($recipe->coverMediaId());
+            if (null === $record) {
+                $this->ensureUniqueRootSlug($recipe);
+                $record = new RecipeRecord(
+                    $recipe->id()->value(),
+                    $recipe->slug()->value(),
+                    $recipe->authorId(),
+                    $recipe->coverMediaId(),
+                );
+                $this->entityManager->persist($record);
+            } else {
+                $record->changeSlug($recipe->slug()->value());
+                $record->changeCoverMedia($recipe->coverMediaId());
+            }
+
+            $desiredVersions = [];
+
+            foreach ($recipe->versions() as $version) {
+                $desiredVersions[$version->versionNumber()] = true;
+                $this->syncVersion($record, $version);
+            }
+
+            foreach ($record->versions() as $existing) {
+                if (!isset($desiredVersions[$existing->versionNumber()])) {
+                    $record->removeVersion($existing);
+                }
+            }
+
+            $this->entityManager->flush();
+
+            foreach ($recipe->versions() as $version) {
+                $this->syncSpanishLocalization(RecipeLocalization::fromSpanishVersion($recipe, $version));
+            }
+        });
+    }
+
+    private function ensureUniqueRootSlug(Recipe $recipe): void
+    {
+        $candidate = $recipe->slug()->value();
+        $this->lockSlug($candidate);
+
+        if (!$this->slugExists($candidate)) {
+            return;
         }
 
-        $desiredVersions = [];
-
-        foreach ($recipe->versions() as $version) {
-            $desiredVersions[$version->versionNumber()] = true;
-            $this->syncVersion($record, $version);
+        $versions = $recipe->versions();
+        $initialVersion = $versions[0] ?? null;
+        if (null === $initialVersion) {
+            throw new RecipeSlugConflict('A recipe needs a version before its slug can be reserved.');
         }
 
-        foreach ($record->versions() as $existing) {
-            if (!isset($desiredVersions[$existing->versionNumber()])) {
-                $record->removeVersion($existing);
+        $base = (new AsciiSlugger('es'))->slug($initialVersion->title())->lower()->toString();
+        $base = trim(substr($base, 0, 180), '-');
+        if ('' === $base) {
+            $base = 'receta';
+        }
+
+        $compactId = str_replace('-', '', $recipe->id()->value());
+        foreach ([8, 12, 16, 24, 32] as $suffixLength) {
+            $suffix = substr($compactId, -$suffixLength);
+            $prefix = trim(substr($base, 0, 180 - $suffixLength - 1), '-');
+            $candidate = ('' === $prefix ? 'receta' : $prefix) . '-' . $suffix;
+            $this->lockSlug($candidate);
+
+            if (!$this->slugExists($candidate)) {
+                $recipe->changeSlug(Slug::fromString($candidate));
+
+                return;
             }
         }
 
-        $this->entityManager->flush();
+        throw new RecipeSlugConflict('A unique recipe slug could not be reserved.');
+    }
 
-        foreach ($recipe->versions() as $version) {
-            $this->syncSpanishLocalization(RecipeLocalization::fromSpanishVersion($recipe, $version));
-        }
+    private function lockSlug(string $slug): void
+    {
+        $this->entityManager->getConnection()->executeQuery(
+            'SELECT pg_advisory_xact_lock(hashtextextended(:lock_key, 0))',
+            ['lock_key' => 'recipe-slug:es:' . $slug],
+        );
     }
 
     public function saveNewVersion(Recipe $recipe, int $expectedLatestVersion): void
