@@ -6,6 +6,7 @@ namespace App\Recipe\UI\Http;
 
 use App\Recipe\Application\Query\EditorialRecipeListQuery;
 use App\Recipe\Application\RecipeLocalizationFactory;
+use App\Recipe\Application\RecipeSlugGenerator;
 use App\Recipe\Application\RecipeVersionFactory;
 use App\Recipe\Domain\Exception\RecipeVersionConflict;
 use App\Recipe\Domain\Model\Recipe;
@@ -25,7 +26,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use Symfony\Component\String\Slugger\AsciiSlugger;
 use Symfony\Component\Uid\Uuid;
 
 #[IsGranted('ROLE_EDITOR')]
@@ -36,6 +36,7 @@ final class EditorialUiController extends AbstractController
         private readonly RecipeLocalizationRepository $localizations,
         private readonly RecipeVersionFactory $versionFactory,
         private readonly RecipeLocalizationFactory $localizationFactory,
+        private readonly RecipeSlugGenerator $slugGenerator,
         private readonly EditorialRecipeListQuery $editorialRecipeList,
     ) {}
 
@@ -86,9 +87,10 @@ final class EditorialUiController extends AbstractController
 
         $payload = $this->normalizePayload($request->request->all());
         try {
+            $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
             $recipe = Recipe::create(
-                RecipeId::fromString(Uuid::v7()->toRfc4122()),
-                $this->resolveSlug($payload),
+                $recipeId,
+                $this->resolveSlug($payload, $recipeId),
                 $user->getUserId(),
                 $this->versionFactory->draftVersion($payload),
             );
@@ -531,14 +533,8 @@ final class EditorialUiController extends AbstractController
     /**
      * @param array<string, mixed> $payload
      */
-    private function resolveSlug(array $payload): Slug
+    private function resolveSlug(array $payload, RecipeId $recipeId): Slug
     {
-        $slug = (string) ($payload['slug'] ?? '');
-
-        if ('' === $slug) {
-            $slug = (new AsciiSlugger('es'))->slug((string) ($payload['title'] ?? ''))->lower()->toString();
-        }
-
-        return Slug::fromString($slug);
+        return $this->slugGenerator->generate((string) ($payload['title'] ?? ''), 'es', $recipeId);
     }
 }
