@@ -227,6 +227,38 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
         return false === $row ? null : $this->fromRow($row);
     }
 
+    public function slugIsInUse(string $locale, string $slug): bool
+    {
+        $this->assertLocale($locale);
+
+        return false !== $this->connection->fetchOne(<<<'SQL'
+            SELECT 1
+            WHERE EXISTS (
+                SELECT 1 FROM recipe_localized_slug
+                WHERE locale = :locale AND slug = :slug
+            )
+            OR (
+                :locale = 'es'
+                AND EXISTS (SELECT 1 FROM recipe WHERE slug = :slug)
+            )
+            LIMIT 1
+        SQL, ['locale' => $locale, 'slug' => $slug]);
+    }
+
+    public function reservedSlugForRecipe(RecipeId $recipeId, string $locale): ?string
+    {
+        $this->assertLocale($locale);
+        $slug = $this->connection->fetchOne(<<<'SQL'
+            SELECT slug
+            FROM recipe_localized_slug
+            WHERE recipe_id = :recipe_id AND locale = :locale
+            ORDER BY is_current DESC, is_public DESC, created_at DESC
+            LIMIT 1
+        SQL, ['recipe_id' => $recipeId->value(), 'locale' => $locale]);
+
+        return false === $slug ? null : (string) $slug;
+    }
+
     public function findForVersionAndLocale(RecipeId $recipeId, int $versionNumber, string $locale): ?RecipeLocalization
     {
         $this->assertLocale($locale);
