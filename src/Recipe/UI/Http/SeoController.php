@@ -55,9 +55,9 @@ final class SeoController
     #[Route('/sitemap-{locale}-{page}.xml', name: 'seo_sitemap_part', requirements: ['locale' => 'es|gl', 'page' => '\\d+'], methods: ['GET'])]
     public function sitemapPart(string $locale, int $page): Response
     {
-        // The index counts segments. Avoid repeating a full count for every segment request.
-        $maxPage = intdiv(PHP_INT_MAX - self::FIRST_PAGE_RECIPE_LIMIT, self::MAX_SITEMAP_URLS) + 2;
-        if ($page < 1 || $page > $maxPage) {
+        // A sitemap index may reference at most 50,000 sitemap files.
+        // Avoid a full database count on every segment request.
+        if ($page < 1 || $page > self::MAX_SITEMAP_URLS) {
             throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException();
         }
 
