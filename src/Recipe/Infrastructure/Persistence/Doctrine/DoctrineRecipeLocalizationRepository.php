@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Recipe\Infrastructure\Persistence\Doctrine;
 
+use App\Recipe\Domain\Exception\RecipeSlugConflict;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\RecipeLocalization;
 use App\Recipe\Domain\Model\RecipeSitemapEntry;
@@ -27,6 +28,22 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
 
     public function save(RecipeLocalization $localization): void
     {
+        $this->assertLocale($localization->locale());
+        $this->connection->transactional(function () use ($localization): void {
+            // Serialize a slug check and reservation as one transaction so two
+            // authors cannot both save the same localized slug.
+            $lockKey = 'recipe-slug:' . $localization->locale() . ':' . $localization->slug()->value();
+            $this->connection->executeQuery(
+                'SELECT pg_advisory_xact_lock(hashtextextended(:lock_key, 0))',
+                ['lock_key' => $lockKey],
+            );
+
+            $this->persistLocalization($localization);
+        });
+    }
+
+    private function persistLocalization(RecipeLocalization $localization): void
+    {
         $versionId = $this->versionId($localization->recipeId(), $localization->versionNumber());
         $existingPublished = $this->connection->fetchOne(
             'SELECT is_published FROM recipe_localization WHERE version_id = :version_id AND locale = :locale',
@@ -45,7 +62,7 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
             ],
         );
         if (false !== $collision) {
-            throw new InvalidArgumentException('Recipe slug is already in use for this locale.');
+            throw new RecipeSlugConflict('Recipe slug is already in use for this locale.');
         }
 
         $parameters = [
@@ -89,8 +106,16 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
             'locale' => $localization->locale(),
             'slug' => $localization->slug()->value(),
         ]);
-    }
 
+        $reservedRecipeId = $this->connection->fetchOne(
+            'SELECT recipe_id FROM recipe_localized_slug WHERE locale = :locale AND slug = :slug',
+            ['locale' => $localization->locale(), 'slug' => $localization->slug()->value()],
+        );
+        if (false === $reservedRecipeId || (string) $reservedRecipeId !== $localization->recipeId()->value()) {
+            throw new RecipeSlugConflict('Recipe slug is already in use for this locale.');
+        }
+}
+    
     public function publish(RecipeId $recipeId, int $versionNumber, string $locale): void
     {
         $this->assertLocale($locale);
