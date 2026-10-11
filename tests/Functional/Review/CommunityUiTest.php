@@ -225,6 +225,33 @@ final class CommunityUiTest extends WebTestCase
         self::assertStringContainsString('No hay recetas guardadas que coincidan con esa búsqueda.', (string) $client->getResponse()->getContent());
     }
 
+    public function testSoftDeletedRecipeDisappearsFromFavoritesAndPublicUrl(): void
+    {
+        $client = static::createClient();
+        $user = $this->givenUser();
+        [$recipeId, $slug] = $this->givenPublishedRecipe($user);
+
+        $crawler = $client->request('GET', '/es/acceder');
+        $form = $crawler->selectButton('Acceder')->form([
+            '_username' => $user->getUserIdentifier(),
+            '_password' => 'correct-password',
+        ]);
+        $client->submit($form);
+
+        $crawler = $client->request('GET', '/es/recetas/' . $slug);
+        $client->submit($crawler->selectButton('☆ Guardar en favoritos')->form());
+
+        $recipes = static::getContainer()->get(RecipeRepository::class);
+        self::assertTrue($recipes->softDelete(RecipeId::fromString($recipeId), $user->id()));
+
+        $client->request('GET', '/es/favoritos');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('Receta comunitaria', (string) $client->getResponse()->getContent());
+
+        $client->request('GET', '/es/recetas/' . $slug);
+        self::assertResponseStatusCodeSame(404);
+    }
+
     private function givenUser(): UserRecord
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
