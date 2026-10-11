@@ -14,6 +14,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 final class SeoController
 {
     private const MAX_SITEMAP_URLS = 50000;
+    private const FIRST_PAGE_RECIPE_LIMIT = self::MAX_SITEMAP_URLS - 1;
     private const LOCALES = ['es', 'gl'];
 
     public function __construct(
@@ -54,13 +55,20 @@ final class SeoController
     #[Route('/sitemap-{locale}-{page}.xml', name: 'seo_sitemap_part', requirements: ['locale' => 'es|gl', 'page' => '\\d+'], methods: ['GET'])]
     public function sitemapPart(string $locale, int $page): Response
     {
-        $partCount = $this->partCount($locale);
-        if ($page < 1 || $page > $partCount) {
+        // Avoid an expensive full count on every segment request. The index owns
+        // the count; a segment that has no entries is simply not a valid page.
+        $maxPage = intdiv(PHP_INT_MAX - self::FIRST_PAGE_RECIPE_LIMIT, self::MAX_SITEMAP_URLS) + 2;
+        if ($page < 1 || $page > $maxPage) {
             throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException();
         }
 
-        $offset = 1 === $page ? 0 : 49999 + (($page - 2) * self::MAX_SITEMAP_URLS);
-        $limit = 1 === $page ? 49999 : self::MAX_SITEMAP_URLS;
+        $offset = 1 === $page ? 0 : self::FIRST_PAGE_RECIPE_LIMIT + (($page - 2) * self::MAX_SITEMAP_URLS);
+        $limit = 1 === $page ? self::FIRST_PAGE_RECIPE_LIMIT : self::MAX_SITEMAP_URLS;
+        $entries = $this->localizations->findPublishedSitemapPage($locale, $limit, $offset);
+        if (1 !== $page && [] === $entries) {
+            throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException();
+        }
+
         $xml = '<?xml version="1.0" encoding="UTF-8"?>';
         $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
 
@@ -69,7 +77,7 @@ final class SeoController
             $xml .= '<url><loc>' . $this->escape($home) . '</loc></url>';
         }
 
-        foreach ($this->localizations->findPublishedSitemapPage($locale, $limit, $offset) as $entry) {
+        foreach ($entries as $entry) {
             $xml .= $this->sitemapUrl($entry);
         }
         $xml .= '</urlset>';
@@ -91,11 +99,11 @@ final class SeoController
     private function partCount(string $locale): int
     {
         $recipeCount = $this->localizations->countPublished($locale);
-        if ($recipeCount <= self::MAX_SITEMAP_URLS - 1) {
+        if ($recipeCount <= self::FIRST_PAGE_RECIPE_LIMIT) {
             return 1;
         }
 
-        return 1 + (int) ceil(($recipeCount - (self::MAX_SITEMAP_URLS - 1)) / self::MAX_SITEMAP_URLS);
+        return 1 + (int) ceil(($recipeCount - self::FIRST_PAGE_RECIPE_LIMIT) / self::MAX_SITEMAP_URLS);
     }
 
     private function escape(string $value): string
