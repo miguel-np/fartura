@@ -200,6 +200,22 @@ editorial:
   basic_information: Información básica
   recipe_metadata: Metadatos de la receta
   translation_content: Contenido traducido
+  engagement_title: El impacto de tus recetas
+  engagement_intro: Señales de alcance y uso de tus recetas en los últimos %days% días.
+  engagement_published_count: '%count% recetas públicas incluidas'
+  engagement_impressions: Apariciones en listados
+  engagement_opens: Visitas registradas
+  engagement_saves: Guardados
+  engagement_shares: Compartidos
+  engagement_cooking_starts: Inicios del modo cocina
+  engagement_completed_steps: Pasos marcados como completados
+  engagement_note: Son métricas agregadas de tus recetas públicas, no una puntuación de calidad. Las apariciones cuentan vistas de tarjetas; las visitas pueden incluir accesos directos.
+  engagement_empty_title: Publica tu primera receta
+  engagement_empty_text: Cuando tengas al menos una receta publicada y visible, verás aquí señales de alcance y uso para entender cómo ayuda tu contenido a la comunidad.
+  engagement_column: Actividad (%days% d)
+  engagement_opens_short: Visitas
+  engagement_saves_short: Guardados
+  engagement_no_data: No hay métricas disponibles para esta receta
 admin:
   dashboard: Panel de administración
   moderation: Moderación de opiniones
