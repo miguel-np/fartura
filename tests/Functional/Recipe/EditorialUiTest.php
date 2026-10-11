@@ -381,6 +381,51 @@ final class EditorialUiTest extends WebTestCase
         ));
     }
 
+    public function testAuthorCanSoftDeleteOwnRecipeAndDeletedRecipeIsNotPublic(): void
+    {
+        $client = static::createClient();
+        $user = $this->givenUser();
+        $title = 'Receta para retirar ' . bin2hex(random_bytes(4));
+        $recipeId = $this->givenRecipe($user, $title);
+        $client->loginUser($user);
+
+        $crawler = $client->request('GET', '/es/editor/recetas');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
+
+        $token = $crawler->filterXPath('//form[contains(@action, "/editor/recetas/' . $recipeId . '/eliminar")]//input[@name="_token"]')->attr('value');
+        self::assertNotNull($token);
+        $client->request('POST', '/es/editor/recetas/' . $recipeId . '/eliminar', ['_token' => $token]);
+
+        self::assertResponseRedirects('/es/editor/recetas', 303);
+        $client->request('GET', '/es/editor/recetas');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString($title, (string) $client->getResponse()->getContent());
+        self::assertNull(static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne(
+            'SELECT id FROM recipe WHERE id = :id AND deleted_at IS NULL',
+            ['id' => $recipeId],
+        ));
+    }
+
+    public function testAuthorCannotSoftDeleteAnotherAuthorsRecipe(): void
+    {
+        $client = static::createClient();
+        $owner = $this->givenUser();
+        $user = $this->givenUser();
+        $recipeId = $this->givenRecipe($owner, 'Receta de otro autor');
+        $client->loginUser($user);
+
+        $client->request('POST', '/es/editor/recetas/' . $recipeId . '/eliminar', [
+            '_token' => static::getContainer()->get('security.csrf.token_manager')->getToken('editorial_recipe_delete_' . $recipeId)->getValue(),
+        ]);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame($recipeId, static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne(
+            'SELECT id FROM recipe WHERE id = :id AND deleted_at IS NULL',
+            ['id' => $recipeId],
+        ));
+    }
+
     public function testAnonymousUserCannotAccessEditorialArea(): void
     {
         $client = static::createClient();
