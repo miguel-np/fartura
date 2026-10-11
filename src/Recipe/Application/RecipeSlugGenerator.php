@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Recipe\Application;
 
+use App\Recipe\Domain\Exception\RecipeSlugConflict;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
@@ -37,7 +38,7 @@ final readonly class RecipeSlugGenerator
             return Slug::fromString($base);
         }
 
-        // Prefer a readable, stable identifier over sequential suffixes such as "-2".
+        // Prefer a stable, readable identifier over sequential suffixes such as "-2".
         $compactId = str_replace('-', '', $recipeId->value());
         foreach (self::SUFFIX_LENGTHS as $suffixLength) {
             $suffix = substr($compactId, -$suffixLength);
@@ -49,15 +50,13 @@ final readonly class RecipeSlugGenerator
             }
         }
 
-        throw new InvalidArgumentException('A unique recipe slug could not be generated.');
+        throw new RecipeSlugConflict('A unique recipe slug could not be generated.');
     }
 
     private function isReserved(string $locale, string $slug): bool
     {
-        if ($this->localizations->slugIsInUse($locale, $slug)) {
-            return true;
-        }
-
-        return 'es' === $locale && $this->recipes->slugExists($slug);
+        return 'es' === $locale
+            ? $this->recipes->slugExists($slug)
+            : $this->localizations->slugIsInUse($locale, $slug);
     }
 }
