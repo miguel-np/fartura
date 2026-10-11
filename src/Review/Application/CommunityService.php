@@ -379,9 +379,10 @@ final class CommunityService
     {
         /** @var list<array{id: string, name: string, created_at: string, item_count: int}> */
         return $this->connection->fetchAllAssociative(
-            'SELECT c.id, c.name, c.created_at, COUNT(i.recipe_id) AS item_count
+            'SELECT c.id, c.name, c.created_at, COUNT(r.id) AS item_count
              FROM recipe_collection c
              LEFT JOIN recipe_collection_item i ON i.collection_id = c.id
+             LEFT JOIN recipe r ON r.id = i.recipe_id AND r.deleted_at IS NULL
              WHERE c.user_id = :user
              GROUP BY c.id, c.name, c.created_at
              ORDER BY c.created_at DESC',
@@ -432,6 +433,7 @@ final class CommunityService
                     ON v.id = l.version_id
                    AND v.status = 'published'
                 WHERE i.collection_id = :collection
+                  AND r.deleted_at IS NULL
                   AND NOT EXISTS (
                       SELECT 1 FROM content_moderation cm
                       WHERE cm.target_type = 'recipe'
@@ -491,6 +493,7 @@ final class CommunityService
                     ON v.id = l.version_id
                    AND v.status = 'published'
                 WHERE f.user_id = :user
+                  AND r.deleted_at IS NULL
                   AND NOT EXISTS (
                       SELECT 1 FROM content_moderation cm
                       WHERE cm.target_type = 'recipe'
