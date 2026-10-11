@@ -8,6 +8,7 @@ use App\Recipe\Application\Query\EditorialRecipeListQuery;
 use App\Recipe\Application\RecipeLocalizationFactory;
 use App\Recipe\Application\RecipeSlugGenerator;
 use App\Recipe\Application\RecipeVersionFactory;
+use App\Recipe\Domain\Exception\RecipeSlugConflict;
 use App\Recipe\Domain\Exception\RecipeVersionConflict;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
@@ -115,6 +116,8 @@ final class EditorialUiController extends AbstractController
             } else {
                 $this->recipes->save($recipe);
             }
+        } catch (RecipeSlugConflict) {
+            return $this->render('editorial/new.html.twig', ['errors' => ['editorial.slug_conflict'], 'old' => $payload], new Response('', 409));
         } catch (InvalidArgumentException) {
             return $this->render('editorial/new.html.twig', ['errors' => ['editorial.invalid_recipe'], 'old' => $payload], new Response('', 422));
         } catch (UniqueConstraintViolationException) {
