@@ -205,8 +205,10 @@ final class EditorialUiTest extends WebTestCase
         $recipeId = $this->givenRecipe($owner, 'Receta ajena no editable');
         $client->loginUser($user);
 
-        $client->request('GET', '/es/editor/recetas/' . $recipeId . '/traduccion/gl');
+        $client->request('GET', '/es/editor/recetas/' . $recipeId . '/editar');
+        self::assertResponseStatusCodeSame(403);
 
+        $client->request('GET', '/es/editor/recetas/' . $recipeId . '/traduccion/gl');
         self::assertResponseStatusCodeSame(404);
     }
 
@@ -243,6 +245,10 @@ final class EditorialUiTest extends WebTestCase
             ['HTTP_X_CSRF_TOKEN' => (string) $token],
         );
         self::assertResponseStatusCodeSame(409);
+
+        // Editors can also publish a recipe that belongs to another author.
+        $client->request('POST', '/es/editor/recetas/' . $recipeId . '/publicar', ['_token' => (string) $token]);
+        self::assertResponseRedirects('/es/editor/recetas', 303);
     }
 
     public function testStaleEditPreservesInputAndRequiresExplicitConfirmation(): void
