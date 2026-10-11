@@ -71,6 +71,38 @@ final class DoctrineRecipeRepositoryTest extends KernelTestCase
         self::assertSame('Cocer las patatas.', $loaded->versions()[0]->steps()[0]->instruction());
     }
 
+    public function testDuplicateRecipeTitlesReceiveStableUniqueSlugsInsteadOfNumericSuffixes(): void
+    {
+        self::bootKernel();
+
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $userId = Uuid::v7()->toRfc4122();
+        $entityManager->persist(new UserRecord(
+            $userId,
+            'slug-collision-' . substr(str_replace('-', '', $userId), 0, 8) . '@example.test',
+            'placeholder',
+        ));
+        $entityManager->flush();
+
+        $repository = self::getContainer()->get(RecipeRepository::class);
+        $firstId = RecipeId::fromString(Uuid::v7()->toRfc4122());
+        $secondId = RecipeId::fromString(Uuid::v7()->toRfc4122());
+        $first = Recipe::create($firstId, Slug::fromString('tarta-de-manzana'), $userId, RecipeVersion::draft(1, 'Tarta de manzana'));
+        $second = Recipe::create($secondId, Slug::fromString('tarta-de-manzana'), $userId, RecipeVersion::draft(1, 'Tarta de manzana'));
+
+        $repository->save($first);
+        $repository->save($second);
+
+        $expectedSecondSlug = 'tarta-de-manzana-' . substr(str_replace('-', '', $secondId->value()), -8);
+        self::assertSame('tarta-de-manzana', $first->slug()->value());
+        self::assertSame($expectedSecondSlug, $second->slug()->value());
+        self::assertSame($expectedSecondSlug, $repository->get($secondId)?->slug()->value());
+        self::assertSame(2, (int) $entityManager->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM recipe WHERE slug LIKE :slug_prefix',
+            ['slug_prefix' => 'tarta-de-manzana%'],
+        ));
+    }
+
     public function testConcurrentEditorialSaveCannotOverwriteANewerVersion(): void
     {
         self::bootKernel();
