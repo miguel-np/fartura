@@ -7,4 +7,6 @@ namespace App\Shared\Security;
 interface PublicUserProfileReader
 {
     public function publicDisplayNameFor(string $userId): ?string;
+
+    public function publicProfileAvailableFor(string $userId): bool;
 }

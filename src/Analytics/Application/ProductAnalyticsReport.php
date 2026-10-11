@@ -35,7 +35,9 @@ final class ProductAnalyticsReport
                     WHERE event_name = 'recipe_impression'
                       AND properties->>'surface' = 'home'
                 ) AS homepage_recipe_impressions,
-                COUNT(*) FILTER (WHERE event_name = 'favorite_added') AS favorites_added
+                COUNT(*) FILTER (WHERE event_name = 'favorite_added') AS favorites_added,
+                COUNT(*) FILTER (WHERE event_name = 'author_profile_opened') AS author_profile_opens,
+                COUNT(*) FILTER (WHERE event_name = 'author_recipe_clicked' AND properties ->> 'surface' = 'author_profile') AS author_profile_recipe_clicks
             FROM product_analytics_event
             WHERE occurred_at >= :from
               AND occurred_at < :to
@@ -56,6 +58,8 @@ final class ProductAnalyticsReport
         $homepageClicks = (int) ($row['homepage_recipe_clicks'] ?? 0);
         $homepageImpressions = (int) ($row['homepage_recipe_impressions'] ?? 0);
         $favoritesAdded = (int) ($row['favorites_added'] ?? 0);
+        $authorProfileOpens = (int) ($row['author_profile_opens'] ?? 0);
+        $authorProfileRecipeClicks = (int) ($row['author_profile_recipe_clicks'] ?? 0);
 
         return [
             'sessions' => $sessions,
@@ -73,6 +77,8 @@ final class ProductAnalyticsReport
             'homepage_ctr' => $this->rate($homepageClicks, $homepageImpressions),
             'favorites_added' => $favoritesAdded,
             'save_rate' => $this->rate($favoritesAdded, $recipeOpens),
+            'author_profile_opens' => $authorProfileOpens,
+            'author_profile_recipe_clicks' => $authorProfileRecipeClicks,
         ];
     }
 

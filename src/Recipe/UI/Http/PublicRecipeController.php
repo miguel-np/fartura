@@ -80,6 +80,7 @@ final class PublicRecipeController extends AbstractController
         }
 
         $authorName = $this->publicUserProfiles->publicDisplayNameFor($recipe->authorId());
+        $authorProfileAvailable = $this->publicUserProfiles->publicProfileAvailableFor($recipe->authorId());
         $view = $this->localizedView($localization, $version);
         $coverImageUrl = null !== $recipe->coverMediaId()
             ? $this->generateUrl('recipe_cover_media', ['recipeId' => $recipe->id()->value(), 'variant' => 'large'], UrlGeneratorInterface::ABSOLUTE_URL)
@@ -94,6 +95,8 @@ final class PublicRecipeController extends AbstractController
             'canonical' => $canonical,
             'alternates' => $alternates,
             'author_name' => $authorName,
+            'author_profile_available' => $authorProfileAvailable,
+            'recipe_author_id' => $recipe->authorId(),
             'json_ld' => json_encode($jsonLd, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
             'related_recipes' => $relatedRecipes,
             'cover_image_url' => $coverImageUrl,

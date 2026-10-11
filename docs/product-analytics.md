@@ -18,12 +18,15 @@ El contrato actual es \`schema_version=1\` y los nombres de evento son finitos y
 | \`favorite_added\` / \`favorite_removed\` | \`recipe_id\`, \`locale\` |
 | \`review_published\` | \`recipe_id\`, \`locale\` |
 | \`related_recipe_clicked\` | \`recipe_id\`, \`surface=related\`, \`locale\`, \`rank\` |
+| author_profile_opened | locale; sin ID del perfil visitado |
+| author_recipe_clicked | recipe_id, surface=author_profile, locale, rank |
 | \`collection_entered\` / \`collection_exited\` | \`locale\`, opcional \`collection_id\` y \`surface\` |
 | \`recipe_shared\` | \`recipe_id\`, \`locale\` |
 | \`cooking_mode_started\` / \`cooking_mode_exited\` | \`recipe_id\`, \`locale\` |
 | \`cooking_step_completed\` | \`recipe_id\`, \`locale\`, \`step_number\` |
 
 Los eventos se envían a \`POST /api/analytics/events\`.
+Las aperturas de perfil se cuentan de forma agregada por idioma sin almacenar el ID del perfil visitado ni un historial de visitas por autor. Los clics de continuación se aceptan para surface=author_profile y se agregan como eventos, no como usuarios únicos.
 
 ## Sesiones y usuarios
 
@@ -39,21 +42,24 @@ Las búsquedas no almacenan el texto consultado. Los eventos de búsqueda sin re
 
 ## Métricas
 
-\`php bin/console product-analytics:report --days=7\` expone métricas agregadas recalculadas sobre los eventos:
+### Informe global
+
+\`php bin/console product-analytics:report --days=7\` calcula métricas agregadas sobre los eventos del periodo:
 
 - sesiones;
-- búsquedas iniciadas y búsquedas sin resultados;
-- tasa de búsquedas sin resultados;
-- impresiones y aperturas de receta;
-- tasa de apertura de receta;
-- impresiones y CTR de resultados de búsqueda;
-- impresiones y CTR de recetas de homepage;
-- favoritos añadidos y tasa de guardado.
-- En el espacio editorial, los autores ven un resumen privado de sus propias recetas públicas en una ventana móvil de 30 días: impresiones en listados, aperturas, guardados, compartidos, inicios del modo cocina y pasos completados. También se muestran aperturas y guardados por receta.
-- Los datos de autor se agregan por receta y se consultan en el momento de cargar el espacio editorial; no se crea un perfil de seguimiento individual ni se divulgan métricas ajenas.
-- El resumen excluye borradores, recetas retiradas, y recetas cuya visibilidad esté oculta por moderación. Las métricas no representan una puntuación de calidad y no deben usarse como ranking automático.
+- búsquedas iniciadas, búsquedas sin resultados y tasa de no-resultados;
+- impresiones, aperturas y tasa de apertura de recetas;
+- impresiones y CTR de resultados de búsqueda y recetas de portada;
+- favoritos añadidos y tasa de guardado;
+- aperturas de perfiles de autor y clics desde el perfil hacia recetas. Son recuentos de eventos, no usuarios únicos ni una conversión atribuida a cada autor.
 
-Las tasas se calculan sobre eventos, no sobre perfiles persistentes.
+### Feedback privado para autores
+
+En el espacio editorial, cada autor ve actividad agregada de sus recetas públicas en una ventana móvil de 30 días: impresiones en listados, aperturas, guardados, compartidos, inicios del modo cocina, pasos completados, clics desde recetas relacionadas y clics desde perfiles de autor. También se muestran aperturas y guardados por receta.
+
+Los datos se filtran en backend por autor y por recetas publicadas, no retiradas ni ocultas por moderación. No se divulgan métricas de terceros ni se crea un perfil persistente de seguimiento por autor. Las métricas distinguen exposición de señales de utilidad; no son una puntuación de calidad y no deben usarse como ranking automático.
+
+Las tasas se calculan sobre eventos, no sobre perfiles persistentes. Las aperturas del perfil no incluyen el ID del perfil consultado, por lo que no se presenta una tasa de conversión perfil → receta potencialmente engañosa.
 
 ## Retención
 
@@ -75,3 +81,4 @@ El script del navegador es propio y pequeño, no bloquea la carga y usa \`sendBe
 
 El endpoint tiene rate limiting específico y un límite de payload de 8 KiB.
 La consulta de engagement por autor usa un índice parcial por id de receta extraído de `properties` y fecha del evento, limitado a los eventos que alimentan el informe. La ventana de consulta se mantiene acotada a 30 días y la retención general continúa siendo de 90 días.
+Las nuevas señales de descubrimiento reutilizan el índice parcial y siguen la retención común de 90 días.

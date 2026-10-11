@@ -20,6 +20,10 @@ services:
     alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineRecipeLocalizationRepository
   App\Recipe\Application\Query\EditorialRecipeListQuery:
     alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineEditorialRecipeListQuery
+  App\Recipe\Application\Query\PublicAuthorRecipesQuery:
+    alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrinePublicAuthorRecipesQuery
+  App\Shared\Security\PublicUserProfileReader:
+    alias: App\User\Infrastructure\Persistence\Doctrine\DoctrinePublicUserProfileReader
   App\Discovery\Application\Ranking\RankingPolicy:
     alias: App\Discovery\Application\Ranking\DeterministicRankingPolicy
   App\Search\Application\Port\SearchEngine:

@@ -183,6 +183,8 @@ final class EditorialUiTest extends WebTestCase
             ['recipe_shared', ['recipe_id' => $row['id'], 'locale' => 'es']],
             ['cooking_mode_started', ['recipe_id' => $row['id'], 'locale' => 'es']],
             ['cooking_step_completed', ['recipe_id' => $row['id'], 'locale' => 'es', 'step_number' => 1]],
+            ['related_recipe_clicked', ['recipe_id' => $row['id'], 'surface' => 'related', 'locale' => 'es', 'rank' => 1]],
+            ['author_recipe_clicked', ['recipe_id' => $row['id'], 'surface' => 'author_profile', 'locale' => 'es', 'rank' => 1]],
         ];
         foreach ($events as [$eventName, $properties]) {
             $connection->executeStatement(
@@ -218,6 +220,8 @@ final class EditorialUiTest extends WebTestCase
         self::assertSame('1', $engagement->filter('[data-author-engagement-summary] [data-engagement-metric="shares"] .backoffice__stat-value')->text());
         self::assertSame('1', $engagement->filter('[data-author-engagement-summary] [data-engagement-metric="cooking_starts"] .backoffice__stat-value')->text());
         self::assertSame('1', $engagement->filter('[data-author-engagement-summary] [data-engagement-metric="completed_steps"] .backoffice__stat-value')->text());
+        self::assertSame('1', $engagement->filter('[data-author-engagement-summary] [data-engagement-metric="related_clicks"] .backoffice__stat-value')->text());
+        self::assertSame('1', $engagement->filter('[data-author-engagement-summary] [data-engagement-metric="author_recipe_clicks"] .backoffice__stat-value')->text());
         self::assertStringContainsString('Actividad (30 d)', (string) $client->getResponse()->getContent());
         self::assertSame('1', $engagement->filter('[data-author-recipe-metrics] [data-author-recipe-metric="opens"] strong')->text());
         self::assertSame('1', $engagement->filter('[data-author-recipe-metrics] [data-author-recipe-metric="saves"] strong')->text());

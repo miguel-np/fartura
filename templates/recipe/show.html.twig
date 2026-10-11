@@ -70,7 +70,15 @@
       <div class="recipe-header__eyebrow">{{ 'recipe.recipe'|trans }} · {{ ('locale.' ~ recipe_locale)|trans }}</div>
       <h1 itemprop="name">{{ recipe.title }}</h1>
       {% if recipe.description %}<p class="recipe-lead" itemprop="description">{{ recipe.description }}</p>{% endif %}
-      {% if author_name %}<p class="recipe-author">{{ 'recipe.by_author'|trans({'%name%': author_name}) }}</p>{% endif %}
+      {% if author_name %}
+        <p class="recipe-author">{{ 'recipe.by_author_prefix'|trans }}
+          {% if author_profile_available %}
+            <a href="{{ path('public_author_profile', {authorId: recipe_author_id}) }}">{{ author_name }}</a>
+          {% else %}
+            {{ author_name }}
+          {% endif %}
+        </p>
+      {% endif %}
       <ul class="recipe-meta recipe-meta--facts" data-recipe-facts aria-label="{{ 'recipe.additional_information'|trans }}">
         {% set total_minutes = (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0) %}
         {% if total_minutes > 0 %}<li><span class="recipe-fact__label">{{ 'recipe.total_time'|trans }}</span><strong itemprop="totalTime">{{ total_minutes }} {{ 'common.minutes'|trans }}</strong></li>{% endif %}
@@ -208,6 +216,19 @@
       </div>
     </div>
   </section>
+
+  {% if author_profile_available and author_name %}
+      <section class="author-discovery" aria-labelledby="author-discovery-title">
+        <div class="section-header">
+          <div>
+            <span class="section-kicker">{{ 'author_profile.kicker'|trans }}</span>
+            <h2 id="author-discovery-title">{{ 'author_profile.more_from_author_title'|trans({'%name%': author_name}) }}</h2>
+            <p>{{ 'author_profile.more_from_author_text'|trans }}</p>
+          </div>
+          <a class="button button-secondary" href="{{ path('public_author_profile', {authorId: recipe_author_id}) }}">{{ 'author_profile.more_from_author_cta'|trans }}</a>
+        </div>
+      </section>
+    {% endif %}
 
   {% if related_recipes is not empty %}
     <section class="discovery-section" aria-labelledby="related-recipes-title">

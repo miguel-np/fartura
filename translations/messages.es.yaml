@@ -110,6 +110,7 @@ recipe:
   meta_fallback: Receta de Fartura
   language: Idioma
   by_author: 'Por %name%'
+  by_author_prefix: Por
   related_kicker: Sigue descubriendo
   related_title: También te puede interesar
   related_text: Continúa desde esta receta hacia otras opciones del catálogo.
@@ -209,6 +210,8 @@ editorial:
   engagement_shares: Compartidos
   engagement_cooking_starts: Inicios del modo cocina
   engagement_completed_steps: Pasos marcados como completados
+  engagement_related_clicks: Clics en recetas relacionadas
+  engagement_author_recipe_clicks: Clics desde perfiles de autor
   engagement_note: Son métricas agregadas de tus recetas públicas, no una puntuación de calidad. Las apariciones cuentan vistas de tarjetas; las visitas pueden incluir accesos directos y los guardados cuentan acciones de añadir a favoritos, no favoritos actuales.
   engagement_empty_title: Publica tu primera receta
   engagement_empty_text: Cuando tengas al menos una receta publicada y visible, verás aquí señales de alcance y uso para entender cómo ayuda tu contenido a la comunidad.
@@ -657,3 +660,22 @@ errors:
   e5xx_hint: Puede tratarse de un problema temporal. Inténtalo de nuevo en unos minutos.
   e422_hint: Revisa los campos señalados y corrige la información antes de continuar.
   e_other_hint: No hemos podido completar esta acción. Puedes volver al inicio y continuar desde allí.
+
+author_profile:
+  title: Recetas de %name%
+  meta_description: Descubre las recetas publicadas por %name% en Fartura.
+  kicker: Autor de Fartura
+  intro: Explora las recetas que %name% comparte con la comunidad.
+  recipe_count_single: 1 receta publicada
+  recipe_count: '%count% recetas publicadas'
+  recipes_kicker: Para cocinar
+  recipes_title: Recetas publicadas
+  empty_title: Este autor todavía no tiene recetas visibles
+  empty_text: Cuando haya recetas publicadas y visibles, aparecerán aquí.
+  browse: Explorar recetas
+  previous: Anterior
+  next: Siguiente
+  page: Página %current% de %total%
+  more_from_author_title: Sigue descubriendo recetas de %name%
+  more_from_author_text: Encuentra más ideas del mismo autor sin perder el hilo de tu búsqueda.
+  more_from_author_cta: Ver todas sus recetas

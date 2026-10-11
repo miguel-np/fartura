@@ -31,6 +31,52 @@ final class ProductEventContractTest extends TestCase
         );
     }
 
+    public function testSupportsPrivacyMinimizedAuthorProfileEvents(): void
+    {
+        $recipeId = Uuid::v7()->toRfc4122();
+
+        self::assertSame(
+            ['locale' => 'gl'],
+            ProductEventContract::normalize('author_profile_opened', 1, ['locale' => 'gl']),
+        );
+        self::assertSame(
+            [
+                'recipe_id' => strtolower($recipeId),
+                'surface' => 'author_profile',
+                'locale' => 'es',
+                'rank' => 1,
+            ],
+            ProductEventContract::normalize('author_recipe_clicked', 1, [
+                'recipe_id' => $recipeId,
+                'surface' => 'author_profile',
+                'locale' => 'es',
+                'rank' => 1,
+            ]),
+        );
+    }
+
+    public function testAuthorRecipeClickRequiresAuthorProfileSurface(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        ProductEventContract::normalize('author_recipe_clicked', 1, [
+            'recipe_id' => Uuid::v7()->toRfc4122(),
+            'surface' => 'related',
+            'locale' => 'es',
+            'rank' => 1,
+        ]);
+    }
+
+    public function testAuthorProfileOpenDoesNotAcceptAuthorIdentifier(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        ProductEventContract::normalize('author_profile_opened', 1, [
+            'locale' => 'es',
+            'author_id' => Uuid::v7()->toRfc4122(),
+        ]);
+    }
+
     public function testRejectsUnknownPropertyAndPersonalData(): void
     {
         $this->expectException(InvalidArgumentException::class);
