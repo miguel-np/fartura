@@ -289,7 +289,7 @@ final class EditorialUiController extends AbstractController
     #[Route(path: ['es' => '/es/editor/recetas/{id}/traduccion/{locale}', 'gl' => '/gl/editor/receitas/{id}/traducion/{locale}'], name: 'editorial_recipe_translation', requirements: ['locale' => 'es|gl'], methods: ['GET', 'POST'])]
     public function translation(string $id, string $locale, Request $request, #[CurrentUser] PublicProfileUserInterface $user): Response
     {
-        [$recipe, $version] = $this->ownedLatestVersion($id, $user);
+        [$recipe, $version] = $this->manageableLatestVersion($id, $user);
         if (null === $recipe || null === $version) {
             throw $this->createNotFoundException();
         }
@@ -342,7 +342,6 @@ final class EditorialUiController extends AbstractController
         ]);
     }
 
-    #[IsGranted('ROLE_EDITOR')]
     #[Route(path: ['es' => '/es/editor/recetas/{id}/traduccion/{locale}/publicar', 'gl' => '/gl/editor/receitas/{id}/traducion/{locale}/publicar'], name: 'editorial_recipe_translation_publish', requirements: ['locale' => 'es|gl'], methods: ['POST'])]
     public function publishTranslation(string $id, string $locale, Request $request, #[CurrentUser] PublicProfileUserInterface $user): Response
     {
@@ -354,7 +353,7 @@ final class EditorialUiController extends AbstractController
         if (!$this->isCsrfTokenValid('editorial_translation_publish_' . $id . '_' . $locale, (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
-        [$recipe, $version] = $this->ownedLatestVersion($id, $user);
+        [$recipe, $version] = $this->manageableLatestVersion($id, $user);
         if (null === $recipe || null === $version || !in_array($locale, ['es', 'gl'], true)) {
             throw $this->createNotFoundException();
         }
@@ -382,7 +381,7 @@ final class EditorialUiController extends AbstractController
     }
 
     /** @return array{?Recipe, ?RecipeVersion} */
-    private function ownedLatestVersion(string $id, PublicProfileUserInterface $user): array
+    private function manageableLatestVersion(string $id, PublicProfileUserInterface $user): array
     {
         try {
             $recipe = $this->recipes->get(RecipeId::fromString($id));
