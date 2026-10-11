@@ -209,7 +209,7 @@ editorial:
   engagement_shares: Compartidos
   engagement_cooking_starts: Inicios del modo cocina
   engagement_completed_steps: Pasos marcados como completados
-  engagement_note: Son métricas agregadas de tus recetas públicas, no una puntuación de calidad. Las apariciones cuentan vistas de tarjetas; las visitas pueden incluir accesos directos.
+  engagement_note: Son métricas agregadas de tus recetas públicas, no una puntuación de calidad. Las apariciones cuentan vistas de tarjetas; las visitas pueden incluir accesos directos y los guardados cuentan acciones de añadir a favoritos, no favoritos actuales.
   engagement_empty_title: Publica tu primera receta
   engagement_empty_text: Cuando tengas al menos una receta publicada y visible, verás aquí señales de alcance y uso para entender cómo ayuda tu contenido a la comunidad.
   engagement_column: Actividad (%days% d)
