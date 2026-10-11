@@ -208,6 +208,14 @@ final class EditorialUiTest extends WebTestCase
         $crawler = $client->request('GET', '/es/editor/recetas/' . $recipeId . '/traduccion/gl');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Receita propia traducida', (string) $client->getResponse()->getContent());
+        self::assertCount(0, $crawler->filter('#translation-slug'));
+        $persistedSlug = static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne(
+            "SELECT slug FROM recipe_localization WHERE recipe_id = :recipe_id AND locale = 'gl' AND title = :title",
+            ['recipe_id' => $recipeId, 'title' => 'Receita propia traducida'],
+        );
+        self::assertIsString($persistedSlug);
+        self::assertNotSame($translationSlug, $persistedSlug);
+        self::assertStringStartsWith('receita-propia-traducida', $persistedSlug);
 
         $publishToken = $crawler->filterXPath('//form[contains(@action, "/traduccion/gl/publicar")]//input[@name="_token"]')->attr('value');
         self::assertNotNull($publishToken);
