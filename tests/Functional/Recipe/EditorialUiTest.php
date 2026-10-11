@@ -75,6 +75,7 @@ final class EditorialUiTest extends WebTestCase
 
         $crawler = $client->request('GET', '/es/editor/recetas/nueva');
         self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('#recipe-slug'));
 
         $title = 'Borrador incompleto ' . bin2hex(random_bytes(4));
         $form = $crawler->selectButton('Guardar borrador')->form();
@@ -103,10 +104,12 @@ final class EditorialUiTest extends WebTestCase
         self::assertResponseRedirects('/es/editor/recetas', 303);
 
         $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
-        $firstSlug = $connection->fetchOne(
-            'SELECT r.slug FROM recipe r INNER JOIN recipe_version v ON v.recipe_id = r.id WHERE v.title = :title',
+        $first = $connection->fetchAssociative(
+            'SELECT r.id, r.slug FROM recipe r INNER JOIN recipe_version v ON v.recipe_id = r.id WHERE v.title = :title ORDER BY r.id ASC LIMIT 1',
             ['title' => $title],
         );
+        self::assertNotFalse($first);
+        $firstSlug = (string) $first['slug'];
 
         $crawler = $client->request('GET', '/es/editor/recetas/nueva');
         $form = $crawler->selectButton('Guardar borrador')->form();
@@ -114,13 +117,17 @@ final class EditorialUiTest extends WebTestCase
         $client->submit($form);
         self::assertResponseRedirects('/es/editor/recetas', 303);
 
-        $slugs = $connection->fetchFirstColumn(
-            'SELECT r.slug FROM recipe r INNER JOIN recipe_version v ON v.recipe_id = r.id WHERE v.title = :title ORDER BY r.slug ASC',
+        $rows = $connection->fetchAllAssociative(
+            'SELECT r.id, r.slug FROM recipe r INNER JOIN recipe_version v ON v.recipe_id = r.id WHERE v.title = :title ORDER BY r.slug ASC',
             ['title' => $title],
         );
-        self::assertCount(2, $slugs);
-        self::assertSame($firstSlug, $slugs[0]);
-        self::assertSame($firstSlug . '-2', $slugs[1]);
+        self::assertCount(2, $rows);
+        self::assertSame($firstSlug, $rows[0]['slug']);
+        self::assertSame(
+            $firstSlug . '-' . substr(str_replace('-', '', (string) $rows[1]['id']), -8),
+            $rows[1]['slug'],
+        );
+        self::assertStringNotContainsString('-2', (string) $rows[1]['slug']);
     }
 
     public function testCommunityUserCannotPublishWithoutIngredientsAndSteps(): void
