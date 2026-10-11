@@ -185,6 +185,22 @@ final class EditorialUiTest extends WebTestCase
         $crawler = $client->request('GET', '/es/editor/recetas/' . $recipeId . '/traduccion/gl');
         self::assertResponseIsSuccessful();
 
+        $saveToken = $crawler->filterXPath('//form[contains(@action, "/traduccion/gl") and not(contains(@action, "/publicar"))]//input[@name="_token"]')->attr('value');
+        self::assertNotNull($saveToken);
+        $client->request('POST', '/es/editor/recetas/' . $recipeId . '/traduccion/gl', [
+            '_token' => $saveToken,
+            'title' => 'Receita propia traducida',
+            'slug' => 'receita-propia-traducida',
+            'description' => 'Descrición traducida',
+            'ingredients' => [],
+            'steps' => [],
+        ]);
+        self::assertResponseRedirects('/es/editor/recetas/' . $recipeId . '/traduccion/gl', 303);
+
+        $crawler = $client->request('GET', '/es/editor/recetas/' . $recipeId . '/traduccion/gl');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Receita propia traducida', (string) $client->getResponse()->getContent());
+
         $publishToken = $crawler->filterXPath('//form[contains(@action, "/traduccion/gl/publicar")]//input[@name="_token"]')->attr('value');
         self::assertNotNull($publishToken);
         // The incomplete base recipe correctly fails domain validation, but the owner's request is authorized.
