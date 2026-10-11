@@ -80,7 +80,7 @@ final class PublicRecipeSeoTest extends WebTestCase
     public function testRobotsAndSitemapsRespectGlobalRecipeVisibility(): void
     {
         $client = static::createClient();
-        [$hiddenRecipeId, $hiddenSpanishSlug] = $this->givenPublishedRecipe();
+        [$hiddenRecipeId, $hiddenSpanishSlug, $hiddenGalicianSlug] = $this->givenPublishedRecipe();
         [, $visibleSpanishSlug] = $this->givenPublishedRecipe();
 
         $localizations = static::getContainer()->get(RecipeLocalizationRepository::class);
@@ -115,6 +115,13 @@ final class PublicRecipeSeoTest extends WebTestCase
 
         $sitemapXml = new \DOMDocument();
         self::assertTrue($sitemapXml->loadXML($sitemap, LIBXML_NONET));
+
+        $client->request('GET', '/sitemap-gl-1.xml');
+        self::assertResponseIsSuccessful();
+        $galicianSitemap = (string) $client->getResponse()->getContent();
+        self::assertStringNotContainsString($hiddenGalicianSlug, $galicianSitemap);
+        $galicianSitemapXml = new \DOMDocument();
+        self::assertTrue($galicianSitemapXml->loadXML($galicianSitemap, LIBXML_NONET));
 
         $client->request('GET', '/es/recetas/' . $hiddenSpanishSlug);
         self::assertResponseStatusCodeSame(404);
