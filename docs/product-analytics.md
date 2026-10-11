@@ -51,8 +51,9 @@ Las búsquedas no almacenan el texto consultado. Los eventos de búsqueda sin re
 - tasa de apertura de receta;
 - impresiones y CTR de resultados de búsqueda;
 - impresiones y CTR de recetas de homepage;
-- favoritos añadidos y tasa de guardado.
-- En el espacio editorial, los autores ven un resumen privado de sus propias recetas públicas en una ventana móvil de 30 días: impresiones en listados, aperturas, guardados, compartidos, inicios del modo cocina y pasos completados. También se muestran aperturas y guardados por receta.
+- favoritos añadidos y tasa de guardado;
+- aperturas agregadas de perfiles de autor, clics desde perfiles hacia recetas y tasa agregada de continuación perfil → receta.
+- En el espacio editorial, los autores ven un resumen privado de sus propias recetas públicas en una ventana móvil de 30 días: impresiones en listados, aperturas, guardados, compartidos, inicios del modo cocina, pasos completados y clics desde recetas relacionadas o perfiles de autor. También se muestran aperturas y guardados por receta.
 - Los datos de autor se agregan por receta y se consultan en el momento de cargar el espacio editorial; no se crea un perfil de seguimiento individual ni se divulgan métricas ajenas.
 - El resumen excluye borradores, recetas retiradas, y recetas cuya visibilidad esté oculta por moderación. Las métricas no representan una puntuación de calidad y no deben usarse como ranking automático.
 

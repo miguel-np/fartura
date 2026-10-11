@@ -23,7 +23,7 @@ final class AuthorEngagementReport
      */
     public function forAuthor(string $authorId, DateTimeImmutable $from, DateTimeImmutable $to): array
     {
-        /** @var list<array{id: string, impressions: int|string, opens: int|string, saves: int|string, shares: int|string, cooking_starts: int|string, completed_steps: int|string}> $rows */
+        /** @var list<array{id: string, impressions: int|string, opens: int|string, saves: int|string, shares: int|string, cooking_starts: int|string, completed_steps: int|string, related_clicks: int|string, author_recipe_clicks: int|string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
             <<<'SQL'
             SELECT

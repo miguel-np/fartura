@@ -8,6 +8,7 @@ use App\Recipe\Application\Query\PublicAuthorRecipesQuery;
 use App\Shared\Security\PublicUserProfileReader;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -28,7 +29,7 @@ final class PublicAuthorController extends AbstractController
         requirements: ['authorId' => '[0-9a-fA-F-]{36}'],
         methods: ['GET'],
     )]
-    public function __invoke(string $authorId, Request $request)
+    public function __invoke(string $authorId, Request $request): Response
     {
         if (!Uuid::isValid($authorId)) {
             throw new NotFoundHttpException();

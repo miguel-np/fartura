@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace App\\Tests\\Functional\\Recipe;
+namespace App\Tests\Functional\Recipe;
 
-use App\\Recipe\\Domain\\Model\\Recipe;
-use App\\Recipe\\Domain\\Model\\RecipeId;
-use App\\Recipe\\Domain\\Model\\RecipeIngredient;
-use App\\Recipe\\Domain\\Model\\RecipeLocalization;
-use App\\Recipe\\Domain\\Model\\RecipeStep;
-use App\\Recipe\\Domain\\Model\\RecipeVersion;
-use App\\Recipe\\Domain\\Model\\Slug;
-use App\\Recipe\\Domain\\Repository\\RecipeLocalizationRepository;
-use App\\Recipe\\Domain\\Repository\\RecipeRepository;
-use App\\User\\Infrastructure\\Persistence\\Doctrine\\Entity\\UserRecord;
-use Doctrine\\ORM\\EntityManagerInterface;
-use Symfony\\Bundle\\FrameworkBundle\\Test\\WebTestCase;
-use Symfony\\Component\\Uid\\Uuid;
+use App\Recipe\Domain\Model\Recipe;
+use App\Recipe\Domain\Model\RecipeId;
+use App\Recipe\Domain\Model\RecipeIngredient;
+use App\Recipe\Domain\Model\RecipeLocalization;
+use App\Recipe\Domain\Model\RecipeStep;
+use App\Recipe\Domain\Model\RecipeVersion;
+use App\Recipe\Domain\Model\Slug;
+use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
+use App\Recipe\Domain\Repository\RecipeRepository;
+use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Uid\Uuid;
 
 final class PublicAuthorProfileTest extends WebTestCase
 {
@@ -54,7 +54,7 @@ final class PublicAuthorProfileTest extends WebTestCase
         $content = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('Tortilla visible', $content);
         self::assertStringNotContainsString('Tortilla oculta', $content);
-        self::assertStringNotContainsString('author-' . $authorId, $content);
+        self::assertStringNotContainsString('@example.test', $content);
         self::assertSame(1, $client->getCrawler()->filter('.author-profile .recipe-card')->count());
         self::assertSame(
             'http://localhost/es/autores/' . $authorId,
