@@ -8,10 +8,16 @@ use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeLocalization;
 use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
+use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use InvalidArgumentException;
 
 final class RecipeLocalizationFactory
 {
+    public function __construct(
+        private readonly RecipeLocalizationRepository $localizations,
+        private readonly RecipeSlugGenerator $slugGenerator,
+    ) {}
+
     /**
      * @param array<string,mixed> $payload
      */
@@ -21,11 +27,21 @@ final class RecipeLocalizationFactory
             throw new InvalidArgumentException('Recipe locale must be es or gl.');
         }
 
-        $slug = trim((string) ($payload['slug'] ?? ($locale === 'es' ? $recipe->slug()->value() : '')));
         $title = trim((string) ($payload['title'] ?? ''));
-        if ('' === $slug || '' === $title) {
-            throw new InvalidArgumentException('A translated recipe needs a slug and title.');
+        if ('' === $title) {
+            throw new InvalidArgumentException('A translated recipe needs a title.');
         }
+
+        $savedLocalization = $this->localizations->findForVersionAndLocale(
+            $recipe->id(),
+            $version->versionNumber(),
+            $locale,
+        );
+        $slug = $savedLocalization?->slug()->value()
+            ?? ('es' === $locale
+                ? $recipe->slug()->value()
+                : ($this->localizations->currentSlugForRecipe($recipe->id(), $locale)
+                    ?? $this->slugGenerator->generate($title, $locale, $recipe->id())->value()));
 
         $rawIngredients = $payload['ingredients'] ?? [];
         if (!is_array($rawIngredients) || count($rawIngredients) !== count($version->ingredients())) {
