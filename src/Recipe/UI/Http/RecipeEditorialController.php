@@ -106,6 +106,8 @@ final class RecipeEditorialController
         try {
             $translation = $this->localizationFactory->create($recipe, $latest, $locale, $request->toArray());
             $this->localizations->save($translation);
+        } catch (RecipeSlugConflict) {
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.recipe_slug_conflict')), $request);
         } catch (InvalidArgumentException $exception) {
             return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(422, 'validation_failed', $this->apiErrorLocalizer->translate($request, 'api_error.translation_invalid')), $request);
         } catch (UniqueConstraintViolationException) {
