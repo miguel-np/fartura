@@ -30,7 +30,7 @@ final class DoctrineEditorialRecipeListQuery implements EditorialRecipeListQuery
      */
     private function findRecipes(?string $authorId): array
     {
-        $authorFilter = null === $authorId ? '' : 'WHERE r.author_id = :author_id';
+        $authorFilter = null === $authorId ? 'WHERE r.deleted_at IS NULL' : 'WHERE r.author_id = :author_id AND r.deleted_at IS NULL';
         $parameters = ['published_status' => RecipeStatus::Published->value];
         if (null !== $authorId) {
             $parameters['author_id'] = $authorId;
