@@ -543,10 +543,23 @@ final class EditorialUiController extends AbstractController
      */
     private function resolveSlug(array $payload): Slug
     {
-        $slug = (string) ($payload['slug'] ?? '');
+        $customSlug = trim((string) ($payload['slug'] ?? ''));
+        if ('' !== $customSlug) {
+            return Slug::fromString($customSlug);
+        }
 
-        if ('' === $slug) {
-            $slug = (new AsciiSlugger('es'))->slug((string) ($payload['title'] ?? ''))->lower()->toString();
+        $baseSlug = (new AsciiSlugger('es'))->slug((string) ($payload['title'] ?? ''))->lower()->toString();
+        $baseSlug = rtrim(substr($baseSlug, 0, 180), '-');
+
+        if ('' === $baseSlug) {
+            return Slug::fromString($baseSlug);
+        }
+
+        $slug = $baseSlug;
+        $suffix = 2;
+        while ($this->recipes->slugExists($slug)) {
+            $tail = '-' . $suffix++;
+            $slug = rtrim(substr($baseSlug, 0, 180 - strlen($tail)), '-') . $tail;
         }
 
         return Slug::fromString($slug);

@@ -23,6 +23,9 @@ interface RecipeRepository
 
     public function findPublishedBySlug(string $slug): ?Recipe;
 
+    /** Whether the slug is already reserved by a recipe or its Spanish URL history. */
+    public function slugExists(string $slug): bool;
+
     /** @return list<Recipe> */
     public function findPublished(): array;
 

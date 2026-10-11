@@ -90,6 +90,39 @@ final class EditorialUiTest extends WebTestCase
         self::assertSame('draft', $status);
     }
 
+    public function testDuplicateRecipeTitlesReceiveDistinctAutomaticSlugs(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->givenUser());
+        $title = 'Tarta de manzana ' . bin2hex(random_bytes(3));
+
+        $crawler = $client->request('GET', '/es/editor/recetas/nueva');
+        $form = $crawler->selectButton('Guardar borrador')->form();
+        $form['title'] = $title;
+        $client->submit($form);
+        self::assertResponseRedirects('/es/editor/recetas', 303);
+
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $firstSlug = $connection->fetchOne(
+            'SELECT r.slug FROM recipe r INNER JOIN recipe_version v ON v.recipe_id = r.id WHERE v.title = :title',
+            ['title' => $title],
+        );
+
+        $crawler = $client->request('GET', '/es/editor/recetas/nueva');
+        $form = $crawler->selectButton('Guardar borrador')->form();
+        $form['title'] = $title;
+        $client->submit($form);
+        self::assertResponseRedirects('/es/editor/recetas', 303);
+
+        $slugs = $connection->fetchFirstColumn(
+            'SELECT r.slug FROM recipe r INNER JOIN recipe_version v ON v.recipe_id = r.id WHERE v.title = :title ORDER BY r.slug ASC',
+            ['title' => $title],
+        );
+        self::assertCount(2, $slugs);
+        self::assertSame($firstSlug, $slugs[0]);
+        self::assertSame($firstSlug . '-2', $slugs[1]);
+    }
+
     public function testCommunityUserCannotPublishWithoutIngredientsAndSteps(): void
     {
         $client = static::createClient();

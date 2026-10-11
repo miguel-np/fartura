@@ -141,6 +141,21 @@ final class DoctrineRecipeRepository implements RecipeRepository
         return $recipes;
     }
 
+    public function slugExists(string $slug): bool
+    {
+        return 1 === (int) $this->entityManager->getConnection()->fetchOne(
+            <<<'SQL'
+            SELECT CASE
+                WHEN EXISTS (SELECT 1 FROM recipe WHERE slug = :slug)
+                  OR EXISTS (SELECT 1 FROM recipe_localized_slug WHERE locale = 'es' AND slug = :slug)
+                THEN 1
+                ELSE 0
+            END
+            SQL,
+            ['slug' => $slug],
+        );
+    }
+
     public function findPublishedBySlug(string $slug): ?Recipe
     {
         /** @var RecipeRecord|null $record */
