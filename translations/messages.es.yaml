@@ -138,7 +138,6 @@ editorial:
   publish_now: Publicar receta
   save_and_publish: Guardar cambios y publicar
   optional_details: Más detalles (opcional)
-  custom_slug: URL personalizada (opcional)
   ingredients_help: Añade un ingrediente por fila. La cantidad, unidad y preparación son opcionales.
   steps_help: Describe cada paso en orden. Puedes completar otros datos más adelante.
   remove_ingredient: Eliminar ingrediente
@@ -166,7 +165,8 @@ editorial:
   publish_conflict: La receta ha cambiado mientras trabajabas en ella. Revisa la versión más reciente antes de volver a publicar.
   version_saved: Nueva versión guardada como borrador.
   back_to_list: Volver al listado
-  slug_help: Si la dejas vacía, la URL se genera a partir del título. Puedes personalizarla aquí si lo necesitas.
+  slug_help: La URL se genera automáticamente a partir del título.
+  slug_auto_help: La URL se genera automáticamente a partir del título y se mantiene estable tras publicar.
   description: Descripción
   not_specified: Sin indicar
   ingredient: Ingrediente
