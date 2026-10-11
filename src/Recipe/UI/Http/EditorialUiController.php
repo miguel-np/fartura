@@ -7,7 +7,9 @@ namespace App\Recipe\UI\Http;
 use App\Analytics\Application\AuthorEngagementReport;
 use App\Recipe\Application\Query\EditorialRecipeListQuery;
 use App\Recipe\Application\RecipeLocalizationFactory;
+use App\Recipe\Application\RecipeSlugGenerator;
 use App\Recipe\Application\RecipeVersionFactory;
+use App\Recipe\Domain\Exception\RecipeSlugConflict;
 use App\Recipe\Domain\Exception\RecipeVersionConflict;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
@@ -26,7 +28,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use Symfony\Component\String\Slugger\AsciiSlugger;
 use Symfony\Component\Uid\Uuid;
 
 #[IsGranted('ROLE_USER')]
@@ -37,6 +38,7 @@ final class EditorialUiController extends AbstractController
         private readonly RecipeLocalizationRepository $localizations,
         private readonly RecipeVersionFactory $versionFactory,
         private readonly RecipeLocalizationFactory $localizationFactory,
+        private readonly RecipeSlugGenerator $slugGenerator,
         private readonly EditorialRecipeListQuery $editorialRecipeList,
         private readonly AuthorEngagementReport $authorEngagementReport,
     ) {}
@@ -111,9 +113,10 @@ final class EditorialUiController extends AbstractController
 
         try {
             $initialVersion = $this->versionFactory->draftVersion($payload);
+            $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
             $recipe = Recipe::create(
-                RecipeId::fromString(Uuid::v7()->toRfc4122()),
-                $this->resolveSlug($payload),
+                $recipeId,
+                $this->resolveSlug($payload, $recipeId),
                 $user->getUserId(),
                 $initialVersion,
             );
@@ -124,6 +127,8 @@ final class EditorialUiController extends AbstractController
             } else {
                 $this->recipes->save($recipe);
             }
+        } catch (RecipeSlugConflict) {
+            return $this->render('editorial/new.html.twig', ['errors' => ['editorial.slug_conflict'], 'old' => $payload], new Response('', 409));
         } catch (InvalidArgumentException) {
             return $this->render('editorial/new.html.twig', ['errors' => ['editorial.invalid_recipe'], 'old' => $payload], new Response('', 422));
         } catch (UniqueConstraintViolationException) {
@@ -352,6 +357,14 @@ final class EditorialUiController extends AbstractController
             $payload = $this->normalizeTranslationPayload($request->request->all());
             try {
                 $this->localizations->save($this->localizationFactory->create($recipe, $version, $locale, $payload));
+            } catch (RecipeSlugConflict) {
+                return $this->render('editorial/translation.html.twig', [
+                    'recipe_id' => $id,
+                    'locale' => $locale,
+                    'translation' => $payload,
+                    'published' => false,
+                    'errors' => ['editorial.slug_conflict'],
+                ], new Response('', 409));
             } catch (InvalidArgumentException) {
                 return $this->render('editorial/translation.html.twig', [
                     'recipe_id' => $id,
@@ -584,27 +597,8 @@ final class EditorialUiController extends AbstractController
     /**
      * @param array<string, mixed> $payload
      */
-    private function resolveSlug(array $payload): Slug
+    private function resolveSlug(array $payload, RecipeId $recipeId): Slug
     {
-        $customSlug = trim((string) ($payload['slug'] ?? ''));
-        if ('' !== $customSlug) {
-            return Slug::fromString($customSlug);
-        }
-
-        $baseSlug = (new AsciiSlugger('es'))->slug((string) ($payload['title'] ?? ''))->lower()->toString();
-        $baseSlug = rtrim(substr($baseSlug, 0, 180), '-');
-
-        if ('' === $baseSlug) {
-            return Slug::fromString($baseSlug);
-        }
-
-        $slug = $baseSlug;
-        $suffix = 2;
-        while ($this->recipes->slugExists($slug)) {
-            $tail = '-' . $suffix++;
-            $slug = rtrim(substr($baseSlug, 0, 180 - strlen($tail)), '-') . $tail;
-        }
-
-        return Slug::fromString($slug);
+        return $this->slugGenerator->generate((string) ($payload['title'] ?? ''), 'es', $recipeId);
     }
 }
