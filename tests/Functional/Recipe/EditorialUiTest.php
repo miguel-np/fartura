@@ -162,12 +162,47 @@ final class EditorialUiTest extends WebTestCase
         self::assertResponseRedirects('/es/editor/recetas', 303);
         $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
         $row = $connection->fetchAssociative(
-            'SELECT r.slug, v.status FROM recipe r INNER JOIN recipe_version v ON v.recipe_id = r.id WHERE v.title = :title',
+            'SELECT r.id::text AS id, r.slug, v.status FROM recipe r INNER JOIN recipe_version v ON v.recipe_id = r.id WHERE v.title = :title',
             ['title' => $title],
         );
 
         self::assertNotFalse($row);
         self::assertSame('published', $row['status']);
+
+        $occurredAt = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        $events = [
+            ['recipe_impression', ['recipe_id' => $row['id'], 'surface' => 'home', 'locale' => 'es', 'rank' => 1]],
+            ['recipe_opened', ['recipe_id' => $row['id'], 'locale' => 'es']],
+            ['favorite_added', ['recipe_id' => $row['id'], 'locale' => 'es']],
+            ['recipe_shared', ['recipe_id' => $row['id'], 'locale' => 'es']],
+            ['cooking_mode_started', ['recipe_id' => $row['id'], 'locale' => 'es']],
+            ['cooking_step_completed', ['recipe_id' => $row['id'], 'locale' => 'es', 'step_number' => 1]],
+        ];
+        foreach ($events as [$eventName, $properties]) {
+            $connection->executeStatement(
+                'INSERT INTO product_analytics_event (id, event_name, schema_version, actor_type, user_id, session_hash, properties, occurred_at)
+                 VALUES (:id, :event_name, 1, :actor_type, NULL, :session_hash, CAST(:properties AS JSONB), :occurred_at)',
+                [
+                    'id' => Uuid::v7()->toRfc4122(),
+                    'event_name' => $eventName,
+                    'actor_type' => 'anonymous',
+                    'session_hash' => str_repeat('a', 64),
+                    'properties' => json_encode($properties, JSON_THROW_ON_ERROR),
+                    'occurred_at' => $occurredAt->format('Y-m-d H:i:s'),
+                ],
+            );
+        }
+
+        $client->request('GET', '/es/editor/recetas');
+        self::assertResponseIsSuccessful();
+        $engagement = $client->getCrawler();
+        self::assertSame('1', $engagement->filter('[data-author-engagement-summary] [data-engagement-metric="impressions"] .backoffice__stat-value')->text());
+        self::assertSame('1', $engagement->filter('[data-author-engagement-summary] [data-engagement-metric="opens"] .backoffice__stat-value')->text());
+        self::assertSame('1', $engagement->filter('[data-author-engagement-summary] [data-engagement-metric="saves"] .backoffice__stat-value')->text());
+        self::assertSame('1', $engagement->filter('[data-author-engagement-summary] [data-engagement-metric="shares"] .backoffice__stat-value')->text());
+        self::assertSame('1', $engagement->filter('[data-author-engagement-summary] [data-engagement-metric="cooking_starts"] .backoffice__stat-value')->text());
+        self::assertSame('1', $engagement->filter('[data-author-engagement-summary] [data-engagement-metric="completed_steps"] .backoffice__stat-value')->text());
+        self::assertStringContainsString('Actividad (30 d)', (string) $client->getResponse()->getContent());
 
         $client->request('GET', '/es/recetas/' . $row['slug']);
         self::assertResponseIsSuccessful();
