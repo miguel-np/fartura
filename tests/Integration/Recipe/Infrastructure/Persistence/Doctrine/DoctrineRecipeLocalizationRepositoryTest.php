@@ -148,23 +148,28 @@ final class DoctrineRecipeLocalizationRepositoryTest extends KernelTestCase
         $secondId = RecipeId::fromString(Uuid::v7()->toRfc4122());
         $second = $this->recipe($secondId, $userId, 'other-slug');
         $recipes->save($second);
-        $this->expectException(\InvalidArgumentException::class);
-        $localizations->save(new RecipeLocalization(
-            $secondId,
-            1,
-            'gl',
-            Slug::fromString('shared-slug'),
-            'Outra receita',
-            null,
-            [
-                ['position' => 1, 'reference' => 'pataca', 'preparation' => null],
-                ['position' => 2, 'reference' => 'ovo', 'preparation' => null],
-            ],
-            [
-                ['position' => 1, 'instruction' => 'Cocer.'],
-                ['position' => 2, 'instruction' => 'Mesturar.'],
-            ],
-        ));
+
+        try {
+            $localizations->save(new RecipeLocalization(
+                $secondId,
+                1,
+                'gl',
+                Slug::fromString('shared-slug'),
+                'Outra receita',
+                null,
+                [
+                    ['position' => 1, 'reference' => 'pataca', 'preparation' => null],
+                    ['position' => 2, 'reference' => 'ovo', 'preparation' => null],
+                ],
+                [
+                    ['position' => 1, 'instruction' => 'Cocer.'],
+                    ['position' => 2, 'instruction' => 'Mesturar.'],
+                ],
+            ));
+            self::fail('A localized slug reserved by another recipe must be rejected.');
+        } catch (\InvalidArgumentException) {
+            self::assertNull($localizations->findForVersionAndLocale($secondId, 1, 'gl'));
+        }
     }
 
     public function testSitemapQueriesExcludeGloballyHiddenPublishedRecipesFromListAndCount(): void
