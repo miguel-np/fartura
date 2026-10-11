@@ -173,7 +173,6 @@ final class EditorialUiTest extends WebTestCase
         $events = [
             ['recipe_impression', ['recipe_id' => $row['id'], 'surface' => 'home', 'locale' => 'es', 'rank' => 1]],
             ['recipe_opened', ['recipe_id' => $row['id'], 'locale' => 'es']],
-            ['favorite_added', ['recipe_id' => $row['id'], 'locale' => 'es']],
             ['recipe_shared', ['recipe_id' => $row['id'], 'locale' => 'es']],
             ['cooking_mode_started', ['recipe_id' => $row['id'], 'locale' => 'es']],
             ['cooking_step_completed', ['recipe_id' => $row['id'], 'locale' => 'es', 'step_number' => 1]],
@@ -192,6 +191,12 @@ final class EditorialUiTest extends WebTestCase
                 ],
             );
         }
+
+        // Exercise the real favorite flow so the report verifies that successful UI actions emit analytics.
+        $favoriteCrawler = $client->request('GET', '/es/recetas/' . $row['id'] . '/favorito?return=%2Fes%2Feditor%2Frecetas');
+        self::assertResponseIsSuccessful();
+        $client->submit($favoriteCrawler->filter('form')->form());
+        self::assertResponseRedirects('/es/editor/recetas', 303);
 
         $client->request('GET', '/es/editor/recetas');
         self::assertResponseIsSuccessful();
