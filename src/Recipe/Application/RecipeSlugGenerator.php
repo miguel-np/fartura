@@ -55,10 +55,9 @@ final readonly class RecipeSlugGenerator
 
     private function isReserved(string $locale, string $slug): bool
     {
-        if ($this->localizations->slugIsInUse($locale, $slug)) {
-            return true;
-        }
-
-        return 'es' === $locale && $this->recipes->slugExists($slug);
+        // The Spanish repository query covers both root slugs and historical localized slugs.
+        return 'es' === $locale
+            ? $this->recipes->slugExists($slug)
+            : $this->localizations->slugIsInUse($locale, $slug);
     }
 }
