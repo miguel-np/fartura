@@ -156,7 +156,7 @@ final class DoctrineRecipeRepository implements RecipeRepository
         return 1 === (int) $this->entityManager->getConnection()->fetchOne(
             <<<'SQL'
             SELECT CASE
-                WHEN EXISTS (SELECT 1 FROM recipe WHERE slug = :slug AND deleted_at IS NULL)
+                WHEN EXISTS (SELECT 1 FROM recipe WHERE slug = :slug)
                   OR EXISTS (SELECT 1 FROM recipe_localized_slug WHERE locale = 'es' AND slug = :slug)
                 THEN 1
                 ELSE 0
