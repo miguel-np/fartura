@@ -7,6 +7,9 @@ nav:
   collections: Coleccións
   profile: O meu perfil
   my_recipes: As miñas receitas
+  delete: Eliminar
+  delete_confirm: Queres retirar esta receita? Deixará de ser pública, pero conservarase internamente.
+  recipe_deleted: A receita retirouse e xa non é pública.
   share_recipe: Compartir receita
   create_recipe: Crear
   admin: Administración
