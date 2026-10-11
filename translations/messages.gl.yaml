@@ -154,7 +154,8 @@ editorial:
   publish_conflict: A receita cambiou mentres traballabas nela. Revisa a versión máis recente antes de volver publicala.
   version_saved: Nova versión gardada como borrador.
   back_to_list: Volver á lista
-  slug_help: Xérase a partir do título se o deixas baleiro (minúsculas, números e guións).
+  slug_help: Xérase automaticamente a partir do título.
+  slug_auto_help: O enderezo xérase automaticamente a partir do título e mantense estable tras publicar.
   description: Descrición
   not_specified: Sen indicar
   ingredient: Ingrediente
