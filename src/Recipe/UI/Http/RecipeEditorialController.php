@@ -60,23 +60,23 @@ final class RecipeEditorialController
         }
 
         $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
-        $recipe = Recipe::create(
-            $recipeId,
-            $this->slugGenerator->generate($payload->title, 'es', $recipeId),
-            $user->getUserId(),
-            $this->versionFactory->draftVersion([
-                'title' => $payload->title,
-                'description' => $payload->description,
-                'prepMinutes' => $payload->prepMinutes,
-                'cookMinutes' => $payload->cookMinutes,
-                'servings' => $payload->servings,
-                'difficulty' => $payload->difficulty,
-                'ingredients' => $payload->ingredients,
-                'steps' => $payload->steps,
-            ]),
-        );
 
         try {
+            $recipe = Recipe::create(
+                $recipeId,
+                $this->slugGenerator->generate($payload->title, 'es', $recipeId),
+                $user->getUserId(),
+                $this->versionFactory->draftVersion([
+                    'title' => $payload->title,
+                    'description' => $payload->description,
+                    'prepMinutes' => $payload->prepMinutes,
+                    'cookMinutes' => $payload->cookMinutes,
+                    'servings' => $payload->servings,
+                    'difficulty' => $payload->difficulty,
+                    'ingredients' => $payload->ingredients,
+                    'steps' => $payload->steps,
+                ]),
+            );
             $this->recipes->save($recipe);
         } catch (RecipeSlugConflict|UniqueConstraintViolationException) {
             throw new ConflictHttpException('A unique recipe slug could not be reserved. Retry the request.');
