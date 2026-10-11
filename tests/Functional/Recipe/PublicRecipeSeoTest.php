@@ -77,6 +77,49 @@ final class PublicRecipeSeoTest extends WebTestCase
     }
 
 
+    public function testRobotsAndSitemapsRespectGlobalRecipeVisibility(): void
+    {
+        $client = static::createClient();
+        [$hiddenRecipeId, $hiddenSpanishSlug] = $this->givenPublishedRecipe();
+        [, $visibleSpanishSlug] = $this->givenPublishedRecipe();
+
+        $localizations = static::getContainer()->get(RecipeLocalizationRepository::class);
+        $spanishCountBeforeModeration = $localizations->countPublished('es');
+        $galicianCountBeforeModeration = $localizations->countPublished('gl');
+
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->executeStatement(
+            "INSERT INTO content_moderation (target_type, target_id, visibility, updated_at)
+             VALUES ('recipe', :target_id, 'hidden', CURRENT_TIMESTAMP)",
+            ['target_id' => $hiddenRecipeId],
+        );
+
+        self::assertSame($spanishCountBeforeModeration - 1, $localizations->countPublished('es'));
+        self::assertSame($galicianCountBeforeModeration - 1, $localizations->countPublished('gl'));
+
+        $client->request('GET', '/robots.txt');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Sitemap: http://localhost/sitemap.xml', (string) $client->getResponse()->getContent());
+
+        $client->request('GET', '/sitemap.xml');
+        self::assertResponseIsSuccessful();
+        $indexXml = new \DOMDocument();
+        self::assertTrue($indexXml->loadXML((string) $client->getResponse()->getContent(), LIBXML_NONET));
+
+        $client->request('GET', '/sitemap-es-1.xml');
+        self::assertResponseIsSuccessful();
+        $sitemap = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString($visibleSpanishSlug, $sitemap);
+        self::assertStringNotContainsString($hiddenSpanishSlug, $sitemap);
+        self::assertStringNotContainsString('xmlns:xhtml', $sitemap);
+
+        $sitemapXml = new \DOMDocument();
+        self::assertTrue($sitemapXml->loadXML($sitemap, LIBXML_NONET));
+
+        $client->request('GET', '/es/recetas/' . $hiddenSpanishSlug);
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function testRecipeExperienceExposesCookingModeProgressAndScalableServings(): void
     {
         $client = static::createClient();
