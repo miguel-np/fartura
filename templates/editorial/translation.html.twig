@@ -24,8 +24,7 @@
 
       <fieldset class="backoffice__form-section" {% if published %}disabled{% endif %}>
         <legend>{{ 'editorial.translation_content'|trans }}</legend>
-        <p><label for="translation-title">{{ 'editorial.title'|trans }}<input id="translation-title" name="title" value="{{ translation.title }}" maxlength="180" required></label></p>
-        <p><label for="translation-slug">{{ 'editorial.slug'|trans }}<input id="translation-slug" name="slug" value="{{ translation.slug }}" maxlength="180" pattern="[a-z0-9]+(-[a-z0-9]+)*" required></label></p>
+        <p><label for="translation-title">{{ 'editorial.title'|trans }}<input id="translation-title" name="title" value="{{ translation.title }}" maxlength="180" required></label><span class="hint">{{ 'editorial.slug_auto_help'|trans }}</span></p>
         <p><label for="translation-description">{{ 'editorial.description'|trans }}<textarea id="translation-description" name="description">{{ translation.description }}</textarea></label></p>
 
         <section class="backoffice__form-section" aria-labelledby="translation-ingredients">
