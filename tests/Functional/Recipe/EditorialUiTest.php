@@ -26,6 +26,7 @@ final class EditorialUiTest extends WebTestCase
         $crawler = $client->request('GET', '/es/editor/recetas/nueva');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Nueva receta', $crawler->filterXPath('//h1')->text());
+        self::assertCount(0, $crawler->filter('#recipe-slug'));
 
         $title = 'Empanada ' . bin2hex(random_bytes(4));
         $form = $crawler->selectButton('Guardar borrador')->form();
@@ -46,12 +47,13 @@ final class EditorialUiTest extends WebTestCase
 
         $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
         $row = $connection->fetchAssociative(
-            'SELECT r.id, v.status FROM recipe r INNER JOIN recipe_version v ON v.recipe_id = r.id WHERE v.title = :title',
+            'SELECT r.id, r.slug, v.status FROM recipe r INNER JOIN recipe_version v ON v.recipe_id = r.id WHERE v.title = :title',
             ['title' => $title],
         );
 
         self::assertNotFalse($row);
         self::assertSame('draft', $row['status']);
+        self::assertSame('empanada-' . substr($title, 9), $row['slug']);
 
         $crawler = $client->request('GET', '/es/editor/recetas');
         self::assertResponseIsSuccessful();
@@ -68,6 +70,39 @@ final class EditorialUiTest extends WebTestCase
         );
 
         self::assertSame('published', $status);
+
+        $client->request('GET', '/es/recetas/' . $row['slug']);
+        self::assertResponseIsSuccessful();
+
+        $crawler = $client->request('GET', '/es/editor/recetas');
+        $form = $crawler->selectButton('Archivar receta')->form();
+        $client->submit($form);
+        self::assertResponseRedirects('/es/editor/recetas', 303);
+        self::assertSame(
+            'archived',
+            $connection->fetchOne('SELECT status FROM recipe_version WHERE recipe_id = :id', ['id' => $row['id']]),
+        );
+
+        $client->request('GET', '/es/recetas/' . $row['slug']);
+        self::assertResponseStatusCodeSame(404);
+        $client->request('GET', '/sitemap-es-1.xml');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('/es/recetas/' . $row['slug'], (string) $client->getResponse()->getContent());
+
+        $crawler = $client->request('GET', '/es/editor/recetas');
+        $form = $crawler->selectButton('Volver a publicar')->form();
+        $client->submit($form);
+        self::assertResponseRedirects('/es/editor/recetas', 303);
+        self::assertSame(
+            'published',
+            $connection->fetchOne('SELECT status FROM recipe_version WHERE recipe_id = :id', ['id' => $row['id']]),
+        );
+
+        $client->request('GET', '/es/recetas/' . $row['slug']);
+        self::assertResponseIsSuccessful();
+        $client->request('GET', '/sitemap-es-1.xml');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('/es/recetas/' . $row['slug'], (string) $client->getResponse()->getContent());
     }
 
     public function testStaleEditPreservesInputAndRequiresExplicitConfirmation(): void
