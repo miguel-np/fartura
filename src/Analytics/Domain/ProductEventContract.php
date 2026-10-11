@@ -146,6 +146,10 @@ final class ProductEventContract
             };
         }
 
+        if ('author_recipe_clicked' === $eventName && 'author_profile' !== ($normalized['surface'] ?? null)) {
+            throw new InvalidArgumentException('Author recipe click must originate from an author profile.');
+        }
+
         return $normalized;
     }
 
