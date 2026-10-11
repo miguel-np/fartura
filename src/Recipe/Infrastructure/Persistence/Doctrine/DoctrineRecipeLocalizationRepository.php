@@ -282,7 +282,7 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
         SQL, ['locale' => $locale, 'slug' => $slug]);
     }
 
-    public function currentSlugForRecipe(RecipeId $recipeId, string $locale): ?string
+    public function reservedSlugForRecipe(RecipeId $recipeId, string $locale): ?string
     {
         $this->assertLocale($locale);
         $slug = $this->connection->fetchOne(<<<'SQL'
@@ -290,8 +290,7 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
             FROM recipe_localized_slug
             WHERE recipe_id = :recipe_id
               AND locale = :locale
-              AND is_current = TRUE
-              AND is_public = TRUE
+            ORDER BY is_current DESC, is_public DESC, created_at DESC
             LIMIT 1
         SQL, ['recipe_id' => $recipeId->value(), 'locale' => $locale]);
 
