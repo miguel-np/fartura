@@ -22,10 +22,13 @@ final class SeoController
     ) {}
 
     #[Route('/robots.txt', name: 'seo_robots', methods: ['GET'])]
-    public function robots(): Response
+    public function robots(Request $request): Response
     {
+        $body = "User-agent: *\nAllow: /\nDisallow: /es/admin\nDisallow: /gl/admin\nDisallow: /es/acceder\nDisallow: /gl/entrar\nDisallow: /es/registro\nDisallow: /gl/rexistro\nDisallow: /es/editor\nDisallow: /gl/editor\nDisallow: /es/favoritos\nDisallow: /gl/favoritos\nDisallow: /es/colecciones\nDisallow: /gl/coleccions\nDisallow: /es/buscar\nDisallow: /gl/procurar\n";
+        $body .= 'Sitemap: ' . $request->getSchemeAndHttpHost() . "/sitemap.xml\n";
+
         return new Response(
-            "User-agent: *\nAllow: /\nDisallow: /es/admin\nDisallow: /gl/admin\nDisallow: /es/acceder\nDisallow: /gl/entrar\nDisallow: /es/registro\nDisallow: /gl/rexistro\nDisallow: /es/editor\nDisallow: /gl/editor\nDisallow: /es/favoritos\nDisallow: /gl/favoritos\nDisallow: /es/colecciones\nDisallow: /gl/coleccions\nDisallow: /es/buscar\nDisallow: /gl/procurar\nSitemap: /sitemap.xml\n",
+            $body,
             200,
             ['Content-Type' => 'text/plain; charset=UTF-8'],
         );
@@ -49,7 +52,7 @@ final class SeoController
     }
 
     #[Route('/sitemap-{locale}-{page}.xml', name: 'seo_sitemap_part', requirements: ['locale' => 'es|gl', 'page' => '\\d+'], methods: ['GET'])]
-    public function sitemapPart(string $locale, int $page, Request $request): Response
+    public function sitemapPart(string $locale, int $page): Response
     {
         $partCount = $this->partCount($locale);
         if ($page < 1 || $page > $partCount) {
@@ -59,7 +62,7 @@ final class SeoController
         $offset = 1 === $page ? 0 : 49999 + (($page - 2) * self::MAX_SITEMAP_URLS);
         $limit = 1 === $page ? 49999 : self::MAX_SITEMAP_URLS;
         $xml = '<?xml version="1.0" encoding="UTF-8"?>';
-        $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">';
+        $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
 
         if (1 === $page) {
             $home = $this->urls->generate('home', ['_locale' => $locale], UrlGeneratorInterface::ABSOLUTE_URL);
