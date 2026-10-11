@@ -127,7 +127,7 @@ final class EditorialUiTest extends WebTestCase
             $firstSlug . '-' . substr(str_replace('-', '', (string) $rows[1]['id']), -8),
             $rows[1]['slug'],
         );
-        self::assertStringNotContainsString('-2', (string) $rows[1]['slug']);
+        self::assertMatchesRegularExpression('/^' . preg_quote($firstSlug, '/') . '-[a-f0-9]{8}$/', (string) $rows[1]['slug']);
     }
 
     public function testCommunityUserCannotPublishWithoutIngredientsAndSteps(): void
