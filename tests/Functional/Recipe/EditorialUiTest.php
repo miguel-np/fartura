@@ -174,7 +174,7 @@ final class EditorialUiTest extends WebTestCase
         self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
     }
 
-public function testCommunityUserCanTranslateOwnRecipeAndSeesTranslationActions(): void
+    public function testCommunityUserCanTranslateOwnRecipeAndSeesTranslationActions(): void
     {
         $client = static::createClient();
         $user = $this->givenUser();
@@ -182,8 +182,14 @@ public function testCommunityUserCanTranslateOwnRecipeAndSeesTranslationActions(
         $recipeId = $this->givenRecipe($user, $title);
         $client->loginUser($user);
 
-        $client->request('GET', '/es/editor/recetas/' . $recipeId . '/traduccion/gl');
+        $crawler = $client->request('GET', '/es/editor/recetas/' . $recipeId . '/traduccion/gl');
         self::assertResponseIsSuccessful();
+
+        $publishToken = $crawler->filterXPath('//form[contains(@action, "/traduccion/gl/publicar")]//input[@name="_token"]')->attr('value');
+        self::assertNotNull($publishToken);
+        // The incomplete base recipe correctly fails domain validation, but the owner's request is authorized.
+        $client->request('POST', '/es/editor/recetas/' . $recipeId . '/traduccion/gl/publicar', ['_token' => $publishToken]);
+        self::assertResponseRedirects('/es/editor/recetas/' . $recipeId . '/traduccion/gl', 303);
 
         $client->request('GET', '/es/editor/recetas');
         self::assertResponseIsSuccessful();
@@ -318,7 +324,7 @@ public function testCommunityUserCanTranslateOwnRecipeAndSeesTranslationActions(
         ));
     }
 
-public function testCommunityUserCannotPublishAnotherAuthorsRecipe(): void
+    public function testCommunityUserCannotPublishAnotherAuthorsRecipe(): void
     {
         $client = static::createClient();
         $attacker = $this->givenUser();
