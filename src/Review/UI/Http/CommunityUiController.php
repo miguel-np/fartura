@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Review\UI\Http;
 
+use App\Analytics\Application\ProductAnalytics;
 use App\Review\Application\CommunityService;
 use App\Shared\Application\PersonalSpaceService;
+use App\Shared\Security\IdentifiableUserInterface;
 use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,6 +22,7 @@ final class CommunityUiController extends AbstractController
     public function __construct(
         private readonly CommunityService $community,
         private readonly PersonalSpaceService $personalSpace,
+        private readonly ProductAnalytics $analytics,
     ) {}
 
     #[Route(path: ['es' => '/es/recetas/{recipeId}/favorito', 'gl' => '/gl/receitas/{recipeId}/favorito'], name: 'community_favorite_button', methods: ['GET'])]
@@ -34,13 +37,25 @@ final class CommunityUiController extends AbstractController
 
     #[Route(path: ['es' => '/es/recetas/{recipeId}/favorito', 'gl' => '/gl/receitas/{recipeId}/favorito'], name: 'community_favorite_toggle', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
-    public function toggleFavorite(string $recipeId, Request $request, #[CurrentUser] UserInterface $user): Response
+    public function toggleFavorite(string $recipeId, Request $request, #[CurrentUser] IdentifiableUserInterface $user): Response
     {
         if (!$this->isCsrfTokenValid('favorite_' . $recipeId, (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
 
         $added = $this->community->toggleFavorite($user->getUserIdentifier(), $recipeId);
+
+        $session = $request->getSession();
+        if (!$session->isStarted()) {
+            $session->start();
+        }
+        $this->analytics->record(
+            $added ? 'favorite_added' : 'favorite_removed',
+            $session->getId(),
+            $user->getUserId(),
+            ['recipe_id' => $recipeId, 'locale' => $request->getLocale()],
+        );
+
         $this->addFlash('success', $added ? 'community.favorite_added' : 'community.favorite_removed');
 
         return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
