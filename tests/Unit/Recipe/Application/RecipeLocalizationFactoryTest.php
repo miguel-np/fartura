@@ -31,7 +31,7 @@ final class RecipeLocalizationFactoryTest extends TestCase
             ->willReturn(null);
         $localizations
             ->expects(self::once())
-            ->method('currentSlugForRecipe')
+            ->method('reservedSlugForRecipe')
             ->with($recipeId, 'gl')
             ->willReturn(null);
         $localizations
