@@ -238,6 +238,36 @@ final class EditorialUiController extends AbstractController
         return $this->redirectToRoute('editorial_recipe_list', [], 303);
     }
 
+    #[Route(path: ['es' => '/es/editor/recetas/{id}/eliminar', 'gl' => '/gl/editor/receitas/{id}/eliminar'], name: 'editorial_recipe_delete', methods: ['POST'])]
+    public function delete(string $id, Request $request, #[CurrentUser] PublicProfileUserInterface $user): Response
+    {
+        if (!$this->isCsrfTokenValid('editorial_recipe_delete_' . $id, (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        try {
+            $recipe = $this->recipes->get(RecipeId::fromString($id));
+        } catch (InvalidArgumentException) {
+            throw $this->createNotFoundException();
+        }
+
+        if (null === $recipe) {
+            throw $this->createNotFoundException();
+        }
+
+        if ($recipe->authorId() !== $user->getUserId()) {
+            throw $this->createAccessDeniedException('Only the author can delete this recipe.');
+        }
+
+        if (!$this->recipes->softDelete($recipe->id(), $user->getUserId())) {
+            throw $this->createNotFoundException();
+        }
+
+        $this->addFlash('success', 'editorial.recipe_deleted');
+
+        return $this->redirectToRoute('editorial_recipe_list', [], 303);
+    }
+
     #[Route(path: ['es' => '/es/editor/recetas/{id}/publicar', 'gl' => '/gl/editor/receitas/{id}/publicar'], name: 'editorial_recipe_publish', methods: ['POST'])]
     public function publish(string $id, Request $request, #[CurrentUser] PublicProfileUserInterface $user): Response
     {
