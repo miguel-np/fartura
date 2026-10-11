@@ -55,7 +55,7 @@ final class EditorialUiTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
 
-        $form = $crawler->selectButton('Publicar')->form();
+        $form = $crawler->filterXPath('//tr[td[normalize-space(.) = "' . $title . '"]]//form')->form();
         $client->submit($form);
 
         self::assertResponseRedirects('/es/editor/recetas', 303);
