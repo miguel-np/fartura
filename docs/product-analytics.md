@@ -42,22 +42,24 @@ Las búsquedas no almacenan el texto consultado. Los eventos de búsqueda sin re
 
 ## Métricas
 
-\`php bin/console product-analytics:report --days=7\` expone métricas agregadas recalculadas sobre los eventos:
+### Informe global
+
+\`php bin/console product-analytics:report --days=7\` calcula métricas agregadas sobre los eventos del periodo:
 
 - sesiones;
-- búsquedas iniciadas y búsquedas sin resultados;
-- tasa de búsquedas sin resultados;
-- impresiones y aperturas de receta;
-- tasa de apertura de receta;
-- impresiones y CTR de resultados de búsqueda;
-- impresiones y CTR de recetas de homepage;
+- búsquedas iniciadas, búsquedas sin resultados y tasa de no-resultados;
+- impresiones, aperturas y tasa de apertura de recetas;
+- impresiones y CTR de resultados de búsqueda y recetas de portada;
 - favoritos añadidos y tasa de guardado;
-- aperturas agregadas de perfiles de autor y clics desde perfiles hacia recetas; se cuentan eventos, no usuarios únicos.
-- En el espacio editorial, los autores ven un resumen privado de sus propias recetas públicas en una ventana móvil de 30 días: impresiones en listados, aperturas, guardados, compartidos, inicios del modo cocina, pasos completados y clics desde recetas relacionadas o perfiles de autor. También se muestran aperturas y guardados por receta.
-- Los datos de autor se agregan por receta y se consultan en el momento de cargar el espacio editorial; no se crea un perfil de seguimiento individual ni se divulgan métricas ajenas.
-- El resumen excluye borradores, recetas retiradas, y recetas cuya visibilidad esté oculta por moderación. Las métricas no representan una puntuación de calidad y no deben usarse como ranking automático.
+- aperturas de perfiles de autor y clics desde el perfil hacia recetas. Son recuentos de eventos, no usuarios únicos ni una conversión atribuida a cada autor.
 
-Las tasas se calculan sobre eventos, no sobre perfiles persistentes.
+### Feedback privado para autores
+
+En el espacio editorial, cada autor ve actividad agregada de sus recetas públicas en una ventana móvil de 30 días: impresiones en listados, aperturas, guardados, compartidos, inicios del modo cocina, pasos completados, clics desde recetas relacionadas y clics desde perfiles de autor. También se muestran aperturas y guardados por receta.
+
+Los datos se filtran en backend por autor y por recetas publicadas, no retiradas ni ocultas por moderación. No se divulgan métricas de terceros ni se crea un perfil persistente de seguimiento por autor. Las métricas distinguen exposición de señales de utilidad; no son una puntuación de calidad y no deben usarse como ranking automático.
+
+Las tasas se calculan sobre eventos, no sobre perfiles persistentes. Las aperturas del perfil no incluyen el ID del perfil consultado, por lo que no se presenta una tasa de conversión perfil → receta potencialmente engañosa.
 
 ## Retención
 
