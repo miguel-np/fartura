@@ -173,7 +173,6 @@ final class EditorialUiTest extends WebTestCase
         $events = [
             ['recipe_impression', ['recipe_id' => $row['id'], 'surface' => 'home', 'locale' => 'es', 'rank' => 1]],
             ['recipe_opened', ['recipe_id' => $row['id'], 'locale' => 'es']],
-            ['favorite_added', ['recipe_id' => $row['id'], 'locale' => 'es']],
             ['recipe_shared', ['recipe_id' => $row['id'], 'locale' => 'es']],
             ['cooking_mode_started', ['recipe_id' => $row['id'], 'locale' => 'es']],
             ['cooking_step_completed', ['recipe_id' => $row['id'], 'locale' => 'es', 'step_number' => 1]],
@@ -193,14 +192,15 @@ final class EditorialUiTest extends WebTestCase
             );
         }
 
-        // Exercise the real favorite flow so the report verifies that successful UI actions emit analytics.
+        // Exercise the real favorite flow; the server records analytics only after the mutation succeeds.
         $favoriteCrawler = $client->request('GET', '/es/recetas/' . $row['id'] . '/favorito?return=%2Fes%2Feditor%2Frecetas');
         self::assertResponseIsSuccessful();
-        $favoriteForm = $favoriteCrawler->filter('form');
-        self::assertSame('favorite_added', $favoriteForm->attr('data-analytics-submit-event'));
-        self::assertSame($row['id'], $favoriteForm->attr('data-analytics-recipe-id'));
-        $client->submit($favoriteForm->form());
+        $client->submit($favoriteCrawler->filter('form')->form());
         self::assertResponseRedirects('/es/editor/recetas', 303);
+        self::assertSame(1, (int) $connection->fetchOne(
+            "SELECT COUNT(*) FROM product_analytics_event WHERE event_name = 'favorite_added' AND properties ->> 'recipe_id' = :recipe_id",
+            ['recipe_id' => $row['id']],
+        ));
 
         $client->request('GET', '/es/editor/recetas');
         self::assertResponseIsSuccessful();
