@@ -75,6 +75,45 @@ final class DoctrineRecipeLocalizationRepositoryTest extends KernelTestCase
         self::assertContains('empanada-gl', $sitemapSlugs);
     }
 
+    public function testDraftLocalizedSlugRemainsReservedBeforeFirstPublication(): void
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+        $entityManager = $container->get(EntityManagerInterface::class);
+        $userId = Uuid::v7()->toRfc4122();
+        $entityManager->persist(new UserRecord($userId, 'draft-localized-slug-' . bin2hex(random_bytes(4)) . '@example.test', 'placeholder'));
+        $entityManager->flush();
+
+        $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
+        $recipe = $this->recipe($recipeId, $userId, 'tortilla-es-' . bin2hex(random_bytes(4)));
+        $recipes = $container->get(RecipeRepository::class);
+        $localizations = $container->get(RecipeLocalizationRepository::class);
+        $recipes->save($recipe);
+
+        $localizations->save(new RecipeLocalization(
+            $recipeId,
+            1,
+            'gl',
+            Slug::fromString('tortilla-galega-draft-' . substr(str_replace('-', '', $recipeId->value()), -8)),
+            'Tortilla galega',
+            'Versión sen publicar.',
+            [
+                ['position' => 1, 'reference' => 'pataca', 'preparation' => null],
+                ['position' => 2, 'reference' => 'ovo', 'preparation' => null],
+            ],
+            [
+                ['position' => 1, 'instruction' => 'Cocer as patacas.'],
+                ['position' => 2, 'instruction' => 'Mesturar co ovo.'],
+            ],
+        ));
+
+        self::assertSame(
+            'tortilla-galega-draft-' . substr(str_replace('-', '', $recipeId->value()), -8),
+            $localizations->reservedSlugForRecipe($recipeId, 'gl'),
+        );
+        self::assertNull($localizations->findPublishedBySlug('gl', $localizations->reservedSlugForRecipe($recipeId, 'gl') ?? ''));
+    }
+
     public function testPublishingNewLocalizedSlugPreservesOldSlugAsDirectAlias(): void
     {
         self::bootKernel();
