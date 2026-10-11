@@ -326,6 +326,7 @@ final class CommunityService
         $row = $this->connection->fetchAssociative(
             "SELECT COUNT(*) AS count, AVG(rating) AS average
              FROM recipe_review rv
+             INNER JOIN recipe r ON r.id = rv.recipe_id AND r.deleted_at IS NULL
              WHERE rv.recipe_id = :recipe
                AND rv.status IN ('published', 'approved')
                AND NOT EXISTS (
