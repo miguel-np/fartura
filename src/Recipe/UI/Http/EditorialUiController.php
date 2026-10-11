@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Recipe\UI\Http;
 
+use App\Analytics\Application\AuthorEngagementReport;
 use App\Recipe\Application\Query\EditorialRecipeListQuery;
 use App\Recipe\Application\RecipeLocalizationFactory;
 use App\Recipe\Application\RecipeVersionFactory;
@@ -37,6 +38,7 @@ final class EditorialUiController extends AbstractController
         private readonly RecipeVersionFactory $versionFactory,
         private readonly RecipeLocalizationFactory $localizationFactory,
         private readonly EditorialRecipeListQuery $editorialRecipeList,
+        private readonly AuthorEngagementReport $authorEngagementReport,
     ) {}
 
     #[Route(path: ['es' => '/es/editor/recetas', 'gl' => '/gl/editor/receitas'], name: 'editorial_recipe_list', methods: ['GET'])]
@@ -54,6 +56,13 @@ final class EditorialUiController extends AbstractController
         $allRecipes = $isGlobalCatalog
             ? $this->editorialRecipeList->findAll()
             : $this->editorialRecipeList->findByAuthor($user->getUserId());
+        $periodEnd = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        $authorEngagement = $this->authorEngagementReport->forAuthor(
+            $user->getUserId(),
+            $periodEnd->modify('-30 days'),
+            $periodEnd,
+        );
+
         $recipes = array_values(array_filter($allRecipes, static function ($recipe) use ($query, $status): bool {
             if ('' !== $status && $recipe->latest_status?->value !== $status) {
                 return false;
@@ -74,6 +83,8 @@ final class EditorialUiController extends AbstractController
             'list_title_key' => $isGlobalCatalog ? 'editorial.all_recipes' : 'editorial.my_recipes',
             'query' => $query,
             'status' => $status,
+            'author_engagement' => $authorEngagement,
+            'engagement_days' => 30,
         ]);
     }
 
