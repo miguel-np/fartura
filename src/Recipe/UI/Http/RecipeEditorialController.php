@@ -87,14 +87,12 @@ final class RecipeEditorialController
         string $id,
         string $locale,
         Request $request,
-        #[CurrentUser]
-        PublicProfileUserInterface $user,
     ): JsonResponse {
         if (!$this->isValidCsrfToken($request, 'editor_recipe_translation_save')) {
             return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(403, 'forbidden', $this->apiErrorLocalizer->translate($request, 'api_error.forbidden')), $request);
         }
 
-        $recipe = $this->ownedRecipe($id, $user);
+        $recipe = $this->accessibleRecipe($id);
 
         $versions = $recipe->versions();
         if ([] === $versions) {
@@ -125,7 +123,7 @@ final class RecipeEditorialController
             return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(403, 'forbidden', $this->apiErrorLocalizer->translate($request, 'api_error.forbidden')), $request);
         }
 
-        $recipe = $this->ownedRecipe($id, $user);
+        $recipe = $this->accessibleRecipe($id);
 
         $versions = $recipe->versions();
         if ([] === $versions) {
@@ -162,7 +160,7 @@ final class RecipeEditorialController
             return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(403, 'forbidden', $this->apiErrorLocalizer->translate($request, 'api_error.forbidden')), $request);
         }
 
-        $recipe = $this->ownedRecipe($id, $user);
+        $recipe = $this->accessibleRecipe($id);
 
         $versions = $recipe->versions();
         if ([] === $versions) {
@@ -187,7 +185,7 @@ final class RecipeEditorialController
         return new JsonResponse(['id' => $id, 'status' => 'published', 'locale' => $locale]);
     }
 
-    private function ownedRecipe(string $id, PublicProfileUserInterface $user): Recipe
+    private function accessibleRecipe(string $id): Recipe
     {
         try {
             $recipe = $this->recipes->get(RecipeId::fromString($id));
@@ -199,10 +197,7 @@ final class RecipeEditorialController
             throw new NotFoundHttpException('Recipe not found.');
         }
 
-        if ($recipe->authorId() !== $user->getUserId()) {
-            throw new AccessDeniedHttpException('You cannot publish another author’s recipe.');
-        }
-
+        // This controller is restricted to ROLE_EDITOR, whose editorial access spans the catalogue.
         return $recipe;
     }
 
