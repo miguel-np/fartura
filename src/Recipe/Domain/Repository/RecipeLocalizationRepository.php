@@ -24,6 +24,12 @@ interface RecipeLocalizationRepository
 
     public function findForVersionAndLocale(RecipeId $recipeId, int $versionNumber, string $locale): ?RecipeLocalization;
 
+    /** Checks current slugs, aliases and draft reservations for the locale. */
+    public function slugIsInUse(string $locale, string $slug): bool;
+
+    /** Returns this recipe's preferred reserved slug for the locale, including drafts and aliases. */
+    public function reservedSlugForRecipe(RecipeId $recipeId, string $locale): ?string;
+
     /** @return array<string, RecipeLocalization> keyed by locale */
     public function findPublishedTranslationsForRecipe(RecipeId $recipeId, int $versionNumber): array;
 
