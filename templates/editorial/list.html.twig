@@ -7,8 +7,10 @@
   {% include 'admin/_header.html.twig' with {
     title: 'editorial.my_recipes'|trans,
     intro: 'editorial.backoffice_intro'|trans,
-    kicker: 'admin.editorial_area'|trans
+    kicker: 'editorial.contribution_area'|trans
   } only %}
+
+  <p class="backoffice__form-actions"><a class="button" href="{{ path('editorial_recipe_new') }}">{{ 'editorial.new_recipe'|trans }}</a></p>
 
   <section class="backoffice__toolbar" aria-labelledby="editorial-filters-title">
     <div class="backoffice__toolbar-header">
@@ -33,7 +35,7 @@
     <div class="backoffice__empty">
       <h2>{{ query or status ? 'admin.no_filtered_editorial'|trans : 'editorial.empty'|trans }}</h2>
       <p>{{ query or status ? 'admin.no_filtered_editorial_help'|trans : 'editorial.create_first'|trans }}</p>
-      {% if query or status %}<a class="button button-secondary" href="{{ path('editorial_recipe_list') }}">{{ 'admin.clear_filters'|trans }}</a>{% endif %}
+      {% if query or status %}<a class="button button-secondary" href="{{ path('editorial_recipe_list') }}">{{ 'admin.clear_filters'|trans }}</a>{% else %}<a class="button" href="{{ path('editorial_recipe_new') }}">{{ 'editorial.new_recipe'|trans }}</a>{% endif %}
     </div>
   {% else %}
     <div class="backoffice__table-shell">
@@ -43,7 +45,7 @@
             <th scope="col">{{ 'editorial.title'|trans }}</th>
             <th scope="col">{{ 'editorial.slug'|trans }}</th>
             <th scope="col">{{ 'editorial.status'|trans }}</th>
-            <th scope="col">{{ 'editorial.translations'|trans }}</th>
+            {% if is_granted('ROLE_EDITOR') %}<th scope="col">{{ 'editorial.translations'|trans }}</th>{% endif %}
             <th scope="col">{{ 'editorial.actions'|trans }}</th>
           </tr></thead>
           <tbody>
@@ -52,6 +54,7 @@
               <td>{{ recipe.title }}</td>
               <td><code>{{ recipe.slug }}</code></td>
               <td>{% if recipe.latest_status %}{{ ui.badge(('recipe_status.' ~ recipe.latest_status.value)|trans, recipe.latest_status.value) }}{% else %}—{% endif %}</td>
+{% if is_granted('ROLE_EDITOR') %}
               <td>
                 <div class="backoffice__actions">
                   {% for locale in ['es', 'gl'] %}
@@ -59,6 +62,7 @@
                   {% endfor %}
                 </div>
               </td>
+              {% endif %}
               <td>
                 <div class="backoffice__actions">
                   {{ ui.action_link('editorial.edit'|trans, path('editorial_recipe_edit', {id: recipe.id}), 'secondary', 'small') }}

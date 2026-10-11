@@ -28,7 +28,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\String\Slugger\AsciiSlugger;
 use Symfony\Component\Uid\Uuid;
 
-#[IsGranted('ROLE_EDITOR')]
+#[IsGranted('ROLE_USER')]
 final class EditorialUiController extends AbstractController
 {
     public function __construct(
@@ -85,21 +85,37 @@ final class EditorialUiController extends AbstractController
         }
 
         $payload = $this->normalizePayload($request->request->all());
+        $publishImmediately = 'publish' === (string) $request->request->get('intent');
+
+        if ($publishImmediately && ([] === $payload['ingredients'] || [] === $payload['steps'])) {
+            return $this->render('editorial/new.html.twig', [
+                'errors' => ['editorial.recipe_not_ready'],
+                'old' => $payload,
+            ], new Response('', 422));
+        }
+
         try {
+            $initialVersion = $this->versionFactory->draftVersion($payload);
             $recipe = Recipe::create(
                 RecipeId::fromString(Uuid::v7()->toRfc4122()),
                 $this->resolveSlug($payload),
                 $user->getUserId(),
-                $this->versionFactory->draftVersion($payload),
+                $initialVersion,
             );
-            $this->recipes->save($recipe);
+
+            if ($publishImmediately) {
+                $recipe->publishVersion($initialVersion->versionNumber());
+                $this->recipes->publish($recipe, $initialVersion->versionNumber(), 'es');
+            } else {
+                $this->recipes->save($recipe);
+            }
         } catch (InvalidArgumentException) {
             return $this->render('editorial/new.html.twig', ['errors' => ['editorial.invalid_recipe'], 'old' => $payload], new Response('', 422));
         } catch (UniqueConstraintViolationException) {
             return $this->render('editorial/new.html.twig', ['errors' => ['editorial.slug_conflict'], 'old' => $payload], new Response('', 409));
         }
 
-        $this->addFlash('success', 'editorial.draft_created');
+        $this->addFlash('success', $publishImmediately ? 'editorial.recipe_published' : 'editorial.draft_created');
 
         return $this->redirectToRoute('editorial_recipe_list', [], 303);
     }
@@ -146,6 +162,7 @@ final class EditorialUiController extends AbstractController
 
         $payload = $this->normalizePayload($request->request->all());
         $payload['slug'] = $recipe->slug()->value();
+        $publishImmediately = 'publish' === (string) $request->request->get('intent');
 
         $expectedVersion = filter_var($request->request->get('expected_version'), FILTER_VALIDATE_INT);
         if (false === $expectedVersion || $expectedVersion !== $latest->versionNumber()) {
@@ -161,9 +178,26 @@ final class EditorialUiController extends AbstractController
             ], new Response('', 409));
         }
 
+        if ($publishImmediately && ([] === $payload['ingredients'] || [] === $payload['steps'])) {
+            return $this->render('editorial/new.html.twig', [
+                'errors' => ['editorial.recipe_not_ready'],
+                'old' => $payload,
+                'edit_mode' => true,
+                'form_action' => $this->generateUrl('editorial_recipe_edit', ['id' => $id]),
+                'form_token_id' => 'editorial_recipe_edit_' . $id,
+                'expected_version' => $latest->versionNumber(),
+            ], new Response('', 422));
+        }
+
         try {
-            $recipe->addVersion($this->versionFactory->draftVersion($payload, $latest->versionNumber() + 1));
+            $newVersion = $this->versionFactory->draftVersion($payload, $latest->versionNumber() + 1);
+            $recipe->addVersion($newVersion);
             $this->recipes->saveNewVersion($recipe, $latest->versionNumber());
+
+            if ($publishImmediately) {
+                $recipe->publishVersion($newVersion->versionNumber());
+                $this->recipes->publish($recipe, $newVersion->versionNumber(), 'es');
+            }
         } catch (RecipeVersionConflict $exception) {
             return $this->render('editorial/new.html.twig', [
                 'errors' => [],
@@ -195,7 +229,7 @@ final class EditorialUiController extends AbstractController
             ], new Response('', 409));
         }
 
-        $this->addFlash('success', 'editorial.version_saved');
+        $this->addFlash('success', $publishImmediately ? 'editorial.recipe_published' : 'editorial.version_saved');
 
         return $this->redirectToRoute('editorial_recipe_list', [], 303);
     }
@@ -248,6 +282,7 @@ final class EditorialUiController extends AbstractController
         return $this->redirectToRoute('editorial_recipe_list', [], 303);
     }
 
+    #[IsGranted('ROLE_EDITOR')]
     #[Route(path: ['es' => '/es/editor/recetas/{id}/traduccion/{locale}', 'gl' => '/gl/editor/receitas/{id}/traducion/{locale}'], name: 'editorial_recipe_translation', requirements: ['locale' => 'es|gl'], methods: ['GET', 'POST'])]
     public function translation(string $id, string $locale, Request $request, #[CurrentUser] PublicProfileUserInterface $user): Response
     {
@@ -304,6 +339,7 @@ final class EditorialUiController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_EDITOR')]
     #[Route(path: ['es' => '/es/editor/recetas/{id}/traduccion/{locale}/publicar', 'gl' => '/gl/editor/receitas/{id}/traducion/{locale}/publicar'], name: 'editorial_recipe_translation_publish', requirements: ['locale' => 'es|gl'], methods: ['POST'])]
     public function publishTranslation(string $id, string $locale, Request $request, #[CurrentUser] PublicProfileUserInterface $user): Response
     {

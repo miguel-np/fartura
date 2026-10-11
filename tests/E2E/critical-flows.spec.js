@@ -43,7 +43,6 @@ function totpCode(secret, timestamp = Math.floor(Date.now() / 1000)) {
   return String(value % 1_000_000).padStart(6, '0');
 }
 let recipeTitle = '';
-let recipeSlug = '';
 let communityEmail = '';
 let reviewBody = '';
 let modifiedReviewBody = '';
@@ -58,11 +57,9 @@ test.describe.serial('critical browser flows', () => {
 
     const suffix = Date.now().toString();
     recipeTitle = `Receta E2E ${suffix}`;
-    recipeSlug = `receta-e2e-${suffix}`;
 
     await page.goto('/editor/recetas/nueva');
     await page.getByRole('textbox', { name: 'Título', exact: true }).fill(recipeTitle);
-    await page.getByRole('textbox', { name: /Slug/ }).fill(recipeSlug);
     await page.locator('input[name="ingredients[0][reference]"]').fill('harina');
     await page.locator('input[name="ingredients[0][quantity]"]').fill('500');
     await page.locator('input[name="ingredients[0][unit]"]').fill('g');
@@ -75,7 +72,7 @@ test.describe.serial('critical browser flows', () => {
       }
       await route.continue();
     });
-    const saveDraftButton = page.locator('form.backoffice__form button[type="submit"]');
+    const saveDraftButton = page.getByRole('button', { name: 'Guardar borrador', exact: true });
     await saveDraftButton.click();
     await expect(saveDraftButton).toBeDisabled();
     releasePost();
@@ -103,6 +100,30 @@ test.describe.serial('critical browser flows', () => {
     await page.locator('.account-menu-trigger').click();
     await page.locator('.account-menu-panel').getByRole('link', { name: 'Salir', exact: true }).click();
     await page.waitForURL('**/');
+  });
+
+  test('verified community member can create and publish without an editorial role', async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto('/es/acceder');
+    await page.getByLabel('Correo electrónico').fill(communityFixtureEmail);
+    await page.getByLabel('Contraseña').fill(communityFixturePassword);
+    await page.getByRole('button', { name: 'Acceder' }).click();
+    await page.waitForURL('**/');
+
+    const title = 'Receta comunidad E2E ' + Date.now();
+    await page.goto('/es/editor/recetas/nueva');
+    await page.getByRole('textbox', { name: 'Título', exact: true }).fill(title);
+    await page.locator('input[name="ingredients[0][reference]"]').fill('patatas');
+    await page.locator('textarea[name="steps[0][instruction]"]').fill('Cocer las patatas hasta que estén tiernas.');
+    await page.getByRole('button', { name: 'Publicar receta', exact: true }).click();
+    await page.waitForURL('**/editor/recetas');
+
+    const row = page.getByRole('row').filter({ hasText: title });
+    await expect(row.locator('.badge-published')).toHaveCount(1);
+    await row.getByRole('link', { name: 'Ver pública' }).click();
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+    await context.close();
   });
 
   test('login, search, favorite, collection and review', async ({ browser }, testInfo) => {

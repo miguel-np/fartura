@@ -29,10 +29,11 @@
             <a class="nav-link{% if profile_active %} is-active{% endif %}" href="{{ path('profile_edit') }}"{% if profile_active %} aria-current="page"{% endif %}>
               {{ 'nav.profile'|trans }}
             </a>
+            <a class="nav-link nav-link-primary" href="{{ path('editorial_recipe_new') }}">{{ 'nav.share_recipe'|trans }}</a>
             <details class="account-menu">
               <summary class="account-menu-trigger">{{ 'nav.more'|trans }}</summary>
               <div class="account-menu-panel">
-                {% if is_granted('ROLE_EDITOR') %}
+                {% if is_granted('ROLE_USER') %}
                   <a class="account-menu-link" href="{{ path('editorial_recipe_list') }}">{{ 'nav.my_recipes'|trans }}</a>
                 {% endif %}
                 {% if is_granted('ROLE_ADMIN') %}

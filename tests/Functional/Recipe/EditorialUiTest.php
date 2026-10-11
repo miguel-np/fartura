@@ -36,9 +36,7 @@ final class EditorialUiTest extends WebTestCase
         $form['ingredients[0][reference]'] = 'harina';
         $form['ingredients[0][quantity]'] = '500';
         $form['ingredients[0][unit]'] = 'g';
-        $form['ingredients[1][reference]'] = 'bonito';
         $form['steps[0][instruction]'] = 'Amasar y estirar.';
-        $form['steps[1][instruction]'] = 'Rellenar y hornear.';
 
         $client->submit($form);
 
@@ -68,6 +66,48 @@ final class EditorialUiTest extends WebTestCase
         );
 
         self::assertSame('published', $status);
+    }
+
+    public function testVerifiedCommunityUserCanPublishRecipeWithoutEditorialRole(): void
+    {
+        $client = static::createClient();
+        $user = $this->givenUser();
+        $client->loginUser($user);
+
+        $crawler = $client->request('GET', '/es/editor/recetas/nueva');
+        self::assertResponseIsSuccessful();
+
+        $title = 'Receta de la comunidad ' . bin2hex(random_bytes(4));
+        $form = $crawler->selectButton('Publicar receta')->form();
+        $form['title'] = $title;
+        $form['ingredients[0][reference]'] = 'patatas';
+        $form['steps[0][instruction]'] = 'Cocer las patatas hasta que estén tiernas.';
+
+        $client->submit($form);
+
+        self::assertResponseRedirects('/es/editor/recetas', 303);
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $row = $connection->fetchAssociative(
+            'SELECT r.slug, v.status FROM recipe r INNER JOIN recipe_version v ON v.recipe_id = r.id WHERE v.title = :title',
+            ['title' => $title],
+        );
+
+        self::assertNotFalse($row);
+        self::assertSame('published', $row['status']);
+
+        $client->request('GET', '/es/recetas/' . $row['slug']);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
+    }
+
+    public function testCommunityUserCannotAccessEditorOnlyTranslationTools(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->givenUser());
+
+        $client->request('GET', '/es/editor/recetas/' . Uuid::v7()->toRfc4122() . '/traduccion/gl');
+
+        self::assertResponseStatusCodeSame(403);
     }
 
     public function testStaleEditPreservesInputAndRequiresExplicitConfirmation(): void
@@ -223,15 +263,21 @@ final class EditorialUiTest extends WebTestCase
 
     private function givenEditor(): UserRecord
     {
+        return $this->givenUser(['ROLE_EDITOR']);
+    }
+
+    /** @param list<string> $roles */
+    private function givenUser(array $roles = []): UserRecord
+    {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
 
         $user = new UserRecord(
             Uuid::v7()->toRfc4122(),
-            'editor-ui-' . bin2hex(random_bytes(4)) . '@example.test',
+            'recipe-contributor-' . bin2hex(random_bytes(4)) . '@example.test',
             'placeholder',
-            ['ROLE_EDITOR'],
+            $roles,
         );
-        $user->changePublicDisplayName('Editora de prueba');
+        $user->changePublicDisplayName('Autora de prueba');
         $user->changePasswordHash(password_hash('correct-password', PASSWORD_BCRYPT));
 
         $entityManager->persist($user);
