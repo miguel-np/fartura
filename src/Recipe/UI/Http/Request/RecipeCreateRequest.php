@@ -16,10 +16,10 @@ final readonly class RecipeCreateRequest
         #[Assert\NotBlank]
         #[Assert\Length(max: 180)]
         public string $title = '',
-        #[Assert\NotBlank]
-        #[Assert\Length(max: 180)]
-        #[Assert\Regex(pattern: '/^[a-z0-9]+(?:-[a-z0-9]+)*$/')]
-        public string $slug = '',
+        /**
+         * @deprecated Accepted for API v1 compatibility only. The server derives the slug from the title.
+         */
+        public ?string $slug = null,
         #[Assert\Length(max: 5000)]
         public ?string $description = null,
         #[Assert\PositiveOrZero]
