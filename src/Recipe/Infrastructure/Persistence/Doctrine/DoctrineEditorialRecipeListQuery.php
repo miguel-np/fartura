@@ -72,7 +72,11 @@ final class DoctrineEditorialRecipeListQuery implements EditorialRecipeListQuery
                     ? null
                     : RecipeStatus::from((string) $row['latest_status']),
                 published: 1 === (int) $row['published'],
-                publishable: RecipeStatus::Draft->value === $row['latest_status'],
+                publishable: in_array(
+                    $row['latest_status'],
+                    [RecipeStatus::Draft->value, RecipeStatus::Archived->value],
+                    true,
+                ),
                 translations: [
                     'es' => 1 === (int) $row['es_published'],
                     'gl' => 1 === (int) $row['gl_published'],
