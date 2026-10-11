@@ -104,6 +104,32 @@ final class EditorialUiController extends AbstractController
         return $this->redirectToRoute('editorial_recipe_list', [], 303);
     }
 
+    #[Route(path: ['es' => '/es/editor/recetas/{id}/archivar', 'gl' => '/gl/editor/receitas/{id}/arquivar'], name: 'editorial_recipe_archive', methods: ['POST'])]
+    public function archive(string $id, Request $request, #[CurrentUser] PublicProfileUserInterface $user): Response
+    {
+        if (!$this->isCsrfTokenValid('editorial_recipe_archive_' . $id, (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        [$recipe] = $this->ownedLatestVersion($id, $user);
+        if (null === $recipe) {
+            throw $this->createNotFoundException('editorial.edit_not_found');
+        }
+
+        try {
+            $recipe->archive();
+            $this->recipes->save($recipe);
+        } catch (InvalidArgumentException) {
+            $this->addFlash('error', 'editorial.recipe_no_versions');
+
+            return $this->redirectToRoute('editorial_recipe_list', [], 303);
+        }
+
+        $this->addFlash('success', 'editorial.recipe_archived');
+
+        return $this->redirectToRoute('editorial_recipe_list', [], 303);
+    }
+
     #[Route(path: ['es' => '/es/editor/recetas/{id}/editar', 'gl' => '/gl/editor/receitas/{id}/editar'], name: 'editorial_recipe_edit', methods: ['GET', 'POST'])]
     public function edit(string $id, Request $request, #[CurrentUser] PublicProfileUserInterface $user): Response
     {
