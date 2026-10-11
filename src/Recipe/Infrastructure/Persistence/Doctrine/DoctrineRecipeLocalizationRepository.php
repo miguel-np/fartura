@@ -114,8 +114,8 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
         if (false === $reservedRecipeId || (string) $reservedRecipeId !== $localization->recipeId()->value()) {
             throw new RecipeSlugConflict('Recipe slug is already in use for this locale.');
         }
-}
-    
+    }
+
     public function publish(RecipeId $recipeId, int $versionNumber, string $locale): void
     {
         $this->assertLocale($locale);
