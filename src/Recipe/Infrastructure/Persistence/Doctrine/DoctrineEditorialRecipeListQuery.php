@@ -17,9 +17,28 @@ final class DoctrineEditorialRecipeListQuery implements EditorialRecipeListQuery
 
     public function findByAuthor(string $authorId): array
     {
+        return $this->findRecipes($authorId);
+    }
+
+    public function findAll(): array
+    {
+        return $this->findRecipes(null);
+    }
+
+    /**
+     * @return list<EditorialRecipeListItem>
+     */
+    private function findRecipes(?string $authorId): array
+    {
+        $authorFilter = null === $authorId ? '' : 'WHERE r.author_id = :author_id';
+        $parameters = ['published_status' => RecipeStatus::Published->value];
+        if (null !== $authorId) {
+            $parameters['author_id'] = $authorId;
+        }
+
         /** @var list<array{id: string, slug: string, title: string|null, latest_status: string|null, published: int|string, es_published: int|string|null, gl_published: int|string|null, es_slug: string|null}> $rows */
         $rows = $this->connection->fetchAllAssociative(
-            <<<'SQL'
+            <<<SQL
             SELECT
                 r.id,
                 r.slug,
@@ -54,13 +73,10 @@ final class DoctrineEditorialRecipeListQuery implements EditorialRecipeListQuery
                 WHERE rl.recipe_id = r.id
                   AND rl.version_id = latest.id
             ) tr ON TRUE
-            WHERE r.author_id = :author_id
+            {$authorFilter}
             ORDER BY r.id ASC
             SQL,
-            [
-                'published_status' => RecipeStatus::Published->value,
-                'author_id' => $authorId,
-            ],
+            $parameters,
         );
 
         return array_map(
