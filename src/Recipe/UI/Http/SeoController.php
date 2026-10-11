@@ -14,6 +14,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 final class SeoController
 {
     private const MAX_SITEMAP_URLS = 50000;
+    private const MAX_SITEMAP_INDEX_FILES = 50000;
     private const FIRST_PAGE_RECIPE_LIMIT = self::MAX_SITEMAP_URLS - 1;
     private const LOCALES = ['es', 'gl'];
 
@@ -38,12 +39,24 @@ final class SeoController
     #[Route('/sitemap.xml', name: 'seo_sitemap', methods: ['GET'])]
     public function sitemapIndex(Request $request): Response
     {
+        $partCounts = [];
+        $totalSitemapFiles = 0;
+        foreach (self::LOCALES as $locale) {
+            $partCounts[$locale] = $this->partCount($locale);
+            $totalSitemapFiles += $partCounts[$locale];
+        }
+        if ($totalSitemapFiles > self::MAX_SITEMAP_INDEX_FILES) {
+            throw new \\Symfony\\Component\\HttpKernel\\Exception\\ServiceUnavailableHttpException(
+                null,
+                'Sitemap index capacity exceeded; hierarchical sitemap indexing is required.',
+            );
+        }
+
         $base = $request->getSchemeAndHttpHost();
         $xml = '<?xml version="1.0" encoding="UTF-8"?>';
         $xml .= '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
         foreach (self::LOCALES as $locale) {
-            $partCount = $this->partCount($locale);
-            for ($page = 1; $page <= $partCount; ++$page) {
+            for ($page = 1; $page <= $partCounts[$locale]; ++$page) {
                 $xml .= '<sitemap><loc>' . $this->escape($base . '/sitemap-' . $locale . '-' . $page . '.xml') . '</loc></sitemap>';
             }
         }
