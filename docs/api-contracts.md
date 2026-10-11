@@ -60,7 +60,7 @@ Unexpected 5xx responses never expose exception classes, stack traces, SQL, file
 
 Request fields:
 - `title`: required string, maximum 180 characters.
-- `slug`: required lowercase URL slug.
+- `slug`: deprecated optional field accepted for API v1 compatibility; ignored by the server. Slugs are generated from the title in the server.
 - `description`: optional string, maximum 5000 characters.
 - `prepMinutes`, `cookMinutes`: optional non-negative integers.
 - `servings`: optional positive integer.
@@ -75,6 +75,13 @@ Request fields:
 - A missing recipe is `404`.
 - An ownership violation is `403`.
 - A publication conflict is `409`.
+
+`POST /api/editor/recipes/{id}/archive`
+
+- Requires the authenticated editor to own the recipe and a valid `X-CSRF-TOKEN` using token id `editor_recipe_archive`.
+- Archives all recipe versions and removes the recipe from public pages and sitemaps while preserving its history and community records.
+- Repeating the operation is safe. The owner can restore visibility by publishing a valid archived version through the existing publish flow.
+- There is no physical-delete endpoint in the MVP; permanent deletion requires an explicit retention and audit policy.
 
 ### Community
 
