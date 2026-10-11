@@ -71,7 +71,7 @@ Al eliminar una cuenta, los eventos vinculados a su UUID pasan a \`actor_type=an
 
 ## Rendimiento
 
-El script del navegador es propio y pequeño, no bloquea la carga y usa \`sendBeacon\`/fetch con \`keepalive\`. Los eventos se envían después de impresiones, clicks o acciones; ninguna operación de analítica bloquea la acción principal del usuario.
+El script del navegador es propio y pequeño, no bloquea la carga y usa \`sendBeacon\`/fetch con \`keepalive\` para impresiones, navegación, compartidos y acciones del modo cocina. El cambio de favorito registra el evento en el servidor tras persistir la mutación, con manejo *best-effort*: un fallo de analítica se registra sin invalidar el cambio del usuario.
 
 El endpoint tiene rate limiting específico y un límite de payload de 8 KiB.
 La consulta de engagement por autor usa un índice parcial por id de receta extraído de `properties` y fecha del evento, limitado a los eventos que alimentan el informe. La ventana de consulta se mantiene acotada a 30 días y la retención general continúa siendo de 90 días.
