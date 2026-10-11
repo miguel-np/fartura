@@ -42,6 +42,7 @@ final readonly class DoctrinePublicAuthorRecipesQuery implements PublicAuthorRec
                      AND public_slug.is_current = TRUE
                      AND public_slug.is_public = TRUE
                   WHERE published_version.recipe_id = r.id
+                    AND localization.version_id = published_version.id
                     AND published_version.status = 'published'
                     AND published_version.version_number = (
                         SELECT MAX(latest_version.version_number)
