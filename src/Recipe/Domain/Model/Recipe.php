@@ -89,6 +89,24 @@ final class Recipe
         $target->publish();
     }
 
+    /**
+     * Withdraw the entire recipe from public publication while retaining its history
+     * and associated community records. Republishing an archived version restores
+     * public visibility through the normal publication flow.
+     */
+    public function archive(): void
+    {
+        if ([] === $this->versions) {
+            throw new InvalidArgumentException('A recipe without versions cannot be archived.');
+        }
+
+        foreach ($this->versions as $version) {
+            if (RecipeStatus::Archived !== $version->status()) {
+                $version->archive();
+            }
+        }
+    }
+
     public function changeSlug(Slug $slug): void
     {
         $this->slug = $slug;
