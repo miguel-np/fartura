@@ -60,7 +60,7 @@ Unexpected 5xx responses never expose exception classes, stack traces, SQL, file
 
 Request fields:
 - `title`: required string, maximum 180 characters.
-- `slug`: required lowercase URL slug.
+- `slug`: optional and deprecated for API v1 compatibility. The server ignores the supplied value and generates the URL slug from `title`.
 - `description`: optional string, maximum 5000 characters.
 - `prepMinutes`, `cookMinutes`: optional non-negative integers.
 - `servings`: optional positive integer.
