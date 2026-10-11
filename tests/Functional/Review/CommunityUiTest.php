@@ -241,12 +241,27 @@ final class CommunityUiTest extends WebTestCase
         $crawler = $client->request('GET', '/es/recetas/' . $slug);
         $client->submit($crawler->selectButton('☆ Guardar en favoritos')->form());
 
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->insert('recipe_review', [
+            'id' => Uuid::v7()->toRfc4122(),
+            'user_id' => $user->id(),
+            'recipe_id' => $recipeId,
+            'rating' => 5,
+            'body' => 'Opinión de una receta posteriormente retirada.',
+            'status' => 'published',
+            'created_at' => (new \\DateTimeImmutable())->format('Y-m-d H:i:s'),
+        ]);
+
         $recipes = static::getContainer()->get(RecipeRepository::class);
         self::assertTrue($recipes->softDelete(RecipeId::fromString($recipeId), $user->id()));
 
         $client->request('GET', '/es/favoritos');
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('Receta comunitaria', (string) $client->getResponse()->getContent());
+
+        $client->request('GET', '/es/perfil/opiniones');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('Opinión de una receta posteriormente retirada.', (string) $client->getResponse()->getContent());
 
         $client->request('GET', '/es/recetas/' . $slug);
         self::assertResponseStatusCodeSame(404);
