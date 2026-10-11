@@ -18,4 +18,16 @@ final readonly class DoctrinePublicUserProfileReader implements PublicUserProfil
 
         return $user instanceof UserRecord ? $user->publicDisplayName() : null;
     }
+
+    public function publicProfileAvailableFor(string $userId): bool
+    {
+        $user = $this->entityManager->find(UserRecord::class, $userId);
+        if (!$user instanceof UserRecord || !$user->isActive()) {
+            return false;
+        }
+
+        $displayName = $user->publicDisplayName();
+
+        return null !== $displayName && '' !== trim($displayName);
+    }
 }
