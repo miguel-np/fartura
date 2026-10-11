@@ -24,6 +24,7 @@ La decisión se apoya en cuatro razones:
 
 - El índice ejecuta un recuento por idioma.
 - El uso de `OFFSET` puede encarecer los segmentos muy alejados del principio a medida que aumenta el catálogo.
+- Cada índice de sitemap solo puede enumerar hasta 50.000 archivos de sitemap; si el catálogo se aproxima a ese límite, debe diseñarse una jerarquía de índices antes de alcanzarlo.
 - La paginación actual limita el número de URLs por archivo, pero el tamaño en bytes también debe monitorizarse para mantener los ficheros dentro de los límites de los buscadores.
 - La generación dinámica no garantiza latencia baja para catálogos de cualquier tamaño sin medirlo.
 
