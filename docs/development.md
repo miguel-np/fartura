@@ -42,3 +42,15 @@ Todo cambio de schema se expresa mediante migraciones y se prueba desde una base
 ## PR
 
 Toda PR funcional queda asociada a una Issue y describe problema, solución, impacto, migraciones, seguridad y tests.
+
+## Herramientas de agente
+
+- **CodeGraph**: grafo de código 100% local expuesto como servidor MCP en `opencode.json`.
+  Requiere el CLI en PATH y un índice por proyecto (`codegraph init -y`, genera `.codegraph/`,
+  ignorado por git). Telemetría desactivada (`codegraph telemetry off`). El servidor MCP se
+  auto-sincroniza al editar archivos; para reindexar a mano: `codegraph sync`.
+- **Ponytail**: skills globales de opencode (cambio mínimo, review y audit). Opcionales y bajo
+  demanda; no sustituyen este AGENTS.md ni el Definition of Done.
+- Evaluados y descartados por ahora: `rtk` (requiere opencode >= 1.18.29 y su filtrado de salida
+  puede ocultar fallos de CI) y `caveman` (el proxy requiere Node >= 22 y su skill solapa con
+  ponytail en reducción de tokens).
