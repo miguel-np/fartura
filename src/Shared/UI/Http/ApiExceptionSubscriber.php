@@ -64,7 +64,7 @@ final class ApiExceptionSubscriber implements EventSubscriberInterface
             foreach ($validationFailure->getViolations() as $violation) {
                 $violations[(string) $violation->getPropertyPath()][] = $this->apiErrorLocalizer->translateValidator(
                     $request,
-                    (string) ($violation->getMessageTemplate() ?? $violation->getMessage()),
+                    (string) $violation->getMessageTemplate(),
                     $violation->getParameters(),
                 );
             }
