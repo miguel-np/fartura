@@ -23,8 +23,11 @@ final class AdminBackofficeUiTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Panel de administración');
         self::assertSelectorExists('.backoffice__stats');
-        self::assertSelectorTextContains('.backoffice__stat-value', '0');
-        self::assertSelectorTextContains('.backoffice__card', 'Gestión editorial');
+        $statValues = $crawler->filter('.backoffice__stat-value');
+        self::assertCount(3, $statValues);
+        self::assertSame('0', trim($statValues->eq(0)->text()));
+        self::assertSame('0', trim($statValues->eq(1)->text()));
+        self::assertAnySelectorTextContains('.backoffice__card', 'Gestión editorial');
     }
 
     public function testAdminCanFilterModerationQueues(): void
