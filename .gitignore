@@ -9,3 +9,7 @@
 .idea/
 .vscode/
 .DS_Store
+.codegraph/
+.deptrac.cache
+/assets/vendor/
+/node_modules/
