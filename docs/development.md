@@ -51,6 +51,7 @@ Toda PR funcional queda asociada a una Issue y describe problema, solución, imp
   auto-sincroniza al editar archivos; para reindexar a mano: `codegraph sync`.
 - **Ponytail**: skills de opencode versionadas en `.opencode/skills/` (cambio mínimo, review y audit).
   Opcionales y bajo demanda; no sustituyen este AGENTS.md ni el Definition of Done.
-- Evaluados y descartados por ahora: `rtk` (requiere opencode >= 1.18.29 y su filtrado de salida
-  puede ocultar fallos de CI) y `caveman` (el proxy requiere Node >= 22 y su skill solapa con
-  ponytail en reducción de tokens).
+- **rtk**: plugin global de opencode que reescribe comandos bash para recortar tokens de salida;
+  falla en abierto si el binario no está en PATH. Requiere opencode >= 1.18.29 y `rtk` en `~/.local/bin`.
+- Evaluado y descartado: `caveman` (el proxy solapa con rtk en compresión de entrada y su skill con
+  Ponytail en reducción de salida).
