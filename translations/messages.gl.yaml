@@ -7,9 +7,6 @@ nav:
   collections: Coleccións
   profile: O meu perfil
   my_recipes: As miñas receitas
-  delete: Eliminar
-  delete_confirm: Queres retirar esta receita? Deixará de ser pública, pero conservarase internamente.
-  recipe_deleted: A receita retirouse e xa non é pública.
   share_recipe: Compartir receita
   create_recipe: Crear
   admin: Administración
@@ -134,6 +131,10 @@ recipe:
 editorial:
   my_recipes: As miñas receitas
   all_recipes: Catálogo de receitas
+  editorial_help: Crea, revisa e publica receitas desde o panel editorial.
+  delete: Retirar
+  delete_confirm: Queres retirar esta receita? Deixará de ser pública, pero conservarase internamente.
+  recipe_deleted: A receita retirouse e xa non é pública.
   new_recipe: Nova receita
   contribution_area: Comunidade
   publish_now: Publicar receita
@@ -224,7 +225,6 @@ admin:
   moderation: Moderación de opinións
   moderation_help: As opinións novas publícanse de inmediato; esta cola só conserva casos pendentes herdados.
   view_moderation_queue: Ver a cola de moderación
-  editorial_help: Crea e publica receitas desde o panel editorial.
   pending_reviews: Opinións pendentes
   back_to_dashboard: Volver ao panel
   no_pending_reviews: Non hai opinións pendentes de moderación.
@@ -262,7 +262,6 @@ admin:
   no_filtered_reviews_help: Axusta o texto ou a valoración e téntao de novo.
   no_filtered_editorial: Non hai receitas que coincidan.
   no_filtered_editorial_help: Proba con outro título, slug ou estado.
-  editorial_help: Crea, revisa e publica receitas desde o panel editorial.
 community:
   favorites_kicker: Gardado
   favorites_intro: Un lugar para recuperar receitas e volver descubrir que queres cociñar.
