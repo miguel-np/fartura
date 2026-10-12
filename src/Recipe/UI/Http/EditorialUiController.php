@@ -48,7 +48,7 @@ final class EditorialUiController extends AbstractController
     {
         $query = trim((string) $request->query->get('q', ''));
         $status = (string) $request->query->get('status', '');
-        $allowedStatuses = array_map(static fn (RecipeStatus $value): string => $value->value, RecipeStatus::cases());
+        $allowedStatuses = array_map(static fn(RecipeStatus $value): string => $value->value, RecipeStatus::cases());
 
         if (!in_array($status, $allowedStatuses, true)) {
             $status = '';

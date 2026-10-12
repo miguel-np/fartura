@@ -29,7 +29,7 @@ final class RecoverPendingMediaCommandTest extends TestCase
         $bus->expects(self::exactly(2))
             ->method('dispatch')
             ->with(self::isInstanceOf(GenerateImageVariantsMessage::class))
-            ->willReturnCallback(static fn (object $message): Envelope => new Envelope($message));
+            ->willReturnCallback(static fn(object $message): Envelope => new Envelope($message));
 
         $tester = new CommandTester(new RecoverPendingMediaCommand($assets, $bus));
         $status = $tester->execute(['--older-than' => 30, '--limit' => 25]);

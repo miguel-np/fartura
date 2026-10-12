@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Translation;
 
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
 use FilesystemIterator;
 use PHPUnit\Framework\TestCase;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 use Symfony\Component\Yaml\Yaml;
 
 final class TranslationCatalogIntegrityTest extends TestCase

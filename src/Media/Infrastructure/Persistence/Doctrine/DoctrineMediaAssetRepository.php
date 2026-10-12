@@ -77,7 +77,7 @@ final readonly class DoctrineMediaAssetRepository implements MediaAssetRepositor
                 'limit' => ParameterType::INTEGER,
             ]);
 
-            return array_map(static fn (mixed $id): string => (string) $id, $ids);
+            return array_map(static fn(mixed $id): string => (string) $id, $ids);
         });
     }
 

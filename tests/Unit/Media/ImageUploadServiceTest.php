@@ -68,7 +68,7 @@ final class ImageUploadServiceTest extends TestCase
         $logger->expects(self::once())->method('error')
             ->with(
                 self::stringContains('eligible for recovery'),
-                self::callback(static fn (array $context): bool => isset($context['asset_id'], $context['exception_class'])),
+                self::callback(static fn(array $context): bool => isset($context['asset_id'], $context['exception_class'])),
             );
 
         $asset = (new ImageUploadService($storage, $repository, $bus, $logger))

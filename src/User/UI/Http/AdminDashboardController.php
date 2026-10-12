@@ -25,7 +25,7 @@ final class AdminDashboardController extends AbstractController
 
         $openReports = array_values(array_filter(
             $reports,
-            static fn (array $report): bool => in_array($report['status'], ['reported', 'reviewing'], true),
+            static fn(array $report): bool => in_array($report['status'], ['reported', 'reviewing'], true),
         ));
 
         return $this->render('admin/dashboard.html.twig', [

@@ -130,7 +130,7 @@ final readonly class DoctrinePublicAuthorRecipesQuery implements PublicAuthorRec
         );
 
         return array_map(
-            static fn (array $row): HomeRecipeCard => new HomeRecipeCard(
+            static fn(array $row): HomeRecipeCard => new HomeRecipeCard(
                 id: (string) $row['id'],
                 slug: (string) $row['slug'],
                 title: (string) $row['title'],
