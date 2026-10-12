@@ -132,7 +132,7 @@ final class TransactionalMailerTest extends TestCase
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects(self::once())->method('error')->with(
             'Transactional email delivery failed.',
-            self::callback(static fn (array $context): bool => isset($context['recipient_hash'], $context['exception']) && !isset($context['message'])),
+            self::callback(static fn(array $context): bool => isset($context['recipient_hash'], $context['exception']) && !isset($context['message'])),
         );
 
         $mailer = new TransactionalMailer(

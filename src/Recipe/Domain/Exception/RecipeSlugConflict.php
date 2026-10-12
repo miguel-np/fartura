@@ -6,6 +6,4 @@ namespace App\Recipe\Domain\Exception;
 
 use InvalidArgumentException;
 
-final class RecipeSlugConflict extends InvalidArgumentException
-{
-}
+final class RecipeSlugConflict extends InvalidArgumentException {}

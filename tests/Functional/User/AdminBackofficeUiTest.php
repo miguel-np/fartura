@@ -87,7 +87,7 @@ final class AdminBackofficeUiTest extends WebTestCase
         self::assertSelectorTextContains('.backoffice__result-count', '1');
     }
 
-    private function createUser(string $email, array $roles): UserRecord
+    private function createUser(string $email, array $roles = []): UserRecord
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $user = new UserRecord(

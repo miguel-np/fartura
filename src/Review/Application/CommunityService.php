@@ -572,7 +572,7 @@ final class CommunityService
     {
         $limit = max(1, min($limit, 500));
 
-        $sql = <<<'SQL'
+        $sql = <<<SQL
             SELECT
                 cr.id,
                 cr.target_type,

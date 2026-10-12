@@ -40,7 +40,7 @@ final class ModerationUiController extends AbstractController
             $haystack = mb_strtolower(implode(' ', [
                 (string) ($review['title'] ?? ''),
                 (string) ($review['slug'] ?? ''),
-                (string) ($review['author_email'] ?? ''),
+                (string) $review['author_email'],
                 (string) ($review['body'] ?? ''),
             ]));
 

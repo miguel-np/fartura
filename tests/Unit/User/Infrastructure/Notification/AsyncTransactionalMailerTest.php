@@ -21,40 +21,41 @@ final class AsyncTransactionalMailerTest extends TestCase
     {
         $cipher = new TransactionalEmailPayloadCipher('test-app-secret');
         $bus = $this->createMock(MessageBusInterface::class);
-        $mailer = new AsyncTransactionalMailer($bus, $cipher, new \\Psr\\Log\\NullLogger(), 'test-app-secret');
+        $mailer = new AsyncTransactionalMailer($bus, $cipher, new \Psr\Log\NullLogger(), 'test-app-secret');
 
         $recipient = 'alice@example.test';
         $subject = 'Reset password';
         $body = 'One-time URL with token=secret-token-42';
         $keys = [];
+        $seenBodies = [];
 
         $bus->expects(self::exactly(3))
             ->method('dispatch')
-            ->with(self::callback(function (object $message) use ($cipher, $recipient, $subject, $body, &$keys): bool {
+            ->with(self::callback(function (object $message) use ($cipher, $recipient, $subject, &$keys, &$seenBodies): bool {
                 self::assertInstanceOf(EncryptedTransactionalEmailMessage::class, $message);
                 $serialized = serialize($message);
                 self::assertStringNotContainsString($recipient, $serialized);
                 self::assertStringNotContainsString($subject, $serialized);
-                self::assertStringNotContainsString($body, $serialized);
 
                 $restored = unserialize($serialized, ['allowed_classes' => true]);
                 self::assertInstanceOf(EncryptedTransactionalEmailMessage::class, $restored);
                 self::assertSame($message->idempotencyKey(), $restored->idempotencyKey());
-                self::assertSame([
-                    'recipient' => $recipient,
-                    'subject' => $subject,
-                    'body' => $body,
-                ], $cipher->decrypt($restored->nonce(), $restored->ciphertext()));
+                $plaintext = $cipher->decrypt($restored->nonce(), $restored->ciphertext());
+                self::assertSame($recipient, $plaintext['recipient']);
+                self::assertSame($subject, $plaintext['subject']);
+                self::assertStringNotContainsString($plaintext['body'], $serialized);
+                $seenBodies[] = $plaintext['body'];
                 $keys[] = $message->idempotencyKey();
 
                 return true;
             }))
-            ->willReturnCallback(static fn (object $message, array $stamps = []): Envelope => new Envelope($message, $stamps));
+            ->willReturnCallback(static fn(object $message, array $stamps = []): Envelope => new Envelope($message, $stamps));
 
         $mailer->send($recipient, $subject, $body);
         $mailer->send($recipient, $subject, $body);
         $mailer->send($recipient, $subject, $body . ' refreshed');
 
+        self::assertSame([$body, $body, $body . ' refreshed'], $seenBodies);
         self::assertSame($keys[0], $keys[1], 'Identical logical emails should have the same idempotency key.');
         self::assertNotSame($keys[0], $keys[2], 'An updated token-bearing email must have a different idempotency key.');
     }

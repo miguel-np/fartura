@@ -81,9 +81,10 @@ final class IdempotencyMiddlewareTest extends TestCase
             ->method('critical')
             ->with(
                 'Messenger job failure state could not be persisted.',
-                self::callback(static fn (array $context): bool
+                self::callback(
+                    static fn(array $context): bool
                     => RuntimeException::class === ($context['exception_class'] ?? null)
-                    && !str_contains((string) json_encode($context), 'database detail')
+                    && !str_contains((string) json_encode($context), 'database detail'),
                 ),
             );
         $logger->expects(self::once())->method('error');
