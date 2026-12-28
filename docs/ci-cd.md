@@ -8,10 +8,10 @@ CI runs on pull requests, pushes to `main` and manual dispatch. The four jobs ru
 | --- | --- |
 | Repository checks | GitHub Actions workflow linting with actionlint, Git history scanning with Gitleaks, CSS contracts, observability scripts and the legacy domain guard. |
 | PHP quality and database tests | Composer lockfile validation and audit, clean dependency installation, Symfony linting, Doctrine mapping, fresh migrations, a legacy schema upgrade, a PostgreSQL backup and restore drill, PHP-CS-Fixer, PHPStan, PHPUnit and Deptrac. |
-| Browser tests | Locked npm install and audit, clean PostgreSQL and Redis services, dedicated browser fixtures, compiled AssetMapper resources and one Playwright run of the full suite. |
+| Browser tests | Locked npm install and audit, clean PostgreSQL and Redis services, dedicated users and a published recipe fixture, compiled AssetMapper resources and one Playwright run of the full suite. |
 | Production image and smoke test | Production Compose validation, image build, Trivy audit for fixable HIGH and CRITICAL OS and library vulnerabilities, full stack startup, checks through Caddy for `/health/ready` and the homepage, and a shared runtime probe. |
 
-Failed browser and production runs publish diagnostics when artifact storage is available and retain them for seven days. The production job also prints service status and recent logs. An artifact upload error does not change the result of the underlying checks.
+Failed browser and production runs publish diagnostics when artifact storage is available and retain them for seven days. The production job also prints service status and recent logs. Artifact upload errors appear as warnings alongside the primary job failure.
 
 Use the **CI** workflow's **Run workflow** control on `main` to verify its current HEAD on demand. Check the run's commit SHA and the result of `quality` when recording release evidence.
 

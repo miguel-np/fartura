@@ -132,6 +132,7 @@ jobs:
           composer audit --locked --no-interaction
 
       - name: Install PHP dependencies
+        id: php-dependencies
         run: |
           touch .env
           composer install --no-interaction --prefer-dist --no-progress
@@ -209,6 +210,7 @@ jobs:
         run: composer test
 
       - name: Deptrac
+        if: ${{ !cancelled() && steps.php-dependencies.outcome == 'success' }}
         run: composer architecture
 
   browser:
