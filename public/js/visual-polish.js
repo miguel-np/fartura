@@ -42,7 +42,7 @@
     element.classList.add('reveal-on-scroll', 'reveal-delay-' + Math.min(index, 8));
   });
 
-  if (!('IntersectionObserver' in window)) {
+  if (typeof window.IntersectionObserver !== 'function') {
     elements.forEach((element) => element.classList.add('is-visible'));
     return;
   }

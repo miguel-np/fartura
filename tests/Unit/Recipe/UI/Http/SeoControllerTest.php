@@ -21,6 +21,7 @@ final class SeoControllerTest extends TestCase
             ->method('countPublished')
             ->willReturn(1_250_000_000);
         $urls = $this->createMock(UrlGeneratorInterface::class);
+        $urls->expects(self::never())->method('generate');
 
         $controller = new SeoController($localizations, $urls);
 

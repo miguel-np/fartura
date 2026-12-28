@@ -218,6 +218,16 @@ pre {
 }
 
 @media (max-width: 640px) {
+  .site-nav__row > .brand {
+    flex: 1 1 0;
+    min-inline-size: 0;
+  }
+
+  .site-nav__row > .nav-utility {
+    flex: 0 0 auto;
+    max-inline-size: 100%;
+  }
+
   main,
   .site-nav {
     width: min(100% - 1rem, var(--max-content));

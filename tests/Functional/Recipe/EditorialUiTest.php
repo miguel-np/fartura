@@ -26,6 +26,13 @@ final class EditorialUiTest extends FunctionalWebTestCase
         $crawler = $client->request('GET', '/es/editor/recetas/nueva');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Nueva receta', $crawler->filterXPath('//h1')->text());
+        $nonce = $crawler->filter('script[type="importmap"]')->attr('nonce');
+        self::assertNotNull($nonce);
+        self::assertMatchesRegularExpression('/^[A-Za-z0-9+\/]{32}$/D', $nonce);
+        self::assertStringContainsString("'nonce-" . $nonce . "'", (string) $client->getResponse()->headers->get('Content-Security-Policy'));
+        self::assertStringNotContainsString("'unsafe-inline'", (string) $client->getResponse()->headers->get('Content-Security-Policy'));
+        $crawler = $client->request('GET', '/es/editor/recetas/nueva');
+        self::assertNotSame($nonce, $crawler->filter('script[type="importmap"]')->attr('nonce'));
 
         $title = 'Empanada ' . bin2hex(random_bytes(4));
         $form = $crawler->selectButton('Guardar borrador')->form();

@@ -37,7 +37,7 @@ final class SessionRevocationSubscriberTest extends TestCase
         $request = Request::create('/admin');
         $request->setSession($session);
 
-        $token = $this->createMock(TokenInterface::class);
+        $token = $this->createStub(TokenInterface::class);
         $token->method('getUser')->willReturn($user);
 
         $tokenStorage = $this->createMock(TokenStorageInterface::class);
@@ -58,7 +58,7 @@ final class SessionRevocationSubscriberTest extends TestCase
 
         $sessionRegistry->expects(self::once())
             ->method('revoke')
-            ->with($user->getUserId(), self::isType('string'));
+            ->with($user->getUserId(), self::isString());
 
         $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
         $urlGenerator->method('generate')->with('app_login')->willReturn('/login');
@@ -67,11 +67,11 @@ final class SessionRevocationSubscriberTest extends TestCase
             $entityManager,
             $tokenStorage,
             $urlGenerator,
-            $this->createMock(\Psr\Log\LoggerInterface::class),
+            $this->createStub(\Psr\Log\LoggerInterface::class),
             $sessionRegistry,
         );
         $event = new ResponseEvent(
-            $this->createMock(HttpKernelInterface::class),
+            $this->createStub(HttpKernelInterface::class),
             $request,
             HttpKernelInterface::MAIN_REQUEST,
             new Response(),

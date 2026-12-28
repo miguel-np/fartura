@@ -130,8 +130,8 @@ test.describe('cross-surface quality evidence', () => {
     test.skip(!editorEmail || !editorPassword, 'Configure E2E_EDITOR_EMAIL and E2E_EDITOR_PASSWORD for an isolated editor fixture.');
     await login(page, editorEmail, editorPassword);
     const surfaces = [
-      { key: 'editorial-list', path: '/editor/recetas' },
-      { key: 'editorial-create', path: '/editor/recetas/nueva' },
+      { key: 'editorial-list', path: '/es/editor/recetas' },
+      { key: 'editorial-create', path: '/es/editor/recetas/nueva' },
     ];
     for (const surface of surfaces) {
       for (const viewport of fullViewports) {

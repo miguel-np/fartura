@@ -18,10 +18,8 @@ async function createPublishedRecipe(page) {
   await loginAsEditor(page);
   const suffix = Date.now().toString();
   const title = `Rendimiento E2E ${suffix}`;
-  const slug = `rendimiento-e2e-${suffix}`;
   await page.goto('/editor/recetas/nueva');
   await page.getByRole('textbox', { name: 'Título', exact: true }).fill(title);
-  await page.getByRole('textbox', { name: /Slug/ }).fill(slug);
   await page.locator('input[name="ingredients[0][reference]"]').fill('harina');
   await page.locator('input[name="ingredients[0][quantity]"]').fill('500');
   await page.locator('input[name="ingredients[0][unit]"]').fill('g');
@@ -35,10 +33,12 @@ async function createPublishedRecipe(page) {
   const publishedRow = page.getByRole('row').filter({ hasText: title });
   await publishedRow.getByRole('button', { name: 'Publicar' }).click();
   await page.waitForURL('**/editor/recetas');
+  const recipeLink = await publishedRow.getByRole('link', { name: 'Ver pública' }).getAttribute('href');
+  expect(recipeLink).toMatch(/^\/es\/recetas\/[^/]+$/);
   await page.locator('.account-menu-trigger').click();
   await page.locator('.account-menu-panel').getByRole('link', { name: 'Salir', exact: true }).click();
   await page.waitForURL('**/');
-  return { title, slug };
+  return { title, path: recipeLink };
 }
 
 async function measurePage(page, path) {
@@ -102,9 +102,9 @@ async function measurePage(page, path) {
 test('public performance budgets cover home, search and recipe', async ({ page }) => {
   const recipe = await createPublishedRecipe(page);
   const measurements = {};
-  for (const path of ['/', '/buscar?q=rendimiento', `/receitas/${recipe.slug}`]) {
+  for (const path of ['/', '/buscar?q=rendimiento', recipe.path]) {
     measurements[path] = await measurePage(page, path);
-    const allowedJs = ['/js/recipe-search.js', '/js/recipe-actions.js', '/js/recipe-cooking.js', '/js/product-analytics.js'];
+    const allowedJs = ['/js/recipe-search.js', '/js/recipe-actions.js', '/js/recipe-cooking.js', '/js/product-analytics.js', '/js/visual-polish.js'];
     const unexpectedJs = measurements[path].jsResources.filter(
       (resource) => !allowedJs.some((allowed) => resource.endsWith(allowed)),
     );

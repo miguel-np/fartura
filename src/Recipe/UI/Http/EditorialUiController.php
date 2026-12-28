@@ -93,6 +93,7 @@ final class EditorialUiController extends AbstractController
     #[Route(path: ['es' => '/es/editor/recetas/nueva', 'gl' => '/gl/editor/receitas/nova'], name: 'editorial_recipe_new', methods: ['GET', 'POST'])]
     public function new(Request $request, #[CurrentUser] PublicProfileUserInterface $user): Response
     {
+        $request->attributes->set('fartura_editorial_nonce', base64_encode(random_bytes(24)));
         if (!$request->isMethod('POST')) {
             return $this->render('editorial/new.html.twig', ['errors' => [], 'old' => []]);
         }
@@ -143,6 +144,7 @@ final class EditorialUiController extends AbstractController
     #[Route(path: ['es' => '/es/editor/recetas/{id}/editar', 'gl' => '/gl/editor/receitas/{id}/editar'], name: 'editorial_recipe_edit', methods: ['GET', 'POST'])]
     public function edit(string $id, Request $request, #[CurrentUser] PublicProfileUserInterface $user): Response
     {
+        $request->attributes->set('fartura_editorial_nonce', base64_encode(random_bytes(24)));
         try {
             $recipe = $this->recipes->get(RecipeId::fromString($id));
         } catch (InvalidArgumentException) {

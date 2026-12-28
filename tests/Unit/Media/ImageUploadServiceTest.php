@@ -42,7 +42,7 @@ final class ImageUploadServiceTest extends TestCase
             ->with(self::isInstanceOf(\App\Media\Application\GenerateImageVariantsMessage::class))
             ->willReturn(new Envelope(new \App\Media\Application\GenerateImageVariantsMessage('probe')));
 
-        $service = new ImageUploadService($storage, $repository, $bus, $this->createMock(LoggerInterface::class));
+        $service = new ImageUploadService($storage, $repository, $bus, $this->createStub(LoggerInterface::class));
         $asset = $service->store($contents, 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa');
 
         self::assertSame('pending', $asset->status()->value);
@@ -96,7 +96,7 @@ final class ImageUploadServiceTest extends TestCase
             $storage,
             $repository,
             $bus,
-            $this->createMock(LoggerInterface::class),
+            $this->createStub(LoggerInterface::class),
         );
 
         $this->expectException(RuntimeException::class);
@@ -105,12 +105,14 @@ final class ImageUploadServiceTest extends TestCase
 
     public function testRejectsUnsupportedContent(): void
     {
-        $service = new ImageUploadService(
-            $this->createMock(ObjectStorage::class),
-            $this->createMock(MediaAssetRepository::class),
-            $this->createMock(MessageBusInterface::class),
-            $this->createMock(LoggerInterface::class),
-        );
+        $storage = $this->createMock(ObjectStorage::class);
+        $storage->expects(self::never())->method('putPrivate');
+        $repository = $this->createMock(MediaAssetRepository::class);
+        $repository->expects(self::never())->method('save');
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects(self::never())->method('dispatch');
+
+        $service = new ImageUploadService($storage, $repository, $bus, $this->createStub(LoggerInterface::class));
 
         $this->expectException(\InvalidArgumentException::class);
         $service->store('not an image', 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa');

@@ -175,7 +175,7 @@ test('offline state is announced and cleared when connection returns', async ({ 
 
   await page.context().setOffline(true);
   await expect(networkStatus).toBeVisible();
-  await expect(networkStatus).toContainText(/Sin conexión|Sen conexión/);
+  await expect(networkStatus).toContainText(/no hay conexión|non hai conexión/);
 
   await page.context().setOffline(false);
   await expect(networkStatus).toContainText(/Conexión restaurada/);

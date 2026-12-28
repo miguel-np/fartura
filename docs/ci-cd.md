@@ -13,7 +13,7 @@ CI runs on pull requests, pushes to `main`, manual dispatch and a weekly securit
 
 PHP publishes coverage and JUnit reports. Failed browser and production runs publish diagnostics when artifact storage is available and retain them for seven days. The production job also prints service status and recent logs. Artifact upload errors appear as warnings alongside the primary job failure.
 
-Node is pinned by `.node-version`; install exactly the locked tools with `npm ci`. Run `npm run lint:js`, `npm run lint:css`, and `npm run test:ci-contracts` locally. JavaScript complexity, nesting and function-length budgets bound new code; the broader limit for serial browser fixtures accommodates their existing multi-step journeys. PHP coverage must be measured on the full suite before setting a representative regression threshold. Deptrac enforces module dependencies; SOLID and Clean Code design decisions also require code review, not just numerical metrics.
+Node is pinned by `.node-version`; install exactly the locked tools with `npm ci`. Run `npm run lint:js`, `npm run lint:css`, and `npm run test:ci-contracts` locally. JavaScript complexity, nesting and function-length budgets bound new code; the broader limit for serial browser fixtures accommodates their existing multi-step journeys. The PHP line-coverage gate requires at least 71.5% of executable statements on the full suite (measured 71.98%); review and raise the threshold as coverage improves. Deptrac enforces module dependencies; SOLID and Clean Code design decisions also require code review, not just numerical metrics.
 
 For local browser tests, run `php tests/E2E/prepare.php` with `APP_ENV=test` and an isolated, migrated database.
 

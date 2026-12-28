@@ -72,7 +72,7 @@
   });
 
   const impressionElements = document.querySelectorAll('[data-analytics-impression]');
-  if ('IntersectionObserver' in window) {
+  if (typeof window.IntersectionObserver === 'function') {
     const observer = new IntersectionObserver((entries, instance) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting || entry.target.dataset.analyticsImpressionSent === 'true') return;

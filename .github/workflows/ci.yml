@@ -73,6 +73,7 @@ jobs:
           npm run lint:js
           npm run lint:css
           npm run test:ci-contracts
+          python3 -m unittest discover -s scripts -p 'test_*.py'
 
       - name: Audit locked Node dependencies
         run: npm audit --audit-level=low
@@ -229,7 +230,7 @@ jobs:
         run: |
           mkdir -p var/ci
           vendor/bin/phpunit --coverage-clover var/ci/coverage.xml --coverage-text --log-junit var/ci/phpunit.xml
-          test -s var/ci/coverage.xml
+          python3 scripts/check_php_coverage.py var/ci/coverage.xml
           test -s var/ci/phpunit.xml
 
       - name: Upload PHP quality reports

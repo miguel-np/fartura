@@ -182,6 +182,7 @@ body.cooking-mode {
 }
 
 body.cooking-mode .site-header,
+body.cooking-mode .mobile-nav,
 body.cooking-mode .site-footer {
   display: none;
 }
