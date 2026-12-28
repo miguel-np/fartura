@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\User;
 
+use App\Tests\Support\FunctionalWebTestCase;
 use App\Tests\Support\InMemoryMailer;
 use App\User\Application\Notification\Mailer;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Uid\Uuid;
 
-final class RegistrationTest extends WebTestCase
+final class RegistrationTest extends FunctionalWebTestCase
 {
     public function testRegistrationFormIsRendered(): void
     {
@@ -73,10 +73,13 @@ final class RegistrationTest extends WebTestCase
         self::assertStringContainsString('12 caracteres', (string) $client->getResponse()->getContent());
     }
 
-    public function testRegistrationRejectsDuplicateEmail(): void
+    public function testRegistrationKeepsDuplicateEmailResponseGeneric(): void
     {
         $client = static::createClient();
         $client->disableReboot();
+        $mailer = static::getContainer()->get(Mailer::class);
+        self::assertInstanceOf(InMemoryMailer::class, $mailer);
+        $mailer->reset();
         $email = 'duplicate-' . bin2hex(random_bytes(4)) . '@example.test';
 
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
@@ -93,6 +96,9 @@ final class RegistrationTest extends WebTestCase
 
         $client->submit($form);
 
-        self::assertResponseStatusCodeSame(409);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Comprueba tu correo');
+        self::assertSame([], $mailer->messages());
+        self::assertSame(1, $entityManager->getRepository(UserRecord::class)->count(['email' => $email]));
     }
 }

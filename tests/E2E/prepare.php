@@ -2,10 +2,20 @@
 
 declare(strict_types=1);
 
+use App\Kernel;
+use App\Recipe\Application\RecipeVersionFactory;
+use App\Recipe\Domain\Model\Recipe;
+use App\Recipe\Domain\Model\RecipeId;
+use App\Recipe\Domain\Model\Slug;
+use App\Recipe\Domain\Repository\RecipeRepository;
 use Doctrine\DBAL\DriverManager;
 use Symfony\Component\Uid\Uuid;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
+
+if ('test' !== getenv('APP_ENV')) {
+    throw new RuntimeException('Run the browser fixtures with APP_ENV=test.');
+}
 
 $databaseUrl = getenv('DATABASE_URL') ?: throw new RuntimeException('DATABASE_URL is required.');
 $parts = parse_url($databaseUrl);
@@ -33,7 +43,7 @@ $encryptedTotp = [
 ];
 
 $users = [
-    [
+    'editor' => [
         'email' => getenv('E2E_EDITOR_EMAIL') ?: 'e2e-editor@example.test',
         'password' => getenv('E2E_EDITOR_PASSWORD') ?: 'E2eEditor!123456',
         'roles' => ['ROLE_EDITOR'],
@@ -41,7 +51,7 @@ $users = [
         'two_factor_recovery_codes' => [],
         'two_factor_enabled' => false,
     ],
-    [
+    'community' => [
         'email' => getenv('E2E_COMMUNITY_EMAIL') ?: 'e2e-community@example.test',
         'password' => getenv('E2E_COMMUNITY_PASSWORD') ?: 'E2eCommunity!123456',
         'roles' => [],
@@ -49,7 +59,7 @@ $users = [
         'two_factor_recovery_codes' => [],
         'two_factor_enabled' => false,
     ],
-    [
+    'admin' => [
         'email' => getenv('E2E_ADMIN_EMAIL') ?: 'e2e-admin@example.test',
         'password' => getenv('E2E_ADMIN_PASSWORD') ?: 'E2eAdmin!123456',
         'roles' => ['ROLE_ADMIN'],
@@ -59,19 +69,66 @@ $users = [
     ],
 ];
 
-foreach ($users as $fixture) {
+// Match the CI serial suite's three attempts without sharing limiter keys or mutable state.
+foreach (['editor' => 'editor', 'author' => 'community', 'reviewer' => 'community', 'admin' => 'admin'] as $actor => $role) {
+    for ($retry = 0; $retry < 3; ++$retry) {
+        $fixture = $users[$role];
+        $at = strrpos($fixture['email'], '@');
+        if (false === $at) {
+            throw new RuntimeException('Invalid fixture email.');
+        }
+        $fixture['email'] = substr($fixture['email'], 0, $at) . '+serial-' . $actor . '-' . $retry . substr($fixture['email'], $at);
+        $users['serial-' . $actor . '-' . $retry] = $fixture;
+    }
+}
+
+$fixtureUserIds = [];
+foreach ($users as $role => $fixture) {
     $email = mb_strtolower($fixture['email']);
-    $connection->executeStatement('DELETE FROM app_user WHERE email = :email', ['email' => $email]);
-    $connection->insert('app_user', [
-        'id' => Uuid::v7()->toRfc4122(),
+    $userId = $connection->fetchOne('SELECT id FROM app_user WHERE email = ?', [$email]);
+    $user = [
         'email' => $email,
         'password_hash' => password_hash($fixture['password'], PASSWORD_BCRYPT),
         'roles' => json_encode(array_values(array_unique(array_merge(['ROLE_USER'], $fixture['roles']))), JSON_THROW_ON_ERROR),
         'is_active' => true,
+        'email_verified_at' => gmdate('Y-m-d H:i:s'),
         'two_factor_secret' => null === $fixture['two_factor_secret'] ? null : json_encode($fixture['two_factor_secret'], JSON_THROW_ON_ERROR),
         'two_factor_recovery_codes' => json_encode($fixture['two_factor_recovery_codes'], JSON_THROW_ON_ERROR),
         'two_factor_enabled' => $fixture['two_factor_enabled'] ? 1 : 0,
-    ]);
+    ];
+
+    if (false === $userId) {
+        $userId = Uuid::v7()->toRfc4122();
+        $connection->insert('app_user', ['id' => $userId] + $user);
+    } else {
+        $connection->update('app_user', $user, ['id' => $userId]);
+    }
+
+    $fixtureUserIds[$role] = (string) $userId;
 }
 
 $connection->close();
+
+$kernel = new Kernel('test', false);
+$kernel->boot();
+$recipes = $kernel->getContainer()->get('test.service_container')->get(RecipeRepository::class);
+
+$recipeId = RecipeId::fromString('00000000-0000-7000-8000-000000000001');
+if (null === $recipes->get($recipeId)) {
+    $version = (new RecipeVersionFactory())->draftVersion([
+        'title' => 'Tortilla de patatas para pruebas de navegador',
+        'ingredients' => [['reference' => 'patata', 'quantity' => '500', 'unit' => 'g']],
+        'steps' => [['instruction' => 'Cocer las patatas hasta que estén tiernas.']],
+    ]);
+
+    $recipe = Recipe::create(
+        $recipeId,
+        Slug::fromString('tortilla-e2e'),
+        $fixtureUserIds['editor'],
+        $version,
+    );
+    $recipe->publishVersion(1);
+    $recipes->publish($recipe, 1, 'es');
+}
+
+$kernel->shutdown();

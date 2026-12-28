@@ -43,6 +43,7 @@ final class RecoverPendingMediaCommandTest extends TestCase
         $assets = $this->createMock(MediaAssetRepository::class);
         $assets->expects(self::never())->method('claimStalePendingIds');
         $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects(self::never())->method('dispatch');
 
         $tester = new CommandTester(new RecoverPendingMediaCommand($assets, $bus));
         $status = $tester->execute(['--older-than' => 0, '--limit' => 25]);

@@ -6,7 +6,7 @@ module.exports = defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: 1,
-  reporter: process.env.CI ? [['line'], ['html', { outputFolder: 'playwright-report', open: 'never' }]] : 'list',
+  reporter: process.env.CI ? [['line'], ['html', { outputFolder: 'playwright-report', open: 'never' }], ['./scripts/playwright-ci-reporter.cjs']] : 'list',
   use: {
     baseURL: process.env.BASE_URL || 'http://127.0.0.1:8000',
     trace: 'retain-on-failure',

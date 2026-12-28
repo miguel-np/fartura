@@ -53,7 +53,7 @@ final class IdempotencyMiddlewareTest extends TestCase
         $next = $this->createMock(MiddlewareInterface::class);
         $next->expects(self::once())->method('handle')->willThrowException($exception);
         $stack = $this->createMock(StackInterface::class);
-        $stack->method('next')->willReturn($next);
+        $stack->expects(self::once())->method('next')->willReturn($next);
 
         $middleware = new IdempotencyMiddleware($store, $logger);
         $envelope = (new Envelope($message))->with(new ReceivedStamp('async'));
@@ -73,8 +73,8 @@ final class IdempotencyMiddlewareTest extends TestCase
         $exception = new RuntimeException('sensitive failure text');
 
         $store = $this->createMock(IdempotencyStore::class);
-        $store->method('claim')->willReturn(new IdempotencyClaim('correlation-id', 'attempt-id', 1));
-        $store->method('fail')->willThrowException(new RuntimeException('database detail with credentials'));
+        $store->expects(self::once())->method('claim')->willReturn(new IdempotencyClaim('correlation-id', 'attempt-id', 1));
+        $store->expects(self::once())->method('fail')->willThrowException(new RuntimeException('database detail with credentials'));
 
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects(self::once())
@@ -90,9 +90,9 @@ final class IdempotencyMiddlewareTest extends TestCase
         $logger->expects(self::once())->method('error');
 
         $next = $this->createMock(MiddlewareInterface::class);
-        $next->method('handle')->willThrowException($exception);
+        $next->expects(self::once())->method('handle')->willThrowException($exception);
         $stack = $this->createMock(StackInterface::class);
-        $stack->method('next')->willReturn($next);
+        $stack->expects(self::once())->method('next')->willReturn($next);
 
         try {
             (new IdempotencyMiddleware($store, $logger))->handle(

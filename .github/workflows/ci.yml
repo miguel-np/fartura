@@ -4,22 +4,104 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 5 * * 1'
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  AWS_REGION: auto
+  AWS_ENDPOINT_URL: https://ci.invalid.r2.cloudflarestorage.com
+  AWS_S3_BUCKET: fartura-ci-media
+  AWS_ACCESS_KEY_ID: ci-access-key
+  AWS_SECRET_ACCESS_KEY: ci-secret-key
+  MAILER_MODE: php_mail
+  MAILER_FROM: no-reply@localhost
+  FARTURA_METRICS_TOKEN: ci-metrics-token
+
 jobs:
-  quality:
+  repository:
+    name: Repository checks
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Validate GitHub Actions workflows
+        run: |
+          archive="$RUNNER_TEMP/actionlint_1.7.12_linux_amd64.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz" \
+            -o "$archive"
+          printf '%s  %s\n' '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8' "$archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint"
+
+      - name: Scan Git history for leaked secrets
+        run: |
+          archive="$RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz" \
+            -o "$archive"
+          printf '%s  %s\n' '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb' "$archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner "$GITHUB_WORKSPACE"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version-file: '.node-version'
+
+      - name: Install locked frontend tooling
+        run: npm ci --no-audit --no-fund --ignore-scripts
+
+      - name: Lint JavaScript and CSS
+        run: |
+          npm run lint:js
+          npm run lint:css
+          npm run test:ci-contracts
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+
+      - name: Audit locked Node dependencies
+        run: npm audit --audit-level=low
+
+      - name: Validate CSS contracts
+        run: npm run check:css-contracts
+
+      - name: Validate observability shell contracts
+        run: |
+          for script in ops/*.sh docker/*.sh tests/Ops/*.sh; do
+            sh -n "$script"
+          done
+          sh tests/Ops/observability-metrics.test.sh
+
+      - name: Legacy domain guard
+        run: make legacy-guard
+
+  php:
+    name: PHP quality and database tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     env:
-      AWS_REGION: auto
-      AWS_ENDPOINT_URL: https://ci.invalid.r2.cloudflarestorage.com
-      AWS_S3_BUCKET: fartura-ci-media
-      AWS_ACCESS_KEY_ID: ci-access-key
-      AWS_SECRET_ACCESS_KEY: ci-secret-key
-      MAILER_MODE: php_mail
-      MAILER_FROM: no-reply@localhost
-      FARTURA_METRICS_TOKEN: ci-metrics-token
+      APP_ENV: test
+      APP_DEBUG: '0'
+      APP_SECRET: ci-fixture-secret
+      DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8
+      REDIS_URL: redis://127.0.0.1:6379
+      MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
 
     services:
       postgres:
@@ -49,77 +131,51 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Validate CSS contracts
-        run: npm run check:css-contracts
-
-      - name: Scan for leaked secrets
-        run: |
-          curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o /tmp/gitleaks.tar.gz
-          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
-          /tmp/gitleaks detect --source "$GITHUB_WORKSPACE" --redact --no-banner
-
-      - name: Validate observability shell contracts
-        run: |
-          sh -n ops/monitor-production.sh
-          sh -n ops/check-observability-metrics.sh
-          sh -n ops/verify-observability.sh
-          sh -n ops/validate-local.sh
-          sh tests/Ops/observability-metrics.test.sh
-
-      - name: Setup PHP
+      - name: Set up PHP
         uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
         with:
           php-version: '8.3'
           extensions: gd, intl, pdo_pgsql, redis
           tools: composer:v2
-          coverage: none
+          coverage: xdebug
 
-      - name: Validate Composer
-        run: composer validate --strict --no-check-publish
+      - name: Validate and audit locked PHP dependencies
+        run: |
+          composer validate --strict --no-check-publish
+          composer audit --locked --no-interaction
 
-      - name: Install dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
-
-      - name: Audit dependencies
-        run: composer audit --no-interaction
+      - name: Install PHP dependencies
+        id: php-dependencies
+        run: |
+          touch .env
+          composer install --no-interaction --prefer-dist --no-progress
 
       - name: Lint configuration
-        env:
-          DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8
-          REDIS_URL: redis://127.0.0.1:6379
-          MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
-          APP_SECRET: ci-secret
         run: |
-          php bin/console lint:yaml config
+          find src config migrations tests bin -type f -name '*.php' -print0 | xargs -0 -r -n 1 php -l
+          php -l bin/console
+          php bin/console lint:yaml config translations
           php bin/console lint:twig templates
           php bin/console lint:container
+          APP_ENV=prod php bin/console lint:container
 
-      - name: Migrate database
-        env:
-          DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8
-          REDIS_URL: redis://127.0.0.1:6379
-          MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
-          APP_SECRET: ci-secret
-        run: php bin/console doctrine:migrations:migrate --no-interaction
+      - name: Migrate a fresh database and validate Doctrine mapping
+        run: |
+          php bin/console doctrine:migrations:migrate --no-interaction
+          php bin/console doctrine:schema:validate --skip-sync
 
-
-      - name: Test upgrade from the previous production schema
+      - name: Test upgrade from the pre-runtime schema
         env:
           PGPASSWORD: fartura
           DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura_upgrade?serverVersion=17&charset=utf8
-          REDIS_URL: redis://127.0.0.1:6379
-          MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
-          APP_SECRET: ci-secret
-          APP_ENV: test
-        shell: bash
         run: |
           set -euo pipefail
           psql -h 127.0.0.1 -U fartura -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS fartura_upgrade"
           psql -h 127.0.0.1 -U fartura -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE fartura_upgrade OWNER fartura"
           cleanup() {
-            psql -h 127.0.0.1 -U fartura -d postgres -v ON_ERROR_STOP=0 -c "DROP DATABASE IF EXISTS fartura_upgrade" >/dev/null || true
+            psql -h 127.0.0.1 -U fartura -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS fartura_upgrade" >/dev/null || true
           }
           trap cleanup EXIT
 
@@ -144,158 +200,176 @@ jobs:
 
           php bin/console doctrine:migrations:migrate --no-interaction
 
-          migrated_author="$(psql -h 127.0.0.1 -U fartura -d fartura_upgrade -At -c "SELECT author_id::text FROM recipe WHERE id = '00000000-0000-7000-8000-000000000002'")"
+          migrated_author="$(psql -h 127.0.0.1 -U fartura -d fartura_upgrade -v ON_ERROR_STOP=1 -At -c "SELECT author_id::text FROM recipe WHERE id = '00000000-0000-7000-8000-000000000002'")"
           test "$migrated_author" = "00000000-0000-7000-8000-000000000001"
 
-          migrated_translation="$(psql -h 127.0.0.1 -U fartura -d fartura_upgrade -At -c "SELECT title || ':' || locale || ':' || is_published FROM recipe_localization WHERE recipe_id = '00000000-0000-7000-8000-000000000002' LIMIT 1")"
+          migrated_translation="$(psql -h 127.0.0.1 -U fartura -d fartura_upgrade -v ON_ERROR_STOP=1 -At -c "SELECT title || ':' || locale || ':' || is_published FROM recipe_localization WHERE recipe_id = '00000000-0000-7000-8000-000000000002'")"
           test "$migrated_translation" = "Empanada legado:es:true"
 
-          migrated_slug="$(psql -h 127.0.0.1 -U fartura -d fartura_upgrade -At -c "SELECT slug || ':' || locale || ':' || is_current FROM recipe_localized_slug WHERE recipe_id = '00000000-0000-7000-8000-000000000002' LIMIT 1")"
+          migrated_slug="$(psql -h 127.0.0.1 -U fartura -d fartura_upgrade -v ON_ERROR_STOP=1 -At -c "SELECT slug || ':' || locale || ':' || is_current FROM recipe_localized_slug WHERE recipe_id = '00000000-0000-7000-8000-000000000002'")"
           test "$migrated_slug" = "legacy-ci-recipe:es:true"
-
 
       - name: Backup and restore drill
         env:
-          PGPASSWORD: fartura
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: |
-          docker run --rm --network host -e PGPASSWORD=fartura postgres:17-alpine \
-            pg_dump -h 127.0.0.1 -U fartura -d fartura --format=custom --no-owner --no-acl \
-            > /tmp/fartura-ci.dump
-          sh ops/restore-drill.sh /tmp/fartura-ci.dump
-          rm -f /tmp/fartura-ci.dump
-
-      - name: Validate Doctrine mapping
-        env:
-          DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8
-          REDIS_URL: redis://127.0.0.1:6379
-          MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
-          APP_SECRET: ci-secret
-        run: php bin/console doctrine:schema:validate --skip-sync
-
-      - name: Legacy domain guard
-        run: |
-          if grep -RniE 'FIRMS|PostGIS|lumes_galicia|CitizenReport|FireDetection' src config templates composer.json 2>/dev/null; then
-            echo 'Legacy Lumes Galicia references detected in runtime/configuration.'
-            exit 1
-          fi
+          dump="$(mktemp "$RUNNER_TEMP/fartura-ci.XXXXXX")"
+          trap 'rm -f "$dump"' EXIT
+          docker exec "$POSTGRES_CONTAINER" pg_dump -U fartura -d fartura --format=custom --no-owner --no-acl > "$dump"
+          sh ops/restore-drill.sh "$dump"
 
       - name: PHP-CS-Fixer
-        run: vendor/bin/php-cs-fixer fix --dry-run --diff
+        run: composer cs
 
       - name: PHPStan
-        run: vendor/bin/phpstan analyse
+        run: composer stan
 
-      - name: PHPUnit
+      - name: PHPUnit with coverage
         env:
-          APP_ENV: test
-          DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8
-          REDIS_URL: redis://127.0.0.1:6379
-          MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
-          APP_SECRET: ci-secret
-        run: vendor/bin/phpunit
-
-
-      - name: Deptrac
-        run: vendor/bin/deptrac analyse --config-file=deptrac.yaml
-
-      - name: Setup Node.js for browser tests
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-        with:
-          node-version: '22'
-
-      - name: Install browser test dependencies
-        run: npm install --no-audit --no-fund
-
-      - name: Audit Node dependencies
-        run: npm audit --audit-level=high
-
-      - name: Install Chromium for browser tests
-        run: npx playwright install --with-deps chromium
-
-      - name: Prepare browser test users
-        env:
-          DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8
-          REDIS_URL: redis://127.0.0.1:6379
-          MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
-          APP_SECRET: ci-secret
-          APP_ENV: test
-          E2E_EDITOR_EMAIL: e2e-editor@example.test
-          E2E_EDITOR_PASSWORD: E2eEditor!123456
-          E2E_COMMUNITY_EMAIL: e2e-community@example.test
-          E2E_COMMUNITY_PASSWORD: E2eCommunity!123456
-          E2E_ADMIN_EMAIL: e2e-admin@example.test
-          E2E_ADMIN_PASSWORD: E2eAdmin!123456
-        run: php tests/E2E/prepare.php
-
-      - name: Start application for browser tests
-        env:
-          DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8
-          REDIS_URL: redis://127.0.0.1:6379
-          MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
-          APP_SECRET: ci-secret
-          APP_ENV: test
-        shell: bash
+          XDEBUG_MODE: coverage
         run: |
-          set -euo pipefail
-          cat > .env <<EOF
-          APP_ENV=test
-          APP_DEBUG=0
-          APP_SECRET=ci-secret
-          DATABASE_URL=$DATABASE_URL
-          REDIS_URL=$REDIS_URL
-          MESSENGER_TRANSPORT_DSN=$MESSENGER_TRANSPORT_DSN
-          EOF
-          nohup php -S 127.0.0.1:8000 -t public public/index.php >/tmp/fartura-e2e.log 2>&1 &
-          echo $! >/tmp/fartura-e2e.pid
-          for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8000/login >/dev/null; then
-              exit 0
-            fi
-            sleep 1
-          done
-          cat /tmp/fartura-e2e.log
-          exit 1
+          mkdir -p var/ci
+          vendor/bin/phpunit --coverage-clover var/ci/coverage.xml --coverage-text --log-junit var/ci/phpunit.xml
+          python3 scripts/check_php_coverage.py var/ci/coverage.xml
+          test -s var/ci/phpunit.xml
 
-      - name: Browser accessibility and responsive tests
-        env:
-          BASE_URL: http://127.0.0.1:8000
-          E2E_EDITOR_EMAIL: e2e-editor@example.test
-          E2E_EDITOR_PASSWORD: E2eEditor!123456
-        run: npx playwright test
-
-      - name: Browser critical flow tests
-        env:
-          BASE_URL: http://127.0.0.1:8000
-          E2E_EDITOR_EMAIL: e2e-editor@example.test
-          E2E_EDITOR_PASSWORD: E2eEditor!123456
-          E2E_COMMUNITY_EMAIL: e2e-community@example.test
-          E2E_COMMUNITY_PASSWORD: E2eCommunity!123456
-          E2E_ADMIN_EMAIL: e2e-admin@example.test
-          E2E_ADMIN_PASSWORD: E2eAdmin!123456
-        run: npx playwright test tests/E2E/critical-flows.spec.js
-
-      - name: Upload browser test diagnostics
-        if: failure()
+      - name: Upload PHP quality reports
+        if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: playwright-accessibility-diagnostics
+          name: php-quality-reports
+          path: var/ci/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Deptrac
+        if: ${{ !cancelled() && steps.php-dependencies.outcome == 'success' }}
+        run: composer architecture
+
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      APP_ENV: test
+      APP_SECRET: ci-fixture-secret
+      DATABASE_URL: postgresql://fartura:fartura@127.0.0.1:5432/fartura?serverVersion=17&charset=utf8
+      REDIS_URL: redis://127.0.0.1:6379
+      MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
+      APP_DEBUG: '0'
+      BASE_URL: http://127.0.0.1:8000
+      E2E_PERFORMANCE_BASE_URL: http://127.0.0.1:8001
+      E2E_EDITOR_EMAIL: e2e-editor@example.test
+      E2E_EDITOR_PASSWORD: E2eEditor!123456
+      E2E_COMMUNITY_EMAIL: e2e-community@example.test
+      E2E_COMMUNITY_PASSWORD: E2eCommunity!123456
+      E2E_ADMIN_EMAIL: e2e-admin@example.test
+      E2E_ADMIN_PASSWORD: E2eAdmin!123456
+      E2E_ADMIN_RECOVERY_CODES: AAAAA-BBBBB,CCCCC-DDDDD,EEEEE-FFFFF
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: fartura
+          POSTGRES_USER: fartura
+          POSTGRES_PASSWORD: fartura
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fartura -d fartura"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.3'
+          extensions: gd, intl, pdo_pgsql, redis
+          tools: composer:v2
+          coverage: none
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version-file: '.node-version'
+          cache: npm
+
+      - name: Install and audit locked Node dependencies
+        run: |
+          npm ci --no-audit --no-fund
+          npm audit --audit-level=low
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Prepare application and browser test fixtures
+        run: |
+          touch .env
+          composer install --no-interaction --prefer-dist --no-progress
+          php bin/console doctrine:migrations:migrate --no-interaction
+          php tests/E2E/prepare.php
+          php bin/console asset-map:compile
+
+      - name: Run the Playwright suite
+        id: playwright
+        run: |
+          php -S 127.0.0.1:8000 -t public public/index.php > "$RUNNER_TEMP/fartura-e2e.log" 2>&1 &
+          server_pid=$!
+          proxy_name="fartura-perf-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          trap 'docker rm -f "$proxy_name" >/dev/null 2>&1 || true; kill "$server_pid" 2>/dev/null || true' EXIT
+
+          curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 \
+            --max-time 10 "$BASE_URL/health/ready" > /dev/null
+          docker run --detach --rm --network host --name "$proxy_name" \
+            --volume "$GITHUB_WORKSPACE/tests/E2E/Caddyfile.performance:/etc/caddy/Caddyfile:ro" caddy:2-alpine
+          curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 \
+            --max-time 10 "$E2E_PERFORMANCE_BASE_URL/health/ready" > /dev/null
+          npm run test:e2e
+
+      - name: Upload browser test diagnostics
+        if: ${{ failure() && steps.playwright.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: playwright-diagnostics
           path: |
             playwright-report/
             test-results/
-            /tmp/fartura-e2e.log
-          if-no-files-found: ignore
+            ${{ runner.temp }}/fartura-e2e.log
+          if-no-files-found: warn
+          retention-days: 7
 
-      - name: Stop browser test server
-        if: always()
-        shell: bash
-        run: |
-          if [ -f /tmp/fartura-e2e.pid ]; then
-            kill "$(cat /tmp/fartura-e2e.pid)" || true
-          fi
-          rm -f .env
+  production:
+    name: Production image and smoke test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      COMPOSE_FILE: compose.prod.yaml:compose.ci.yaml
+      COMPOSE_PROJECT_NAME: fartura-ci
+      FARTURA_IMAGE: fartura-ci:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Prepare production environment
-        shell: bash
         run: |
           cat > .env <<EOF
           APP_ENV=prod
@@ -309,7 +383,6 @@ jobs:
           DATABASE_URL=postgresql://fartura:ci-postgres-password@database:5432/fartura?serverVersion=17&charset=utf8
           REDIS_URL=redis://:ci-redis-password@redis:6379
           MESSENGER_TRANSPORT_DSN=doctrine://default?queue_name=async
-          FARTURA_IMAGE=fartura-ci:${GITHUB_SHA}
           REDIS_SESSION_HOST=redis
           REDIS_SESSION_PORT=6379
           REDIS_SESSION_DATABASE=1
@@ -324,46 +397,51 @@ jobs:
           FARTURA_METRICS_TOKEN=${FARTURA_METRICS_TOKEN}
           EOF
 
-      - name: Validate production Compose
-        run: docker compose --project-name fartura-ci -f compose.prod.yaml config -q
+      - name: Validate production and isolated CI Compose
+        run: |
+          docker compose -f compose.prod.yaml config --format json | python3 scripts/check_compose_ports.py production
+          docker compose config --format json | python3 scripts/check_compose_ports.py ci
 
       - name: Build production image
-        run: docker compose --project-name fartura-ci -f compose.prod.yaml build --pull app worker
+        run: docker compose build --pull app
 
       - name: Scan production image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: fartura-ci:${{ github.sha }}
+          image-ref: ${{ env.FARTURA_IMAGE }}
           format: table
           exit-code: '1'
-          ignore-unfixed: true
+          ignore-unfixed: false
           severity: CRITICAL,HIGH
           vuln-type: os,library
 
       - name: Migrate production stack
         run: |
-          docker compose --project-name fartura-ci -f compose.prod.yaml up -d database redis
-          docker compose --project-name fartura-ci -f compose.prod.yaml run --rm app php bin/console doctrine:migrations:migrate --no-interaction
+          docker compose up -d --wait --wait-timeout 120 database redis
+          docker compose run --rm app php bin/console doctrine:migrations:migrate --no-interaction
 
       - name: Start production stack
-        run: docker compose --project-name fartura-ci -f compose.prod.yaml up -d database redis app worker web
+        run: docker compose up -d --no-build --wait --wait-timeout 120
 
       - name: Smoke test production stack
-        shell: bash
         run: |
-          set -euo pipefail
-          ready=0
           for attempt in $(seq 1 30); do
-            if docker compose --project-name fartura-ci -f compose.prod.yaml exec -T web wget -qO- --header='Host: localhost' http://127.0.0.1/health/ready >/dev/null; then
-              ready=1
+            if docker compose exec -T web wget -qO- --header='Host: localhost' http://127.0.0.1/health/ready >/dev/null; then
               break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              echo 'Production readiness did not succeed after 30 attempts.' >&2
+              exit 1
             fi
             sleep 2
           done
 
-          test "$ready" -eq 1
-          docker compose --project-name fartura-ci -f compose.prod.yaml exec -T web wget -qO- --header='Host: localhost' http://127.0.0.1/ >/dev/null
-          running_services="$(docker compose --project-name fartura-ci -f compose.prod.yaml ps --status running --services)"
+          docker compose exec -T web wget -qO- --header='Host: localhost' http://127.0.0.1/ >/dev/null
+          endpoint="$(docker compose port web 80)"
+          [[ "$endpoint" =~ ^127\.0\.0\.1:[0-9]+$ ]]
+          curl --noproxy '*' --fail --silent --show-error --max-time 10 --header 'Host: localhost' "http://$endpoint/health/ready" >/dev/null
+          curl --noproxy '*' --fail --silent --show-error --max-time 10 --header 'Host: localhost' "http://$endpoint/" >/dev/null
+          running_services="$(docker compose ps --status running --services)"
           grep -Fxq app <<< "$running_services"
           grep -Fxq worker <<< "$running_services"
           grep -Fxq web <<< "$running_services"
@@ -371,28 +449,45 @@ jobs:
           grep -Fxq redis <<< "$running_services"
 
           probe_token="$(openssl rand -hex 12)"
-          docker compose --project-name fartura-ci -f compose.prod.yaml exec -T app php bin/console runtime:probe "$probe_token"
+          docker compose exec -T app php bin/console runtime:probe "$probe_token"
 
       - name: Collect production diagnostics
-        if: failure()
-        shell: bash
+        if: ${{ failure() }}
         run: |
-          mkdir -p ci-artifacts
-          docker compose --project-name fartura-ci -f compose.prod.yaml ps > ci-artifacts/compose-ps.txt || true
-          docker compose --project-name fartura-ci -f compose.prod.yaml logs --no-color > ci-artifacts/compose-logs.txt || true
+          mkdir -p "$RUNNER_TEMP/compose-diagnostics"
+          docker compose ps --all > "$RUNNER_TEMP/compose-diagnostics/ps.txt" 2>&1 || true
+          docker compose logs --no-color > "$RUNNER_TEMP/compose-diagnostics/logs.txt" 2>&1 || true
+          cat "$RUNNER_TEMP/compose-diagnostics/ps.txt"
+          tail -n 150 "$RUNNER_TEMP/compose-diagnostics/logs.txt"
 
       - name: Upload production diagnostics
-        if: failure()
+        if: ${{ failure() }}
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: production-stack-diagnostics
-          path: ci-artifacts/
-          if-no-files-found: ignore
+          path: ${{ runner.temp }}/compose-diagnostics/
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Tear down production stack
-        if: always()
-        shell: bash
-        run: |
-          docker compose --project-name fartura-ci -f compose.prod.yaml down -v --remove-orphans || true
-          rm -f .env
+        if: ${{ always() }}
+        run: docker compose down -v --remove-orphans
 
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs: [repository, php, browser, production]
+    if: ${{ always() }}
+    permissions: {}
+    steps:
+      - name: Require every CI job to succeed
+        env:
+          REPOSITORY_RESULT: ${{ needs.repository.result }}
+          PHP_RESULT: ${{ needs.php.result }}
+          BROWSER_RESULT: ${{ needs.browser.result }}
+          PRODUCTION_RESULT: ${{ needs.production.result }}
+        run: |
+          printf 'Repository: %s\nPHP: %s\nBrowser: %s\nProduction: %s\n' \
+            "$REPOSITORY_RESULT" "$PHP_RESULT" "$BROWSER_RESULT" "$PRODUCTION_RESULT"
+          test "$REPOSITORY_RESULT/$PHP_RESULT/$BROWSER_RESULT/$PRODUCTION_RESULT" = success/success/success/success

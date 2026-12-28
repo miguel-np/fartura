@@ -1,6 +1,7 @@
 FROM php:8.3-fpm-alpine
 
-RUN apk add --no-cache $PHPIZE_DEPS icu-dev postgresql-dev libzip-dev libpng-dev libjpeg-turbo-dev freetype-dev libwebp-dev \
+RUN apk upgrade --no-cache \
+    && apk add --no-cache $PHPIZE_DEPS icu-dev postgresql-dev libzip-dev libpng-dev libjpeg-turbo-dev freetype-dev libwebp-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install gd intl opcache pcntl pdo_pgsql zip \
     && pecl install redis \

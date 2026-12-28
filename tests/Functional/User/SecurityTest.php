@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\User;
 
+use App\Tests\Support\FunctionalWebTestCase;
 use App\User\Application\Security\TotpService;
 use App\User\Application\Security\TwoFactorSecretCipher;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Uid\Uuid;
 
-final class SecurityTest extends WebTestCase
+final class SecurityTest extends FunctionalWebTestCase
 {
     public function testAnonymousUserCannotAccessAdminRoute(): void
     {

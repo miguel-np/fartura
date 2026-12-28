@@ -26,7 +26,8 @@ final class ApiExceptionSubscriber implements EventSubscriberInterface
     public static function getSubscribedEvents(): array
     {
         return [
-            KernelEvents::EXCEPTION => ['onKernelException', 1000],
+            // Let the security firewall handle authentication failures before formatting other API errors.
+            KernelEvents::EXCEPTION => ['onKernelException', 0],
         ];
     }
 

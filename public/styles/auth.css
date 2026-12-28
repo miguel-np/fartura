@@ -10,7 +10,7 @@
   inset: 0 auto auto 50%;
   width: min(46rem, 72vw);
   aspect-ratio: 1;
-  transform: translate(-8%, -28%);
+  transform: translate(-50%, -28%);
   border-radius: 50%;
   background: radial-gradient(circle, rgb(232 176 75 / .12), transparent 64%);
   pointer-events: none;

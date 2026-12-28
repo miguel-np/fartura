@@ -114,7 +114,7 @@ final class TransactionalMailerTest extends TestCase
     {
         $mailer = new TransactionalMailer(
             new MockHttpClient(),
-            $this->createMock(LoggerInterface::class),
+            $this->createStub(LoggerInterface::class),
             'resend',
             'no-reply@example.com',
             '',
