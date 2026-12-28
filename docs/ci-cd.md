@@ -2,18 +2,18 @@
 
 ## Quality barrier
 
-Every pull request runs the production-oriented quality path:
+CI runs on pull requests, pushes to `main` and manual dispatch. The four jobs run independently. The required `quality` check reports success only when all four succeed.
 
-1. Composer validation, clean dependency installation and vulnerability audit.
-2. Symfony YAML, container and Twig linting.
-3. Fresh PostgreSQL migration and Doctrine schema validation.
-4. Upgrade test from the pre-runtime schema, including legacy recipe author conversion.
-5. PHP-CS-Fixer, PHPStan, PHPUnit and Deptrac.
-6. Production Docker Compose validation and the real production image build.
-7. Trivy scan of the built application image for HIGH/CRITICAL OS and library vulnerabilities.
-8. Full production Compose smoke test with PostgreSQL, Redis, PHP-FPM, Messenger worker and Caddy.
-9. /health/ready and the public homepage are exercised through Caddy.
-10. Container diagnostics are uploaded as a workflow artifact when the production smoke test fails.
+| Job | Checks |
+| --- | --- |
+| Repository checks | GitHub Actions workflow linting with actionlint, Git history scanning with Gitleaks, CSS contracts, observability scripts and the legacy domain guard. |
+| PHP quality and database tests | Composer lockfile validation and audit, clean dependency installation, Symfony linting, Doctrine mapping, fresh migrations, a legacy schema upgrade, a PostgreSQL backup and restore drill, PHP-CS-Fixer, PHPStan, PHPUnit and Deptrac. |
+| Browser tests | Locked npm install and audit, clean PostgreSQL and Redis services, dedicated browser fixtures, compiled AssetMapper resources and one Playwright run of the full suite. |
+| Production image and smoke test | Production Compose validation, image build, Trivy audit for fixable HIGH and CRITICAL OS and library vulnerabilities, full stack startup, checks through Caddy for `/health/ready` and the homepage, and a shared runtime probe. |
+
+Failed browser and production runs publish diagnostics when artifact storage is available and retain them for seven days. The production job also prints service status and recent logs. An artifact upload error does not change the result of the underlying checks.
+
+Use the **CI** workflow's **Run workflow** control on `main` to verify its current HEAD on demand. Check the run's commit SHA and the result of `quality` when recording release evidence.
 
 The production image is built from Dockerfile using the committed composer.lock, the same build entry point used by the VPS release procedure.
 
@@ -37,7 +37,7 @@ The workflow:
 
 1. can only run when selected from main;
 2. accepts an exact 40-character commit SHA;
-3. verifies that the SHA is the checked-out commit and an ancestor of the current main;
+3. checks out the full history of current `main` and verifies that the supplied SHA identifies a commit in that history;
 4. targets the GitHub production environment;
 5. connects to the VPS with an SSH key and pinned known-hosts file;
 6. executes ops/deploy.sh <sha> on the server.
