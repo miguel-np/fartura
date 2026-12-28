@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Production;
 
+use App\Tests\Support\FunctionalWebTestCase;
 use App\User\Application\Security\TotpService;
 use App\User\Application\Security\TwoFactorSecretCipher;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Uid\Uuid;
 
-final class ReleaseFlowTest extends WebTestCase
+final class ReleaseFlowTest extends FunctionalWebTestCase
 {
     public function testEditorCanCreatePublishAndReadRecipe(): void
     {
@@ -19,7 +19,6 @@ final class ReleaseFlowTest extends WebTestCase
         $client->disableReboot();
         $email = 'ci-' . bin2hex(random_bytes(6)) . '@example.test';
         $password = 'correct-password-' . bin2hex(random_bytes(6));
-        $slug = 'ci-release-' . bin2hex(random_bytes(6));
         $title = 'CI Release Recipe ' . bin2hex(random_bytes(4));
 
         $user = new UserRecord(
@@ -68,7 +67,6 @@ final class ReleaseFlowTest extends WebTestCase
             ],
             content: json_encode([
                 'title' => $title,
-                'slug' => $slug,
                 'description' => 'Release smoke recipe.',
                 'prepMinutes' => 10,
                 'cookMinutes' => 20,
@@ -95,6 +93,8 @@ final class ReleaseFlowTest extends WebTestCase
         self::assertSame('draft', $created['status']);
         self::assertArrayHasKey('id', $created);
         $recipeId = (string) $created['id'];
+        self::assertIsString($created['slug']);
+        $slug = $created['slug'];
 
         $publishCsrfToken = $this->csrfToken($client, 'editorial_recipe_publish');
 

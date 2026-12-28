@@ -14,13 +14,13 @@ use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use App\Recipe\Domain\Repository\RecipeRepository;
+use App\Tests\Support\FunctionalWebTestCase;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Uid\Uuid;
 
-final class PublicAuthorProfileTest extends WebTestCase
+final class PublicAuthorProfileTest extends FunctionalWebTestCase
 {
     public function testProfileLinksFromRecipesAndListsOnlyVisiblePublishedRecipesInBothLocales(): void
     {

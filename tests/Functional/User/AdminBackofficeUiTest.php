@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\User;
 
+use App\Review\Application\CommunityService;
+use App\Tests\Support\FunctionalWebTestCase;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Uid\Uuid;
 
-final class AdminBackofficeUiTest extends WebTestCase
+final class AdminBackofficeUiTest extends FunctionalWebTestCase
 {
     public function testAdminDashboardUsesOperationalBackoffice(): void
     {
@@ -25,8 +26,13 @@ final class AdminBackofficeUiTest extends WebTestCase
         self::assertSelectorExists('.backoffice__stats');
         $statValues = $crawler->filter('.backoffice__stat-value');
         self::assertCount(3, $statValues);
-        self::assertSame('0', trim($statValues->eq(0)->text()));
-        self::assertSame('0', trim($statValues->eq(1)->text()));
+        $community = static::getContainer()->get(CommunityService::class);
+        $openReports = array_filter(
+            $community->reports(),
+            static fn(array $report): bool => in_array($report['status'], ['reported', 'reviewing'], true),
+        );
+        self::assertSame((string) count($community->pendingReviews()), $statValues->eq(0)->text());
+        self::assertSame((string) count($openReports), $statValues->eq(1)->text());
         self::assertAnySelectorTextContains('.backoffice__card', 'Gestión editorial');
     }
 
@@ -71,11 +77,12 @@ final class AdminBackofficeUiTest extends WebTestCase
         self::assertSelectorTextContains('.backoffice__empty', 'No hay opiniones que coincidan.');
 
         $reportId = Uuid::v7()->toRfc4122();
+        $targetId = Uuid::v7()->toRfc4122();
         $connection->insert('content_report', [
             'id' => $reportId,
             'reporter_id' => $reviewer->getUserId(),
             'target_type' => 'review',
-            'target_id' => Uuid::v7()->toRfc4122(),
+            'target_id' => $targetId,
             'reason' => 'spam',
             'status' => 'reported',
             'created_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
@@ -84,7 +91,7 @@ final class AdminBackofficeUiTest extends WebTestCase
             'resolved_at' => null,
         ]);
 
-        $crawler = $client->request('GET', '/es/admin/denuncias?status=reported&q=spam');
+        $crawler = $client->request('GET', '/es/admin/denuncias?status=reported&q=' . $targetId);
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.backoffice__table', 'Spam');
         self::assertSelectorTextContains('.backoffice__result-count', '1');

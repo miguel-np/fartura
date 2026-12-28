@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Analytics;
 
+use App\Tests\Support\FunctionalWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Uid\Uuid;
 
-final class ProductAnalyticsControllerTest extends WebTestCase
+final class ProductAnalyticsControllerTest extends FunctionalWebTestCase
 {
     public function testAcceptsAnAnonymousEventWithoutStoringPersonalData(): void
     {
@@ -45,6 +46,35 @@ final class ProductAnalyticsControllerTest extends WebTestCase
             ['locale' => 'es', 'result_count' => 0, 'surface' => 'search'],
             $properties,
         );
+    }
+
+    public function testStoresRecipeClickFromAuthorProfile(): void
+    {
+        $client = static::createClient();
+        $recipeId = Uuid::v7()->toRfc4122();
+
+        $client->request(
+            'POST',
+            '/api/analytics/events',
+            server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'],
+            content: json_encode([
+                'event' => 'author_recipe_clicked',
+                'schema_version' => 1,
+                'properties' => [
+                    'recipe_id' => $recipeId,
+                    'surface' => 'author_profile',
+                    'locale' => 'es',
+                    'rank' => 1,
+                ],
+            ], JSON_THROW_ON_ERROR),
+        );
+
+        self::assertResponseStatusCodeSame(202);
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        self::assertSame($recipeId, $connection->fetchOne(
+            "SELECT properties ->> 'recipe_id' FROM product_analytics_event WHERE event_name = 'author_recipe_clicked' AND properties ->> 'recipe_id' = :id",
+            ['id' => $recipeId],
+        ));
     }
 
     public function testRejectsPersonalDataInEventProperties(): void

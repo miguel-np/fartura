@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\User;
 
+use App\Tests\Support\FunctionalWebTestCase;
 use App\Tests\Support\InMemoryMailer;
 use App\User\Application\Notification\Mailer;
 use App\User\Application\Security\TotpService;
@@ -14,10 +15,9 @@ use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserSecurityTokenRecord;
 use DateInterval;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Uid\Uuid;
 
-final class AccountSecurityRecoveryTest extends WebTestCase
+final class AccountSecurityRecoveryTest extends FunctionalWebTestCase
 {
     public function testRegistrationRequiresEmailVerificationAndTokenIsSingleUse(): void
     {

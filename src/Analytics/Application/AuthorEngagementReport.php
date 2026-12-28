@@ -87,8 +87,8 @@ final class AuthorEngagementReport
             SQL,
             [
                 'author_id' => $authorId,
-                'from' => $from->format('Y-m-d H:i:s'),
-                'to' => $to->format('Y-m-d H:i:s'),
+                'from' => $from->format('Y-m-d H:i:s.u'),
+                'to' => $to->format('Y-m-d H:i:s.u'),
             ],
         );
 
