@@ -2,16 +2,18 @@
 
 ## Quality barrier
 
-CI runs on pull requests, pushes to `main` and manual dispatch. The four jobs run independently. The required `quality` check reports success only when all four succeed.
+CI runs on pull requests, pushes to `main`, manual dispatch and a weekly security recheck. The four jobs run independently. The required `quality` check reports success only when all four succeed.
 
 | Job | Checks |
 | --- | --- |
-| Repository checks | GitHub Actions workflow linting with actionlint, Git history scanning with Gitleaks, CSS contracts, observability scripts and the legacy domain guard. |
-| PHP quality and database tests | Composer lockfile validation and audit, clean dependency installation, Symfony linting, Doctrine mapping, fresh migrations, a legacy schema upgrade, a PostgreSQL backup and restore drill, PHP-CS-Fixer, PHPStan, PHPUnit and Deptrac. |
-| Browser tests | Locked npm install and audit, clean PostgreSQL and Redis services, dedicated users and a published recipe fixture, compiled AssetMapper resources and one Playwright run of the full suite. |
-| Production image and smoke test | Production Compose validation, image build, Trivy audit for fixable HIGH and CRITICAL OS and library vulnerabilities, full stack startup, checks through Caddy for `/health/ready` and the homepage, and a shared runtime probe. |
+| Repository checks | GitHub Actions workflow linting with actionlint, Git history scanning with Gitleaks, ESLint and Stylelint with zero warnings, CSS contracts, browser gate contract, locked npm dependency audit, shell syntax and observability scripts, and the legacy domain guard. |
+| PHP quality and database tests | Composer lockfile validation and audit, clean dependency installation, Symfony linting, Doctrine mapping, fresh migrations, a legacy schema upgrade, a PostgreSQL backup and restore drill, PHP syntax, PHP-CS-Fixer, PHPStan level 8, PHPUnit (all issues fail the check) with coverage and JUnit reports, and Deptrac. |
+| Browser tests | Locked npm install and audit, clean PostgreSQL and Redis services, dedicated users and a published recipe fixture, compiled AssetMapper resources and one Playwright run of the full suite. Skips, expected failures, flaky cases and empty suites cannot pass CI. |
+| Production image and smoke test | Production Compose validation, image build, Trivy audit for all HIGH and CRITICAL (including vulnerabilities without a fix) OS and library vulnerabilities, full stack startup, checks through Caddy for `/health/ready` and the homepage, and a shared runtime probe. |
 
-Failed browser and production runs publish diagnostics when artifact storage is available and retain them for seven days. The production job also prints service status and recent logs. Artifact upload errors appear as warnings alongside the primary job failure.
+PHP publishes coverage and JUnit reports. Failed browser and production runs publish diagnostics when artifact storage is available and retain them for seven days. The production job also prints service status and recent logs. Artifact upload errors appear as warnings alongside the primary job failure.
+
+Node is pinned by `.node-version`; install exactly the locked tools with `npm ci`. Run `npm run lint:js`, `npm run lint:css`, and `npm run test:ci-contracts` locally. JavaScript complexity, nesting and function-length budgets bound new code; the broader limit for serial browser fixtures accommodates their existing multi-step journeys. PHP coverage must be measured on the full suite before setting a representative regression threshold. Deptrac enforces module dependencies; SOLID and Clean Code design decisions also require code review, not just numerical metrics.
 
 For local browser tests, run `php tests/E2E/prepare.php` with `APP_ENV=test` and an isolated, migrated database.
 

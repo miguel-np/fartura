@@ -5,7 +5,7 @@
     if (!menu.open) return;
     menu.removeAttribute('open');
     if (restoreFocus) {
-      var trigger = menu.querySelector('.account-menu-trigger');
+      const trigger = menu.querySelector('.account-menu-trigger');
       if (trigger) trigger.focus();
     }
   }

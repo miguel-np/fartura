@@ -1,14 +1,14 @@
 (function () {
   'use strict';
 
-  var body = document.body;
+  const body = document.body;
 
   function label(key, fallback) {
     return body && body.dataset && body.dataset[key] ? body.dataset[key] : fallback;
   }
 
   function setStatus(form, message, role) {
-    var status = form.querySelector('[data-form-status]');
+    let status = form.querySelector('[data-form-status]');
     if (!status) {
       status = document.createElement('p');
       status.className = 'form-status';
@@ -51,7 +51,7 @@
       }
     });
 
-    var status = form.querySelector('[data-form-status]');
+    const status = form.querySelector('[data-form-status]');
     if (status && status.textContent === label('formSubmittingLabel', 'Enviando…')) {
       status.remove();
     }

@@ -45,7 +45,7 @@ function totpCode(secret, timestamp = Math.floor(Date.now() / 1000)) {
 let recipeTitle = '';
 let communityEmail = '';
 let reviewBody = '';
-let modifiedReviewBody = '';
+let recipePath = '';
 
 test.describe.serial('critical browser flows', () => {
   test('editorial create, edit and publish', async ({ page }) => {
@@ -96,6 +96,8 @@ test.describe.serial('critical browser flows', () => {
     await expect(publishedRow.locator('.badge-published')).toHaveCount(1);
     await publishedRow.getByRole('link', { name: 'Ver pública' }).click();
     await expect(page.getByRole('heading', { name: recipeTitle })).toBeVisible();
+    recipePath = new URL(page.url()).pathname;
+    expect(recipePath).toMatch(/^\/es\/recetas\/[^/]+$/);
 
     await page.locator('.account-menu-trigger').click();
     await page.locator('.account-menu-panel').getByRole('link', { name: 'Salir', exact: true }).click();
@@ -135,7 +137,6 @@ test.describe.serial('critical browser flows', () => {
     const page = await context.newPage();
     communityEmail = communityFixtureEmail;
     reviewBody = `Opinión E2E pendiente ${Date.now()}.`;
-    modifiedReviewBody = `Opinión E2E modificada ${Date.now()}.`;
     const collectionName = `Colección E2E ${Date.now()}`;
 
     await page.goto('/login');
@@ -185,7 +186,7 @@ test.describe.serial('critical browser flows', () => {
     await page.waitForURL(/\/es\/colecciones/);
     await expect(page.getByText(collectionName, { exact: true })).toHaveCount(1);
 
-    await page.goto(`/es/recetas/${recipeSlug}`);
+    await page.goto(recipePath);
     const existingReviewDelete = page.getByRole('button', { name: 'Eliminar opinión' });
     if (await existingReviewDelete.count()) {
       await existingReviewDelete.click();
@@ -217,7 +218,7 @@ test.describe.serial('critical browser flows', () => {
     await context.close();
   });
 
-  test('admin moderation and authorization failures', async ({ browser }, testInfo) => {
+  test('admin moderation and authorization failures', async ({ browser }) => {
     const community = await browser.newContext();
     const communityPage = await community.newPage();
     await communityPage.goto('/login');
@@ -254,7 +255,7 @@ test.describe.serial('critical browser flows', () => {
 
     const verified = await browser.newContext();
     const verifiedPage = await verified.newPage();
-    await verifiedPage.goto('/es/recetas/' + recipeSlug);
+    await verifiedPage.goto(recipePath);
     await expect(verifiedPage.getByText(reviewBody)).toBeVisible();
     await verified.close();
   });
