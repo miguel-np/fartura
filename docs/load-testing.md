@@ -2,7 +2,7 @@
 
 ## Alcance
 
-Los scripts k6 de esta carpeta son una primera suite reproducible y de solo lectura. No hacen publicaciones, no cambian favoritos, no suben imágenes y no deben apuntar a producción por defecto.
+Los scripts k6 de [`tests/load/`](../tests/load/) son una primera suite reproducible y de solo lectura. No hacen publicaciones, no cambian favoritos, no suben imágenes y no deben apuntar a producción por defecto.
 
 - `tests/load/public.js`: Home, búsqueda, autocomplete, ficha de receta y formulario de acceso.
 - `tests/load/authenticated-read.js`: login real con CSRF y lecturas autenticadas de favoritos, colecciones, opiniones de una receta y una variante pública de imagen.
@@ -20,12 +20,12 @@ Para desarrollo local, sustituye el slug por una receta publicada del entorno lo
 ```sh
 export BASE_URL=http://127.0.0.1:8000
 export LOAD_TARGET_ENV=local
-export LOAD_TEST_RECIPE_PATH=/es/recetas/<slug-publicado-de-prueba>
+export LOAD_TEST_RECIPE_PATH='/es/recetas/<slug-publicado-de-prueba>'
 export LOAD_VUS=5
 k6 run --summary-export=load-public-summary.json tests/load/public.js
 ```
 
-La suite aborta si `/health/ready` no responde 200. La carga por defecto sube de 1 VU a la mitad del pico configurado, mantiene el pico durante 60 segundos y baja a cero. El máximo permitido por el script es 50 VU para evitar incrementos accidentales excesivos.
+La suite aborta si `/health/ready` no responde 200. La carga pública parte de 1 VU, sube aproximadamente hasta la mitad del pico en 30 segundos, alcanza el pico durante los 60 segundos siguientes y baja a cero en 30 segundos. El máximo permitido por el script es 50 VU para evitar incrementos accidentales excesivos.
 
 ## Carga autenticada de solo lectura
 
@@ -36,8 +36,8 @@ export BASE_URL=https://fartura-staging.example.invalid
 export LOAD_TARGET_ENV=staging
 export LOAD_TEST_USERS=load-user-01@example.test,load-user-02@example.test,load-user-03@example.test
 export LOAD_TEST_PASSWORD='<contraseña-del-entorno-de-test>'
-export LOAD_TEST_RECIPE_PATH=/es/recetas/<slug-publicado-de-prueba>
-export LOAD_TEST_MEDIA_PATH=/media/recipes/<id-prueba>/cover/thumb.webp
+export LOAD_TEST_RECIPE_PATH='/es/recetas/<slug-publicado-de-prueba>'
+export LOAD_TEST_MEDIA_PATH='/media/recipes/<id-prueba>/cover/thumb.webp'
 export LOAD_VUS=3
 k6 run --summary-export=load-authenticated-summary.json tests/load/authenticated-read.js
 ```
@@ -46,7 +46,16 @@ Configura valores solo en el terminal/secret store del entorno, nunca en el repo
 
 ## Umbrales de partida
 
-Los scripts aplican presupuestos iniciales para laboratorio: menos del 1 % de respuestas HTTP fallidas, más del 99 % de checks correctos, y límites p95/p99 por flujo (Home/receta/login: 1–2 s; búsqueda: 1,2–2,5 s; autocomplete/media: 0,5–1 s). No son una SLA ni resultados medidos: deben revisarse después de obtener una primera línea base en el mismo tipo de máquina que el entorno objetivo.
+Los scripts aplican presupuestos iniciales de laboratorio. Exigen menos del 1 % de respuestas HTTP fallidas y más del 99 % de comprobaciones correctas.
+
+| Flujo | p95 | p99 |
+| --- | ---: | ---: |
+| Portada, ficha, formulario público de acceso, favoritos y colecciones | < 1 s | < 2 s |
+| Búsqueda y opiniones de una receta | < 1,2 s | < 2,5 s |
+| Autocompletado y lectura de una imagen | < 0,5 s | < 1 s |
+| Envío del formulario de acceso | < 1,5 s | < 3 s |
+
+Revisa estos umbrales después de medir una línea base en un entorno representativo.
 
 El resumen de k6 proporciona throughput, contadores de errores y latencias avg/mediana/p90/p95/p99. Durante la misma ventana, recoge por separado los datos de Prometheus `/metrics` y del host: conexiones activas/máximas de PostgreSQL, uso/latencia de Redis, backlog de las colas `async`/`failed`, CPU y memoria de app/worker/database. Correlaciona los puntos temporales con el resumen de k6; el script cliente no puede inferir esos recursos de servidor por sí solo.
 
@@ -55,4 +64,4 @@ El resumen de k6 proporciona throughput, contadores de errores y latencias avg/m
 - El target local se limita a loopback. Los targets remotos deben declarar `LOAD_TARGET_ENV=development` o `staging`.
 - Para un target declarado `production`, además se exige `CONFIRM_PRODUCTION_LOAD=YES`. Esto es una segunda barrera técnica, no una autorización: hace falta aprobar ventana, nivel de carga, rollback y propietario del servicio antes de lanzar nada contra producción.
 - La suite solo lee los flujos cubiertos. Publicación de opiniones, escritura de favoritos, subida de imágenes, generación de variantes y medición de backlog de Messenger necesitan escenarios mutantes separados, fixtures descartables, limpieza y observación de colas.
-- No se ha ejecutado esta carga contra un entorno real durante la implementación. Hasta correrla y analizar los recursos del servidor, la issue #127 sigue abierta.
+- Registra el entorno, el SHA, el resumen de k6 y el análisis de recursos en [#127](https://github.com/miguel-np/fartura/issues/127).

@@ -1,37 +1,15 @@
-# Frontend interaction states
+# Estados de interacción
 
-Fartura uses progressive enhancement for server-rendered mutations. JavaScript improves feedback but is not required to submit or understand a form.
+## Envío de formularios
 
-## Mutation lifecycle
+[`form-feedback.js`](../public/js/form-feedback.js) marca los formularios POST y los que declaran `data-form-feedback` como ocupados con `aria-busy` al enviarlos. Deshabilita los controles de envío, anuncia el estado mediante una región accesible e ignora envíos repetidos mientras espera. El evento `pageshow` restablece los formularios pendientes al volver a la página.
 
-Every POST form receives the following client-side behavior from /js/form-feedback.js:
+Los formularios conservan el envío nativo sin JavaScript. Valida en el servidor y usa las respuestas HTTP y las páginas de error para comunicar el resultado.
 
-- Pending: submit controls are disabled, the form is marked aria-busy and a live "Enviando…" status is announced.
-- Double submission: subsequent submit events are ignored while the first submission is pending.
-- No JavaScript: native browser form submission remains the source of truth.
-- Network state: an accessible banner reports offline/online transitions without blocking navigation.
+La interfaz muestra cambios de conectividad en una región de estado mediante [`recipe-search.js`](../public/js/recipe-search.js).
 
-Server responses remain authoritative. Validation, authorization, not-found, conflict, rate-limit and unexpected errors are represented by the HTTP response and the SSR error page. API clients use the stable JSON error envelope documented in docs/api-contracts.md.
+## Estados vacíos y errores
 
-## Empty states and retries
+Explica por qué una vista está vacía y muestra una acción siguiente cuando exista. Las páginas de error ofrecen una ruta de salida segura y omiten detalles internos. Las respuestas por límite de peticiones indican el tiempo de espera mediante `Retry-After` cuando corresponde.
 
-Empty collections keep explicit explanatory copy and a next action. Error pages avoid implementation details and provide a safe navigation path. Rate-limit responses instruct the user to wait before retrying.
-
-## API error contract
-
-API errors use stable status/code pairs:
-
-- 400 bad_request / invalid_json
-- 401 authentication_required
-- 403 forbidden
-- 404 not_found
-- 409 conflict
-- 422 validation_failed
-- 429 rate_limited
-- 500 internal_error
-
-Validation failures include field-level messages when the request DTO exposes violations.
-
-## Accessibility
-
-Status messages use live regions. Pending controls remain visible but disabled, and existing server-rendered forms continue to work when JavaScript is unavailable.
+Los clientes de API deben usar `error.code` para manejar errores y mostrar los mensajes localizados que incluye la respuesta. Consulta los [contratos HTTP](api-contracts.md#error-contract).

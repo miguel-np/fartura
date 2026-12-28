@@ -18,7 +18,7 @@ Los contratos de UI no deben depender de HTML concreto: los flujos interactivos 
 
 ## Módulos
 
-Recipe, Ingredient, Taxonomy, User, Editorial, Media, Search, Review, Collection, ShoppingList, Seo, Audit y Shared.
+El [inventario de módulos](../README.md#arquitectura) sigue la configuración de [Deptrac](../deptrac.yaml). `Discovery` mantiene la política de ranking que consumen búsqueda, recetas y colecciones. `Analytics` registra eventos e informes de producto. `Privacy` implementa la exportación y el cierre de cuentas.
 
 ## Capas
 

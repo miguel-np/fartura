@@ -8,11 +8,11 @@ Visitante: descubrir, buscar, filtrar, consultar, imprimir y compartir.
 
 Usuario registrado: favoritos, colecciones, valoraciones y listas de la compra.
 
-Editor: borradores, revisión, publicación, programación y restauración de versiones.
+Editor: creación de borradores, gestión de traducciones y publicación.
 
-Administrador: usuarios, permisos, moderación, auditoría y configuración.
+Administrador: gestión de roles, moderación y auditoría.
 
-## No objetivos iniciales
+## Alcance del MVP
 
 No forman parte del MVP: microservicios, app móvil nativa, recomendaciones basadas en IA, marketplace y publicidad compleja.
 
@@ -21,7 +21,7 @@ No forman parte del MVP: microservicios, app móvil nativa, recomendaciones basa
 - Seguridad por diseño.
 - WCAG 2.2 AA como objetivo.
 - SEO técnico.
-- Core Web Vitals monitorizados.
+- Presupuestos de rendimiento de laboratorio y medición de campo cuando haya datos.
 - Backups probados.
 - Observabilidad.
 - Escalado horizontal sin estado local.

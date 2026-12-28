@@ -4,7 +4,7 @@
 
 La subida escribe el original en almacenamiento de objetos, guarda `media_asset` y despacha `GenerateImageVariantsMessage`. El worker produce `thumb`, `medium` y `large` WebP y cambia el asset a `ready`; las excepciones llevan el asset a `failed`. El adaptador S3 compatible usa SHA-256 al subir y no establece ACL pública en la petición. Esto es distinto de demostrar que R2 está configurado de forma privada en producción.
 
-**No se ejecutó ninguna comprobación contra el bucket real durante esta PR.** La prueba unitaria del adaptador y el test funcional con storage local no acreditan acceso real a Cloudflare R2, permisos de producción ni que el worker de producción procese mensajes.
+La evidencia de producción se registra en [#92](https://github.com/miguel-np/fartura/issues/92). Las pruebas automatizadas del adaptador usan dobles o almacenamiento local.
 
 ## 1. Preflight sin revelar secretos
 
@@ -20,7 +20,7 @@ No ejecutar `printenv`, `env`, `docker compose config` sin filtrar ni comandos q
 
 ## 2. Smoke test de escritura/lectura/borrado
 
-Una vez desplegada esta revisión, ejecutar en la VPS mediante la invocación directa (o con `sh ops/validate-media-storage.sh` desde el checkout de esa release):
+Desde el VPS, ejecuta [el script de validación](../ops/validate-media-storage.sh) con `sh ops/validate-media-storage.sh` o usa la invocación equivalente:
 
 ```sh
 ROOT="${FARTURA_ROOT:-/opt/fartura}"

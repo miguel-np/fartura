@@ -1,67 +1,38 @@
 # CI/CD
 
-## Quality barrier
+## Controles de CI
 
-Every pull request runs the production-oriented quality path:
+[El flujo de CI](../.github/workflows/ci.yml) se activa con las PR y los pushes a `main`. El job `quality` incluye:
 
-1. Composer validation, clean dependency installation and vulnerability audit.
-2. Symfony YAML, container and Twig linting.
-3. Fresh PostgreSQL migration and Doctrine schema validation.
-4. Upgrade test from the pre-runtime schema, including legacy recipe author conversion.
-5. PHP-CS-Fixer, PHPStan, PHPUnit and Deptrac.
-6. Production Docker Compose validation and the real production image build.
-7. Trivy scan of the built application image for HIGH/CRITICAL OS and library vulnerabilities.
-8. Full production Compose smoke test with PostgreSQL, Redis, PHP-FPM, Messenger worker and Caddy.
-9. /health/ready and the public homepage are exercised through Caddy.
-10. Container diagnostics are uploaded as a workflow artifact when the production smoke test fails.
+1. Validación de contratos CSS, búsqueda de secretos con Gitleaks y pruebas de los scripts de observabilidad.
+2. Instalación desde `composer.lock`, auditoría de dependencias, lint de Symfony, PHP-CS-Fixer, PHPStan, PHPUnit y Deptrac.
+3. Migraciones en PostgreSQL nuevo y actualización desde un esquema histórico, incluida la conversión de autoría. El flujo ensaya también una restauración y valida el mapeo de Doctrine.
+4. Auditoría de dependencias de Node y pruebas de navegador con Playwright y Chromium.
+5. Validación de Compose, construcción de la imagen de producción y análisis de vulnerabilidades altas y críticas con Trivy.
+6. Arranque de PostgreSQL, Redis, PHP-FPM, Messenger y Caddy. Las comprobaciones incluyen portada, readiness y una sonda del runtime y del worker.
 
-The production image is built from Dockerfile using the committed composer.lock, the same build entry point used by the VPS release procedure.
+GitHub Actions conserva los diagnósticos de Playwright o del entorno de producción si fallan sus comprobaciones. Consulta el resultado del job para el SHA exacto. El [estado de la validación de CI](roadmap.md#validación-automatizada-y-producto) se mantiene en el roadmap.
 
-## Main branch protection
+## Integración en main
 
-The `main` branch is protected by repository rules. The current policy requires:
+Abre una PR contra `main` y verifica que `quality` termine correctamente antes de fusionarla. Las reglas efectivas se administran en GitHub. La comprobación de su aplicación está registrada en [#289](https://github.com/miguel-np/fartura/issues/289).
 
-- all changes to enter through a pull request;
-- the `quality` GitHub Actions status check to pass before merging;
-- no bypass of the configured protection rules, including for administrators;
-- force-pushes to `main` are disabled;
-- deletion of `main` is disabled.
+## Despliegue de producción
 
-Pull-request approvals and Code Owners are not required by the current policy. This is intentional for the current maintainer workflow. The protection policy should be reviewed if the project adds additional maintainers or contributors.
+[El flujo de despliegue](../.github/workflows/deploy-production.yml) se ejecuta manualmente desde `main`. Recibe un SHA de 40 caracteres, comprueba que coincida con el commit descargado y exige que sea ancestro de `origin/main`. El job de despliegue usa el entorno `production`, verifica la identidad SSH del VPS con el fichero `known_hosts` y ejecuta [`ops/deploy.sh`](../ops/deploy.sh).
 
-## Production deployment
+El entorno `production` debe proporcionar estos secretos:
 
-.github/workflows/deploy-production.yml is a manual deployment gate.
+- `PRODUCTION_SSH_HOST`
+- `PRODUCTION_SSH_USER`
+- `PRODUCTION_SSH_PRIVATE_KEY`
+- `PRODUCTION_SSH_KNOWN_HOSTS`
+- `PRODUCTION_ROOT` cuando el directorio raíz difiera de `/opt/fartura`
 
-The workflow:
-
-1. can only run when selected from main;
-2. accepts an exact 40-character commit SHA;
-3. verifies that the SHA is the checked-out commit and an ancestor of the current main;
-4. targets the GitHub production environment;
-5. connects to the VPS with an SSH key and pinned known-hosts file;
-6. executes ops/deploy.sh <sha> on the server.
-
-The deployment workflow does not contain application secrets. The VPS remains the source of runtime configuration through /opt/fartura/.env.
-
-### Required deployment secrets
-
-The production environment must provide:
-
-- PRODUCTION_SSH_HOST;
-- PRODUCTION_SSH_USER;
-- PRODUCTION_SSH_PRIVATE_KEY;
-- PRODUCTION_SSH_KNOWN_HOSTS;
-- optional PRODUCTION_ROOT when the server does not use /opt/fartura.
-
-For a protected production environment, configure the appropriate GitHub environment approval rules before enabling use. The workflow itself only ensures that the selected commit is already in main.
+Configura las aprobaciones del entorno en GitHub si forman parte del proceso de despliegue. Antes de ejecutar el flujo, comprueba que el SHA aprobado pasó CI. Los secretos de PHP y de los servicios se leen en el VPS desde `/opt/fartura/.env`.
 
 ## Rollback
 
-ops/deploy.sh switches current only after preparing the release. Its failure trap restores the previous application release and re-runs the production stack before returning the original error.
+El script enlaza `current` a la nueva release antes de construirla. Si falla con una release anterior disponible, intenta restaurar el enlace y volver a levantar el entorno anterior. Para un rollback manual utiliza [`ops/rollback.sh`](../ops/rollback.sh) y comprueba la compatibilidad con el esquema PostgreSQL vigente. Una recuperación de datos sigue el [procedimiento de restauración](recovery.md).
 
-ops/rollback.sh is the explicit manual rollback path. Neither workflow nor script automatically rolls PostgreSQL backwards; schema recovery must use the tested backup/restore procedure documented in docs/recovery.md.
-
-## Scope
-
-The CI/CD work validates the release artifact and the release procedure. It does not claim that a real VPS deployment has occurred; that requires the production environment, SSH secrets, DNS and server to be configured.
+Consulta [operaciones](operations.md) para los requisitos del VPS y la verificación posterior al despliegue.

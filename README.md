@@ -1,106 +1,41 @@
 # Fartura
 
-Plataforma profesional de recetas, gastronomía y cocina.
+Fartura es una plataforma de recetas y gastronomía. Permite buscar recetas en español y gallego, consultar perfiles públicos de autor, seguir recetas en modo cocina y guardar favoritos en colecciones. El espacio editorial permite crear, traducir y publicar recetas versionadas, y consultar métricas privadas de actividad.
 
-Fartura es un monolito modular Symfony orientado a seguridad, SEO, accesibilidad, rendimiento y evolución controlada del dominio.
+## Arranque local
 
-## Estado actual
+Necesitas PHP 8.3 o posterior, Composer 2, Make y Docker Compose v2. Configura `.env.local` según la [guía de desarrollo](docs/development.md#arranque) y ejecuta estos comandos desde la raíz:
 
-La base funcional del MVP, el runtime compartido, el hardening inicial, el pipeline CI/CD y la preparación del despliegue por release están implementados en main.
-
-La validación operativa que todavía depende de infraestructura real se mantiene explícitamente separada del código:
-
-- **#87** valida el primer despliegue real en producción.
-- **#89** completa la copia remota de backups y la recuperación ante pérdida del VPS.
-- **#92** verifica de extremo a extremo el storage/media de producción y la coherencia operativa.
-
-La evolución de producto actual se concentra en discovery y analítica, recomendaciones, resiliencia de Messenger, capacidad y la nueva experiencia premium de navegación y receta.
-
-## Stack
-
-- Symfony 7.4 LTS / PHP 8.3+
-- PostgreSQL 17
-- Redis 7
-- Symfony Messenger con transporte Doctrine
-- Twig + progressive enhancement; Symfony UX/Stimulus cuando una interacción lo justifique
-- Object storage S3-compatible; producción preparada para Cloudflare R2
-- PHPUnit, PHPStan, PHP-CS-Fixer, Deptrac y Playwright
-- Docker Compose
-- GitHub Actions
-
-## Módulos
-
-Recipe, Ingredient, Taxonomy, User, Editorial, Media, Search, Review, Collection, ShoppingList, Seo, Audit y Shared.
-
-## Arranque
-
-Para una instalación local reproducible:
-
-~~~
+```bash
 make setup
-~~~
+make about
+php -S 127.0.0.1:8000 -t public public/index.php
+```
 
-Para comprobar manualmente una instalación ya preparada:
+Abre `http://127.0.0.1:8000/es`. Docker Compose arranca PostgreSQL y Redis. PHP se ejecuta en el host. La [guía de desarrollo](docs/development.md) detalla las extensiones de PHP y la configuración para habilitar las imágenes.
 
-~~~
-php bin/console about
-vendor/bin/phpunit
-~~~
+## Arquitectura
 
-La configuración local parte de .env.example. Los secretos y credenciales reales deben permanecer fuera de Git.
+Monolito modular con Symfony 7.4 LTS, PostgreSQL 17 y Redis 7. La interfaz se renderiza con Twig y usa AssetMapper y Stimulus para la mejora progresiva. Messenger procesa tareas asíncronas sobre PostgreSQL y el almacenamiento de imágenes usa una API compatible con S3.
 
-## Calidad
+Módulos definidos en [Deptrac](deptrac.yaml):
 
-El quality gate recomendado es:
+| Área | Módulos |
+| --- | --- |
+| Catálogo y publicación | `Recipe`, `Ingredient`, `Taxonomy`, `Editorial`, `Media` |
+| Descubrimiento | `Search`, `Discovery`, `Seo`, `Analytics` |
+| Cuenta y comunidad | `User`, `Review`, `Collection`, `ShoppingList`, `Privacy` |
+| Infraestructura transversal | `Audit`, `Shared` |
 
-~~~
-make ci
-~~~
+## Verificación y despliegue
 
-También puedes ejecutar los controles individualmente:
+Ejecuta `make ci` para los controles locales de PHP con PostgreSQL y Redis. El [flujo de CI](docs/ci-cd.md) añade pruebas de navegador, un ensayo de restauración y comprobaciones de la imagen y del entorno de producción.
 
-~~~
-composer validate --strict
-composer audit
-vendor/bin/php-cs-fixer fix --dry-run --diff
-vendor/bin/phpstan analyse
-vendor/bin/phpunit
-vendor/bin/deptrac analyse --config-file=deptrac.yaml
-~~~
-
-Consulta AGENTS.md y CONTRIBUTING.md antes de modificar el proyecto.
+El [despliegue en VPS](docs/operations.md) usa Docker Compose, con Caddy como entrada HTTPS y PHP-FPM y Messenger como procesos separados. El [roadmap](docs/roadmap.md) recoge la evidencia pendiente de CI, staging y producción, incluida la primera validación del despliegue.
 
 ## Documentación
 
-- [Guía para agentes](AGENTS.md)
-- [Contribución](CONTRIBUTING.md)
 - [Índice de documentación](docs/README.md)
-- [Arquitectura](docs/architecture.md)
-- [Desarrollo](docs/development.md)
-- [Calidad y testing](docs/quality.md)
-- [CI/CD](docs/ci-cd.md)
-- [Operaciones](docs/operations.md)
-- [Seguridad](docs/security.md)
-- [Privacidad y ciclo de vida](docs/privacy-data-lifecycle.md)
-- [Roadmap](docs/roadmap.md)
-- [Contratos HTTP](docs/api-contracts.md)
-
-## Producción
-
-El runtime productivo usa Docker Compose en un VPS:
-
-- Caddy termina HTTPS y es el único servicio publicado a Internet.
-- PHP-FPM y el worker de Messenger son procesos separados.
-- PostgreSQL y Redis permanecen en la red interna.
-- /health/live sirve para liveness y /health/ready para readiness.
-- Los releases se identifican por commit SHA.
-- Las migraciones son explícitas y se toma un dump de emergencia antes de ejecutarlas.
-- El rollback de aplicación no revierte automáticamente el esquema PostgreSQL.
-
-El procedimiento operativo real está en docs/operations.md y docs/recovery.md; los scripts viven en ops/.
-
-El pipeline CI/CD valida el artefacto productivo, el stack completo y los smoke tests antes de que un commit pueda seguir el flujo de despliegue. El pipeline no implica que exista ya un despliegue real: esa comprobación pertenece a #87.
-
-Las pruebas de navegador y accesibilidad están documentadas en docs/frontend-testing.md.
-
-La autenticación incluye verificación de correo, recuperación de contraseña, revocación de sesiones y 2FA para cuentas administrativas. La entrega de correo se configura mediante variables externas y no se versionan credenciales.
+- [Desarrollo y comandos](docs/development.md)
+- [Contribuir](CONTRIBUTING.md)
+- [Reporte responsable de vulnerabilidades](.github/SECURITY.md)

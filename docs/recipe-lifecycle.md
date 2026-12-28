@@ -26,4 +26,4 @@ Antes de añadir purga física deben definirse las obligaciones de privacidad y 
 
 La retirada lógica se refleja en consultas SQL de lectura mediante `deleted_at IS NULL`; los listados y el recuento del sitemap deben usar el mismo criterio. La API de slug conserva las reservas históricas para no reutilizar una URL. No se redirige una receta eliminada a otra receta no equivalente y no se devuelve `410 Gone`, porque la plataforma conserva el registro internamente y la URL no es una baja definitiva irreversible.
 
-Las pruebas funcionales cubren que una receta retirada devuelve 404, desaparece del sitemap, búsqueda y portada, y no reaparece en los listados de comunidad.
+Hay pruebas funcionales para el 404 y la exclusión de recetas retiradas del sitemap, búsqueda, portada y listados de comunidad. El seguimiento de la ejecución automatizada está en [#246](https://github.com/miguel-np/fartura/issues/246). La [consolidación de reglas de visibilidad](https://github.com/miguel-np/fartura/issues/287) cubre también publicación, slugs y moderación.

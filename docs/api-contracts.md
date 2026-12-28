@@ -8,14 +8,9 @@ Breaking changes require a new major API surface (for example `/api/v2/...`). Ad
 
 ## Request contract
 
-JSON mutation endpoints must send:
-- `Content-Type: application/json`
-- `X-CSRF-TOKEN` for session-authenticated browser mutations
-- a JSON object matching the endpoint request DTO
+For endpoints that accept a JSON body, send `Content-Type: application/json` and an object matching the endpoint contract. For the editorial and community mutations listed below, send the session's action-specific token in `X-CSRF-TOKEN`. Favorites and publication actions do not require a JSON body.
 
-Request payloads are mapped with Symfony `MapRequestPayload` and validated with Symfony Validator before application services execute.
-
-Malformed JSON is a `400`. Structurally valid JSON that violates DTO constraints is a `422`.
+Endpoints using Symfony `MapRequestPayload` validate request DTOs before calling application services. Malformed JSON returns `400`. Structurally valid JSON that violates DTO constraints returns `422`.
 
 ## Error contract
 
@@ -31,7 +26,7 @@ API errors use the following stable envelope. The `code` is language-independent
       }
     }
 
-`fields` is present for validation failures and maps DTO property paths to one or more localized messages. Send `Accept-Language: gl` to receive Galician when supported; otherwise Spanish is the default. Responses include `Content-Language` and `Vary: Accept-Language`. Clients must branch on stable `error.code`, not the translated `message`.
+When present, `fields` maps invalid DTO property paths to one or more localized messages. Send `Accept-Language: gl` to receive Galician when supported; otherwise Spanish is the default. Responses include `Content-Language` and `Vary: Accept-Language`. Clients must branch on stable `error.code`, not the translated `message`.
 
 Standard status mapping:
 
@@ -52,11 +47,13 @@ Standard status mapping:
 
 Unexpected 5xx responses never expose exception classes, stack traces, SQL, filesystem paths, or other internal implementation details. Public messages for 4xx responses are selected centrally; controllers must not return raw exception messages. Requests under `/api/` that require authentication return the JSON envelope with `401` rather than redirecting to the HTML login form.
 
-## Current mutation contracts
+## Editorial and community mutations
 
 ### Editorial
 
 `POST /api/editor/recipes`
+
+Requires `ROLE_EDITOR`. Returns `201` with `id`, `slug` and `status: "draft"`.
 
 Request fields:
 - `title`: required string, maximum 180 characters.
@@ -65,33 +62,44 @@ Request fields:
 - `prepMinutes`, `cookMinutes`: optional non-negative integers.
 - `servings`: optional positive integer.
 - `difficulty`: optional string, maximum 30 characters.
-- `ingredients`: optional array, maximum 100 items.
-- `steps`: optional array, maximum 100 items.
+- `ingredients`: optional array of up to 100 items. Each item requires `reference` (non-blank string, up to 180 characters) and accepts `quantity` (string or number), `unit` (up to 40 characters), `preparation` (up to 180 characters) and `optional` (boolean).
+- `steps`: optional array of up to 100 items. Each item requires `instruction` (non-blank string, up to 5000 characters) and accepts `durationSeconds` (non-negative integer) and `temperatureCelsius` (integer from −100 to 400).
 
 `POST /api/editor/recipes/{id}/publish`
 
-- `{id}` must be a UUID.
-- The authenticated editor must own the recipe.
-- A missing recipe is `404`.
-- An ownership violation is `403`.
-- A publication conflict is `409`.
+- Requires `ROLE_EDITOR`, which grants editorial access across the catalogue, and a public display name on the signed-in account.
+- Publishes the latest recipe version in Spanish (`es`). Success is `200` with `id`, `status: "published"` and `locale`.
+- An invalid UUID returns `422`, a missing recipe returns `404`, and a publication conflict returns `409`.
+
+`PUT /api/editor/recipes/{id}/translations/{locale}`
+
+- Requires `ROLE_EDITOR`. The locale is `es` or `gl`.
+- Saves a draft translation of the latest version. Supply a non-blank `title`, an optional `description`, an `ingredients` list with a translated `reference` and optional `preparation` for each ingredient, and a `steps` list with an `instruction` for each step. Preserve the order and item counts of the source version.
+- Returns `201` with `id`, `locale` and `status: "draft"`.
+
+`POST /api/editor/recipes/{id}/translations/{locale}/publish`
+
+- Requires `ROLE_EDITOR` and a public display name on the signed-in account.
+- Publishes the requested translation on the latest version. Returns `200` with `id`, `locale` and `status: "published"`.
 
 ### Community
+
+All community actions require `ROLE_USER`. The moderation actions also require `ROLE_ADMIN`.
 
 `POST /api/community/favorites/{recipeId}`
 
 - `{recipeId}` must be a UUID.
-- Requires an authenticated user and valid CSRF token.
+- Returns `200` with the new boolean `favorite` state.
 
 `POST /api/community/collections`
 
-- `name` is required and has a maximum length of 120 characters.
+- `name` is required and has a maximum length of 120 characters. Returns `201` with the collection `id`.
 
 `POST /api/community/reviews/{recipeId}`
 
 - `{recipeId}` must be a UUID.
 - `rating` is required and must be an integer from 1 to 5.
-- `body` is required, must contain non-whitespace text after trimming, and has a maximum length of 5000 characters.
+- `body` is required, must contain non-whitespace text after trimming, and has a maximum length of 5000 characters. Returns `201` with `id` and `status: "pending"`.
 
 `POST /api/community/reports`
 
@@ -106,7 +114,7 @@ Request fields:
 - `{reportId}` must be a UUID.
 - `status` must be `reviewing`, `resolved` or `rejected`.
 - Requires `ROLE_ADMIN` and a valid `X-CSRF-TOKEN`.
-- `resolved` applies the global hidden visibility policy; `rejected` keeps the target publicly visible.
+- `resolved` hides the target under the global moderation policy. After `rejected`, the target can be visible if no other resolved report requires it to remain hidden.
 
 `POST /api/admin/reviews/{reviewId}`
 

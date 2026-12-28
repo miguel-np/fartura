@@ -8,7 +8,7 @@ La autoría se identifica por el UUID estable de `User`. Los emails no forman pa
 
 ## RecipeVersion
 
-Estados previstos: draft, review, scheduled, published, archived.
+El enum `RecipeStatus` define `draft`, `review`, `scheduled`, `published` y `archived`. El flujo editorial documentado cubre el borrador y la publicación.
 
 Una receta solo puede tener una versión `published` a la vez. Esta invariancia se protege tanto en el dominio como en PostgreSQL mediante un índice único parcial.
 
@@ -30,7 +30,7 @@ El modelo prepara español y gallego mediante traducciones separadas del conteni
 
 El locale de la interfaz no restringe el catálogo público. Las consultas de homepage y búsqueda seleccionan como máximo una traducción publicada por receta, priorizando el locale de interfaz cuando existe y recurriendo a cualquier otro idioma publicado cuando no existe. La receta conserva su idioma de contenido y este se muestra en la interfaz.
 
-Las URLs públicas canónicas y sus alternates siguen siendo específicas del idioma de contenido; una consulta desde otra interfaz puede conservar el idioma de UI sin duplicar la receta ni cambiar su canonical.
+Las URLs públicas canónicas y sus enlaces alternativos siguen siendo específicas del idioma de contenido; una consulta desde otra interfaz puede conservar el idioma de UI sin duplicar la receta ni cambiar su canonical.
 
 ## Integridad y lectura
 

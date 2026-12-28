@@ -2,7 +2,7 @@
 
 ## Arquitectura
 
-La producción expone /health/live, /health/ready y /metrics. Los logs de aplicación siguen siendo JSON a stderr y deben ser recogidos por Docker/systemd o por el agente de logs del VPS. Cada petición HTTP recibe un `X-Request-Id` aleatorio generado en servidor; el procesador de Monolog lo añade a los eventos emitidos durante esa petición. No se acepta como identificador confiable el valor enviado por el cliente.
+El entorno de producción expone `/health/live`, `/health/ready` y `/metrics`. Los logs de aplicación siguen siendo JSON a stderr y deben ser recogidos por Docker/systemd o por el agente de logs del VPS. Cada petición HTTP recibe un `X-Request-Id` aleatorio generado en servidor; el procesador de Monolog lo añade a los eventos emitidos durante esa petición. No se acepta como identificador confiable el valor enviado por el cliente.
 
 La integración de alertas es agnóstica al proveedor. ops/monitor-production.sh ejecuta comprobaciones desde fuera de PHP y entrega las alertas mediante un webhook HTTPS.
 
@@ -22,11 +22,11 @@ Añadir a /opt/fartura/.env:
 - FARTURA_ALERT_DISK_WARN=85
 - FARTURA_ALERT_BACKUP_MAX_AGE=93600
 
-El webhook y el receptor son configuración/credenciales de producción y no deben entrar en Git.
+Guarda el token y la configuración del webhook fuera de Git. Si `FARTURA_ALERT_WEBHOOK_URL` está vacío, el monitor registra las alertas en stderr.
 
-## Checks
+## Comprobaciones
 
-Cada minuto se comprueba HTTPS/TLS, /metrics, liveness, readiness, PostgreSQL, Redis, cola async, cola failed, respuestas HTTP 5xx desde la última comprobación, worker, disco y antigüedad del backup.
+Con el temporizador de systemd activo, el monitor comprueba HTTPS, métricas, estado HTTP, PostgreSQL, Redis, las colas `async` y `failed`, respuestas 5xx, el worker, el disco y la antigüedad de la última copia de PostgreSQL.
 
 Los errores también quedan en stderr de systemd: journalctl -u fartura-monitor.service.
 
@@ -34,12 +34,15 @@ Los errores también quedan en stderr de systemd: journalctl -u fartura-monitor.
 
 Configurar un scraper Prometheus/Grafana/servicio equivalente para https://<FARTURA_DOMAIN>/metrics enviando el header `Authorization: Bearer <FARTURA_METRICS_TOKEN>` y un agente de logs del VPS para recoger stderr de Docker. Retención inicial recomendada: logs 14 días y métricas 30 días.
 
-Para CPU, memoria y disco, el monitor local genera alertas; las métricas de infraestructura deben recogerse mediante el agente del VPS elegido por el operador. No publicar un node exporter sin controles de red.
+El monitor local alerta sobre uso de disco. Recoge CPU, memoria y demás métricas de infraestructura con el agente del VPS.
 
 El endpoint exporta las clases HTTP 1xx–5xx cuando Redis está disponible. `fartura_http_metrics_available` indica si esos contadores pudieron consultarse; `fartura_messenger_queue_metrics_available` indica si las profundidades de cola pudieron medirse. Si una dependencia falla, no se publica una profundidad de cola falsa de cero. Los fallos de readiness/métricas se registran con dependencia y clase de excepción, sin mensaje bruto ni argumentos.
 
 ## Instalación
 
+Desde la raíz de la release, con las variables configuradas y el usuario de servicio disponible, ejecuta:
+
+```bash
 sudo install -o root -g root -m 0644 ops/systemd/fartura-monitor.service /etc/systemd/system/fartura-monitor.service
 sudo install -o root -g root -m 0644 ops/systemd/fartura-monitor.timer /etc/systemd/system/fartura-monitor.timer
 sudo mkdir -p /opt/fartura/monitor-state
@@ -47,6 +50,7 @@ sudo chown fartura:fartura /opt/fartura/monitor-state
 sudo systemctl daemon-reload
 sudo systemctl enable --now fartura-monitor.timer
 sudo systemctl start fartura-monitor.service
+```
 
 ## Respuesta
 
@@ -71,6 +75,6 @@ El contrato del snapshot se prueba localmente con `sh tests/Ops/observability-me
 
 Después del smoke check, confirma en staging estos casos operativos en un entorno de pruebas controlado: llegada de `X-Request-Id` a los logs; alerta y recuperación al detener/reiniciar un worker; alerta si Redis o una familia de métricas no está disponible; preservación del último contador HTTP 5xx válido ante una lectura malformada; y ausencia de destinatarios, tokens, cuerpos de correo o mensajes arbitrarios de excepción en logs/alertas. No provoques fallos deliberados contra usuarios o servicios de producción.
 
-## Validación local sin minutos de GitHub Actions
+## Validación local
 
-Con Composer dependencies instaladas, PostgreSQL/Redis accesibles, la base de datos de test creada y sus migraciones aplicadas, ejecuta `sh ops/validate-local.sh`. El script lanza validación de Composer, lint de YAML/Twig/container, schema validate, PHP-CS-Fixer, PHPStan, PHPUnit, Deptrac y pruebas shell de observabilidad. No ejecuta las pruebas E2E de navegador, la construcción de la imagen de producción ni la verificación real de staging. Esas comprobaciones siguen siendo necesarias antes de cerrar la aceptación operacional.
+Con las dependencias de Composer instaladas, PostgreSQL/Redis accesibles, la base de datos de test creada y sus migraciones aplicadas, ejecuta `sh ops/validate-local.sh`. El script lanza validación de Composer, lint de YAML/Twig/container, schema validate, PHP-CS-Fixer, PHPStan, PHPUnit, Deptrac y pruebas shell de observabilidad. No ejecuta las pruebas E2E de navegador, la construcción de la imagen de producción ni la verificación real de staging. Esas comprobaciones siguen siendo necesarias antes de cerrar la aceptación operacional.
