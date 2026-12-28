@@ -245,6 +245,7 @@ jobs:
           REDIS_URL=$REDIS_URL
           MESSENGER_TRANSPORT_DSN=$MESSENGER_TRANSPORT_DSN
           EOF
+          php bin/console asset-map:compile
           nohup php -S 127.0.0.1:8000 -t public public/index.php >/tmp/fartura-e2e.log 2>&1 &
           echo $! >/tmp/fartura-e2e.pid
           for attempt in $(seq 1 30); do
