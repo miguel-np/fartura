@@ -40,6 +40,15 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - name: Set up pinned ShellCheck
+        run: |
+          archive="$RUNNER_TEMP/shellcheck-v0.12.0.linux.x86_64.tar.xz"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.xz" \
+            -o "$archive"
+          printf '%s  %s\n' '28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754' "$archive" | sha256sum --check
+          tar -xJf "$archive" -C "$RUNNER_TEMP" shellcheck-v0.12.0/shellcheck
+
       - name: Validate GitHub Actions workflows
         run: |
           archive="$RUNNER_TEMP/actionlint_1.7.12_linux_amd64.tar.gz"
@@ -48,7 +57,7 @@ jobs:
             -o "$archive"
           printf '%s  %s\n' '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8' "$archive" | sha256sum --check
           tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
-          "$RUNNER_TEMP/actionlint"
+          "$RUNNER_TEMP/actionlint" -shellcheck "$RUNNER_TEMP/shellcheck-v0.12.0/shellcheck"
 
       - name: Scan Git history for leaked secrets
         run: |
@@ -83,12 +92,6 @@ jobs:
 
       - name: Analyze shell scripts with ShellCheck
         run: |
-          archive="$RUNNER_TEMP/shellcheck-v0.12.0.linux.x86_64.tar.xz"
-          curl --fail --silent --show-error --location --retry 3 \
-            "https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.xz" \
-            -o "$archive"
-          printf '%s  %s\n' '28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754' "$archive" | sha256sum --check
-          tar -xJf "$archive" -C "$RUNNER_TEMP" shellcheck-v0.12.0/shellcheck
           "$RUNNER_TEMP/shellcheck-v0.12.0/shellcheck" ops/*.sh docker/*.sh tests/Ops/*.sh scripts/scan_hardened_images.sh
 
       - name: Validate observability shell contracts
@@ -530,8 +533,10 @@ jobs:
           persist-credentials: false
 
       - name: Build native hardened service images
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
         run: |
-          case "$(uname -m):${{ matrix.arch }}" in
+          case "$(uname -m):$EXPECTED_ARCH" in
             x86_64:amd64|aarch64:arm64) ;;
             *) echo 'Unexpected native runner architecture.' >&2; exit 1 ;;
           esac
