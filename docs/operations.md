@@ -34,7 +34,7 @@ La migración de autoría aborta de forma explícita si encuentra recetas hereda
 
 ### Prerrequisitos
 
-- Docker Engine y Docker Compose Plugin instalados en el VPS.
+- Docker Engine y Docker Compose Plugin instalados en el VPS, junto con Python 3, curl, Git, flock y sha256sum. El host necesita conexión a los registros de imágenes y a la base de vulnerabilidades para verificar cada release.
 - DNS de `FARTURA_DOMAIN` apuntando al VPS.
 - Firewall permitiendo solo los puertos 80/443 de la aplicación.
 - Clon del repositorio en `/opt/fartura/repository`.
@@ -53,7 +53,7 @@ El fichero `$ROOT/.env` debe ser legible solo por el usuario de despliegue: `chm
 - Rotación de credenciales:
   1. Actualizar los valores en `/opt/fartura/.env`;
   2. aplicar el cambio en el servicio correspondiente (p. ej. `ALTER USER` en PostgreSQL o `CONFIG SET requirepass` en Redis);
-  3. relanzar los servicios afectados con `docker compose ... up -d database redis app worker web`.
+  3. relanzar los servicios afectados mediante el procedimiento de release iniciado con el SHA actual, que verifica las imágenes antes de arrancarlas.
 - Rotar `APP_SECRET` invalida las sesiones existentes en Redis; programar la rotación en ventana de baja actividad.
 
 ### Release
@@ -67,15 +67,17 @@ cd /opt/fartura/repository
 
 El script:
 
-1. crea un Git worktree inmutable bajo `/opt/fartura/releases/<sha>`;
-2. enlaza el entorno externo;
-3. construye la imagen de producción;
-4. arranca PostgreSQL y Redis;
-5. genera un dump de emergencia previo a migraciones;
-6. ejecuta Doctrine migrations;
-7. arranca PHP-FPM, worker y Caddy;
+1. comprueba que el SHA pertenece a `main` y que la release incorpora la política de imágenes endurecidas;
+2. crea o reutiliza un worktree sin modificaciones de archivos versionados y enlaza el entorno externo;
+3. construye la imagen de aplicación por SHA y las imágenes de Caddy 2.11.9, PostgreSQL 17.12 y Redis 7.4.12; descarga AWS CLI 2.44.9 por digest;
+4. audita las cinco imágenes con una base de vulnerabilidades reciente, bloqueando todas las severidades y comprobando la identidad de cada imagen;
+5. si existe una release previa, genera un dump del PostgreSQL ya en ejecución y comprueba su lectura con la imagen nueva antes de cambiar los servicios (no inicia una imagen anterior para obtener el dump);
+6. arranca PostgreSQL y Redis con las imágenes ya verificadas, conserva los volúmenes y ejecuta Doctrine migrations;
+7. arranca PHP-FPM, worker y Caddy sin descargar ni reconstruir imágenes y comprueba sus identidades;
 8. comprueba `/health/ready` y la portada pública;
-9. conserva siete dumps de pre-release y tres releases.
+9. conserva siete dumps de pre-release y al menos las releases actual y anterior, sin forzar la eliminación de worktrees modificados.
+
+Los arranques y la recuperación se serializan mediante el bloqueo de release. Si existe un volumen PostgreSQL sin una release actual, el despliegue se detiene para evitar una inicialización sin copia previa.
 
 Estos dumps son snapshots de emergencia y no sustituyen el backup diario ni el restore drill descritos en docs/recovery.md.
 
@@ -86,7 +88,7 @@ cd /opt/fartura/repository
 ./ops/rollback.sh
 ```
 
-El rollback cambia la release de aplicación, pero no revierte el esquema PostgreSQL. Solo es seguro cuando la release anterior sigue siendo compatible con el esquema actual. La recuperación de base de datos debe usar un backup/restore probado, no una reversión automática de migraciones.
+El rollback cambia la release de aplicación, pero no revierte el esquema PostgreSQL. Solo es seguro cuando la release anterior sigue siendo compatible con el esquema actual y sus imágenes locales pasan de nuevo el control de vulnerabilidades. No se reconstruyen ni descargan imágenes en un rollback. Si una release anterior utiliza referencias previas a la política endurecida, se rechaza el rollback: la primera actualización endurecida exige disponer de una copia verificada y de un plan de recuperación. Si el arranque falla después del cambio de release, no se inicia automáticamente una versión antigua; se conserva el dump de pre-release y se sigue el procedimiento de recuperación. La recuperación de base de datos debe usar un backup/restore probado, no una reversión automática de migraciones.
 
 ### Topología
 
@@ -134,7 +136,7 @@ Para esta primera versión, Fartura mantiene las credenciales de R2 exclusivamen
 
 ## CI/CD
 
-El workflow .github/workflows/ci.yml valida el artefacto productivo antes del release: build de Docker con composer.lock, migración desde el esquema anterior, escaneo de la imagen, arranque completo de PostgreSQL/Redis/PHP-FPM/worker/Caddy y smoke tests de readiness y portada.
+El workflow .github/workflows/ci.yml valida el artefacto productivo antes del release: build de Docker con composer.lock, migración desde el esquema anterior, escaneo de la imagen de aplicación y de las imágenes de servicio antes del arranque completo de PostgreSQL/Redis/PHP-FPM/worker/Caddy y smoke tests de readiness y portada.
 
 El workflow .github/workflows/deploy-production.yml solo acepta un commit de 40 caracteres que ya sea ancestro de main y ejecuta ops/deploy.sh contra el VPS mediante el entorno de GitHub production. La documentación detallada de secretos y flujo está en docs/ci-cd.md.
 

@@ -2,16 +2,18 @@
 
 ## Requisitos
 
-PHP 8.3+ (parche de seguridad actualizado), Composer 2, Docker, PostgreSQL y Redis. Composer resuelve el fichero de bloqueo con PHP 8.3.38 para mantener la compatibilidad con el entorno actual.
+PHP 8.3+ (parche de seguridad actualizado), Composer 2, Docker Engine y Compose, Python 3, curl y las utilidades de verificación SHA-256. Los servicios locales utilizan PostgreSQL 17.12 y Redis 7.4.12 con las imágenes endurecidas del proyecto. Composer resuelve el fichero de bloqueo con PHP 8.3.38 para mantener la compatibilidad con el entorno actual.
 
 ## Arranque
 
 ```bash
 cp .env.example .env.local
 composer install
-docker compose up -d
+make up
 php bin/console about
 ```
+
+El arranque compila las imágenes locales fijadas en el repositorio, verifica todas las severidades con una base de vulnerabilidades actualizada y arranca los servicios sin reconstruir ni descargar imágenes alternativas. Los volúmenes de datos conservan los mismos nombres y rutas.
 
 ## Make
 

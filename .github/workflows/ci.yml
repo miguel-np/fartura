@@ -116,35 +116,16 @@ jobs:
       REDIS_URL: redis://127.0.0.1:6379
       MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
 
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_DB: fartura
-          POSTGRES_USER: fartura
-          POSTGRES_PASSWORD: fartura
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U fartura -d fartura"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
-
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
-
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+
+      - name: Build and verify isolated database and cache
+        run: |
+          docker compose build --pull database redis
+          sh scripts/scan_hardened_images.sh postgres redis
+          docker compose up -d --no-build --pull never --wait --wait-timeout 120 database redis
 
       - name: Set up PHP
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
@@ -223,12 +204,10 @@ jobs:
           test "$migrated_slug" = "legacy-ci-recipe:es:true"
 
       - name: Backup and restore drill
-        env:
-          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: |
           dump="$(mktemp "$RUNNER_TEMP/fartura-ci.XXXXXX")"
           trap 'rm -f "$dump"' EXIT
-          docker exec "$POSTGRES_CONTAINER" pg_dump -U fartura -d fartura --format=custom --no-owner --no-acl > "$dump"
+          docker compose exec -T database pg_dump -U fartura -d fartura --format=custom --no-owner --no-acl > "$dump"
           sh ops/restore-drill.sh "$dump"
 
       - name: PHP-CS-Fixer
@@ -259,6 +238,10 @@ jobs:
         if: ${{ !cancelled() && steps.php-dependencies.outcome == 'success' }}
         run: composer architecture
 
+      - name: Tear down isolated database and cache
+        if: ${{ always() }}
+        run: docker compose down -v --remove-orphans
+
   browser:
     name: Browser tests
     runs-on: ubuntu-24.04
@@ -280,35 +263,18 @@ jobs:
       E2E_ADMIN_PASSWORD: E2eAdmin!123456
       E2E_ADMIN_RECOVERY_CODES: AAAAA-BBBBB,CCCCC-DDDDD,EEEEE-FFFFF
 
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_DB: fartura
-          POSTGRES_USER: fartura
-          POSTGRES_PASSWORD: fartura
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U fartura -d fartura"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
-
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
-
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+
+      - name: Build and verify isolated database and cache
+        run: |
+          docker compose build --pull database redis
+          sh scripts/scan_hardened_images.sh postgres redis
+          docker compose up -d --no-build --pull never --wait --wait-timeout 120 database redis
+          docker build --pull --tag fartura-hardened-caddy:2.11.9-r1 docker/hardened/caddy
+          sh scripts/scan_hardened_images.sh caddy
 
       - name: Set up PHP
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
@@ -350,8 +316,8 @@ jobs:
 
           curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 \
             --max-time 10 "$BASE_URL/health/ready" > /dev/null
-          docker run --detach --rm --network host --name "$proxy_name" \
-            --volume "$GITHUB_WORKSPACE/tests/E2E/Caddyfile.performance:/etc/caddy/Caddyfile:ro" caddy:2-alpine
+          docker run --detach --rm --pull never --network host --name "$proxy_name" \
+            --volume "$GITHUB_WORKSPACE/tests/E2E/Caddyfile.performance:/etc/caddy/Caddyfile:ro" fartura-hardened-caddy:2.11.9-r1
           curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 \
             --max-time 10 "$E2E_PERFORMANCE_BASE_URL/health/ready" > /dev/null
           npm run test:e2e
@@ -368,6 +334,10 @@ jobs:
             ${{ runner.temp }}/fartura-e2e.log
           if-no-files-found: warn
           retention-days: 7
+
+      - name: Tear down isolated database and cache
+        if: ${{ always() }}
+        run: docker compose down -v --remove-orphans
 
   production:
     name: Production image and smoke test
@@ -414,50 +384,37 @@ jobs:
         run: |
           docker compose -f compose.prod.yaml config --format json | python3 scripts/check_compose_ports.py production
           docker compose config --format json | python3 scripts/check_compose_ports.py ci
+          config="$(mktemp "$RUNNER_TEMP/runtime-config.XXXXXX")"
+          trap 'rm -f "$config"' EXIT
+          docker compose -f compose.prod.yaml --profile backup config --format json > "$config"
+          python3 scripts/check_runtime_images.py "$config" "$FARTURA_IMAGE" \
+            fartura-hardened-caddy:2.11.9-r1 fartura-hardened-postgres:17.12-r1 fartura-hardened-redis:7.4.12-r1 \
+            amazon/aws-cli:2.44.9@sha256:3bf049eeb7a834034d466c5b3ccd7e7bd77a59ccbb6b47d1ddae058296bd01f1
 
-      - name: Build production image
-        run: docker compose build --pull app
+      - name: Build production and service images
+        run: docker compose build --pull app database redis web
 
-      - name: Prepare production scan report
-        run: mkdir -p var/ci/production-image
-
-      - name: Scan production image
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      - name: Scan actual production and service images
         env:
-          TRIVY_DISABLE_TELEMETRY: 'true'
-          TRIVY_SKIP_VERSION_CHECK: 'true'
-          TRIVY_LIST_ALL_PKGS: 'true'
-        with:
-          version: 'v0.77.0'
-          image-ref: ${{ env.FARTURA_IMAGE }}
-          format: json
-          output: var/ci/production-image/scan.json
-          exit-code: '1'
-          ignore-unfixed: false
-          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
-          vuln-type: os,library
-
-      - name: Verify the production image scan identity and coverage
-        run: |
-          image_id="$(docker image inspect --format '{{.Id}}' "$FARTURA_IMAGE")"
-          python3 scripts/check_hardened_image_scan.py var/ci/production-image/scan.json app "$image_id" amd64
+          APP_IMAGE: ${{ env.FARTURA_IMAGE }}
+        run: sh scripts/scan_hardened_images.sh app caddy postgres redis
 
       - name: Upload production image scan report
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: production-image-scan
-          path: var/ci/production-image/
+          path: var/ci/hardened-images/amd64/
           if-no-files-found: warn
           retention-days: 7
 
       - name: Migrate production stack
         run: |
-          docker compose up -d --wait --wait-timeout 120 database redis
-          docker compose run --rm app php bin/console doctrine:migrations:migrate --no-interaction
+          docker compose up -d --no-build --pull never --wait --wait-timeout 120 database redis
+          docker compose run --rm --no-deps --pull never app php bin/console doctrine:migrations:migrate --no-interaction
 
       - name: Start production stack
-        run: docker compose up -d --no-build --wait --wait-timeout 120
+        run: docker compose up -d --no-build --pull never --wait --wait-timeout 120
 
       - name: Smoke test production stack
         run: |
@@ -483,6 +440,15 @@ jobs:
           grep -Fxq web <<< "$running_services"
           grep -Fxq database <<< "$running_services"
           grep -Fxq redis <<< "$running_services"
+
+          # The running containers must be the same images that passed the scan.
+          for pair in app:app worker:app web:caddy database:postgres redis:redis; do
+            service="${pair%:*}"
+            scan_name="${pair#*:}"
+            container="$(docker compose ps --status running -q "$service")"
+            expected="$(cat "var/ci/hardened-images/amd64/$scan_name.image-id")"
+            test "$(docker inspect --format '{{.Image}}' "$container")" = "$expected"
+          done
 
           probe_token="$(openssl rand -hex 12)"
           docker compose exec -T app php bin/console runtime:probe "$probe_token"
@@ -523,9 +489,9 @@ jobs:
           - runner: ubuntu-24.04-arm
             arch: arm64
     env:
-      CADDY_IMAGE: fartura-hardened-caddy:ci
-      POSTGRES_IMAGE: fartura-hardened-postgres:ci
-      REDIS_IMAGE: fartura-hardened-redis:ci
+      CADDY_IMAGE: fartura-hardened-caddy:2.11.9-r1
+      POSTGRES_IMAGE: fartura-hardened-postgres:17.12-r1
+      REDIS_IMAGE: fartura-hardened-redis:7.4.12-r1
       AWS_IMAGE: amazon/aws-cli:2.44.9@sha256:3bf049eeb7a834034d466c5b3ccd7e7bd77a59ccbb6b47d1ddae058296bd01f1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

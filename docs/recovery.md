@@ -4,30 +4,30 @@
 
 Los objetivos iniciales del primer VPS son:
 
-- **RPO objetivo:** 24 horas para el backup programado. Los snapshots pre-release de \`ops/deploy.sh\` son una protección adicional, no parte del RPO garantizado.
+- **RPO objetivo:** 24 horas para el backup programado. Los snapshots pre-release de `ops/deploy.sh` son una protección adicional, no parte del RPO garantizado.
 - **RTO objetivo:** 60 minutos para recuperar PostgreSQL y volver a servir tráfico con una release conocida.
 
 Son objetivos operativos, no un SLA. Deben recalibrarse con el primer restore drill medido.
 
 ## Backup
 
-\`ops/backup.sh\` genera un backup PostgreSQL en formato custom, calcula SHA-256 y valida que el archivo pueda ser inspeccionado por \`pg_restore\`.
+`ops/backup.sh` genera un backup PostgreSQL en formato custom, calcula SHA-256 y valida que el archivo pueda ser inspeccionado por `pg_restore`.
 
-El chequeo `pg_isready` se ejecuta dentro del contenedor de PostgreSQL, donde existen `POSTGRES_USER` y `POSTGRES_DB`; no depende de que esas variables estén exportadas en el shell del host. El script comprueba la preparación del servicio antes de generar el dump.
+El chequeo `pg_isready` se ejecuta dentro del contenedor de PostgreSQL, donde existen `POSTGRES_USER` y `POSTGRES_DB`; no depende de que esas variables estén exportadas en el shell del host. El script comprueba que el servicio está en ejecución, corresponde a la imagen PostgreSQL aprobada y está preparado antes de generar el dump. No inicia automáticamente un contenedor existente o antiguo. La validación del dump usa esa imagen, tras un escaneo actualizado. Si el escaneo no puede completarse, el dump y su checksum se conservan sin marcarse como verificados; no se inicia un contenedor adicional, no se realiza copia remota ni se ejecuta la retención.
 
 La retención local por defecto es de 14 backups diarios.
 
-El backup programado debe residir fuera del ciclo de vida de las releases. La ubicación recomendada es \`/opt/fartura/backups\`, o un volumen/disco independiente.
+El backup programado debe residir fuera del ciclo de vida de las releases. La ubicación recomendada es `/opt/fartura/backups`, o un volumen/disco independiente.
 
 Para automatizarlo en el VPS:
 
-1. Ajustar \`User\`/\`Group\` y rutas en \`ops/systemd/fartura-backup.service\`.
-2. Instalar ambos ficheros en \`/etc/systemd/system/\`.
-3. Ejecutar \`systemctl daemon-reload\`.
-4. Habilitar el timer con \`systemctl enable --now fartura-backup.timer\`.
-5. Verificar \`systemctl list-timers fartura-backup.timer\`.
+1. Ajustar `User`/`Group` y rutas en `ops/systemd/fartura-backup.service`.
+2. Instalar ambos ficheros en `/etc/systemd/system/`.
+3. Ejecutar `systemctl daemon-reload`.
+4. Habilitar el timer con `systemctl enable --now fartura-backup.timer`.
+5. Verificar `systemctl list-timers fartura-backup.timer`.
 
-La copia fuera del VPS es opt-in para no activar un destino no configurado. El servicio `backup-cli` usa la imagen fijada `amazon/aws-cli:2.37.5`, disponible solo mediante el perfil Compose `backup`. Cuando se activa, el script sube el dump y el sidecar SHA-256 a un bucket privado distinto del bucket de imágenes, descarga temporalmente el objeto y calcula su SHA-256 sobre los bytes recuperados; compara checksum y tamaño con el original antes de purgar backups locales antiguos. Esta verificación de ida y vuelta genera tráfico de salida/entrada adicional aproximadamente del tamaño del dump, por lo que debe tenerse en cuenta en almacenamiento de gran volumen.
+La copia fuera del VPS es opt-in para no activar un destino no configurado. El servicio `backup-cli` usa la imagen fijada `amazon/aws-cli:2.44.9@sha256:3bf049eeb7a834034d466c5b3ccd7e7bd77a59ccbb6b47d1ddae058296bd01f1`, disponible solo mediante el perfil Compose `backup`. Cuando se activa, el script sube el dump y el sidecar SHA-256 a un bucket privado distinto del bucket de imágenes, descarga temporalmente el objeto y calcula su SHA-256 sobre los bytes recuperados; compara checksum y tamaño con el original antes de purgar backups locales antiguos. Esta verificación de ida y vuelta genera tráfico de salida/entrada adicional aproximadamente del tamaño del dump, por lo que debe tenerse en cuenta en almacenamiento de gran volumen.
 
 ### Configuración de copia remota
 
@@ -49,13 +49,15 @@ Con `FARTURA_BACKUP_REMOTE_ENABLED=true`, un error en credenciales, subida o com
 
 ## Restore drill
 
-\`ops/restore-drill.sh <dump>\` crea un PostgreSQL efímero, restaura el dump completo y verifica que el esquema \`recipe\` exista después de la restauración.
+`ops/restore-drill.sh <dump>` crea un PostgreSQL 17.12 efímero sin red a partir de la imagen local aprobada y escaneada, restaura el dump completo y verifica que el esquema `recipe` exista después de la restauración.
 
 Ejemplo:
 
-\`\`\`bash
+```bash
 ./ops/restore-drill.sh /opt/fartura/backups/daily/fartura-<timestamp>.dump
-\`\`\`
+```
+
+La imagen debe estar disponible localmente (por ejemplo mediante `make up` en desarrollo o después de un despliegue verificado). No se descargan imágenes alternativas ni se admite una referencia antigua.
 
 El restore drill debe ejecutarse al menos mensualmente y después de cambios importantes de esquema.
 
@@ -76,5 +78,5 @@ Ante corrupción o pérdida de PostgreSQL:
 3. Ejecutar el restore drill sobre una copia antes de tocar la instancia de producción.
 4. Restaurar el backup en PostgreSQL de producción o en una instancia de reemplazo.
 5. Arrancar la release compatible con el esquema restaurado.
-6. Ejecutar \`/health/ready\` y una comprobación funcional de la aplicación.
+6. Ejecutar `/health/ready` y una comprobación funcional de la aplicación.
 7. Registrar hora de inicio, backup usado, hora de recuperación y resultado para medir el RTO real.

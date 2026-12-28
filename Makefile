@@ -30,7 +30,8 @@ DEPTRAC        := $(PHP) vendor/bin/deptrac
 
 DOCKER_COMPOSE ?= docker compose
 COMPOSE_DEV    := $(DOCKER_COMPOSE) --file compose.yaml
-COMPOSE_PROD   := $(DOCKER_COMPOSE) --project-name fartura-prod --file compose.prod.yaml
+FARTURA_IMAGE  ?= fartura:local
+COMPOSE_PROD   := FARTURA_IMAGE="$(FARTURA_IMAGE)" $(DOCKER_COMPOSE) --project-name fartura-prod --file compose.prod.yaml
 
 # ---- Colores ----------------------------------------------------------------
 BOLD   := \033[1m
@@ -91,7 +92,9 @@ outdated: ## Lista las dependencias directas desactualizadas
 
 .PHONY: up down restart ps logs clean db-wait
 up: ## Levanta PostgreSQL y Redis en segundo plano
-	$(COMPOSE_DEV) up -d
+	$(COMPOSE_DEV) build --pull database redis
+	sh scripts/scan_hardened_images.sh postgres redis
+	$(COMPOSE_DEV) up -d --no-build --pull never --wait
 
 down: ## Detiene los servicios de desarrollo
 	$(COMPOSE_DEV) down
@@ -240,10 +243,12 @@ legacy-guard: ## Detecta referencias legacy prohibidas en el código
 
 .PHONY: prod-build prod-up prod-down prod-ps prod-logs deploy rollback
 prod-build: ## Construye las imágenes del stack de producción
-	$(COMPOSE_PROD) build --pull
+	$(COMPOSE_PROD) build --pull app web database redis
+	docker pull amazon/aws-cli:2.44.9@sha256:3bf049eeb7a834034d466c5b3ccd7e7bd77a59ccbb6b47d1ddae058296bd01f1
 
-prod-up: ## Levanta el stack de producción en local (proyecto fartura-prod)
-	$(COMPOSE_PROD) up -d
+prod-up: prod-build ## Levanta el stack de producción en local (proyecto fartura-prod)
+	APP_IMAGE="$(FARTURA_IMAGE)" sh scripts/scan_hardened_images.sh app caddy postgres redis aws
+	$(COMPOSE_PROD) up -d --no-build --pull never --wait
 
 prod-down: ## Detiene el stack de producción
 	$(COMPOSE_PROD) down

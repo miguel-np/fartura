@@ -1,11 +1,14 @@
 #!/bin/sh
 set -eu
 umask 077
+ROOT="$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)"
 
-CADDY_IMAGE="${CADDY_IMAGE:-fartura-hardened-caddy:ci}"
-POSTGRES_IMAGE="${POSTGRES_IMAGE:-fartura-hardened-postgres:ci}"
-REDIS_IMAGE="${REDIS_IMAGE:-fartura-hardened-redis:ci}"
-AWS_IMAGE="${AWS_IMAGE:-amazon/aws-cli:2.44.9@sha256:3bf049eeb7a834034d466c5b3ccd7e7bd77a59ccbb6b47d1ddae058296bd01f1}"
+# shellcheck source=ops/runtime-images.sh
+. "$ROOT/ops/runtime-images.sh"
+CADDY_IMAGE="$RUNTIME_CADDY"
+POSTGRES_IMAGE="$RUNTIME_POSTGRES"
+REDIS_IMAGE="$RUNTIME_REDIS"
+AWS_IMAGE="$RUNTIME_AWS"
 case "$(uname -m)" in
   x86_64) arch=amd64; suffix=64bit; sha=c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6 ;;
   aarch64) arch=arm64; suffix=ARM64; sha=fd74c0251b136a68532f1cdbe38c3a52c2da1b4f11b0b81f643babfbc36ca595 ;;
@@ -53,13 +56,22 @@ scan() {
     --list-all-pkgs --format json --output "$reports/$service.json" --exit-code 1 "$image"; then
     failed=1
   fi
-  if ! python3 scripts/check_hardened_image_scan.py "$reports/$service.json" "$service" "$image_id" "$arch"; then
+  if ! python3 "$ROOT/scripts/check_hardened_image_scan.py" "$reports/$service.json" "$service" "$image_id" "$arch"; then
     failed=1
   fi
   test "$(docker image inspect --format '{{.Id}}' "$image")" = "$image_id" || failed=1
 }
-scan caddy "$CADDY_IMAGE"
-scan postgres "$POSTGRES_IMAGE"
-scan redis "$REDIS_IMAGE"
-scan aws "$AWS_IMAGE"
+if [ "$#" -eq 0 ]; then
+  set -- caddy postgres redis aws
+fi
+for service in "$@"; do
+  case "$service" in
+    app) scan app "${APP_IMAGE:?APP_IMAGE required for application scan}" ;;
+    caddy) scan caddy "$CADDY_IMAGE" ;;
+    postgres) scan postgres "$POSTGRES_IMAGE" ;;
+    redis) scan redis "$REDIS_IMAGE" ;;
+    aws) scan aws "$AWS_IMAGE" ;;
+    *) echo "Unsupported image service: $service" >&2; exit 2 ;;
+  esac
+done
 test "$failed" = 0
