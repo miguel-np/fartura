@@ -91,6 +91,29 @@ async function submitDraftWithFeedback(page) {
   }
 }
 
+async function assertFavoritePersists(page, recipePath) {
+  const favoriteButton = page.locator('form[action*="/favorito"] button').first();
+  await expect(favoriteButton).toBeVisible();
+  await expect(favoriteButton).toContainText('Guardar en favoritos');
+  const [submitted, redirected] = await Promise.all([
+    page.waitForResponse((response) =>
+      response.request().method() === 'POST' && response.url().includes('/favorito')
+    ),
+    page.waitForResponse((response) =>
+      response.request().method() === 'GET'
+      && response.request().isNavigationRequest()
+      && new URL(response.url()).pathname === recipePath
+    ),
+    favoriteButton.click(),
+  ]);
+  expect(submitted.status()).toBe(303);
+  expect(redirected.status()).toBe(200);
+  await expect(favoriteButton).toContainText('Guardado en favoritos');
+  await page.waitForLoadState('load');
+  await page.reload();
+  await expect(favoriteButton).toContainText('Guardado en favoritos');
+}
+
 let recipeTitle = '';
 let communityEmail = '';
 let reviewBody = '';
@@ -196,17 +219,7 @@ test.describe.serial('critical browser flows', () => {
     await page.getByRole('button', { name: 'Salir del modo cocina' }).click();
     await expect(page.locator('body')).not.toHaveClass(/cooking-mode/);
 
-    const favoriteButton = page.locator('form[action*="/favorito"] button').first();
-    await expect(favoriteButton).toBeVisible();
-    if (await favoriteButton.getByText('Guardar en favoritos', { exact: false }).count()) {
-      const favoriteResponse = page.waitForResponse((response) =>
-        response.request().method() === 'POST' && response.url().includes('/favorito')
-      );
-      await favoriteButton.click();
-      expect((await favoriteResponse).status()).toBe(303);
-    }
-    await page.reload();
-    await expect(page.locator('form[action*="/favorito"] button').first()).toContainText('Guardado en favoritos');
+    await assertFavoritePersists(page, recipePath);
 
     await page.locator('nav.site-nav').getByRole('link', { name: 'Colecciones', exact: true }).click();
     await page.getByLabel('Nueva colección').fill(collectionName);
@@ -240,6 +253,8 @@ test.describe.serial('critical browser flows', () => {
     await page.getByRole('button', { name: 'Enviar opinión' }).click();
     expect((await reviewResponse).status()).toBe(303);
     await page.waitForURL(/\/es\/recetas\//);
+    await expect(page.locator('#community-reviews')).toContainText(reviewBody);
+    await page.waitForLoadState('load');
     await page.reload();
     await expect(page.locator('#community-reviews')).toHaveCount(1);
     await expect(page.locator('#community-reviews')).toContainText(reviewBody);
