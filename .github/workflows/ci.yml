@@ -258,6 +258,7 @@ jobs:
       MESSENGER_TRANSPORT_DSN: doctrine://default?queue_name=async
       APP_DEBUG: '0'
       BASE_URL: http://127.0.0.1:8000
+      E2E_PERFORMANCE_BASE_URL: http://127.0.0.1:8001
       E2E_EDITOR_EMAIL: e2e-editor@example.test
       E2E_EDITOR_PASSWORD: E2eEditor!123456
       E2E_COMMUNITY_EMAIL: e2e-community@example.test
@@ -331,10 +332,15 @@ jobs:
         run: |
           php -S 127.0.0.1:8000 -t public public/index.php > "$RUNNER_TEMP/fartura-e2e.log" 2>&1 &
           server_pid=$!
-          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          proxy_name="fartura-perf-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          trap 'docker rm -f "$proxy_name" >/dev/null 2>&1 || true; kill "$server_pid" 2>/dev/null || true' EXIT
 
           curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 \
             --max-time 10 "$BASE_URL/health/ready" > /dev/null
+          docker run --detach --rm --network host --name "$proxy_name" \
+            --volume "$GITHUB_WORKSPACE/tests/E2E/Caddyfile.performance:/etc/caddy/Caddyfile:ro" caddy:2-alpine
+          curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 \
+            --max-time 10 "$E2E_PERFORMANCE_BASE_URL/health/ready" > /dev/null
           npm run test:e2e
 
       - name: Upload browser test diagnostics
@@ -355,7 +361,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      COMPOSE_FILE: compose.prod.yaml
+      COMPOSE_FILE: compose.prod.yaml:compose.ci.yaml
       COMPOSE_PROJECT_NAME: fartura-ci
       FARTURA_IMAGE: fartura-ci:${{ github.sha }}
     steps:
@@ -391,8 +397,10 @@ jobs:
           FARTURA_METRICS_TOKEN=${FARTURA_METRICS_TOKEN}
           EOF
 
-      - name: Validate production Compose
-        run: docker compose config -q
+      - name: Validate production and isolated CI Compose
+        run: |
+          docker compose -f compose.prod.yaml config --format json | python3 scripts/check_compose_ports.py production
+          docker compose config --format json | python3 scripts/check_compose_ports.py ci
 
       - name: Build production image
         run: docker compose build --pull app
@@ -429,6 +437,10 @@ jobs:
           done
 
           docker compose exec -T web wget -qO- --header='Host: localhost' http://127.0.0.1/ >/dev/null
+          endpoint="$(docker compose port web 80)"
+          [[ "$endpoint" =~ ^127\.0\.0\.1:[0-9]+$ ]]
+          curl --noproxy '*' --fail --silent --show-error --max-time 10 --header 'Host: localhost' "http://$endpoint/health/ready" >/dev/null
+          curl --noproxy '*' --fail --silent --show-error --max-time 10 --header 'Host: localhost' "http://$endpoint/" >/dev/null
           running_services="$(docker compose ps --status running --services)"
           grep -Fxq app <<< "$running_services"
           grep -Fxq worker <<< "$running_services"

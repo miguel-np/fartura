@@ -87,6 +87,7 @@ async function measurePage(page, path) {
       : null,
     jsResources: performance.getEntriesByType('resource').filter((entry) => /\/js\//.test(entry.name)).map((entry) => entry.name),
     cssResource: performance.getEntriesByType('resource').find((entry) => /\/styles\/app\.css(?:\?|$)/.test(entry.name))?.transferSize ?? null,
+    resources: performance.getEntriesByType('resource').filter((entry) => /\/(?:js|styles)\//.test(entry.name)).map((entry) => ({ name: entry.name, transferSize: entry.transferSize, encodedBodySize: entry.encodedBodySize, decodedBodySize: entry.decodedBodySize })),
     cssResources: performance.getEntriesByType('resource').filter((entry) => /\/styles\/[^/?]+\.css(?:\?|$)/.test(entry.name)).map((entry) => entry.name),
   }));
 
@@ -99,11 +100,19 @@ async function measurePage(page, path) {
   return metrics;
 }
 
-test('public performance budgets cover home, search and recipe', async ({ page }) => {
+test('public performance budgets cover home, search and recipe', async ({ page, browser }) => {
+  const performanceBase = process.env.E2E_PERFORMANCE_BASE_URL;
+  if (process.env.CI) expect(performanceBase, 'CI budgets must use the Caddy compression proxy').toBeTruthy();
   const recipe = await createPublishedRecipe(page);
   const measurements = {};
   for (const path of ['/', '/buscar?q=rendimiento', recipe.path]) {
-    measurements[path] = await measurePage(page, path);
+    const publicContext = await browser.newContext();
+    const publicPage = await publicContext.newPage();
+    try {
+      measurements[path] = await measurePage(publicPage, new URL(path, performanceBase || process.env.BASE_URL || 'http://127.0.0.1:8000').href);
+    } finally {
+      await publicContext.close();
+    }
     const allowedJs = ['/js/recipe-search.js', '/js/recipe-actions.js', '/js/recipe-cooking.js', '/js/product-analytics.js', '/js/visual-polish.js'];
     const unexpectedJs = measurements[path].jsResources.filter(
       (resource) => !allowedJs.some((allowed) => resource.endsWith(allowed)),
@@ -117,18 +126,23 @@ test('public performance budgets cover home, search and recipe', async ({ page }
       const resource = resources[0];
       if (!resource) continue;
 
-      const jsTransferSize = await page.evaluate((resourceUrl) => {
-        return performance.getEntriesByType('resource')
-          .filter((entry) => entry.name === resourceUrl)
-          .reduce((total, entry) => total + (entry.transferSize || 0), 0);
-      }, resource);
+      const jsTransferSize = measurements[path].resources.filter((entry) => entry.name === resource).reduce((total, entry) => total + entry.transferSize, 0);
+      expect(jsTransferSize, `Missing cold JS transfer evidence on ${path}: ${allowed}`).toBeGreaterThan(0);
 
       expect(jsTransferSize, `Allowed JS budget exceeded on ${path}: ${allowed}`).toBeLessThan(12 * 1024);
     }
   }
   for (const path of Object.keys(measurements)) {
     const cssSize = measurements[path].cssResource;
-    if (cssSize !== null) expect(cssSize, `CSS budget exceeded on ${path}`).toBeLessThan(20 * 1024);
+    expect(cssSize, `Missing cold app.css evidence on ${path}`).toBeGreaterThan(0);
+    expect(cssSize, `CSS budget exceeded on ${path}`).toBeLessThan(20 * 1024);
+    const styles = measurements[path].resources.filter((entry) => /\/styles\//.test(entry.name));
+    const appStyle = styles.find((entry) => /\/styles\/app\.css(?:\?|$)/.test(entry.name));
+    expect(appStyle.decodedBodySize, `Uncompressed app.css growth on ${path}`).toBeLessThanOrEqual(22791);
+    if (performanceBase) {
+      expect(appStyle.encodedBodySize, `Caddy did not compress app.css on ${path}`).toBeLessThan(appStyle.decodedBodySize);
+      expect(styles.reduce((total, entry) => total + entry.transferSize, 0), `Aggregate CSS transfer budget on ${path}`).toBeLessThan(24 * 1024);
+    }
 
     const routeScopedStyles = measurements[path].cssResources.filter((resource) =>
       /\/styles\/(?:auth|backoffice)\.css(?:\?|$)/.test(resource),

@@ -7,7 +7,6 @@ const adminEmail = process.env.E2E_ADMIN_EMAIL || 'e2e-admin@example.test';
 const communityFixtureEmail = process.env.E2E_COMMUNITY_EMAIL || 'e2e-community@example.test';
 const communityFixturePassword = process.env.E2E_COMMUNITY_PASSWORD || 'E2eCommunity!123456';
 const adminPassword = process.env.E2E_ADMIN_PASSWORD || 'E2eAdmin!123456';
-const communityPassword = 'E2eCommunity!123456';
 const adminTotpSecret = 'JBSWY3DPEHPK3PXP';
 
 function totpCode(secret, timestamp = Math.floor(Date.now() / 1000)) {
@@ -42,10 +41,43 @@ function totpCode(secret, timestamp = Math.floor(Date.now() / 1000)) {
 
   return String(value % 1_000_000).padStart(6, '0');
 }
+async function submitDraftWithFeedback(page) {
+  let submitState;
+  await page.exposeFunction('captureEditorialSubmit', (state) => { submitState = state; });
+  await page.locator('form[data-dynamic-form]').evaluate((form) => {
+    form.addEventListener('submit', (event) => {
+      void window.captureEditorialSubmit({
+        busy: form.getAttribute('aria-busy'),
+        disabled: event.submitter.disabled,
+        intent: form.querySelector('input[data-submitting-intent][name="intent"]')?.value,
+        prevented: event.defaultPrevented,
+      });
+    }, { once: true });
+  });
+  let releasePost;
+  const postCanContinue = new Promise((resolve) => { releasePost = resolve; });
+  await page.route('**/editor/recetas/nueva', async (route) => {
+    if (route.request().method() === 'POST') {
+      await postCanContinue;
+    }
+    await route.continue();
+  });
+  const saveDraftButton = page.locator('button[name="intent"][value="draft"]');
+  await expect(saveDraftButton).toHaveText('Guardar borrador');
+  const pendingClick = saveDraftButton.click();
+  try {
+    await expect.poll(() => submitState).toEqual({ busy: 'true', disabled: true, intent: 'draft', prevented: false });
+  } finally {
+    releasePost();
+    await pendingClick;
+  }
+}
+
 let recipeTitle = '';
 let communityEmail = '';
 let reviewBody = '';
 let recipePath = '';
+let editorEditPath = '';
 
 test.describe.serial('critical browser flows', () => {
   test('editorial create, edit and publish', async ({ page }) => {
@@ -64,28 +96,13 @@ test.describe.serial('critical browser flows', () => {
     await page.locator('input[name="ingredients[0][quantity]"]').fill('500');
     await page.locator('input[name="ingredients[0][unit]"]').fill('g');
     await page.locator('textarea[name="steps[0][instruction]"]').fill('Mezclar los ingredientes.');
-    let releasePost;
-    const postCanContinue = new Promise((resolve) => { releasePost = resolve; });
-    await page.route('**/editor/recetas/nueva', async (route) => {
-      if (route.request().method() === 'POST') {
-        await postCanContinue;
-      }
-      await route.continue();
-    });
-    const saveDraftButton = page.locator('button[name="intent"][value="draft"]');
-    await expect(saveDraftButton).toHaveText('Guardar borrador');
-    const pendingClick = saveDraftButton.click();
-    try {
-      await expect(saveDraftButton).toBeDisabled();
-      await expect(page.locator('input[data-submitting-intent][name="intent"]')).toHaveValue('draft');
-    } finally {
-      releasePost();
-      await pendingClick;
-    }
+    await submitDraftWithFeedback(page);
     await page.waitForURL('**/editor/recetas');
 
     const row = page.getByRole('row').filter({ hasText: recipeTitle });
     await expect(row).toBeVisible();
+    editorEditPath = await row.getByRole('link', { name: 'Editar' }).getAttribute('href');
+    expect(editorEditPath).toMatch(/^\/es\/editor\/recetas\/[^/]+\/editar$/);
     await row.getByRole('link', { name: 'Editar' }).click();
 
     recipeTitle = `${recipeTitle} Editada`;
@@ -229,12 +246,15 @@ test.describe.serial('critical browser flows', () => {
     const communityPage = await community.newPage();
     await communityPage.goto('/login');
     await communityPage.getByLabel('Correo electrónico').fill(communityEmail);
-    await communityPage.getByLabel('Contraseña').fill(communityPassword);
+    await communityPage.getByLabel('Contraseña').fill(communityFixturePassword);
     await communityPage.getByRole('button', { name: 'Acceder' }).click();
     await communityPage.waitForURL('**/');
 
-    const editorialResponse = await communityPage.goto('/editor/recetas');
-    expect(editorialResponse.status()).toBe(403);
+    const editorialResponse = await communityPage.goto('/es/editor/recetas');
+    expect(editorialResponse.status()).toBe(200);
+    await expect(communityPage.getByRole('row').filter({ hasText: recipeTitle })).toHaveCount(0);
+    const otherAuthorsRecipe = await communityPage.goto(editorEditPath);
+    expect(otherAuthorsRecipe.status()).toBe(403);
     const adminResponse = await communityPage.goto('/admin');
     expect(adminResponse.status()).toBe(403);
 

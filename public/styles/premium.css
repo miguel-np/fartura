@@ -2014,6 +2014,10 @@ main {
 }
 
 @media (max-width: 720px) {
+  .recipe-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .recipe-meta--facts {
     grid-template-columns: 1fr 1fr;
   }
