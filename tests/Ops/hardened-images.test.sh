@@ -2,9 +2,9 @@
 set -eu
 umask 077
 
-CADDY_IMAGE="${CADDY_IMAGE:-fartura-hardened-caddy:ci}"
-POSTGRES_IMAGE="${POSTGRES_IMAGE:-fartura-hardened-postgres:ci}"
-REDIS_IMAGE="${REDIS_IMAGE:-fartura-hardened-redis:ci}"
+CADDY_IMAGE="${CADDY_IMAGE:-fartura-hardened-caddy:2.11.9-r1}"
+POSTGRES_IMAGE="${POSTGRES_IMAGE:-fartura-hardened-postgres:17.12-r1}"
+REDIS_IMAGE="${REDIS_IMAGE:-fartura-hardened-redis:7.4.12-r1}"
 AWS_IMAGE="${AWS_IMAGE:-amazon/aws-cli:2.44.9@sha256:3bf049eeb7a834034d466c5b3ccd7e7bd77a59ccbb6b47d1ddae058296bd01f1}"
 ROOT="$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)"
 TMP="$(mktemp -d)"
@@ -40,7 +40,7 @@ wait_pg() {
 }
 
 # PostgreSQL: keep the original privilege boundary and round-trip actual data.
-docker run --rm --network none "$POSTGRES_IMAGE" sh -ec '
+docker run --rm --pull never --network none "$POSTGRES_IMAGE" sh -ec '
   test "$(id -u)" = 0
   test "$(gosu postgres id -u)" = "$(id -u postgres)"
   test "$(gosu postgres id -g)" = "$(id -g postgres)"
@@ -49,7 +49,7 @@ docker run --rm --network none "$POSTGRES_IMAGE" sh -ec '
   postgres --version
 '
 for container in "$PG_SOURCE" "$PG_RESTORE"; do
-  docker run -d --name "$container" --network none \
+  docker run -d --pull never --name "$container" --network none \
     -e POSTGRES_PASSWORD=fixture-only-password "$POSTGRES_IMAGE" >/dev/null
   wait_pg "$container"
 done
@@ -63,7 +63,7 @@ test "$(docker exec "$PG_RESTORE" psql -U postgres -d proof -Atqc "SELECT string
 echo 'HARDENED_POSTGRES_PRIVILEGE_AND_RESTORE_OK'
 
 # Redis: authenticate, write and prove append-only data survives a restart.
-docker run -d --name "$REDIS" --network none \
+docker run -d --pull never --name "$REDIS" --network none \
   -e REDISCLI_AUTH=fixture-only-password "$REDIS_IMAGE" \
   redis-server --appendonly yes --requirepass fixture-only-password >/dev/null
 wait_redis() {
@@ -84,10 +84,10 @@ test "$(docker exec "$REDIS" redis-cli --no-auth-warning GET fartura:proof)" = p
 echo 'HARDENED_REDIS_AUTH_AND_PERSISTENCE_OK'
 
 # Caddy: use real project config validation, then a loopback-only TLS proxy.
-docker run --rm --network none -e FARTURA_DOMAIN=localhost \
+docker run --rm --pull never --network none -e FARTURA_DOMAIN=localhost \
   -v "$ROOT/Caddyfile:/etc/caddy/Caddyfile:ro" "$CADDY_IMAGE" \
   caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-docker run --rm --network none \
+docker run --rm --pull never --network none \
   -v "$ROOT/tests/E2E/Caddyfile.performance:/etc/caddy/Caddyfile:ro" "$CADDY_IMAGE" \
   caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 mkdir -p "$TMP/site"
@@ -123,9 +123,9 @@ https://localhost:8443 {
 }
 CONFIG
 docker network create "$NETWORK" >/dev/null
-docker run -d --name "$UPSTREAM" --network "$NETWORK" \
+docker run -d --pull never --name "$UPSTREAM" --network "$NETWORK" \
   -v "$TMP/site:/proof:ro" -v "$TMP/upstream.caddy:/etc/caddy/Caddyfile:ro" "$CADDY_IMAGE" >/dev/null
-docker run -d --name "$PROXY" --network "$NETWORK" \
+docker run -d --pull never --name "$PROXY" --network "$NETWORK" \
   -p 127.0.0.1::8080 -p 127.0.0.1::8443 \
   -v "$TMP/proxy.caddy:/etc/caddy/Caddyfile:ro" "$CADDY_IMAGE" >/dev/null
 HTTP_ENDPOINT="$(docker port "$PROXY" 8080/tcp)"
@@ -152,5 +152,5 @@ gzip -dc "$TMP/compressed" | cmp - "$TMP/site/index.html"
 echo 'HARDENED_CADDY_CONFIG_TLS_PROXY_COMPRESSION_OK'
 
 # The AWS CLI version is tested without any credentials or external requests.
-docker run --rm --network none "$AWS_IMAGE" --version
+docker run --rm --pull never --network none "$AWS_IMAGE" --version
 echo 'HARDENED_AWS_CLI_VERSION_OK'

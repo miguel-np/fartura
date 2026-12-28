@@ -1,6 +1,8 @@
 services:
   database:
-    image: postgres:17-alpine
+    image: fartura-hardened-postgres:17.12-r1
+    build: ./docker/hardened/postgres
+    pull_policy: never
     environment:
       POSTGRES_DB: fartura
       POSTGRES_USER: fartura
@@ -9,14 +11,26 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "fartura", "-d", "fartura"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   redis:
-    image: redis:7-alpine
+    image: fartura-hardened-redis:7.4.12-r1
+    build: ./docker/hardened/redis
+    pull_policy: never
     command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
 volumes:
   postgres_data:

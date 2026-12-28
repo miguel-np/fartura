@@ -19,8 +19,8 @@ La evolución de producto actual se concentra en discovery y analítica, recomen
 ## Stack
 
 - Symfony 7.4 LTS / PHP 8.3+
-- PostgreSQL 17
-- Redis 7
+- PostgreSQL 17.12 y Redis 7.4.12 (imágenes endurecidas)
+- Caddy 2.11.9 y AWS CLI 2.44.9 (copias remotas opcionales)
 - Symfony Messenger con transporte Doctrine
 - Twig + progressive enhancement; Symfony UX/Stimulus cuando una interacción lo justifique
 - Object storage S3-compatible; producción preparada para Cloudflare R2
@@ -95,7 +95,7 @@ El runtime productivo usa Docker Compose en un VPS:
 - /health/live sirve para liveness y /health/ready para readiness.
 - Los releases se identifican por commit SHA.
 - Las migraciones son explícitas y se toma un dump de emergencia antes de ejecutarlas.
-- El rollback de aplicación no revierte automáticamente el esquema PostgreSQL.
+- El rollback de aplicación no revierte el esquema PostgreSQL ni puede arrancar imágenes antiguas no verificadas.
 
 El procedimiento operativo real está en docs/operations.md y docs/recovery.md; los scripts viven en ops/.
 

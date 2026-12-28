@@ -6,20 +6,35 @@ ROOT="${FARTURA_ROOT:-/opt/fartura}"
 CURRENT="$ROOT/current"
 BACKUP_DIR="${FARTURA_BACKUP_DIR:-$ROOT/backups}"
 PROJECT="fartura"
+RUNTIME_ROOT="$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)"
+# shellcheck source=ops/runtime-images.sh
+. "$RUNTIME_ROOT/ops/runtime-images.sh"
 TIMESTAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 BACKUP_FILE="$BACKUP_DIR/daily/fartura-$TIMESTAMP.dump"
 BACKUP_NAME="$(basename "$BACKUP_FILE")"
 
 VERIFY_DIR=""
+REPORT_DIR=""
+DUMP_TMP=""
 cleanup_verify() {
   [ -z "$VERIFY_DIR" ] || [ ! -d "$VERIFY_DIR" ] || rm -rf "$VERIFY_DIR"
+  [ -z "$REPORT_DIR" ] || rm -rf "$REPORT_DIR"
+  [ -z "$DUMP_TMP" ] || rm -f "$DUMP_TMP"
 }
 trap cleanup_verify EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+exec 9>"$ROOT/.release.lock"
+flock -s -n 9 || { echo 'A release operation is running.' >&2; exit 1; }
+exec 8>"$ROOT/.backup.lock"
+flock -n 8 || { echo 'Another backup is running.' >&2; exit 1; }
 [ -L "$CURRENT" ] || { echo "No current release is available." >&2; exit 1; }
 [ -f "$CURRENT/.env" ] || { echo "Missing $CURRENT/.env" >&2; exit 1; }
+RELEASE="$(readlink -f "$CURRENT")"
+FARTURA_IMAGE="fartura:$(basename "$RELEASE")"
+export FARTURA_IMAGE
+runtime_verify_compose
 
 case "$BACKUP_DIR" in
   /*) ;;
@@ -36,30 +51,45 @@ read_env_value() {
 }
 
 cd "$CURRENT"
-docker compose --project-name "$PROJECT" --project-directory "$CURRENT" -f "$CURRENT/compose.prod.yaml" up -d database
+REPORT_DIR="$(mktemp -d "$BACKUP_DIR/.scan.XXXXXX")"
+HARDENED_REPORT_DIR="$REPORT_DIR"
+export HARDENED_REPORT_DIR
+runtime_verify_running database "$RUNTIME_POSTGRES"
+POSTGRES_ID="$(runtime_image_id "$RUNTIME_POSTGRES")"
 
 for attempt in $(seq 1 30); do
-  if docker compose --project-name "$PROJECT" --project-directory "$CURRENT" -f "$CURRENT/compose.prod.yaml" exec -T database sh -c 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"' >/dev/null 2>&1; then
+  if runtime_compose exec -T database sh -c 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"' >/dev/null 2>&1; then
     break
   fi
   [ "$attempt" -eq 30 ] && { echo "PostgreSQL did not become ready for backup." >&2; exit 1; }
   sleep 1
 done
 
-docker compose --project-name "$PROJECT" --project-directory "$CURRENT" -f "$CURRENT/compose.prod.yaml" exec -T database sh -c \
+runtime_verify_running database "$RUNTIME_POSTGRES"
+DUMP_TMP="$(mktemp "$BACKUP_DIR/daily/.dump.XXXXXX")"
+runtime_compose exec -T database sh -c \
   'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom --no-owner --no-acl' \
-  > "$BACKUP_FILE"
+  > "$DUMP_TMP"
 
-[ -s "$BACKUP_FILE" ] || { rm -f "$BACKUP_FILE"; echo "Backup is empty." >&2; exit 1; }
+[ -s "$DUMP_TMP" ] || { echo "Backup is empty." >&2; exit 1; }
+# Publish the complete dump without replacing an earlier backup.
+ln "$DUMP_TMP" "$BACKUP_FILE"
+rm -f "$DUMP_TMP"
+DUMP_TMP=''
 
 (
   cd "$BACKUP_DIR/daily"
   sha256sum "$BACKUP_NAME" > "$BACKUP_NAME.sha256"
 )
 
-docker run --rm \
+# Preserve the completed dump and checksum even when fresh scanning fails.
+# No verification container, remote transfer or retention runs until the scan succeeds.
+runtime_scan postgres
+runtime_verify_scan_identity postgres
+[ "$(runtime_image_id "$RUNTIME_POSTGRES")" = "$POSTGRES_ID" ]
+docker run --rm --pull never --network none \
   -v "$BACKUP_FILE:/restore.dump:ro" \
-  postgres:17-alpine \
+  "$POSTGRES_ID" \
   pg_restore --list /restore.dump >/dev/null
 
 REMOTE_ENABLED="$(read_env_value FARTURA_BACKUP_REMOTE_ENABLED)"
@@ -100,8 +130,11 @@ case "$REMOTE_ENABLED" in
     LOCAL_SIZE="$(wc -c < "$BACKUP_FILE" | tr -d '[:space:]')"
     VERIFY_DIR="$(mktemp -d "$BACKUP_DIR/.remote-verify.XXXXXX")"
 
+    runtime_scan aws
+    runtime_verify_scan_identity aws
     remote_aws() {
-      docker compose --project-name "$PROJECT" --project-directory "$CURRENT" -f "$CURRENT/compose.prod.yaml" --profile backup run --rm --no-deps \
+      runtime_verify_scan_identity aws
+      runtime_compose --profile backup run --rm --no-deps --pull never \
         --volume "$BACKUP_DIR/daily:/backups/daily:ro" \
         --volume "$VERIFY_DIR:/remote-verify" \
         backup-cli "$@"

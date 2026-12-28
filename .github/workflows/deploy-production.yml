@@ -54,6 +54,10 @@ jobs:
             echo "commit_sha must identify a commit in the history of main." >&2
             exit 2
           fi
+          if ! git cat-file -e "$COMMIT_SHA:ops/runtime-images.sh"; then
+            echo "The requested release predates the hardened runtime policy." >&2
+            exit 2
+          fi
           printf 'sha=%s\n' "$COMMIT_SHA" >> "$GITHUB_OUTPUT"
 
   deploy:
@@ -97,4 +101,4 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$known_hosts_file" \
             -- "$PRODUCTION_SSH_USER@$PRODUCTION_SSH_HOST" \
-            "cd -- '$quoted_root/repository' && exec ./ops/deploy.sh '$COMMIT_SHA'"
+            "cd -- '$quoted_root/repository' && git fetch --prune origin main && git cat-file -e origin/main:ops/deploy.sh && git show origin/main:ops/deploy.sh | FARTURA_ROOT='$quoted_root' sh -s -- '$COMMIT_SHA'"
