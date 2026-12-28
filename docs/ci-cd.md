@@ -13,6 +13,8 @@ CI runs on pull requests, pushes to `main` and manual dispatch. The four jobs ru
 
 Failed browser and production runs publish diagnostics when artifact storage is available and retain them for seven days. The production job also prints service status and recent logs. Artifact upload errors appear as warnings alongside the primary job failure.
 
+For local browser tests, run `php tests/E2E/prepare.php` with `APP_ENV=test` and an isolated, migrated database.
+
 Use the **CI** workflow's **Run workflow** control on `main` to verify its current HEAD on demand. Check the run's commit SHA and the result of `quality` when recording release evidence.
 
 The production image is built from `Dockerfile` using the committed `composer.lock`, the same build entry point used by the VPS release procedure. The build applies package updates from the base image's Alpine release before installing PHP build dependencies.

@@ -114,7 +114,6 @@ if (null === $recipes->get($recipeId)) {
         $fixtureUserIds['editor'],
         $version,
     );
-    $recipes->save($recipe);
     $recipe->publishVersion(1);
     $recipes->publish($recipe, 1, 'es');
 }
