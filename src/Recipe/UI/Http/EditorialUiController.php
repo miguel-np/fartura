@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Recipe\UI\Http;
 
-use App\Analytics\Application\AuthorEngagementReport;
 use App\Recipe\Application\Query\EditorialRecipeListQuery;
 use App\Recipe\Application\RecipeLocalizationFactory;
 use App\Recipe\Application\RecipeSlugGenerator;
@@ -19,6 +18,7 @@ use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use App\Recipe\Domain\Repository\RecipeRepository;
+use App\Shared\Application\AuthorEngagementReader;
 use App\Shared\Security\PublicProfileUserInterface;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use InvalidArgumentException;
@@ -40,7 +40,7 @@ final class EditorialUiController extends AbstractController
         private readonly RecipeLocalizationFactory $localizationFactory,
         private readonly RecipeSlugGenerator $slugGenerator,
         private readonly EditorialRecipeListQuery $editorialRecipeList,
-        private readonly AuthorEngagementReport $authorEngagementReport,
+        private readonly AuthorEngagementReader $authorEngagementReport,
     ) {}
 
     #[Route(path: ['es' => '/es/editor/recetas', 'gl' => '/gl/editor/receitas'], name: 'editorial_recipe_list', methods: ['GET'])]

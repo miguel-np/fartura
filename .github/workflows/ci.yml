@@ -382,16 +382,17 @@ jobs:
 
       - name: Smoke test production stack
         run: |
-          ready=0
           for attempt in $(seq 1 30); do
             if docker compose exec -T web wget -qO- --header='Host: localhost' http://127.0.0.1/health/ready >/dev/null; then
-              ready=1
               break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              echo 'Production readiness did not succeed after 30 attempts.' >&2
+              exit 1
             fi
             sleep 2
           done
 
-          test "$ready" -eq 1
           docker compose exec -T web wget -qO- --header='Host: localhost' http://127.0.0.1/ >/dev/null
           running_services="$(docker compose ps --status running --services)"
           grep -Fxq app <<< "$running_services"

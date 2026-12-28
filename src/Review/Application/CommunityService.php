@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Review\Application;
 
+use App\Shared\Application\ModerationOverviewReader;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use RuntimeException;
 use Symfony\Component\Uid\Uuid;
 
-final class CommunityService
+final class CommunityService implements ModerationOverviewReader
 {
     public const array REPORT_REASONS = [
         'spam',
@@ -703,6 +704,20 @@ final class CommunityService
                 'target_id' => $targetId,
             ],
         );
+    }
+
+    public function moderationOverview(): array
+    {
+        $pendingReviews = $this->pendingReviews();
+        $openReports = array_filter(
+            $this->reports(),
+            static fn(array $report): bool => in_array($report['status'], ['reported', 'reviewing'], true),
+        );
+
+        return [
+            'pending_reviews_count' => count($pendingReviews),
+            'open_reports_count' => count($openReports),
+        ];
     }
 
     /** @return list<array{id: string, rating: int, body: ?string, created_at: string, author_email: string, slug: ?string, title: ?string}> */

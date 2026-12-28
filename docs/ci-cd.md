@@ -15,7 +15,7 @@ Failed browser and production runs publish diagnostics when artifact storage is 
 
 Use the **CI** workflow's **Run workflow** control on `main` to verify its current HEAD on demand. Check the run's commit SHA and the result of `quality` when recording release evidence.
 
-The production image is built from Dockerfile using the committed composer.lock, the same build entry point used by the VPS release procedure.
+The production image is built from `Dockerfile` using the committed `composer.lock`, the same build entry point used by the VPS release procedure. The build applies package updates from the base image's Alpine release before installing PHP build dependencies.
 
 ## Main branch protection
 

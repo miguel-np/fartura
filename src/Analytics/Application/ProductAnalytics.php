@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Analytics\Application;
 
 use App\Analytics\Domain\ProductEventContract;
+use App\Shared\Application\ProductEventRecorder;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use JsonException;
 use Symfony\Component\Uid\Uuid;
 
-final class ProductAnalytics
+final class ProductAnalytics implements ProductEventRecorder
 {
     public function __construct(
         private readonly Connection $connection,
