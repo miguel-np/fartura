@@ -139,7 +139,7 @@ test.describe.serial('critical browser flows', () => {
 
     await page.locator('.account-menu-trigger').click();
     await page.locator('.account-menu-panel').getByRole('link', { name: 'Salir', exact: true }).click();
-    await page.waitForURL('**/');
+    await expect(page).toHaveURL(/\/es\/acceder$/);
   });
 
   test('verified community member can create and publish without an editorial role', async ({ browser }, testInfo) => {
@@ -246,7 +246,7 @@ test.describe.serial('critical browser flows', () => {
 
     await page.locator('.account-menu-trigger').click();
     await page.locator('.account-menu-panel').getByRole('link', { name: 'Salir', exact: true }).click();
-    await page.waitForURL('**/');
+    await expect(page).toHaveURL(/\/es\/acceder$/);
     await context.close();
   });
 

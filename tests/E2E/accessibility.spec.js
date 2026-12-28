@@ -129,7 +129,7 @@ test.describe('critical SSR accessibility and responsive checks', () => {
     await page.getByLabel('Correo electrónico').fill(editorEmail);
     await page.getByLabel('Contraseña').fill(editorPassword);
     await page.getByRole('button', { name: 'Acceder' }).click();
-    await page.waitForURL('**/');
+    await expect(page).toHaveURL(/\/es$/);
     await page.goto('/editor/recetas/nueva', { waitUntil: 'networkidle' });
 
     await assertAccessiblePage(page);
