@@ -10,7 +10,7 @@ test('favorite state stays consistent across home and search cards', async ({ pa
   await page.getByLabel('Correo electrónico').fill(communityEmail);
   await page.getByLabel('Contraseña').fill(communityPassword);
   await page.getByRole('button', { name: 'Acceder' }).click();
-  await page.waitForURL('**/');
+  await expect(page).toHaveURL(/\/es$/);
 
   await page.goto('/es');
   const homeCard = page.locator('.recipe-card').filter({

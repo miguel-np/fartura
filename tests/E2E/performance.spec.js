@@ -11,7 +11,7 @@ async function loginAsEditor(page) {
   await page.getByLabel('Correo electrónico').fill(editorEmail);
   await page.getByLabel('Contraseña').fill(editorPassword);
   await page.getByRole('button', { name: 'Acceder' }).click();
-  await page.waitForURL('**/');
+  await expect(page).toHaveURL(/\/es$/);
 }
 
 async function createPublishedRecipe(page) {
@@ -37,7 +37,7 @@ async function createPublishedRecipe(page) {
   expect(recipeLink).toMatch(/^\/es\/recetas\/[^/]+$/);
   await page.locator('.account-menu-trigger').click();
   await page.locator('.account-menu-panel').getByRole('link', { name: 'Salir', exact: true }).click();
-  await page.waitForURL('**/');
+  await expect(page).toHaveURL(/\/es\/acceder$/);
   return { title, path: recipeLink };
 }
 
