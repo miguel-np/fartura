@@ -276,8 +276,10 @@ test.describe.serial('critical browser flows', () => {
     await adminPage.getByRole('button', { name: 'Verificar' }).click();
     await adminPage.waitForURL('**/admin', { timeout: 10000 });
 
-    await adminPage.goto('/admin/opiniones');
-    await expect(adminPage.getByRole('heading', { name: /opiniones/i })).toBeVisible({ timeout: 10000 });
+    const reviewsResponse = await adminPage.goto('/admin/opiniones');
+    expect(reviewsResponse.status()).toBe(200);
+    await expect(adminPage).toHaveURL(/\/es\/admin\/opiniones$/);
+    await expect(adminPage.getByRole('heading', { level: 1, name: 'Cola de opiniones', exact: true })).toBeVisible({ timeout: 10000 });
     await expect(adminPage.getByText(reviewBody)).toHaveCount(0);
 
     await adminPage.locator('.account-menu-trigger').click();
