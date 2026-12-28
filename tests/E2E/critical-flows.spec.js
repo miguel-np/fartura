@@ -72,10 +72,12 @@ test.describe.serial('critical browser flows', () => {
       }
       await route.continue();
     });
-    const saveDraftButton = page.getByRole('button', { name: 'Guardar borrador', exact: true });
-    await saveDraftButton.click();
-    await expect(saveDraftButton).toBeDisabled();
-    releasePost();
+    await page.getByRole('button', { name: 'Guardar borrador', exact: true }).click();
+    try {
+      await expect(page.locator('button[type="submit"][name="intent"][value="draft"]')).toBeDisabled();
+    } finally {
+      releasePost();
+    }
     await page.waitForURL('**/editor/recetas');
 
     const row = page.getByRole('row').filter({ hasText: recipeTitle });
