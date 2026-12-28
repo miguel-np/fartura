@@ -72,9 +72,12 @@ test.describe.serial('critical browser flows', () => {
       }
       await route.continue();
     });
-    await page.getByRole('button', { name: 'Guardar borrador', exact: true }).click();
+    const saveDraftButton = page.locator('button[type="submit"][name="intent"][value="draft"]');
     try {
-      await expect(page.locator('button[type="submit"][name="intent"][value="draft"]')).toBeDisabled();
+      await Promise.all([
+        saveDraftButton.click(),
+        expect(saveDraftButton).toBeDisabled().finally(releasePost),
+      ]);
     } finally {
       releasePost();
     }
