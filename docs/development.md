@@ -2,7 +2,7 @@
 
 ## Requisitos
 
-PHP 8.3+, Composer 2, Docker, PostgreSQL y Redis.
+PHP 8.3+ (parche de seguridad actualizado), Composer 2, Docker, PostgreSQL y Redis. Composer resuelve el fichero de bloqueo con PHP 8.3.38 para mantener la compatibilidad con el entorno actual.
 
 ## Arranque
 
