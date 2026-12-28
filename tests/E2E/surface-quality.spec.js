@@ -156,8 +156,8 @@ test.describe('cross-surface quality evidence', () => {
     await page.waitForURL('**/admin', { timeout: 10000 });
 
     const surfaces = [
-      { key: 'admin-dashboard', path: '/admin' },
-      { key: 'admin-reviews', path: '/admin/opiniones' },
+      { key: 'admin-dashboard', path: '/es/admin' },
+      { key: 'admin-reviews', path: '/es/admin/opiniones' },
     ];
     for (const surface of surfaces) {
       for (const viewport of roleViewports) {
