@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Security;
 
+use App\Tests\Support\FunctionalWebTestCase;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Uid\Uuid;
 
-final class CommunitySecurityTest extends WebTestCase
+final class CommunitySecurityTest extends FunctionalWebTestCase
 {
     public function testCommunityMutationRequiresCsrfToken(): void
     {

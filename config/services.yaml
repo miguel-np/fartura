@@ -1,4 +1,5 @@
 parameters:
+  env(FARTURA_METRICS_TOKEN): ''
   app.media.private_directory: '%kernel.project_dir%/var/private/media'
 
 services:

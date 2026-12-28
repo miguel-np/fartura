@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Shared;
 
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use App\Tests\Support\FunctionalWebTestCase;
 
-final class MetricsTest extends WebTestCase
+final class MetricsTest extends FunctionalWebTestCase
 {
     public function testMetricsAreNotPubliclyAccessible(): void
     {

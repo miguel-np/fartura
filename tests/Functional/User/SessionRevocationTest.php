@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\User;
 
+use App\Tests\Support\FunctionalWebTestCase;
 use App\User\Application\Security\TotpService;
 use App\User\Application\Security\TwoFactorSecretCipher;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Uid\Uuid;
 
-final class SessionRevocationTest extends WebTestCase
+final class SessionRevocationTest extends FunctionalWebTestCase
 {
     public function testPasswordChangeRevokesAuthenticatedSessionVersion(): void
     {

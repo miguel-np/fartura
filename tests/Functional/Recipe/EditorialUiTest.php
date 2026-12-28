@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Recipe;
 
+use App\Tests\Support\FunctionalWebTestCase;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Uid\Uuid;
 
-final class EditorialUiTest extends WebTestCase
+final class EditorialUiTest extends FunctionalWebTestCase
 {
     public function testEditorCanCreateAndPublishRecipeThroughUi(): void
     {
@@ -55,7 +55,7 @@ final class EditorialUiTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
 
-        $form = $crawler->filterXPath('//tr[td[normalize-space(.) = "' . $title . '"]]//form')->form();
+        $form = $crawler->filterXPath('//tr[td[normalize-space(.) = "' . $title . '"]]//form[contains(@action, "/publicar")]')->form();
         $client->submit($form);
 
         self::assertResponseRedirects('/es/editor/recetas', 303);
@@ -516,9 +516,13 @@ final class EditorialUiTest extends WebTestCase
         $recipeId = $this->givenRecipe($owner, 'Receta de otro autor');
         $client->loginUser($user);
 
-        $client->request('POST', '/es/editor/recetas/' . $recipeId . '/eliminar', [
-            '_token' => static::getContainer()->get('security.csrf.token_manager')->getToken('editorial_recipe_delete_' . $recipeId)->getValue(),
-        ]);
+        $session = $client->getSession();
+        self::assertNotNull($session);
+        $token = bin2hex(random_bytes(32));
+        $session->set('_csrf/editorial_recipe_delete_' . $recipeId, $token);
+        $session->save();
+
+        $client->request('POST', '/es/editor/recetas/' . $recipeId . '/eliminar', ['_token' => $token]);
 
         self::assertResponseStatusCodeSame(403);
         self::assertSame($recipeId, static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne(

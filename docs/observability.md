@@ -16,6 +16,8 @@ Añadir a /opt/fartura/.env:
 - FARTURA_PROJECT_NAME=fartura
 - FARTURA_DOMAIN=<dominio público>
 - FARTURA_METRICS_TOKEN=<token aleatorio de monitorización, fuera de Git>
+
+En desarrollo, si se omite el token, `/metrics` responde con HTTP 404.
 - FARTURA_ALERT_WEBHOOK_URL=<endpoint HTTPS>
 - FARTURA_ALERT_RECIPIENT=<equipo/canal/guardia>
 - FARTURA_ALERT_QUEUE_WARN=100

@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Review;
 
 use App\Review\Application\CommunityService;
+use App\Tests\Support\FunctionalWebTestCase;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Uid\Uuid;
 
-final class ModerationReportTest extends WebTestCase
+final class ModerationReportTest extends FunctionalWebTestCase
 {
     public function testAnonymousCannotCreateReport(): void
     {
@@ -30,7 +30,8 @@ final class ModerationReportTest extends WebTestCase
             ], JSON_THROW_ON_ERROR),
         );
 
-        self::assertResponseStatusCodeSame(403);
+        self::assertResponseStatusCodeSame(401);
+        self::assertResponseHeaderSame('content-type', 'application/json');
     }
 
     public function testUserCanReportOnlyOncePerTarget(): void

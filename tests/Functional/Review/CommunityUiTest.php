@@ -12,12 +12,12 @@ use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Review\Application\CommunityService;
+use App\Tests\Support\FunctionalWebTestCase;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Uid\Uuid;
 
-final class CommunityUiTest extends WebTestCase
+final class CommunityUiTest extends FunctionalWebTestCase
 {
     public function testReviewCreationRejectsWhitespaceOnlyComment(): void
     {
