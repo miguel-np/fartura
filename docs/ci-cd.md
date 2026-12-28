@@ -2,18 +2,19 @@
 
 ## Quality barrier
 
-CI runs on pull requests, pushes to `main`, manual dispatch and a weekly security recheck. The four jobs run independently. The required `quality` check reports success only when all four succeed.
+CI runs on pull requests, pushes to `main`, manual dispatch and a weekly security recheck. The jobs run independently. The required `quality` check reports success only when every job succeeds, including both native hardened-image builds.
 
 | Job | Checks |
 | --- | --- |
-| Repository checks | GitHub Actions workflow linting with actionlint, Git history scanning with Gitleaks, ESLint and Stylelint with zero warnings, CSS contracts, browser gate contract, locked npm dependency audit, shell syntax and observability scripts, and the legacy domain guard. |
+| Repository checks | GitHub Actions workflow linting with actionlint, Git history scanning with Gitleaks, ESLint and Stylelint with zero warnings, CSS contracts, browser gate contract, locked npm dependency audit, ShellCheck 0.12.0, shell syntax and observability scripts, and the legacy domain guard. |
 | PHP quality and database tests | Composer lockfile validation and audit, clean dependency installation, Symfony linting, Doctrine mapping, fresh migrations, a legacy schema upgrade, a PostgreSQL backup and restore drill, PHP syntax, PHP-CS-Fixer, PHPStan level 8, PHPUnit (all issues fail the check) with coverage and JUnit reports, and Deptrac. |
 | Browser tests | Locked npm install and audit, clean PostgreSQL and Redis services, dedicated users and a published recipe fixture, compiled AssetMapper resources and one Playwright run of the full suite. Skips, expected failures, flaky cases and empty suites cannot pass CI. |
-| Production image and smoke test | Production Compose validation, image build, Trivy audit for all HIGH and CRITICAL (including vulnerabilities without a fix) OS and library vulnerabilities, full stack startup, checks through Caddy for `/health/ready` and the homepage, and a shared runtime probe. |
+| Production image and smoke test | Production Compose validation, image build, Trivy 0.77 OS and library audit blocking every severity (including vulnerabilities without a fix), with exact image identity and package inventory verification, full stack startup, checks through Caddy for `/health/ready` and the homepage, and a shared runtime probe. |
+| Hardened service images | Native AMD64 and ARM64 builds of pinned Caddy, PostgreSQL and Redis recipes, and pinned AWS CLI image; fresh all-severity vulnerability scans check actual image identities and inventories. Isolated PostgreSQL privilege-drop/backup/restore, Redis authentication/persistence, and Caddy config/TLS/proxy/compression proofs. |
 
 PHP publishes coverage and JUnit reports. Failed browser and production runs publish diagnostics when artifact storage is available and retain them for seven days. The production job also prints service status and recent logs. Artifact upload errors appear as warnings alongside the primary job failure.
 
-Node is pinned by `.node-version`; install exactly the locked tools with `npm ci`. Run `npm run lint:js`, `npm run lint:css`, and `npm run test:ci-contracts` locally. JavaScript complexity, nesting and function-length budgets bound new code; the broader limit for serial browser fixtures accommodates their existing multi-step journeys. The PHP line-coverage gate requires at least 71.5% of executable statements on the full suite (measured 71.98%); review and raise the threshold as coverage improves. Deptrac enforces module dependencies; SOLID and Clean Code design decisions also require code review, not just numerical metrics.
+Node is pinned by `.node-version`; install exactly the locked tools with `npm ci`. Run `npm run lint:js`, `npm run lint:css`, and `npm run test:ci-contracts` locally. JavaScript complexity, nesting and function-length budgets bound new code; the broader limit for serial browser fixtures accommodates their existing multi-step journeys. The PHP line-coverage gate requires at least 71.5% of executable statements on the full suite (measured 72.02%); review and raise the threshold as coverage improves. Deptrac enforces module dependencies; SOLID and Clean Code design decisions also require code review, not just numerical metrics.
 
 The public performance suite measures cold CSS/JS requests through the dedicated Caddy compression proxy used in CI (`E2E_PERFORMANCE_BASE_URL`), reproducing production compression. The original 20 KiB app CSS and 12 KiB script transfer budgets remain, with an additional 24 KiB total CSS transfer bound and a non-growth check on uncompressed `app.css`. For an equivalent local performance test, run `tests/E2E/Caddyfile.performance` with Caddy alongside the PHP development server.
 
@@ -24,6 +25,8 @@ Use the **CI** workflow's **Run workflow** control on `main` to verify its curre
 The CI production stack uses `compose.ci.yaml` only in GitHub Actions to bind temporary loopback ports. The real production Compose configuration is validated separately and remains unchanged. CI checks the Caddy readiness and homepage both from inside its container and through the published runner HTTP port.
 
 The production image is built from `Dockerfile` using the committed `composer.lock`, the same build entry point used by the VPS release procedure. The build applies package updates from the base image's Alpine release before installing PHP build dependencies.
+
+The hardened service recipes in `docker/hardened` are validated candidates, not activated production images in this change. Their sources and base digests are fixed, Go dependencies are locked, and final images must have zero detected vulnerability records across all severities. PostgreSQL remains on the supported 17 release line and Redis on the 7.4 extended-support release line (security maintenance through December 2029), preserving existing data formats. Activation and any future major database upgrade require an isolated compatibility and recovery proof before changing runtime or deployment references.
 
 ## Main branch protection
 
