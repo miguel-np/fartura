@@ -9,7 +9,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 #[ORM\Table(name: 'media_asset')]
 #[ORM\Index(name: 'idx_media_asset_uploader', columns: ['uploader_id'])]
-#[ORM\Index(name: 'idx_media_asset_status', columns: ['status'])]
+#[ORM\Index(name: 'idx_media_asset_status_updated_id', columns: ['status', 'updated_at', 'id'])]
 final class MediaAssetRecord
 {
     /**
