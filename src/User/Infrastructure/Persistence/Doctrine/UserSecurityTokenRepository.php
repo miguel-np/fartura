@@ -24,18 +24,29 @@ final class UserSecurityTokenRepository extends ServiceEntityRepository
 
     public function revokeActive(UserRecord $user, UserSecurityTokenType $type, DateTimeImmutable $now): void
     {
-        $this->createQueryBuilder('token')
+        $this->revoke($user, $now, $type);
+    }
+
+    public function revokeAllActive(UserRecord $user, DateTimeImmutable $now): void
+    {
+        $this->revoke($user, $now, null);
+    }
+
+    private function revoke(UserRecord $user, DateTimeImmutable $now, ?UserSecurityTokenType $type): void
+    {
+        $query = $this->createQueryBuilder('token')
             ->update()
             ->set('token.revokedAt', ':now')
             ->where('token.user = :user')
-            ->andWhere('token.type = :type')
             ->andWhere('token.usedAt IS NULL')
             ->andWhere('token.revokedAt IS NULL')
             ->setParameter('user', $user)
-            ->setParameter('type', $type->value)
-            ->setParameter('now', $now)
-            ->getQuery()
-            ->execute();
+            ->setParameter('now', $now);
+
+        if (null !== $type) {
+            $query->andWhere('token.type = :type')->setParameter('type', $type->value);
+        }
+        $query->getQuery()->execute();
     }
 
     public function findUsable(UserSecurityTokenType $type, string $tokenHash, DateTimeImmutable $now): ?UserSecurityTokenRecord
