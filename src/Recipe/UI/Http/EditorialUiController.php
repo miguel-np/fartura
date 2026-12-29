@@ -15,10 +15,10 @@ use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\RecipeLocalization;
 use App\Recipe\Domain\Model\RecipeStatus;
 use App\Recipe\Domain\Model\RecipeVersion;
-use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Recipe\UI\Http\Request\RecipeDraftFormNormalizer;
+use App\Recipe\UI\Http\Request\RecipeTranslationFormNormalizer;
 use App\Shared\Application\AuthorEngagementReader;
 use App\Shared\Security\PublicProfileUserInterface;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
@@ -43,6 +43,7 @@ final class EditorialUiController extends AbstractController
         private readonly EditorialRecipeListQuery $editorialRecipeList,
         private readonly AuthorEngagementReader $authorEngagementReport,
         private readonly RecipeDraftFormNormalizer $draftForm,
+        private readonly RecipeTranslationFormNormalizer $translationForm,
     ) {}
 
     #[Route(path: ['es' => '/es/editor/recetas', 'gl' => '/gl/editor/receitas'], name: 'editorial_recipe_list', methods: ['GET'])]
@@ -123,7 +124,7 @@ final class EditorialUiController extends AbstractController
             $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
             $recipe = Recipe::create(
                 $recipeId,
-                $this->resolveSlug($payload, $recipeId),
+                $this->slugGenerator->generate($initialVersion->title(), 'es', $recipeId),
                 $user->getUserId(),
                 $initialVersion,
             );
@@ -369,8 +370,12 @@ final class EditorialUiController extends AbstractController
                 return $this->redirectToRoute('editorial_recipe_translation', ['id' => $id, 'locale' => $locale], 303);
             }
 
-            $payload = $this->normalizeTranslationPayload($request->request->all());
+            $normalized = $this->translationForm->normalize($request->request->all(), count($version->ingredients()), count($version->steps()));
+            $payload = $normalized['payload'];
             try {
+                if (!$normalized['valid']) {
+                    throw new InvalidArgumentException('Malformed translation form.');
+                }
                 $this->localizations->save($this->localizationFactory->create($recipe, $version, $locale, $payload));
             } catch (RecipeSlugConflict) {
                 return $this->render('editorial/translation.html.twig', [
@@ -496,33 +501,6 @@ final class EditorialUiController extends AbstractController
     }
 
     /**
-     * @param array<string, mixed> $input
-     *
-     * @return array<string, mixed>
-     */
-    private function normalizeTranslationPayload(array $input): array
-    {
-        $payload = [
-            'title' => trim((string) ($input['title'] ?? '')),
-            'slug' => trim((string) ($input['slug'] ?? '')),
-            'description' => trim((string) ($input['description'] ?? '')),
-            'ingredients' => [],
-            'steps' => [],
-        ];
-        foreach (is_array($input['ingredients'] ?? null) ? $input['ingredients'] : [] as $ingredient) {
-            $payload['ingredients'][] = [
-                'reference' => trim((string) ($ingredient['reference'] ?? '')),
-                'preparation' => trim((string) ($ingredient['preparation'] ?? '')),
-            ];
-        }
-        foreach (is_array($input['steps'] ?? null) ? $input['steps'] : [] as $step) {
-            $payload['steps'][] = ['instruction' => trim((string) ($step['instruction'] ?? ''))];
-        }
-
-        return $payload;
-    }
-
-    /**
      * @return array<string, mixed>
      */
     private function payloadFromVersion(RecipeVersion $version, string $slug): array
@@ -550,11 +528,4 @@ final class EditorialUiController extends AbstractController
         ];
     }
 
-    /**
-     * @param array<string, mixed> $payload
-     */
-    private function resolveSlug(array $payload, RecipeId $recipeId): Slug
-    {
-        return $this->slugGenerator->generate((string) ($payload['title'] ?? ''), 'es', $recipeId);
-    }
 }

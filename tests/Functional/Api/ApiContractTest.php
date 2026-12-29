@@ -195,6 +195,24 @@ final class ApiContractTest extends FunctionalWebTestCase
         ));
     }
 
+    public function testTranslationApiRejectsNumericTextWithoutPersisting(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $editor = $this->givenUser(['ROLE_EDITOR']);
+        $client->loginUser($editor);
+        $recipeId = Uuid::v7()->toRfc4122();
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->insert('recipe', ['id' => $recipeId, 'slug' => 'translation-api-' . $recipeId, 'author_id' => $editor->getUserId()]);
+        $connection->insert('recipe_version', ['id' => Uuid::v7()->toRfc4122(), 'recipe_id' => $recipeId, 'version_number' => 1, 'status' => 'draft', 'title' => 'Base draft']);
+        $client->request('PUT', '/api/editor/recipes/' . $recipeId . '/translations/gl', server: [
+            'CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $this->csrfToken($client, 'editor_recipe_translation_save'),
+        ], content: json_encode(['title' => 123, 'ingredients' => [], 'steps' => []], JSON_THROW_ON_ERROR));
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('validation_failed', $this->jsonResponse($client)['error']['code']);
+        self::assertSame(0, (int) $connection->fetchOne("SELECT COUNT(*) FROM recipe_localization WHERE recipe_id = :id AND locale = 'gl'", ['id' => $recipeId]));
+    }
+
     private function csrfToken(\Symfony\Bundle\FrameworkBundle\KernelBrowser $client, string $id): string
     {
         $token = bin2hex(random_bytes(32));

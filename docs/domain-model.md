@@ -26,7 +26,7 @@ Catálogo canónico con sinónimos, alérgenos, nutrientes y unidades compatible
 
 ## Localización
 
-El modelo prepara español y gallego mediante traducciones separadas del contenido canónico.
+El modelo prepara español y gallego mediante traducciones separadas del contenido canónico. La entrada de traducciones usa texto tipado y listas ordenadas que coinciden con todos los ingredientes y pasos de la versión; las solicitudes inválidas no se convierten silenciosamente en texto ni persisten traducciones parciales. El formulario devuelve los campos válidos en sus posiciones originales para permitir su corrección.
 
 El locale de la interfaz no restringe el catálogo público. Las consultas de homepage y búsqueda seleccionan como máximo una traducción publicada por receta, priorizando el locale de interfaz cuando existe y recurriendo a cualquier otro idioma publicado cuando no existe. La receta conserva su idioma de contenido y este se muestra en la interfaz.
 
