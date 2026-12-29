@@ -1,0 +1,37 @@
+name: Set up patched Docker Engine
+description: Install the pinned Docker Engine from Docker's signed Ubuntu repository.
+runs:
+  using: composite
+  steps:
+    - name: Install and verify Docker Engine
+      shell: bash
+      env:
+        DOCKER_ENGINE_VERSION: '29.10.2'
+      run: |
+        key="$RUNNER_TEMP/fartura-docker.asc"
+        curl --disable --fail --silent --show-error --location --retry 3 \
+          https://download.docker.com/linux/ubuntu/gpg -o "$key"
+        fingerprint=$(gpg --batch --show-keys --with-colons "$key" | awk -F: '
+          $1 == "pub" { primary = 1 }
+          $1 == "fpr" && primary { print $10; primary = 0 }
+        ')
+        if [ "$fingerprint" != '9DC858229FC7DD38854AE2D88D81803C0EBFCD88' ]; then
+          echo 'Unexpected Docker APT signing key.' >&2
+          exit 1
+        fi
+
+        sudo install -D -m 0644 "$key" /etc/apt/keyrings/fartura-docker.asc
+        printf 'deb [arch=%s signed-by=/etc/apt/keyrings/fartura-docker.asc] https://download.docker.com/linux/ubuntu noble stable\n' \
+          "$(dpkg --print-architecture)" | sudo tee /etc/apt/sources.list.d/fartura-docker.list >/dev/null
+        package_version="5:${DOCKER_ENGINE_VERSION}-1~ubuntu.24.04~noble"
+        sudo apt-get -o APT::Update::Error-Mode=any update
+        sudo apt-get install -y --no-install-recommends \
+          "docker-ce=$package_version" "docker-ce-cli=$package_version"
+        sudo systemctl restart docker.service
+
+        server_version=$(docker version --format '{{.Server.Version}}')
+        if [ "$server_version" != "$DOCKER_ENGINE_VERSION" ]; then
+          printf 'Expected Docker Engine %s, found %s.\n' "$DOCKER_ENGINE_VERSION" "$server_version" >&2
+          exit 1
+        fi
+        printf 'Docker Engine %s verified.\n' "$server_version"
