@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Recipe\Infrastructure\Persistence\Doctrine;
 
+use App\Discovery\Application\Query\ExploreRecipesQuery;
 use App\Discovery\Application\Ranking\RankingCandidate;
 use App\Discovery\Application\Ranking\RankingPolicy;
 use App\Discovery\Application\Ranking\RankingProfile;
+use App\Discovery\Application\ReadModel\ExploreRecipeCard;
 use App\Recipe\Application\Query\HomeDiscoveryQuery;
 use App\Recipe\Application\ReadModel\HomeDiscovery;
 use App\Recipe\Application\ReadModel\HomeRecipeCard;
@@ -18,7 +20,7 @@ use InvalidArgumentException;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 
-final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
+final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery, ExploreRecipesQuery
 {
     private const int CANDIDATE_WINDOW = 1000;
     private const int TOP_RATED_MINIMUM = 3;
@@ -37,6 +39,28 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
     {
         $this->assertLocale($locale);
         return $this->remember('home', $locale, fn(): HomeDiscovery => $this->buildHome($locale));
+    }
+
+    public function explore(string $locale): array
+    {
+        $home = $this->find($locale);
+
+        return array_map(
+            static fn(HomeRecipeCard $card): ExploreRecipeCard => new ExploreRecipeCard(
+                id: $card->id,
+                slug: $card->slug,
+                title: $card->title,
+                contentLocale: $card->contentLocale,
+                description: $card->description,
+                totalMinutes: $card->getTotalMinutes(),
+                servings: $card->servings,
+                difficulty: $card->difficulty,
+                averageRating: $card->averageRating,
+                ratingCount: $card->ratingCount,
+                coverMediaId: $card->coverMediaId,
+            ),
+            [...$home->latest, ...$home->topRated, ...$home->different],
+        );
     }
 
     private function buildHome(string $locale): HomeDiscovery

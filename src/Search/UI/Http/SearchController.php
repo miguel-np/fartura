@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Search\UI\Http;
 
+use App\Discovery\Application\Query\ExploreRecipesQuery;
+use App\Discovery\Application\ReadModel\ExploreRecipeCard;
 use App\Search\Application\Port\SearchEngine;
 use App\Shared\Application\PersonalSpaceService;
 use App\Shared\Security\IdentifiableUserInterface;
@@ -17,6 +19,7 @@ final class SearchController extends AbstractController
 {
     public function __construct(
         private readonly SearchEngine $search,
+        private readonly ExploreRecipesQuery $explore,
         private readonly PersonalSpaceService $personalSpace,
     ) {}
 
@@ -33,10 +36,16 @@ final class SearchController extends AbstractController
             ]);
         }
 
+        $exploreCards = '' === $query ? $this->explore->explore($request->getLocale()) : [];
+        $recipeIds = '' === $query
+            ? array_map(static fn(ExploreRecipeCard $card): string => $card->id, $exploreCards)
+            : array_column($results, 'recipe_id');
+
         return $this->render('search/results.html.twig', [
             'query' => $query,
             'results' => $results,
-            'favorite_ids' => $this->favoriteIds($results),
+            'explore_recipes' => $exploreCards,
+            'favorite_ids' => $this->favoriteIds($recipeIds),
         ]);
     }
     #[Route(path: ['es' => '/es/buscar/autocomplete', 'gl' => '/gl/procurar/autocomplete'], name: 'search_autocomplete', methods: ['GET'])]
@@ -50,23 +59,20 @@ final class SearchController extends AbstractController
         ]);
     }
     /**
-     * @param list<array{recipe_id: string, slug: string, title: string, description: ?string, locale: string}> $results
+     * @param list<string> $recipeIds
      *
      * @return list<string>
      */
-    private function favoriteIds(array $results): array
+    private function favoriteIds(array $recipeIds): array
     {
         $user = $this->getUser();
-        if (!$user instanceof IdentifiableUserInterface || [] === $results) {
+        if (!$user instanceof IdentifiableUserInterface || [] === $recipeIds) {
             return [];
         }
 
         return $this->personalSpace->favoriteRecipeIds(
             $user->getUserId(),
-            array_values(array_unique(array_map(
-                static fn(array $result): string => $result['recipe_id'],
-                $results,
-            ))),
+            array_values(array_unique($recipeIds)),
         );
     }
 

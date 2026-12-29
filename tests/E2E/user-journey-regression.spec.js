@@ -24,6 +24,37 @@ test('anonymous discovery returns to the same search context', async ({ page }) 
   await expect(page.getByRole('link', { name: title, exact: true }).first()).toBeVisible();
 });
 
+test('explore without typing opens a public recipe and returns to discovery', async ({ page }, testInfo) => {
+  for (const width of [320, 375, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/es');
+    await page.locator('.home-hero__actions a[href="/es/buscar"]').click();
+    await expect(page).toHaveURL(/\/es\/buscar$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Explorar recetas' })).toBeVisible();
+    const discovery = page.locator('section[aria-labelledby="explore-recipes"]');
+    const first = discovery.locator('.recipe-card__title a').first();
+    await expect(first).toBeVisible();
+    await expect(page.locator('#search-q')).toHaveValue('');
+    await expect(discovery.locator('[data-analytics-impression]')).toHaveCount(0);
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      content: document.documentElement.scrollWidth,
+    }));
+    expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 1);
+    const title = await first.innerText();
+    await first.focus();
+    await expect(first).toBeFocused();
+    const screenshot = testInfo.outputPath(`explore-${width}.png`);
+    await page.screenshot({ path: screenshot, fullPage: true, animations: 'disabled' });
+    await testInfo.attach(`explore-${width}`, { path: screenshot, contentType: 'image/png' });
+    await first.press('Enter');
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    await page.locator('.recipe-header a.button-ghost[href="/es/buscar"]').click();
+    await expect(page).toHaveURL(/\/es\/buscar$/);
+    await expect(discovery.getByRole('link', { name: title, exact: true })).toBeVisible();
+  }
+});
+
 test('invalid sign-in explains the error without revealing account existence', async ({ page }, testInfo) => {
   await page.setExtraHTTPHeaders({ 'X-Forwarded-For': `198.51.100.${30 + testInfo.retry}` });
   await page.goto('/es/acceder');

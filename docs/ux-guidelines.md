@@ -10,6 +10,8 @@ La [navegación](navigation.md) prioriza el catálogo público y los destinos pe
 
 Los formularios de búsqueda de cabecera y portada admiten envío nativo. A partir de dos caracteres, el autocompletado presenta como máximo seis sugerencias. Debe permitir elegir por teclado o puntero, enviar la consulta completa con Intro cuando no haya una opción activa y cerrar el desplegable con Escape o al pulsar fuera. Usa la semántica `combobox` y `listbox` y comunica la opción activa.
 
+Al abrir Explorar sin consulta, la página muestra una selección pública de descubrimiento (la misma selección acotada y localizada de portada, sin repetir recetas) que no se contabiliza como búsqueda ni altera el ranking de las consultas. La API JSON y el autocompletado mantienen resultados vacíos sin consulta. El estado sin recetas ofrece volver a Inicio; la navegación hacia la ficha conserva el origen de exploración.
+
 ## Portada
 
 Prioriza la búsqueda y el descubrimiento de recetas publicadas. Facilita volver al catálogo, guardar una receta o gestionar una colección. Cada sección presenta contenido público o un estado vacío con una acción pertinente. Consulta la [composición de portada](home-experience.md).

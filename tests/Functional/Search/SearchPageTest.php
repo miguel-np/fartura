@@ -30,6 +30,93 @@ final class SearchPageTest extends FunctionalWebTestCase
         self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
     }
 
+    public function testExploreWithoutQueryShowsOnlyPublicRecipesAndKeepsJsonSearchContract(): void
+    {
+        $client = static::createClient();
+        $token = bin2hex(random_bytes(5));
+        [$visible, $slug, $visibleId] = $this->givenPublishedRecipe('Explorar visible ' . $token);
+        [$hidden, , $hiddenId] = $this->givenPublishedRecipe('Explorar oculta ' . $token);
+        [$withdrawn, , $withdrawnId] = $this->givenPublishedRecipe('Explorar retirada ' . $token);
+        $draft = 'Explorar borrador ' . $token;
+        $this->givenDraftRecipe($draft);
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->executeStatement("UPDATE recipe_localization SET published_at = '2100-01-01', modified_at = '2100-01-01' WHERE recipe_id = :recipe", ['recipe' => $visibleId]);
+        $connection->insert('content_moderation', [
+            'target_type' => 'recipe',
+            'target_id' => $hiddenId,
+            'visibility' => 'hidden',
+            'reason' => 'other',
+            'moderated_by' => null,
+            'updated_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
+        ]);
+        $connection->executeStatement('UPDATE recipe SET deleted_at = CURRENT_TIMESTAMP WHERE id = :id', ['id' => $withdrawnId]);
+
+        try {
+            foreach (['/es/buscar', '/gl/procurar'] as $path) {
+                $crawler = $client->request('GET', $path);
+                self::assertResponseIsSuccessful();
+                $section = $crawler->filter('section[aria-labelledby="explore-recipes"]');
+                self::assertCount(1, $section);
+                $card = $section->selectLink($visible);
+                self::assertCount(1, $card);
+                self::assertStringContainsString($slug, $card->link()->getUri());
+                self::assertStringContainsString('from=', $card->link()->getUri());
+                if (str_starts_with($path, '/gl/')) {
+                    self::assertStringContainsString('content_locale=es', $card->link()->getUri());
+                }
+                foreach ([$hidden, $withdrawn, $draft] as $notPublic) {
+                    self::assertStringNotContainsString($notPublic, (string) $client->getResponse()->getContent());
+                }
+                self::assertCount(0, $section->filter('[data-analytics-impression], [data-analytics-event="search_result_clicked"], [data-analytics-event="homepage_recipe_clicked"]'));
+            }
+            foreach (['/es/buscar', '/es/buscar/autocomplete'] as $path) {
+                $client->request('GET', $path, [], [], ['HTTP_ACCEPT' => 'application/json']);
+                self::assertResponseIsSuccessful();
+                self::assertSame(['query' => '', 'results' => []], json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR));
+            }
+            $crawler = $client->request('GET', '/es/buscar', ['q' => 'no-matches-' . $token]);
+            self::assertResponseIsSuccessful();
+            self::assertCount(0, $crawler->filter('#explore-recipes'));
+            self::assertStringNotContainsString($visible, (string) $client->getResponse()->getContent());
+        } finally {
+            $connection->executeStatement('UPDATE recipe_localization SET published_at = CURRENT_TIMESTAMP, modified_at = CURRENT_TIMESTAMP WHERE recipe_id = :recipe', ['recipe' => $visibleId]);
+        }
+    }
+
+    public function testExploreAndSearchFavoriteStateBelongsToTheCurrentUser(): void
+    {
+        $client = static::createClient();
+        [$title, , $recipeId] = $this->givenPublishedRecipe();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $owner = new UserRecord(Uuid::v7()->toRfc4122(), 'explore-owner-' . bin2hex(random_bytes(6)) . '@example.test', 'placeholder');
+        $other = new UserRecord(Uuid::v7()->toRfc4122(), 'explore-other-' . bin2hex(random_bytes(6)) . '@example.test', 'placeholder');
+        $entityManager->persist($owner);
+        $entityManager->persist($other);
+        $entityManager->flush();
+        $connection = $entityManager->getConnection();
+        $connection->insert('recipe_favorite', [
+            'user_id' => $owner->id(),
+            'recipe_id' => $recipeId,
+            'created_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
+        ]);
+        $connection->executeStatement("UPDATE recipe_localization SET published_at = '2100-01-01', modified_at = '2100-01-01' WHERE recipe_id = :recipe", ['recipe' => $recipeId]);
+
+        try {
+            foreach ([[$owner, 'Guardado en favoritos'], [$other, 'Guardar en favoritos']] as [$user, $expected]) {
+                $client->loginUser($user);
+                foreach ([[], ['q' => $title]] as $parameters) {
+                    $crawler = $client->request('GET', '/es/buscar', $parameters);
+                    self::assertResponseIsSuccessful();
+                    $card = $crawler->filter('.recipe-card[data-analytics-recipe-id="' . $recipeId . '"]');
+                    self::assertCount(1, $card);
+                    self::assertStringContainsString($expected, $card->filter('button')->text());
+                }
+            }
+        } finally {
+            $connection->executeStatement('UPDATE recipe_localization SET published_at = CURRENT_TIMESTAMP, modified_at = CURRENT_TIMESTAMP WHERE recipe_id = :recipe', ['recipe' => $recipeId]);
+        }
+    }
+
     public function testSearchAndAutocompleteTreatPatternCharactersLiterally(): void
     {
         $client = static::createClient();
