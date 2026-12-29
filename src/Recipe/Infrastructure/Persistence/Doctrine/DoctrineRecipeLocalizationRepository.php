@@ -65,7 +65,7 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
             'step_text' => json_encode($localization->stepText(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
         ];
 
-        $this->connection->executeStatement(<<<'SQL'
+        $written = $this->connection->executeStatement(<<<'SQL'
             INSERT INTO recipe_localization (
                 id, recipe_id, version_id, locale, slug, title, description,
                 ingredient_text, step_text, is_published
@@ -82,7 +82,12 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
                 is_published = FALSE,
                 published_at = NULL,
                 modified_at = NULL
+            WHERE recipe_localization.is_published = FALSE
         SQL, $parameters);
+        if (1 !== $written) {
+            // Publication may have committed while this draft edit was waiting on the row.
+            throw new InvalidArgumentException('A published translation must be edited in a new recipe version.');
+        }
 
         $this->connection->executeStatement(<<<'SQL'
             INSERT INTO recipe_localized_slug (id, recipe_id, locale, slug, is_current, is_public, created_at)
