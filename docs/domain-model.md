@@ -30,7 +30,7 @@ El modelo prepara español y gallego mediante traducciones separadas del conteni
 
 El locale de la interfaz no restringe el catálogo público. Las consultas de homepage y búsqueda seleccionan como máximo una traducción publicada por receta, priorizando el locale de interfaz cuando existe y recurriendo a cualquier otro idioma publicado cuando no existe. La receta conserva su idioma de contenido y este se muestra en la interfaz.
 
-Las URLs públicas canónicas y sus enlaces alternativos siguen siendo específicas del idioma de contenido; una consulta desde otra interfaz puede conservar el idioma de UI sin duplicar la receta ni cambiar su canonical.
+Las URLs públicas canónicas y sus enlaces alternativos siguen siendo específicas del idioma de contenido; una consulta desde otra interfaz puede conservar el idioma de UI sin duplicar la receta ni cambiar su canonical. La vista pública exige una correspondencia exacta de ingredientes y pasos con la versión publicada; si los datos localizados no coinciden, no se renderiza una receta parcial. La presentación y los datos estructurados se construyen a partir de una vista localizada tipada.
 
 ## Integridad y lectura
 
