@@ -14,6 +14,8 @@ final class Version20261229143000 extends AbstractMigration
         'recipe_localization',
         'recipe_localized_slug',
         'recipe_version',
+        'recipe_ingredient',
+        'recipe_step',
         'recipe_review',
         'content_moderation',
     ];

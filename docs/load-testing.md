@@ -44,6 +44,8 @@ k6 run --summary-export=load-authenticated-summary.json tests/load/authenticated
 
 Configura valores solo en el terminal/secret store del entorno, nunca en el repositorio ni en informes. Usa al menos tantos usuarios como VU configurados, porque cada VU mantiene una sesión propia.
 
+El escenario conserva la cookie de sesión durante todas las iteraciones de cada VU. Las lecturas de favoritos y colecciones fallan si devuelven una redirección al acceso.
+
 ## Umbrales de partida
 
 Los scripts aplican presupuestos iniciales de laboratorio. Exigen menos del 1 % de respuestas HTTP fallidas y más del 99 % de comprobaciones correctas.
@@ -57,6 +59,8 @@ Los scripts aplican presupuestos iniciales de laboratorio. Exigen menos del 1 % 
 
 Revisa estos umbrales después de medir una línea base en un entorno representativo.
 
+Registra los HTTP 429 por separado al interpretar una prueba. La búsqueda y las imágenes tienen límites propios por IP y los VU lanzados desde un solo generador comparten esa cuota. Una ejecución que alcance el límite mide también el rechazo de peticiones y sus percentiles deben interpretarse con esa condición.
+
 El resumen de k6 proporciona throughput, contadores de errores y latencias avg/mediana/p90/p95/p99. Durante la misma ventana, recoge por separado los datos de Prometheus `/metrics` y del host: conexiones activas/máximas de PostgreSQL, uso/latencia de Redis, backlog de las colas `async`/`failed`, CPU y memoria de app/worker/database. Correlaciona los puntos temporales con el resumen de k6; el script cliente no puede inferir esos recursos de servidor por sí solo.
 
 ## Seguridad y límites actuales
@@ -66,11 +70,15 @@ El resumen de k6 proporciona throughput, contadores de errores y latencias avg/m
 - La suite solo lee los flujos cubiertos. Publicación de opiniones, escritura de favoritos, subida de imágenes, generación de variantes y medición de backlog de Messenger necesitan escenarios mutantes separados, fixtures descartables, limpieza y observación de colas.
 - Registra el entorno, el SHA, el resumen de k6 y el análisis de recursos en [#127](https://github.com/miguel-np/fartura/issues/127).
 
+## Preservación de calidad del descubrimiento
+
+La optimización del ranking no debe asumir que todas las versiones publicadas conservan ingredientes y pasos: los registros históricos o inconsistentes siguen siendo representables en PostgreSQL. Una prueba de integración verifica las señales de calidad reales. La comparación de consultas sobre 50.000 recetas sintéticas y 90.000 versiones (incluidos estados históricos, localizaciones y registros incompletos) descartó una simplificación que alteraba el conjunto de candidatos. Se mantiene la consulta de referencia porque las alternativas equivalentes no demostraron una mejora de rendimiento consistente y una de ellas degradaba el plan con memoria limitada. El índice de recuperación de medios se evalúa por separado.
+
 ## Caché de portada y recetas relacionadas
 
 La aplicación reutiliza las tarjetas públicas en Redis mediante `cache.app` durante 30 segundos. Cada idioma tiene entradas independientes para portada y relacionadas. Las relacionadas comparten las cuatro primeras candidatas y excluyen la receta actual antes de entregar tres. Los favoritos pueden tardar hasta 30 segundos en cambiar el orden. La selección de favoritos del usuario sigue siendo individual.
 
-Aplica la migración `Version20261229143000` antes de activar el código. Los cambios en recetas, versiones, traducciones, slugs, opiniones y moderación actualizan la revisión en la misma transacción de PostgreSQL. Cada conexión escribe en una de 64 filas para repartir los bloqueos. Las lecturas dentro de una transacción omiten Redis. Para revertir, vuelve primero al código anterior y después revierte la migración.
+Aplica la migración `Version20261229143000` antes de activar el código. Los cambios en recetas, versiones, ingredientes, pasos, traducciones, slugs, opiniones y moderación actualizan la revisión en la misma transacción de PostgreSQL. Cada conexión escribe en una de 64 filas para repartir los bloqueos. Las lecturas dentro de una transacción omiten Redis. Para revertir, vuelve primero al código anterior y después revierte la migración.
 
 En staging, compara la primera petición tras publicar con las siguientes en ambos idiomas. Mide p95 y p99 de portada y ficha, las esperas por bloqueo al publicar y la tasa de aciertos de caché. Comprueba que ocultar una receta o una opinión actualiza la siguiente lectura y que una transacción revertida conserva el resultado anterior.
 

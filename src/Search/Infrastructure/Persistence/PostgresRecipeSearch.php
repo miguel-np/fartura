@@ -99,11 +99,12 @@ final class PostgresRecipeSearch implements SearchEngine
                     (
                         0.45 * (
                             (
-                                -- RecipeVersion::publish() requires ingredients and steps.
-                                2 + CASE WHEN btrim(COALESCE(l.description, '')) <> '' THEN 1 ELSE 0 END
+                                CASE WHEN btrim(COALESCE(l.description, '')) <> '' THEN 1 ELSE 0 END
                                 + CASE WHEN v.prep_minutes IS NOT NULL OR v.cook_minutes IS NOT NULL THEN 1 ELSE 0 END
                                 + CASE WHEN v.servings IS NOT NULL THEN 1 ELSE 0 END
                                 + CASE WHEN v.difficulty IS NOT NULL THEN 1 ELSE 0 END
+                                + CASE WHEN EXISTS (SELECT 1 FROM recipe_ingredient WHERE version_id = v.id) THEN 1 ELSE 0 END
+                                + CASE WHEN EXISTS (SELECT 1 FROM recipe_step WHERE version_id = v.id) THEN 1 ELSE 0 END
                             ) / 6.0
                         )
                         + 0.55 * COALESCE(rs.average_rating / 5.0, 0.0)
