@@ -4,7 +4,7 @@
 
 La subida escribe el original en almacenamiento de objetos, guarda `media_asset` y despacha `GenerateImageVariantsMessage`. El worker produce `thumb`, `medium` y `large` WebP y cambia el asset a `ready`; las excepciones llevan el asset a `failed`. El adaptador S3 compatible usa SHA-256 al subir y no establece ACL pública en la petición. Esto es distinto de demostrar que R2 está configurado de forma privada en producción.
 
-La evidencia de producción se registra en [#92](https://github.com/miguel-np/fartura/issues/92). Las pruebas automatizadas del adaptador usan dobles o almacenamiento local.
+La validación del bucket real sigue pendiente ([#92](https://github.com/miguel-np/fartura/issues/92)). La prueba unitaria del adaptador y el test funcional con storage local no acreditan acceso real a Cloudflare R2, permisos de producción ni que el worker de producción procese mensajes.
 
 ## 1. Preflight sin revelar secretos
 
@@ -20,15 +20,11 @@ No ejecutar `printenv`, `env`, `docker compose config` sin filtrar ni comandos q
 
 ## 2. Smoke test de escritura/lectura/borrado
 
-Desde el VPS, ejecuta [el script de validación](../ops/validate-media-storage.sh) con `sh ops/validate-media-storage.sh` o usa la invocación equivalente:
+Una vez desplegado un commit aprobado, ejecutar en el VPS desde la release activa:
 
 ```sh
 ROOT="${FARTURA_ROOT:-/opt/fartura}"
-CURRENT="$ROOT/current"
-docker compose --project-name fartura \
-  --project-directory "$CURRENT" \
-  -f "$CURRENT/compose.prod.yaml" \
-  exec -T app php bin/console --env=prod media:storage-check
+FARTURA_ROOT="$ROOT" sh "$ROOT/current/ops/validate-media-storage.sh"
 ```
 
 El comando crea un objeto de texto aleatorio bajo `recipes/health-checks/`, lo lee y compara los bytes con `hash_equals`, y trata de borrarlo tanto si la prueba funciona como si falla. No imprime el contenido ni mensajes del proveedor que puedan incluir detalles sensibles. Exige permisos de Put/Get/Delete en el prefix usado. Un fallo de borrado emite la key aleatoria para que operaciones pueda limpiarla en la consola del bucket.

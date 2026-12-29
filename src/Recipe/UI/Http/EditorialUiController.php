@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Recipe\UI\Http;
 
-use App\Analytics\Application\AuthorEngagementReport;
 use App\Recipe\Application\Query\EditorialRecipeListQuery;
 use App\Recipe\Application\RecipeLocalizationFactory;
 use App\Recipe\Application\RecipeSlugGenerator;
@@ -19,6 +18,7 @@ use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use App\Recipe\Domain\Repository\RecipeRepository;
+use App\Shared\Application\AuthorEngagementReader;
 use App\Shared\Security\PublicProfileUserInterface;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use InvalidArgumentException;
@@ -40,7 +40,7 @@ final class EditorialUiController extends AbstractController
         private readonly RecipeLocalizationFactory $localizationFactory,
         private readonly RecipeSlugGenerator $slugGenerator,
         private readonly EditorialRecipeListQuery $editorialRecipeList,
-        private readonly AuthorEngagementReport $authorEngagementReport,
+        private readonly AuthorEngagementReader $authorEngagementReport,
     ) {}
 
     #[Route(path: ['es' => '/es/editor/recetas', 'gl' => '/gl/editor/receitas'], name: 'editorial_recipe_list', methods: ['GET'])]
@@ -93,6 +93,7 @@ final class EditorialUiController extends AbstractController
     #[Route(path: ['es' => '/es/editor/recetas/nueva', 'gl' => '/gl/editor/receitas/nova'], name: 'editorial_recipe_new', methods: ['GET', 'POST'])]
     public function new(Request $request, #[CurrentUser] PublicProfileUserInterface $user): Response
     {
+        $request->attributes->set('fartura_editorial_nonce', base64_encode(random_bytes(24)));
         if (!$request->isMethod('POST')) {
             return $this->render('editorial/new.html.twig', ['errors' => [], 'old' => []]);
         }
@@ -143,6 +144,7 @@ final class EditorialUiController extends AbstractController
     #[Route(path: ['es' => '/es/editor/recetas/{id}/editar', 'gl' => '/gl/editor/receitas/{id}/editar'], name: 'editorial_recipe_edit', methods: ['GET', 'POST'])]
     public function edit(string $id, Request $request, #[CurrentUser] PublicProfileUserInterface $user): Response
     {
+        $request->attributes->set('fartura_editorial_nonce', base64_encode(random_bytes(24)));
         try {
             $recipe = $this->recipes->get(RecipeId::fromString($id));
         } catch (InvalidArgumentException) {

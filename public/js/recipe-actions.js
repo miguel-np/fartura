@@ -93,7 +93,22 @@
   const prevButton = page.querySelector('[data-cooking-prev]');
   const nextButton = page.querySelector('[data-cooking-next]');
   const storageKey = `fartura:recipe-position:${window.location.pathname}`;
-  let activeStep = Number.parseInt(window.localStorage.getItem(storageKey) || '1', 10);
+  const readStoredStep = () => {
+    try {
+      const stored = Number.parseInt(window.localStorage.getItem(storageKey) || '1', 10);
+      return Number.isSafeInteger(stored) ? stored : 1;
+    } catch {
+      return 1;
+    }
+  };
+  const persistStep = (step) => {
+    try {
+      window.localStorage.setItem(storageKey, String(step));
+    } catch {
+      // Cooking remains usable when the browser cannot persist progress.
+    }
+  };
+  let activeStep = readStoredStep();
 
   const renderStep = () => {
     if (!steps.length || !currentStep) return;
@@ -119,7 +134,7 @@
     }
     if (prevButton) prevButton.disabled = activeStep === 1;
     if (nextButton) nextButton.textContent = activeStep === steps.length ? '✓' : nextButton.dataset.nextLabel || '';
-    window.localStorage.setItem(storageKey, String(activeStep));
+    persistStep(activeStep);
   };
 
   const openCookingMode = () => {

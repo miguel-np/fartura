@@ -5,10 +5,20 @@ umask 077
 ROOT="${FARTURA_ROOT:-/opt/fartura}"
 CURRENT="$ROOT/current"
 PROJECT="fartura"
+RUNTIME_ROOT="$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)"
+# shellcheck source=ops/runtime-images.sh
+. "$RUNTIME_ROOT/ops/runtime-images.sh"
 BACKUP_NAME="${1:-}"
 
+exec 9>"$ROOT/.release.lock"
+flock -s -n 9 || { echo 'A release operation is running.' >&2; exit 1; }
 [ -L "$CURRENT" ] || { echo "No current Fartura release is installed." >&2; exit 1; }
 [ -f "$CURRENT/.env" ] || { echo "Missing $CURRENT/.env" >&2; exit 1; }
+RELEASE="$(readlink -f "$CURRENT")"
+FARTURA_IMAGE="fartura:$(basename "$RELEASE")"
+export FARTURA_IMAGE
+runtime_verify_compose
+
 [ -n "$BACKUP_NAME" ] || { echo "Usage: $0 fartura-YYYYMMDDTHHMMSSZ.dump" >&2; exit 2; }
 
 case "$BACKUP_NAME" in
@@ -62,8 +72,14 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+HARDENED_REPORT_DIR="$TEMP_DIR/scan"
+export HARDENED_REPORT_DIR
+runtime_scan postgres aws
+runtime_verify_scan_identity postgres aws
+POSTGRES_ID="$(runtime_image_id "$RUNTIME_POSTGRES")"
 remote_aws() {
-  docker compose --project-name "$PROJECT" --project-directory "$CURRENT" -f "$CURRENT/compose.prod.yaml" --profile backup run --rm --no-deps \
+  runtime_verify_scan_identity aws
+  runtime_compose --profile backup run --rm --no-deps --pull never \
     --volume "$TEMP_DIR:/restore" \
     backup-cli "$@"
 }
@@ -78,9 +94,9 @@ remote_aws s3 cp "$REMOTE_URI.sha256" "/restore/$BACKUP_NAME.sha256" \
   sha256sum --check "$BACKUP_NAME.sha256"
 )
 
-docker run --rm \
+docker run --rm --pull never --network none \
   -v "$TEMP_DIR/$BACKUP_NAME:/restore.dump:ro" \
-  postgres:17-alpine \
+  "$POSTGRES_ID" \
   pg_restore --list /restore.dump >/dev/null
 
 echo "Remote dump and SHA-256 verified. Starting isolated restore drill."

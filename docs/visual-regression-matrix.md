@@ -11,7 +11,7 @@ Usa esta matriz para decidir qué superficies, estados y anchos deben revisarse 
 | Ficha de receta | Anónimo o autenticado | Con y sin portada, texto largo, pasos extensos y estado de las acciones | Capturas de una receta publicada si hay datos de prueba. |
 | Favoritos y colecciones | Usuario autenticado | Vacío, resultados, filtro sin coincidencias, guardar y quitar | Capturas y geometría con una sesión de prueba. |
 | Perfil y cuenta | Anónimo o autenticado | Acceso incorrecto, formularios inválidos, recuperación, sesiones y 2FA | Capturas de autenticación, perfil y seguridad con los datos correspondientes. |
-| Editorial | Editor | Listado, filtros, alta, edición, traducción y validación | Capturas de listado y alta. Las pruebas funcionales cubren edición y traducción. |
+| Editorial | Usuario verificado (propias), editor (catálogo) | Listado, filtros, alta, edición, traducción y validación | Capturas de listado y alta. Los recorridos y pruebas funcionales también comprueban edición, publicación y límites de autoría; la edición de traducciones se comprueba por separado. |
 | Administración | Admin | Colas vacías y llenas, filtros, tablas anchas, éxito y fallo de moderación | Capturas de administración y 2FA con una cuenta de prueba y códigos de recuperación. |
 | Navegación e idioma | Todos | Foco, ruta equivalente, retorno seguro y estado activo | `navigation-language.spec.js` verifica la navegación y el cambio de idioma. |
 | Opiniones | Anónimo, autor o moderador | Vacío, contenido largo, datos inválidos, moderación y denuncia | Pruebas funcionales y recorridos de navegador. |

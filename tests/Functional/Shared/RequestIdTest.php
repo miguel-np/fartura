@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Shared;
 
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use App\Tests\Support\FunctionalWebTestCase;
 
-final class RequestIdTest extends WebTestCase
+final class RequestIdTest extends FunctionalWebTestCase
 {
     public function testRequestIdIsGeneratedByServerAndReturnedForSupport(): void
     {

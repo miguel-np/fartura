@@ -11,3 +11,31 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: docker
+    directories:
+      - /
+      - /docker/hardened/caddy
+      - /docker/hardened/postgres
+      - /docker/hardened/redis
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: docker-compose
+    directory: /
+    allow:
+      - dependency-name: amazon/aws-cli
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+
+  # The Go lock snapshots belong to external source trees. Dependabot's
+  # source-free tidy can erase every requirement. The dedicated Go lock
+  # inventory workflow checks available releases without changing these files.

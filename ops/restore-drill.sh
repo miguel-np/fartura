@@ -3,20 +3,38 @@ set -eu
 umask 077
 
 DUMP_FILE="${1:-}"
-CONTAINER="fartura-restore-drill-$(date +%s)"
-IMAGE="${FARTURA_RESTORE_IMAGE:-postgres:17-alpine}"
+CONTAINER="fartura-restore-drill-$(date +%s)-$$"
+RUNTIME_ROOT="$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)"
+# shellcheck source=ops/runtime-images.sh
+. "$RUNTIME_ROOT/ops/runtime-images.sh"
 
 [ -n "$DUMP_FILE" ] || { echo "Usage: $0 <custom-format-dump>" >&2; exit 2; }
 [ -s "$DUMP_FILE" ] || { echo "Backup file is missing or empty: $DUMP_FILE" >&2; exit 1; }
 
+IMAGE="$(runtime_image_id "$RUNTIME_POSTGRES")"
+case "${FARTURA_RESTORE_IMAGE:-$RUNTIME_POSTGRES}" in
+  "$RUNTIME_POSTGRES"|"$IMAGE") ;;
+  *) echo 'Only the approved PostgreSQL image can be used.' >&2; exit 1 ;;
+esac
+REPORT_DIR="$(mktemp -d)"
+HARDENED_REPORT_DIR="$REPORT_DIR"
+export HARDENED_REPORT_DIR
+created=0
 cleanup() {
-  docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+  [ "$created" -eq 0 ] || docker rm -fv "$CONTAINER" >/dev/null 2>&1 || true
+  rm -rf "$REPORT_DIR"
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+runtime_scan postgres
+runtime_verify_scan_identity postgres
+[ "$(runtime_image_id "$RUNTIME_POSTGRES")" = "$IMAGE" ]
 
-docker run -d --name "$CONTAINER" \
+docker run -d --pull never --network none --name "$CONTAINER" \
   -e POSTGRES_PASSWORD=restore-drill \
   "$IMAGE" >/dev/null
+created=1
 
 for attempt in $(seq 1 60); do
   if docker logs "$CONTAINER" 2>&1 | grep -q "PostgreSQL init process complete; ready for start up."; then

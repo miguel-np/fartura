@@ -6,9 +6,9 @@ Fartura es una plataforma de recetas y gastronomía centrada en contenido estruc
 
 Visitante: descubrir, buscar, filtrar, consultar, imprimir y compartir.
 
-Usuario registrado: favoritos, colecciones, valoraciones y listas de la compra.
+Usuario registrado: favoritos, colecciones y opiniones; creación, edición y publicación de sus propias recetas cuando la cuenta cumple los requisitos. Las listas de la compra son una línea de evolución, no una funcionalidad disponible.
 
-Editor: creación de borradores, gestión de traducciones y publicación.
+Editor: gestión editorial del catálogo, incluidas traducciones y publicación.
 
 Administrador: gestión de roles, moderación y auditoría.
 

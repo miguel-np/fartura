@@ -40,7 +40,7 @@ Reglas:
 
 ## PHP / Symfony
 
-- PHP 8.3+.
+- PHP 8.5.14.
 - Symfony 7.4 LTS.
 - declare(strict_types=1).
 - Doctrine ORM con atributos.

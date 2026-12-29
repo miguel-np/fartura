@@ -2,8 +2,6 @@ doctrine:
   dbal:
     url: '%env(DATABASE_URL)%'
   orm:
-    auto_generate_proxy_classes: true
-    enable_lazy_ghost_objects: true
     auto_mapping: true
     mappings:
       Recipe:
@@ -11,16 +9,13 @@ doctrine:
         type: attribute
         dir: '%kernel.project_dir%/src/Recipe/Infrastructure/Persistence/Doctrine/Entity'
         prefix: 'App\Recipe\Infrastructure\Persistence\Doctrine\Entity'
-        alias: Recipe
       Media:
         is_bundle: false
         type: attribute
         dir: '%kernel.project_dir%/src/Media/Infrastructure/Persistence/Doctrine/Entity'
         prefix: 'App\Media\Infrastructure\Persistence\Doctrine\Entity'
-        alias: Media
       User:
         is_bundle: false
         type: attribute
         dir: '%kernel.project_dir%/src/User/Infrastructure/Persistence/Doctrine/Entity'
         prefix: 'App\User\Infrastructure\Persistence\Doctrine\Entity'
-        alias: User

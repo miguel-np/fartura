@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Api;
 
+use App\Tests\Support\FunctionalWebTestCase;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\AbstractBrowser;
 use Symfony\Component\Uid\Uuid;
 
-final class ApiContractTest extends WebTestCase
+final class ApiContractTest extends FunctionalWebTestCase
 {
     public function testUnauthenticatedApiRequestReturnsJsonInsteadOfLoginRedirect(): void
     {
@@ -34,6 +34,16 @@ final class ApiContractTest extends WebTestCase
         self::assertStringContainsString('Accept-Language', (string) $client->getResponse()->headers->get('Vary'));
         $payload = $this->jsonResponse($client);
         self::assertSame('Precisas iniciar sesión para continuar.', $payload['error']['message']);
+    }
+
+    public function testMediaUploadRequiresEditorialRole(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->givenUser());
+        $client->request('POST', '/api/editor/media');
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertResponseHeaderSame('content-type', 'application/json');
     }
 
     public function testMediaValidationUsesStableErrorEnvelope(): void

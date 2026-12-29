@@ -1,6 +1,6 @@
 # Ciclo de vida público de las recetas
 
-## Decisión del MVP
+## Retirada de recetas
 
 La acción disponible para retirar una receta es el **borrado lógico**. No se elimina físicamente la fila de `recipe` ni se destruyen sus versiones, localizaciones, historial de slugs o relaciones comunitarias. El instante de retirada queda registrado en `deleted_at`.
 
@@ -26,4 +26,4 @@ Antes de añadir purga física deben definirse las obligaciones de privacidad y 
 
 La retirada lógica se refleja en consultas SQL de lectura mediante `deleted_at IS NULL`; los listados y el recuento del sitemap deben usar el mismo criterio. La API de slug conserva las reservas históricas para no reutilizar una URL. No se redirige una receta eliminada a otra receta no equivalente y no se devuelve `410 Gone`, porque la plataforma conserva el registro internamente y la URL no es una baja definitiva irreversible.
 
-Hay pruebas funcionales para el 404 y la exclusión de recetas retiradas del sitemap, búsqueda, portada y listados de comunidad. El seguimiento de la ejecución automatizada está en [#246](https://github.com/miguel-np/fartura/issues/246). La [consolidación de reglas de visibilidad](https://github.com/miguel-np/fartura/issues/287) cubre también publicación, slugs y moderación.
+El borrado lógico se valida mediante los contratos de acceso público y las exclusiones del sitemap, búsqueda, portada y listados comunitarios. La [consolidación de reglas de visibilidad](https://github.com/miguel-np/fartura/issues/287) cubre también publicación, slugs y moderación.

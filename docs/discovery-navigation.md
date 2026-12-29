@@ -11,7 +11,7 @@ La navegación debe mantener una arquitectura mental estable entre descubrimient
 - Buscar aparece donde ayuda a iniciar o continuar una tarea y no sustituye la navegación primaria.
 - Favoritos, Colecciones y Perfil pertenecen al espacio personal autenticado; las personas anónimas reciben una entrada útil a acceso en lugar de enlaces muertos.
 - Más contiene acciones secundarias, editoriales y administrativas.
-- En móvil, la navegación persistente es Inicio | Explorar | Favoritos | Perfil.
+- En móvil, la navegación persistente es Inicio | Explorar | Favoritos | Crear | Perfil. Crear permite iniciar una receta propia y lleva al acceso si la persona no ha iniciado sesión.
 - Una receta pertenece al contexto de Explorar en la navegación móvil; no marca Inicio simultáneamente.
 
 ## Continuidad de contexto

@@ -129,7 +129,7 @@ test.describe('critical SSR accessibility and responsive checks', () => {
     await page.getByLabel('Correo electrónico').fill(editorEmail);
     await page.getByLabel('Contraseña').fill(editorPassword);
     await page.getByRole('button', { name: 'Acceder' }).click();
-    await page.waitForURL('**/');
+    await expect(page).toHaveURL(/\/es$/);
     await page.goto('/editor/recetas/nueva', { waitUntil: 'networkidle' });
 
     await assertAccessiblePage(page);
@@ -175,7 +175,7 @@ test('offline state is announced and cleared when connection returns', async ({ 
 
   await page.context().setOffline(true);
   await expect(networkStatus).toBeVisible();
-  await expect(networkStatus).toContainText(/Sin conexión|Sen conexión/);
+  await expect(networkStatus).toContainText(/no hay conexión|non hai conexión/);
 
   await page.context().setOffline(false);
   await expect(networkStatus).toContainText(/Conexión restaurada/);

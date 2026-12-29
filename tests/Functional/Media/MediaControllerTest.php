@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Media;
 
 use App\Media\Infrastructure\Persistence\Doctrine\Entity\MediaAssetRecord;
+use App\Tests\Support\FunctionalWebTestCase;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Uid\Uuid;
 
-final class MediaControllerTest extends WebTestCase
+final class MediaControllerTest extends FunctionalWebTestCase
 {
     public function testEditorCanUploadImageAndQueueProcessing(): void
     {
@@ -32,7 +32,7 @@ final class MediaControllerTest extends WebTestCase
         $image = imagecreatetruecolor(80, 40);
         imagefill($image, 0, 0, 0xFFFFFF);
         imagepng($image, $path);
-        imagedestroy($image);
+        unset($image);
 
         try {
             $client->loginUser($user);

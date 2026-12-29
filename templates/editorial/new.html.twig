@@ -5,7 +5,7 @@
 
 {% block javascripts %}
   {{ parent() }}
-  {{ importmap('app') }}
+  {{ importmap('app', {nonce: app.request.attributes.get('fartura_editorial_nonce')}) }}
 {% endblock %}
 
 {% block body %}
@@ -31,7 +31,7 @@
     </div>
   {% endif %}
 
-  <form class="backoffice__form" method="post" action="{{ form_action|default(path('editorial_recipe_new')) }}" data-dynamic-form data-controller="dynamic-form submit-once" data-action="submit->submit-once#submit">
+  <form class="backoffice__form" method="post" action="{{ form_action|default(path('editorial_recipe_new')) }}" data-dynamic-form data-controller="dynamic-form">
     <input type="hidden" name="_token" value="{{ csrf_token(form_token_id|default('editorial_recipe')) }}">
     {% if edit_mode|default(false) %}
       <input type="hidden" name="expected_version" value="{{ expected_version }}">

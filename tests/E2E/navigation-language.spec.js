@@ -19,7 +19,8 @@ test('locale switch preserves search context and mobile navigation stays labeled
   await expect(mobileNavigation.getByRole('link', { name: 'Explorar', exact: true })).toBeVisible();
   await expect(mobileNavigation.getByRole('link', { name: 'Favoritos', exact: true })).toBeVisible();
   await expect(mobileNavigation.getByRole('link', { name: 'Perfil', exact: true })).toBeVisible();
-  await expect(mobileNavigation.locator('svg[aria-hidden="true"]')).toHaveCount(4);
+  await expect(mobileNavigation.getByRole('link', { name: 'Crear', exact: true })).toBeVisible();
+  await expect(mobileNavigation.locator('svg[aria-hidden="true"]')).toHaveCount(5);
 });
 
 test('sign-in editorial copy follows the selected locale', async ({ page }) => {

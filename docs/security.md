@@ -37,7 +37,7 @@ La política transversal de rate limiting está documentada en [protección cont
 - ROLE_USER, ROLE_EDITOR y ROLE_ADMIN.
 - Jerarquía: admin → editor → user.
 - /admin exige ROLE_ADMIN.
-- Las decisiones de edición de recetas se encapsulan en RecipeVoter.
+- El espacio editorial permite a usuarios autenticados gestionar sus propias recetas; los editores tienen acceso al catálogo completo. Las decisiones de edición se comprueban en servidor. La API editorial y la subida de medios por API exigen `ROLE_EDITOR`.
 - Nunca se confía en restricciones de UI.
 
 ## Web hardening
@@ -46,7 +46,7 @@ Las respuestas incluyen:
 - X-Content-Type-Options: nosniff.
 - Referrer-Policy.
 - Permissions-Policy restrictiva.
-- Content-Security-Policy con frame-ancestors 'none', base-uri 'self' y form-action 'self'.
+- Content-Security-Policy restrictiva con `default-src 'self'`, `frame-ancestors 'none'`, `base-uri 'self'` y `form-action 'self'`. Las páginas editoriales que necesitan importar módulos usan un nonce aleatorio por respuesta y `Cache-Control: private, no-store`, sin habilitar `unsafe-inline`.
 - HSTS cuando la petición usa HTTPS.
 
 ## Entrada
@@ -55,7 +55,7 @@ Toda entrada externa se considera no confiable: formularios, JSON, query params,
 
 ## Uploads
 
-Validar tamaño, MIME real, extensión y contenido. Los originales son privados; los derivados se sirven mediante storage/CDN.
+Las subidas validan tamaño, MIME y dimensiones antes de registrar un asset. Los originales y las variantes permanecen privados en el almacenamiento; las portadas públicas se sirven desde la aplicación según la disponibilidad de la receta. No publicar objetos directamente ni asumir que la validación del MIME sustituye un presupuesto de procesamiento de imágenes.
 
 ## Datos
 
@@ -72,8 +72,8 @@ Minimización y logging sin secretos, contraseñas, tokens o cookies. Los tokens
 
 ## Dependencias
 
-Auditar cambios en CI. Las vulnerabilidades conocidas no deben ignorarse sin una mitigación documentada.
+El [CI](ci-cd.md) verifica las dependencias Composer/npm, los binarios Go enlazados y las imágenes de servicio y de aplicación mediante auditorías complementarias, Trivy y OSV. Los resultados del inventario de fuentes externas se distinguen de los módulos realmente enlazados. No relajar los bloqueos de seguridad para integrar un cambio.
 
-## Próximos controles
+## Validación operativa
 
-- Añadir pruebas dinámicas de seguridad en staging.
+Las comprobaciones de seguridad de una instalación real (incluidos HTTPS, configuración de secretos, aislamiento de servicios y acceso al almacenamiento privado) se realizan en un entorno autorizado. El resultado del CI no certifica por sí solo la seguridad de producción. Comunica vulnerabilidades mediante el [procedimiento responsable](../.github/SECURITY.md).

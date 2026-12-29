@@ -16,13 +16,14 @@ Añadir a /opt/fartura/.env:
 - FARTURA_PROJECT_NAME=fartura
 - FARTURA_DOMAIN=<dominio público>
 - FARTURA_METRICS_TOKEN=<token aleatorio de monitorización, fuera de Git>
+
 - FARTURA_ALERT_WEBHOOK_URL=<endpoint HTTPS>
 - FARTURA_ALERT_RECIPIENT=<equipo/canal/guardia>
 - FARTURA_ALERT_QUEUE_WARN=100
 - FARTURA_ALERT_DISK_WARN=85
 - FARTURA_ALERT_BACKUP_MAX_AGE=93600
 
-Guarda el token y la configuración del webhook fuera de Git. Si `FARTURA_ALERT_WEBHOOK_URL` está vacío, el monitor registra las alertas en stderr.
+Guarda el token y la configuración del webhook fuera de Git. Si se omite el token, `/metrics` responde con HTTP 404. Si `FARTURA_ALERT_WEBHOOK_URL` está vacío, el monitor registra las alertas en stderr.
 
 ## Comprobaciones
 
@@ -56,7 +57,7 @@ sudo systemctl start fartura-monitor.service
 
 Alertas críticas: HTTPS/health, 5xx, worker detenido, backup ausente/fallido y disco alto. Alertas de capacidad: cola async alta y cola failed no vacía. El responsable inicial es el equipo/guardia configurado en FARTURA_ALERT_RECIPIENT.
 
-En staging validar fallos de readiness, worker, 5xx, backup antiguo y disco. Confirmar recepción y scraping autenticado de /metrics. Ejecutar restore drill.
+En staging deben validarse las alertas y su recuperación antes de dar el procedimiento por aceptado; consulta la sección de verificación. La restauración y las comprobaciones reales de infraestructura se mantienen separadas del CI.
 
 
 ## Verificación automatizada en staging

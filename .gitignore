@@ -16,3 +16,8 @@
 .opencode/node_modules/
 .opencode/package.json
 .opencode/package-lock.json
+
+/playwright-report/
+/test-results/
+
+/scripts/__pycache__/

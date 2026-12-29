@@ -63,7 +63,7 @@ Las tasas se calculan sobre eventos, no sobre perfiles persistentes. Las apertur
 
 ## Retención
 
-Los eventos en bruto se conservan durante 90 días por defecto. La limpieza se ejecuta con:
+La política de retención de los eventos brutos es de 90 días. El comando aplica esa política cuando se ejecuta; la planificación y verificación de su ejecución corresponden a operaciones:
 
 `php bin/console product-analytics:prune --days=90`
 
@@ -73,7 +73,7 @@ No existe una tabla de perfiles analíticos persistentes ni una agregación con 
 
 La analítica de producto queda separada de logs operativos. No se registran secretos ni datos personales innecesarios.
 
-Al eliminar una cuenta, los eventos vinculados a su UUID pasan a `actor_type=anonymous` y `user_id=NULL`; así se preservan métricas agregadas sin conservar la identidad de la persona.
+Al eliminar una cuenta, los eventos vinculados a su UUID pasan a `actor_type=anonymous` y `user_id=NULL`; así se preservan las métricas agregadas sin el vínculo directo a la cuenta. El hash de sesión sigue siendo pseudónimo y está sujeto a la misma política de retención.
 
 ## Rendimiento
 

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Review\UI\Http;
 
-use App\Analytics\Application\ProductAnalytics;
 use App\Review\Application\CommunityService;
 use App\Shared\Application\PersonalSpaceService;
+use App\Shared\Application\ProductEventRecorder;
 use App\Shared\Security\IdentifiableUserInterface;
 use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
@@ -23,7 +23,7 @@ final class CommunityUiController extends AbstractController
     public function __construct(
         private readonly CommunityService $community,
         private readonly PersonalSpaceService $personalSpace,
-        private readonly ProductAnalytics $analytics,
+        private readonly ProductEventRecorder $analytics,
         private readonly LoggerInterface $logger,
     ) {}
 

@@ -12,6 +12,10 @@ Fartura mantiene comprobaciones automatizadas de navegador en una instancia de S
 - **Recorridos críticos**: `tests/E2E/critical-flows.spec.js` valida creación/publicación editorial, búsqueda, modo cocina, favoritos, colecciones, opiniones, moderación y autorización.
 - **Regresión de recorridos**: `tests/E2E/user-journey-regression.spec.js` comprueba retorno a búsqueda con contexto y errores de autenticación.
 
+- **Navegación e idioma**: `tests/E2E/navigation-language.spec.js`.
+- **Favoritos y portada**: `tests/E2E/favorite-card-state.spec.js` y `tests/E2E/home-experience.spec.js`.
+- **Rendimiento de laboratorio**: `tests/E2E/performance.spec.js`.
+
 ## Ejecutar localmente
 
 Desde la raíz, con las dependencias PHP instaladas y los servicios locales iniciados, prepara una base de pruebas dedicada. Usa el mismo `APP_SECRET` durante la carga de datos y el arranque del servidor.
@@ -26,6 +30,7 @@ export DATABASE_URL='postgresql://fartura:fartura@127.0.0.1:5432/fartura_e2e?ser
 make db-create
 make migrate
 php tests/E2E/prepare.php
+php bin/console asset-map:compile
 php -S 127.0.0.1:8000 -t public public/index.php
 ```
 
@@ -36,6 +41,8 @@ BASE_URL=http://127.0.0.1:8000 npm run test:e2e
 ```
 
 Si usas credenciales `E2E_*` personalizadas, expórtalas tanto al preparar los usuarios como al ejecutar Playwright. La suite usa un solo worker para compartir los datos de prueba. Los recorridos de administración consumen códigos de recuperación de un solo uso. Prepara los usuarios en una base desechable y repón los códigos antes de repetir esos recorridos.
+
+El comando de suite completa falla ante casos inestables; en CI se ejecuta el reporter estricto y no pasan resultados omitidos ni suites vacías. Para ejecutar solo las superficies de auditoría UX/UI, usa `BASE_URL=http://127.0.0.1:8000 npm run test:ux-audit`.
 
 Para seleccionar superficies y conservar capturas e informes, sigue el [procedimiento de auditoría UX/UI](ux-audit-runbook.md).
 
@@ -49,6 +56,6 @@ Estas capturas no son una comparación pixel a pixel con una baseline aprobada. 
 
 `tests/E2E/performance.spec.js` registra LCP y CLS y mide la duración máxima de los eventos que expone la API Event Timing después de una interacción sintética. Los umbrales de laboratorio son **LCP ≤ 2,5 s**, **CLS ≤ 0,10** y **duración máxima observada de evento ≤ 200 ms** cuando el navegador ofrece muestras.
 
-La duración máxima observada es una métrica proxy, no INP de Core Web Vitals. No debe comunicarse como INP ni como datos de usuarios reales. INP requiere interacción representativa y medición con la implementación/captura correspondiente; el rendimiento de laboratorio debe complementarse con datos de campo cuando existan. La suite también controla los recursos JS permitidos y el tamaño transferido de la hoja CSS principal. La prueba registra las hojas CSS presentes y falla si Home, búsqueda o receta descargan `auth.css` o `backoffice.css`, que ahora se cargan solo en las vistas que los usan.
+La duración máxima observada es una métrica proxy, no INP de Core Web Vitals. No debe comunicarse como INP ni como datos de usuarios reales. INP requiere interacción representativa y medición con la implementación/captura correspondiente; el rendimiento de laboratorio debe complementarse con datos de campo cuando existan. La suite controla los recursos JS permitidos y los presupuestos de transferencia y crecimiento de CSS definidos en [CI/CD](ci-cd.md#controles-obligatorios). Para reproducir las transferencias comprimidas de CI utiliza el proxy dedicado `tests/E2E/Caddyfile.performance` con `E2E_PERFORMANCE_BASE_URL`. La prueba registra las hojas CSS presentes y falla si Home, búsqueda o receta descargan `auth.css` o `backoffice.css`, que ahora se cargan solo en las vistas que los usan.
 
 La suite crea una receta de test para medir la ficha de receta y recorre Home, búsqueda y receta contra el runtime de test. Las medidas de laboratorio pueden variar según la máquina/CI y no sustituyen pruebas de carga ni presupuestos de capacidad de backend.

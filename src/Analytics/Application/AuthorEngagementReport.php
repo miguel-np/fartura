@@ -4,23 +4,16 @@ declare(strict_types=1);
 
 namespace App\Analytics\Application;
 
+use App\Shared\Application\AuthorEngagementReader;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 
-final class AuthorEngagementReport
+final class AuthorEngagementReport implements AuthorEngagementReader
 {
     public function __construct(
         private readonly Connection $connection,
     ) {}
 
-    /**
-     * Returns private, aggregated activity for the authenticated author's publicly visible recipes.
-     *
-     * @return array{
-     *     summary: array{published_recipes:int, impressions:int, opens:int, saves:int, shares:int, cooking_starts:int, completed_steps:int, related_clicks:int, author_recipe_clicks:int},
-     *     recipes: array<string, array{impressions:int, opens:int, saves:int, shares:int, cooking_starts:int, completed_steps:int, related_clicks:int, author_recipe_clicks:int}>
-     * }
-     */
     public function forAuthor(string $authorId, DateTimeImmutable $from, DateTimeImmutable $to): array
     {
         /** @var list<array{id: string, impressions: int|string, opens: int|string, saves: int|string, shares: int|string, cooking_starts: int|string, completed_steps: int|string, related_clicks: int|string, author_recipe_clicks: int|string}> $rows */
@@ -87,8 +80,8 @@ final class AuthorEngagementReport
             SQL,
             [
                 'author_id' => $authorId,
-                'from' => $from->format('Y-m-d H:i:s'),
-                'to' => $to->format('Y-m-d H:i:s'),
+                'from' => $from->format('Y-m-d H:i:s.u'),
+                'to' => $to->format('Y-m-d H:i:s.u'),
             ],
         );
 

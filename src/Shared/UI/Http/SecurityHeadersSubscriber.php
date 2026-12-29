@@ -30,7 +30,13 @@ final class SecurityHeadersSubscriber implements EventSubscriberInterface
                 : 'strict-origin-when-cross-origin',
         );
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-        $response->headers->set('Content-Security-Policy', "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+        $policy = "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'";
+        $nonce = $request->attributes->get('fartura_editorial_nonce');
+        if (is_string($nonce) && 1 === preg_match('/^[A-Za-z0-9+\/]{32}$/D', $nonce)) {
+            $policy .= "; script-src 'self' 'nonce-" . $nonce . "'";
+            $response->headers->set('Cache-Control', 'private, no-store');
+        }
+        $response->headers->set('Content-Security-Policy', $policy);
 
         if ($request->isSecure()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

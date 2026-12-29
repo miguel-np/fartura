@@ -37,7 +37,7 @@ final class SessionRevocationSubscriberTest extends TestCase
         $request = Request::create('/admin');
         $request->setSession($session);
 
-        $token = $this->createMock(TokenInterface::class);
+        $token = $this->createStub(TokenInterface::class);
         $token->method('getUser')->willReturn($user);
 
         $tokenStorage = $this->createMock(TokenStorageInterface::class);
@@ -45,10 +45,10 @@ final class SessionRevocationSubscriberTest extends TestCase
         $tokenStorage->expects(self::once())->method('setToken')->with(null);
 
         $repository = $this->createMock(EntityRepository::class);
-        $repository->method('find')->with($user->getUserId())->willReturn($user);
+        $repository->expects(self::once())->method('find')->with($user->getUserId())->willReturn($user);
 
         $entityManager = $this->createMock(EntityManagerInterface::class);
-        $entityManager->method('getRepository')->with(UserRecord::class)->willReturn($repository);
+        $entityManager->expects(self::once())->method('getRepository')->with(UserRecord::class)->willReturn($repository);
 
         $sessionRegistry = $this->createMock(SessionRegistry::class);
         $sessionRegistry->expects(self::once())
@@ -58,20 +58,20 @@ final class SessionRevocationSubscriberTest extends TestCase
 
         $sessionRegistry->expects(self::once())
             ->method('revoke')
-            ->with($user->getUserId(), self::isType('string'));
+            ->with($user->getUserId(), self::isString());
 
         $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
-        $urlGenerator->method('generate')->with('app_login')->willReturn('/login');
+        $urlGenerator->expects(self::once())->method('generate')->with('app_login')->willReturn('/login');
 
         $subscriber = new SessionRevocationSubscriber(
             $entityManager,
             $tokenStorage,
             $urlGenerator,
-            $this->createMock(\Psr\Log\LoggerInterface::class),
+            $this->createStub(\Psr\Log\LoggerInterface::class),
             $sessionRegistry,
         );
         $event = new ResponseEvent(
-            $this->createMock(HttpKernelInterface::class),
+            $this->createStub(HttpKernelInterface::class),
             $request,
             HttpKernelInterface::MAIN_REQUEST,
             new Response(),

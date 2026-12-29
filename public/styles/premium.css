@@ -182,6 +182,7 @@ body.cooking-mode {
 }
 
 body.cooking-mode .site-header,
+body.cooking-mode .mobile-nav,
 body.cooking-mode .site-footer {
   display: none;
 }
@@ -2013,6 +2014,10 @@ main {
 }
 
 @media (max-width: 720px) {
+  .recipe-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .recipe-meta--facts {
     grid-template-columns: 1fr 1fr;
   }

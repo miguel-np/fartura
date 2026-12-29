@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace App\Tests\Functional\User;
 
 use App\Shared\Infrastructure\Session\SessionRegistry;
+use App\Tests\Support\FunctionalWebTestCase;
 use App\Tests\Support\InMemoryMailer;
 use App\User\Application\Notification\Mailer;
 use App\User\Application\Security\TotpService;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Uid\Uuid;
 
-final class AdvancedAccountSecurityTest extends WebTestCase
+final class AdvancedAccountSecurityTest extends FunctionalWebTestCase
 {
     public function testUserCanEnableTwoFactorAndAuthenticateWithRecoveryCode(): void
     {
@@ -28,9 +28,8 @@ final class AdvancedAccountSecurityTest extends WebTestCase
         $totp = static::getContainer()->get(TotpService::class);
         $crawler = $client->request('GET', '/es/cuenta/seguridad/2fa/configurar');
         self::assertResponseIsSuccessful();
-        preg_match('/<code>([A-Z2-7]+)<\/code>/', (string) $client->getResponse()->getContent(), $matches);
-        self::assertArrayHasKey(1, $matches);
-        $secret = $matches[1];
+        $secret = $crawler->filter('#two-factor-secret')->text();
+        self::assertMatchesRegularExpression('/^[A-Z2-7]+$/', $secret);
 
         $form = $crawler->selectButton('Activar 2FA')->form([
             'current_password' => 'correct-password',
