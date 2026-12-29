@@ -146,6 +146,16 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                 FROM recipe_favorite
                 GROUP BY recipe_id
             ),
+            ingredient_counts AS (
+                SELECT version_id, COUNT(*) AS ingredient_count
+                FROM recipe_ingredient
+                GROUP BY version_id
+            ),
+            step_counts AS (
+                SELECT version_id, COUNT(*) AS step_count
+                FROM recipe_step
+                GROUP BY version_id
+            ),
             eligible AS (
                 SELECT
                     r.id,
@@ -155,6 +165,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                     l.title,
                     l.description,
                     COALESCE(l.modified_at, l.published_at) AS discovery_at,
+                    v.id AS version_id,
                     v.prep_minutes,
                     v.cook_minutes,
                     v.servings,
@@ -181,11 +192,12 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                     (
                         0.45 * (
                             (
-                                -- RecipeVersion::publish() requires ingredients and steps.
-                                2 + CASE WHEN btrim(COALESCE(e.description, '')) <> '' THEN 1 ELSE 0 END
+                                CASE WHEN btrim(COALESCE(e.description, '')) <> '' THEN 1 ELSE 0 END
                                 + CASE WHEN e.prep_minutes IS NOT NULL OR e.cook_minutes IS NOT NULL THEN 1 ELSE 0 END
                                 + CASE WHEN e.servings IS NOT NULL THEN 1 ELSE 0 END
                                 + CASE WHEN e.difficulty IS NOT NULL THEN 1 ELSE 0 END
+                                + CASE WHEN COALESCE(ic.ingredient_count, 0) > 0 THEN 1 ELSE 0 END
+                                + CASE WHEN COALESCE(sc.step_count, 0) > 0 THEN 1 ELSE 0 END
                             ) / 6.0
                         )
                         + 0.55 * COALESCE(rs.average_rating / 5.0, 0.0)
@@ -212,6 +224,10 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                     ON rs.recipe_id = e.id
                 LEFT JOIN favorite_stats fs
                     ON fs.recipe_id = e.id
+                LEFT JOIN ingredient_counts ic
+                    ON ic.version_id = e.version_id
+                LEFT JOIN step_counts sc
+                    ON sc.version_id = e.version_id
                 WHERE e.locale_rank = 1
             ),
             candidate_ids AS (
