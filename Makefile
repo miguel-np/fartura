@@ -230,8 +230,9 @@ cs: vendor/autoload.php ## PHP-CS-Fixer en modo dry-run
 cs-fix: vendor/autoload.php ## Aplica PHP-CS-Fixer al código
 	$(CS_FIXER) fix
 
-stan: vendor/autoload.php ## PHPStan (nivel 8)
+stan: vendor/autoload.php ## PHPStan (nivel 8 general, nivel 10 progresivo)
 	$(PHPSTAN) analyse --no-progress
+	$(PHPSTAN) analyse --configuration=phpstan-strict.neon --no-progress
 
 deptrac: vendor/autoload.php ## Verifica las reglas de arquitectura (Deptrac)
 	$(DEPTRAC) analyse --config-file=deptrac.yaml

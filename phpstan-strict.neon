@@ -1,0 +1,29 @@
+includes:
+    - phpstan.neon
+
+parameters:
+    level: 10
+    paths!:
+        - src/Kernel.php
+        - src/Audit
+        - src/Collection
+        - src/Discovery
+        - src/Editorial
+        - src/Ingredient
+        - src/Media
+        - src/Privacy
+        - src/Recipe/Application/Query
+        - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrinePublicRecipeCoverQuery.php
+        - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrinePublicRecipeReadAccess.php
+        - src/Recipe/UI/Http/PublicRecipeCoverController.php
+        - src/Review/Application/Query
+        - src/Review/Infrastructure/Persistence/Doctrine
+        - src/Search
+        - src/Shared/Infrastructure/Persistence/Doctrine
+        - src/Shared/Infrastructure/Session
+        - src/Shared/Security
+        - src/Seo
+        - src/ShoppingList
+        - src/Taxonomy
+        - src/User
+    tmpDir: var/phpstan-strict

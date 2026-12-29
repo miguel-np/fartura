@@ -59,7 +59,10 @@
   },
   "scripts": {
     "cs": "vendor/bin/php-cs-fixer fix --dry-run --diff",
-    "stan": "vendor/bin/phpstan analyse",
+    "stan": [
+      "vendor/bin/phpstan analyse",
+      "vendor/bin/phpstan analyse --configuration=phpstan-strict.neon"
+    ],
     "test": "vendor/bin/phpunit",
     "architecture": [
       "vendor/bin/deptrac analyse --config-file=deptrac.yaml",

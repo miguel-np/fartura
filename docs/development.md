@@ -60,7 +60,7 @@ El `Makefile` de la raíz autodocumenta todos los comandos del proyecto (`make h
 composer validate --strict
 composer audit
 vendor/bin/php-cs-fixer fix --dry-run --diff
-vendor/bin/phpstan analyse
+composer stan
 vendor/bin/phpunit
 composer architecture
 ```
