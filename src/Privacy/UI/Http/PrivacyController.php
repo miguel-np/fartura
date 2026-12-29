@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Privacy\UI\Http;
 
 use App\Privacy\Application\PrivacyService;
+use App\Privacy\Application\Query\AccountExport;
+use App\Privacy\Application\Query\AccountExportSubject;
 use App\User\Application\Security\TotpService;
 use App\User\Application\Security\TwoFactorSecretCipher;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
@@ -27,6 +29,7 @@ final class PrivacyController extends AbstractController
 {
     public function __construct(
         private readonly PrivacyService $privacy,
+        private readonly AccountExport $accountExport,
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly TokenStorageInterface $tokenStorage,
         private readonly TotpService $totp,
@@ -46,7 +49,14 @@ final class PrivacyController extends AbstractController
     #[Route(path: ['es' => '/es/cuenta/privacidad/exportar', 'gl' => '/gl/conta/privacidade/exportar'], name: 'account_privacy_export', methods: ['GET'])]
     public function export(#[CurrentUser] UserRecord $user): JsonResponse
     {
-        $response = new JsonResponse($this->privacy->export($user));
+        $response = new JsonResponse($this->accountExport->export(new AccountExportSubject(
+            $user->getUserId(),
+            $user->email(),
+            $user->isEmailVerified(),
+            $user->publicDisplayName(),
+            $user->isActive(),
+            $user->getRoles(),
+        )));
         $response->headers->set(
             'Content-Disposition',
             'attachment; filename="fartura-data.json"',
