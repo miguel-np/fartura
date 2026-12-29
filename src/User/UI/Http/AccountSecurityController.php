@@ -6,19 +6,16 @@ namespace App\User\UI\Http;
 
 use App\Shared\Infrastructure\Session\SessionRegistry;
 use App\User\Application\Notification\Mailer;
-use App\User\Application\Security\TotpService;
-use App\User\Application\Security\TwoFactorSecretCipher;
-use App\User\Application\Security\UserSecurityTokenService;
-use App\User\Domain\Model\UserSecurityTokenType;
+use App\User\Application\Security\AccountCredentialService;
+use App\User\Application\Security\AccountSecurityChangeRejected;
+use App\User\Application\Security\AccountSecurityRejection;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
-use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -31,13 +28,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class AccountSecurityController extends AbstractController
 {
     public function __construct(
-        private readonly EntityManagerInterface $entityManager,
-        private readonly UserPasswordHasherInterface $passwordHasher,
-        private readonly UserSecurityTokenService $tokenService,
+        private readonly AccountCredentialService $credentials,
         private readonly Mailer $mailer,
         private readonly SessionRegistry $sessionRegistry,
-        private readonly TotpService $totp,
-        private readonly TwoFactorSecretCipher $cipher,
         private readonly TokenStorageInterface $tokenStorage,
         #[Target('account_security')]
         private readonly RateLimiterFactoryInterface $accountSecurityLimiter,
@@ -62,28 +55,19 @@ final class AccountSecurityController extends AbstractController
             return $this->redirectToRoute('account_security', [], 303);
         }
 
-        $newPassword = (string) $request->request->get('new_password');
-        $confirmation = (string) $request->request->get('new_password_confirmation');
-
-        if (!$this->passwordHasher->isPasswordValid($user, (string) $request->request->get('current_password'))) {
-            $this->addFlash('error', $this->translator->trans('account_security.current_password_invalid'));
-
-            return $this->redirectToRoute('account_security', [], 303);
+        try {
+            $this->credentials->changePassword(
+                $user,
+                (string) $request->request->get('current_password'),
+                (string) $request->request->get('new_password'),
+                (string) $request->request->get('new_password_confirmation'),
+                (string) $request->request->get('second_factor'),
+            );
+        } catch (AccountSecurityChangeRejected $exception) {
+            return $this->reject($request, $exception->reason);
         }
 
-        if (mb_strlen($newPassword) < 12 || $newPassword !== $confirmation) {
-            $this->addFlash('error', $this->translator->trans('account_security.password_policy_invalid'));
-
-            return $this->redirectToRoute('account_security', [], 303);
-        }
-
-        if (!$this->verifySecondFactor($request, $user)) {
-            return $this->redirectToRoute('account_security', [], 303);
-        }
-
-        $revoked = $this->sessionRegistry->revokeAll($user->getUserId());
-        $user->changePasswordHash($this->passwordHasher->hashPassword($user, $newPassword));
-        $this->entityManager->flush();
+        $revoked = $this->revokeCommittedSessions($user);
 
         $this->securityLogger->notice('security.password_changed', [
             'user_id' => $user->getUserId(),
@@ -103,40 +87,18 @@ final class AccountSecurityController extends AbstractController
             return $this->redirectToRoute('account_security', [], 303);
         }
 
-        $newEmail = mb_strtolower(trim((string) $request->request->get('new_email')));
-        if (!$this->passwordHasher->isPasswordValid($user, (string) $request->request->get('current_password'))) {
-            $this->addFlash('error', $this->translator->trans('account_security.current_password_invalid'));
-
-            return $this->redirectToRoute('account_security', [], 303);
+        try {
+            $token = $this->credentials->changeEmail(
+                $user,
+                (string) $request->request->get('current_password'),
+                (string) $request->request->get('new_email'),
+                (string) $request->request->get('second_factor'),
+            );
+        } catch (AccountSecurityChangeRejected $exception) {
+            return $this->reject($request, $exception->reason);
         }
 
-        if (false === filter_var($newEmail, FILTER_VALIDATE_EMAIL)) {
-            $this->addFlash('error', $this->translator->trans('account_security.email_invalid'));
-
-            return $this->redirectToRoute('account_security', [], 303);
-        }
-
-        if ($newEmail === $user->email()) {
-            $this->addFlash('error', $this->translator->trans('account_security.email_unchanged'));
-
-            return $this->redirectToRoute('account_security', [], 303);
-        }
-
-        if (null !== $this->entityManager->getRepository(UserRecord::class)->findOneBy(['email' => $newEmail])) {
-            $this->addFlash('error', $this->translator->trans('account_security.email_in_use'));
-
-            return $this->redirectToRoute('account_security', [], 303);
-        }
-
-        if (!$this->verifySecondFactor($request, $user)) {
-            return $this->redirectToRoute('account_security', [], 303);
-        }
-
-        $revoked = $this->sessionRegistry->revokeAll($user->getUserId());
-        $user->changeEmail($newEmail);
-        $this->entityManager->flush();
-
-        $token = $this->tokenService->issue($user, UserSecurityTokenType::EmailVerification, new \DateInterval('P1D'));
+        $revoked = $this->revokeCommittedSessions($user);
         $url = $this->generateUrl('app_email_verify', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL);
         $emailQueued = true;
         try {
@@ -209,9 +171,13 @@ final class AccountSecurityController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        $revoked = $this->sessionRegistry->revokeAll($user->getUserId());
-        $user->revokeSessions();
-        $this->entityManager->flush();
+        try {
+            $this->credentials->revokeAllSessions($user);
+        } catch (AccountSecurityChangeRejected $exception) {
+            return $this->reject($request, $exception->reason);
+        }
+
+        $revoked = $this->revokeCommittedSessions($user);
 
         $this->securityLogger->notice('security.sessions_revoked_all', [
             'user_id' => $user->getUserId(),
@@ -240,26 +206,41 @@ final class AccountSecurityController extends AbstractController
         return false;
     }
 
-    private function verifySecondFactor(Request $request, UserRecord $user): bool
+    private function reject(Request $request, AccountSecurityRejection $reason): Response
     {
-        if (!$user->isTwoFactorEnabled()) {
-            return true;
+        if (AccountSecurityRejection::StaleSession === $reason) {
+            $request->getSession()->clear();
+            $this->tokenStorage->setToken(null);
+            $this->addFlash('error', $this->translator->trans('auth_flow.session_expired'));
+
+            return $this->redirectToRoute('app_login', [], 303);
         }
 
-        $code = trim((string) $request->request->get('second_factor'));
-        $valid = false;
-        if (preg_match('/^([A-F0-9]{5}-[A-F0-9]{5})$/i', $code)) {
-            $valid = $user->consumeRecoveryCode($code);
-        } elseif (preg_match('/^\d{6}$/', $code)) {
-            $valid = $this->totp->verify($this->cipher->decrypt($user->getTwoFactorSecret()), $code);
+        $messageKey = match ($reason) {
+            AccountSecurityRejection::CurrentPasswordInvalid => 'account_security.current_password_invalid',
+            AccountSecurityRejection::PasswordPolicyInvalid => 'account_security.password_policy_invalid',
+            AccountSecurityRejection::EmailInvalid => 'account_security.email_invalid',
+            AccountSecurityRejection::EmailUnchanged => 'account_security.email_unchanged',
+            AccountSecurityRejection::EmailInUse => 'account_security.email_in_use',
+            AccountSecurityRejection::SecondFactorInvalid => 'account_security.second_factor_invalid',
+        };
+        $this->addFlash('error', $this->translator->trans($messageKey));
+
+        return $this->redirectToRoute('account_security', [], 303);
+    }
+
+    private function revokeCommittedSessions(UserRecord $user): int
+    {
+        try {
+            return $this->sessionRegistry->revokeAll($user->getUserId());
+        } catch (\RuntimeException $exception) {
+            // The committed account version is authoritative even if Redis cleanup fails.
+            $this->securityLogger->warning('security.session_registry_cleanup_failed', [
+                'user_id' => $user->getUserId(),
+                'exception_class' => $exception::class,
+            ]);
+
+            return 0;
         }
-
-        if (!$valid) {
-            $this->addFlash('error', $this->translator->trans('account_security.second_factor_invalid'));
-
-            return false;
-        }
-
-        return true;
     }
 }

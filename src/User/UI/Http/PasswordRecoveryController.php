@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace App\User\UI\Http;
 
 use App\User\Application\Notification\Mailer;
+use App\User\Application\Security\AccountSecondFactorVerifier;
 use App\User\Application\Security\InvalidRecoverySecondFactor;
-use App\User\Application\Security\TotpService;
-use App\User\Application\Security\TwoFactorSecretCipher;
 use App\User\Application\Security\UserSecurityTokenService;
 use App\User\Domain\Model\UserSecurityTokenType;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
@@ -32,8 +31,7 @@ final class PasswordRecoveryController extends AbstractController
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly UserSecurityTokenService $tokenService,
         private readonly Mailer $mailer,
-        private readonly TotpService $totp,
-        private readonly TwoFactorSecretCipher $cipher,
+        private readonly AccountSecondFactorVerifier $secondFactorVerifier,
         #[Target('password_reset')]
         private readonly RateLimiterFactoryInterface $passwordResetLimiter,
         #[Autowire(service: 'monolog.logger.security')]
@@ -162,7 +160,7 @@ final class PasswordRecoveryController extends AbstractController
                     UserSecurityTokenType::PasswordReset,
                     $token,
                     function (UserRecord $user) use ($password, $secondFactor): void {
-                        if ($user->isTwoFactorEnabled() && !$this->verifySecondFactor($user, $secondFactor)) {
+                        if (!$this->secondFactorVerifier->verify($user, $secondFactor)) {
                             throw new InvalidRecoverySecondFactor();
                         }
 
@@ -202,24 +200,6 @@ final class PasswordRecoveryController extends AbstractController
             'error' => null,
             'two_factor_required' => $user->isTwoFactorEnabled(),
         ]);
-    }
-
-    private function verifySecondFactor(UserRecord $user, string $code): bool
-    {
-        $code = trim($code);
-        if ('' === $code) {
-            return false;
-        }
-
-        if (preg_match('/^([A-F0-9]{5}-[A-F0-9]{5})$/i', $code)) {
-            return $user->consumeRecoveryCode($code);
-        }
-
-        if (preg_match('/^\d{6}$/', $code)) {
-            return $this->totp->verify($this->cipher->decrypt($user->getTwoFactorSecret()), $code);
-        }
-
-        return false;
     }
 
     private function renderTokenExpired(): Response

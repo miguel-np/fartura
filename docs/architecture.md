@@ -28,6 +28,10 @@ La emisión de un nuevo token de verificación o recuperación bloquea la cuenta
 
 El proveedor de usuarios vuelve a consultar la cuenta en PostgreSQL al recuperar una sesión autenticada. Las cuentas desactivadas, no verificadas o cuya versión de sesión ya no coincide se rechazan antes de ejecutar el controlador, incluso si su sesión Redis todavía existe. Se mantienen los controles de Symfony sobre identidad, contraseña y roles. La versión persistida no depende de la eliminación de la sesión en caché.
 
+## Cambios de credenciales
+
+Los cambios de contraseña y correo, y la revocación global de sesiones, se delegan a un caso de uso de seguridad. Tras bloquear la cuenta se comprueban la identidad y la versión de sesión actuales, la contraseña y el segundo factor cuando corresponde. La modificación, el consumo del código de recuperación, la invalidación de los tokens anteriores y la nueva verificación de correo forman una transacción de PostgreSQL. El cierre de las sesiones almacenadas en Redis y el envío de correo ocurren después del commit; una incidencia de almacenamiento o transporte no deshace la versión persistida ni reactiva credenciales anteriores.
+
 ## Capas
 
 - Domain: invariantes y objetos de negocio.
