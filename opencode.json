@@ -6,7 +6,8 @@
       "command": [
         "codegraph",
         "serve",
-        "--mcp"
+        "--mcp",
+        "--no-telemetry"
       ],
       "enabled": true
     }

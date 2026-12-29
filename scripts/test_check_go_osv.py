@@ -31,6 +31,20 @@ class GoOsvTest(unittest.TestCase):
             with self.subTest(response=response), self.assertRaises(ValueError):
                 check(linked, lambda _: response)
 
+    def test_all_batches_are_checked_without_losing_associations(self):
+        linked = {(f"dep{i:03}", "v1.0.0"): {"tool"} for i in range(101)}
+        batches = []
+
+        def fetch(queries):
+            batches.append(len(queries))
+            return {"results": [{"vulns": [{"id": "GO-last"}]} if query["package"]["name"] == "dep100" else {}
+                                for query in queries]}
+
+        result = check(linked, fetch)
+        self.assertEqual(batches, [100, 1])
+        self.assertEqual(result["moduleVersions"], 101)
+        self.assertEqual(result["findings"], [{"module": "dep100", "version": "v1.0.0", "targets": ["tool"], "advisory": "GO-last"}])
+
     def test_non_go_reports_do_not_query_the_api(self):
         linked = inventory({"SchemaVersion": 2, "Results": [{"Type": "alpine"}]}, False)
         result = check(linked, lambda _: self.fail("No network call expected"))
