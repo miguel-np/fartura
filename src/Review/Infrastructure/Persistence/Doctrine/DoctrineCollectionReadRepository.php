@@ -5,34 +5,15 @@ declare(strict_types=1);
 namespace App\Review\Infrastructure\Persistence\Doctrine;
 
 use App\Review\Application\Query\CollectionReadRepository;
+use App\Shared\Infrastructure\Persistence\Doctrine\PublicRecipeReadRelation;
+use App\Shared\Infrastructure\Persistence\Doctrine\ReadRow;
 use Doctrine\DBAL\Connection;
-use UnexpectedValueException;
 
 final readonly class DoctrineCollectionReadRepository implements CollectionReadRepository
 {
-    private const string VISIBLE_RECIPE_RELATION = <<<'SQL'
-        FROM recipe_collection_item i
-        INNER JOIN recipe r ON r.id = i.recipe_id
-        INNER JOIN recipe_localized_slug s
-            ON s.recipe_id = r.id
-           AND s.is_current = TRUE
-           AND s.is_public = TRUE
-        INNER JOIN recipe_localization l
-            ON l.recipe_id = s.recipe_id
-           AND l.locale = s.locale
-           AND l.slug = s.slug
-           AND l.is_published = TRUE
-        INNER JOIN recipe_version v
-            ON v.id = l.version_id
-           AND v.status = 'published'
-        WHERE r.deleted_at IS NULL
-          AND NOT EXISTS (
-              SELECT 1 FROM content_moderation cm
-              WHERE cm.target_type = 'recipe'
-                AND cm.target_id = r.id
-                AND cm.visibility = 'hidden'
-          )
-        SQL;
+    private const string VISIBLE_RECIPE_RELATION = PublicRecipeReadRelation::FROM . '
+        INNER JOIN recipe_collection_item i ON i.recipe_id = r.id
+        WHERE ' . PublicRecipeReadRelation::VISIBLE;
 
     public function __construct(
         private Connection $connection,
@@ -52,7 +33,7 @@ final readonly class DoctrineCollectionReadRepository implements CollectionReadR
         return array_map(
             static fn(array $row): array => [
                 ...self::collectionFields($row),
-                'item_count' => self::itemCount($row['item_count'] ?? null),
+                'item_count' => ReadRow::integer($row, 'item_count', 0),
             ],
             $this->connection->fetchAllAssociative($sql, ['user' => $ownerId]),
         );
@@ -86,9 +67,9 @@ final readonly class DoctrineCollectionReadRepository implements CollectionReadR
 
         $items = array_map(
             static fn(array $row): array => [
-                'recipe_id' => self::stringColumn($row, 'recipe_id'),
-                'slug' => self::stringColumn($row, 'slug'),
-                'title' => self::stringColumn($row, 'title'),
+                'recipe_id' => ReadRow::string($row, 'recipe_id'),
+                'slug' => ReadRow::string($row, 'slug'),
+                'title' => ReadRow::string($row, 'title'),
             ],
             $this->connection->fetchAllAssociative($sql, ['collection' => $collectionId, 'locale' => $locale]),
         );
@@ -106,34 +87,9 @@ final readonly class DoctrineCollectionReadRepository implements CollectionReadR
     private static function collectionFields(array $row): array
     {
         return [
-            'id' => self::stringColumn($row, 'id'),
-            'name' => self::stringColumn($row, 'name'),
-            'created_at' => self::stringColumn($row, 'created_at'),
+            'id' => ReadRow::string($row, 'id'),
+            'name' => ReadRow::string($row, 'name'),
+            'created_at' => ReadRow::string($row, 'created_at'),
         ];
-    }
-
-    /** @param array<string, mixed> $row */
-    private static function stringColumn(array $row, string $key): string
-    {
-        $value = $row[$key] ?? null;
-        if (!is_string($value)) {
-            throw new UnexpectedValueException(sprintf('Invalid collection read column "%s".', $key));
-        }
-
-        return $value;
-    }
-
-    private static function itemCount(mixed $value): int
-    {
-        if (!is_int($value) && !is_string($value)) {
-            throw new UnexpectedValueException('Invalid collection item count.');
-        }
-
-        $count = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
-        if (false === $count) {
-            throw new UnexpectedValueException('Invalid collection item count.');
-        }
-
-        return $count;
     }
 }

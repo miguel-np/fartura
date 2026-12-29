@@ -27,13 +27,8 @@ final class CommunityUxTest extends FunctionalWebTestCase
         $reviewer = $this->createUser('reviewer-' . bin2hex(random_bytes(4)) . '@example.test');
         $intruder = $this->createUser('intruder-' . bin2hex(random_bytes(4)) . '@example.test');
 
-        $recipeId = Uuid::v7()->toRfc4122();
+        [$recipeId] = $this->givenPublishedRecipe($author->id(), 'Receta para opiniones');
         $connection = static::getContainer()->get(Connection::class);
-        $connection->insert('recipe', [
-            'id' => $recipeId,
-            'slug' => 'review-owner-' . bin2hex(random_bytes(4)),
-            'author_id' => $author->id(),
-        ]);
 
         $community = static::getContainer()->get(CommunityService::class);
         $reviewId = $community->addReview($reviewer->getUserIdentifier(), $recipeId, 2, 'Demasiado salada para mi gusto.');

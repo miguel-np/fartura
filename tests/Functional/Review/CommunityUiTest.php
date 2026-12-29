@@ -373,6 +373,73 @@ final class CommunityUiTest extends FunctionalWebTestCase
         self::assertNull($community->getCollectionForUser($otherUser->getUserIdentifier(), $collectionId, 'es'));
     }
 
+    public function testPublicCommunityFragmentsRequireAVisiblePublishedRecipe(): void
+    {
+        $client = static::createClient();
+        $author = $this->givenUser();
+        $reviewer = $this->givenUser();
+        [$recipeId] = $this->givenPublishedRecipe($author);
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $community = static::getContainer()->get(CommunityService::class);
+        $community->addReview($reviewer->getUserIdentifier(), $recipeId, 5, 'Opinión visible de prueba.');
+
+        $reviews = '/es/recetas/' . $recipeId . '/opiniones';
+        $favorite = '/es/recetas/' . $recipeId . '/favorito';
+        $client->request('GET', $reviews);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Opinión visible de prueba.', (string) $client->getResponse()->getContent());
+        $client->request('GET', $favorite);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['count' => 1, 'average' => 5.0], $community->reviewSummary($recipeId));
+
+        $connection->executeStatement(
+            "INSERT INTO content_moderation (target_type, target_id, visibility, updated_at)
+             VALUES ('recipe', :recipe, 'hidden', CURRENT_TIMESTAMP)",
+            ['recipe' => $recipeId],
+        );
+        $client->request('GET', $reviews);
+        self::assertResponseStatusCodeSame(404);
+        $client->request('GET', $favorite);
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame([], $community->approvedReviewsForRecipe($recipeId));
+        self::assertSame(['count' => 0, 'average' => null], $community->reviewSummary($recipeId));
+        self::assertSame([], $community->myReviewsForRecipe($reviewer->getUserIdentifier(), $recipeId));
+
+        $client->loginUser($reviewer);
+        $client->request('GET', '/gl/receitas/' . $recipeId . '/opinions');
+        self::assertResponseStatusCodeSame(404);
+        $connection->executeStatement("UPDATE content_moderation SET visibility = 'visible' WHERE target_type = 'recipe' AND target_id = :recipe", ['recipe' => $recipeId]);
+        $client->request('GET', $reviews);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Opinión visible de prueba.', (string) $client->getResponse()->getContent());
+
+        foreach ([
+            ['UPDATE recipe_localization SET is_published = FALSE WHERE recipe_id = :recipe', 'UPDATE recipe_localization SET is_published = TRUE WHERE recipe_id = :recipe'],
+            ['UPDATE recipe_localized_slug SET is_public = FALSE WHERE recipe_id = :recipe', 'UPDATE recipe_localized_slug SET is_public = TRUE WHERE recipe_id = :recipe'],
+            ["UPDATE recipe_version SET status = 'draft' WHERE recipe_id = :recipe", "UPDATE recipe_version SET status = 'published' WHERE recipe_id = :recipe"],
+            ['UPDATE recipe SET deleted_at = CURRENT_TIMESTAMP WHERE id = :recipe', 'UPDATE recipe SET deleted_at = NULL WHERE id = :recipe'],
+        ] as [$hide, $restore]) {
+            $connection->executeStatement($hide, ['recipe' => $recipeId]);
+            $client->request('GET', $reviews);
+            self::assertResponseStatusCodeSame(404);
+            $client->request('GET', $favorite);
+            self::assertResponseStatusCodeSame(404);
+            self::assertSame([], $community->approvedReviewsForRecipe($recipeId));
+            self::assertSame(['count' => 0, 'average' => null], $community->reviewSummary($recipeId));
+            $connection->executeStatement($restore, ['recipe' => $recipeId]);
+            $client->request('GET', $reviews);
+            self::assertResponseIsSuccessful();
+        }
+
+        foreach (['not-a-uuid', Uuid::v7()->toRfc4122()] as $unavailableId) {
+            $client->request('GET', '/es/recetas/' . $unavailableId . '/opiniones');
+            self::assertResponseStatusCodeSame(404);
+            $client->request('GET', '/es/recetas/' . $unavailableId . '/favorito');
+            self::assertResponseStatusCodeSame(404);
+        }
+        self::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM recipe_review WHERE recipe_id = :recipe', ['recipe' => $recipeId]));
+    }
+
     private function givenUser(): UserRecord
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);

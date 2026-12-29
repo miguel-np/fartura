@@ -37,6 +37,12 @@ services:
   App\Review\Application\Query\CollectionReadRepository:
     alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrineCollectionReadRepository
 
+  App\Review\Application\Query\RecipeReviewReadRepository:
+    alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrineRecipeReviewReadRepository
+
+  App\Shared\Security\PublicRecipeReadAccess:
+    alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrinePublicRecipeReadAccess
+
   App\Shared\Security\PublicContentVisibility:
     alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrineContentVisibility
 

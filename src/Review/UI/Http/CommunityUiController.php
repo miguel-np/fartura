@@ -8,6 +8,7 @@ use App\Review\Application\CommunityService;
 use App\Shared\Application\PersonalSpaceService;
 use App\Shared\Application\ProductEventRecorder;
 use App\Shared\Security\IdentifiableUserInterface;
+use App\Shared\Security\PublicRecipeReadAccess;
 use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -22,6 +23,7 @@ final class CommunityUiController extends AbstractController
 {
     public function __construct(
         private readonly CommunityService $community,
+        private readonly PublicRecipeReadAccess $recipeReadAccess,
         private readonly PersonalSpaceService $personalSpace,
         private readonly ProductEventRecorder $analytics,
         private readonly LoggerInterface $logger,
@@ -30,6 +32,10 @@ final class CommunityUiController extends AbstractController
     #[Route(path: ['es' => '/es/recetas/{recipeId}/favorito', 'gl' => '/gl/receitas/{recipeId}/favorito'], name: 'community_favorite_button', methods: ['GET'])]
     public function favoriteButton(string $recipeId, Request $request, #[CurrentUser] ?UserInterface $user): Response
     {
+        if (!$this->recipeReadAccess->canRead($recipeId)) {
+            throw $this->createNotFoundException();
+        }
+
         return $this->render('community/_favorite_button.html.twig', [
             'recipe_id' => $recipeId,
             'return' => $this->safeReturnUrl($request->query->get('return')),
@@ -76,6 +82,10 @@ final class CommunityUiController extends AbstractController
     #[Route(path: ['es' => '/es/recetas/{recipeId}/opiniones', 'gl' => '/gl/receitas/{recipeId}/opinions'], name: 'community_reviews', methods: ['GET'])]
     public function reviews(string $recipeId, Request $request, #[CurrentUser] ?UserInterface $user): Response
     {
+        if (!$this->recipeReadAccess->canRead($recipeId)) {
+            throw $this->createNotFoundException();
+        }
+
         $myReviews = null !== $user
             ? $this->community->myReviewsForRecipe($user->getUserIdentifier(), $recipeId)
             : [];
