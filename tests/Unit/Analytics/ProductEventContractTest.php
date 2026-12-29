@@ -31,6 +31,43 @@ final class ProductEventContractTest extends TestCase
         );
     }
 
+    public function testCanonicalUuidValuesKeepTheExistingAnalyticsContract(): void
+    {
+        $ids = [
+            '018AAAAA-1234-7000-8000-ABCDEF012345',
+            '01234567-89ab-cdef-b234-56789abcdef0',
+            '00000000-0000-0000-0000-000000000000',
+            'FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF',
+        ];
+
+        foreach ($ids as $id) {
+            self::assertSame(
+                strtolower($id),
+                ProductEventContract::normalize('recipe_opened', 1, ['recipe_id' => $id, 'locale' => 'es'])['recipe_id'],
+            );
+        }
+    }
+
+    public function testRejectsNonCanonicalOrInvalidUuidValues(): void
+    {
+        $invalid = [
+            '018aaaaa-1234-7000-7000-abcdef012345',
+            '018aaaaa123470008000abcdef012345',
+            "018aaaaa-1234-7000-8000-abcdef012345\n",
+            '018aaaaa-1234-7000-8000-abcdef01234g',
+            123,
+        ];
+
+        foreach ($invalid as $id) {
+            try {
+                ProductEventContract::normalize('recipe_opened', 1, ['recipe_id' => $id, 'locale' => 'es']);
+                self::fail('Invalid analytics identifier accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Product analytics property "recipe_id" must be a valid UUID.', $exception->getMessage());
+            }
+        }
+    }
+
     public function testSupportsPrivacyMinimizedAuthorProfileEvents(): void
     {
         $recipeId = Uuid::v7()->toRfc4122();

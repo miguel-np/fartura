@@ -61,7 +61,10 @@
     "cs": "vendor/bin/php-cs-fixer fix --dry-run --diff",
     "stan": "vendor/bin/phpstan analyse",
     "test": "vendor/bin/phpunit",
-    "architecture": "vendor/bin/deptrac analyse --config-file=deptrac.yaml",
+    "architecture": [
+      "vendor/bin/deptrac analyse --config-file=deptrac.yaml",
+      "vendor/bin/deptrac analyse --config-file=deptrac-domain.yaml"
+    ],
     "worker": "php bin/console messenger:consume async --keepalive --time-limit=3600 --memory-limit=256M",
     "post-install-cmd": [
       "@php bin/importmap-install.php"
