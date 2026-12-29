@@ -43,15 +43,17 @@ final class UserSecurityTokenRepository extends ServiceEntityRepository
         $token = $this->createQueryBuilder('token')
             ->addSelect('user')
             ->innerJoin('token.user', 'user')
+            ->andWhere('user.active = true')
             ->andWhere('token.type = :type')
             ->andWhere('token.tokenHash = :hash')
             ->andWhere('token.usedAt IS NULL')
             ->andWhere('token.revokedAt IS NULL')
+            ->andWhere('token.expiresAt > :now')
+            ->setParameter('now', $now)
             ->setParameter('type', $type->value)
             ->setParameter('hash', $tokenHash)
             ->getQuery()
             ->getOneOrNullResult();
-
 
         return $token instanceof UserSecurityTokenRecord && $token->isUsableAt($now) ? $token : null;
     }
@@ -61,6 +63,7 @@ final class UserSecurityTokenRepository extends ServiceEntityRepository
         $query = $this->createQueryBuilder('token')
             ->addSelect('user')
             ->innerJoin('token.user', 'user')
+            ->andWhere('user.active = true')
             ->andWhere('token.type = :type')
             ->andWhere('token.tokenHash = :hash')
             ->andWhere('token.usedAt IS NULL')

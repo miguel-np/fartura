@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\User\UI\Http;
 
 use App\User\Application\Notification\Mailer;
+use App\User\Application\Security\InvalidRecoverySecondFactor;
 use App\User\Application\Security\TotpService;
 use App\User\Application\Security\TwoFactorSecretCipher;
 use App\User\Application\Security\UserSecurityTokenService;
@@ -70,8 +71,10 @@ final class PasswordRecoveryController extends AbstractController
                 ? $this->entityManager->getRepository(UserRecord::class)->findOneBy(['email' => $normalizedEmail])
                 : null;
 
-            if ($user instanceof UserRecord && $user->isActive() && $user->isEmailVerified()) {
-                $token = $this->tokenService->issue($user, UserSecurityTokenType::PasswordReset, new DateInterval('PT1H'));
+            $token = $user instanceof UserRecord && $user->isActive() && $user->isEmailVerified()
+                ? $this->tokenService->tryIssue($user, UserSecurityTokenType::PasswordReset, new DateInterval('PT1H'))
+                : null;
+            if ($user instanceof UserRecord && null !== $token) {
                 $url = $this->generateUrl(
                     'app_password_reset',
                     ['token' => $token],
@@ -138,22 +141,6 @@ final class PasswordRecoveryController extends AbstractController
                 );
             }
 
-            if ($user->isTwoFactorEnabled() && !$this->verifySecondFactor($user, (string) $request->request->get('second_factor'))) {
-                $this->securityLogger->warning('security.password_recovery_second_factor_failed', [
-                    'user_id' => $user->getUserId(),
-                ]);
-
-                return $this->render(
-                    'security/password_reset.html.twig',
-                    [
-                        'token' => $token,
-                        'error' => 'auth_flow.password_reset_second_factor_required',
-                        'two_factor_required' => true,
-                    ],
-                    new Response('', Response::HTTP_UNPROCESSABLE_ENTITY),
-                );
-            }
-
             $password = (string) $request->request->get('password');
             $confirmation = (string) $request->request->get('password_confirmation');
 
@@ -169,13 +156,34 @@ final class PasswordRecoveryController extends AbstractController
                 );
             }
 
-            $consumedUser = $this->tokenService->consume(
-                UserSecurityTokenType::PasswordReset,
-                $token,
-                function (UserRecord $user) use ($password): void {
-                    $user->changePasswordHash($this->passwordHasher->hashPassword($user, $password));
-                },
-            );
+            $secondFactor = (string) $request->request->get('second_factor');
+            try {
+                $consumedUser = $this->tokenService->consume(
+                    UserSecurityTokenType::PasswordReset,
+                    $token,
+                    function (UserRecord $user) use ($password, $secondFactor): void {
+                        if ($user->isTwoFactorEnabled() && !$this->verifySecondFactor($user, $secondFactor)) {
+                            throw new InvalidRecoverySecondFactor();
+                        }
+
+                        $user->changePasswordHash($this->passwordHasher->hashPassword($user, $password));
+                    },
+                );
+            } catch (InvalidRecoverySecondFactor) {
+                $this->securityLogger->warning('security.password_recovery_second_factor_failed', [
+                    'user_id' => $user->getUserId(),
+                ]);
+
+                return $this->render(
+                    'security/password_reset.html.twig',
+                    [
+                        'token' => $token,
+                        'error' => 'auth_flow.password_reset_second_factor_required',
+                        'two_factor_required' => true,
+                    ],
+                    new Response('', Response::HTTP_UNPROCESSABLE_ENTITY),
+                );
+            }
 
             if (!$consumedUser instanceof UserRecord) {
                 return $this->renderTokenExpired();
