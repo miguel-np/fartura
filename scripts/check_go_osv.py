@@ -58,17 +58,14 @@ def query_batch(queries):
     raise AssertionError("Unreachable")
 
 
-def check(linked, fetch=query_batch):
-    findings = []
-    keys = sorted(linked)
-    for start in range(0, len(keys), BATCH_SIZE):
-        batch = keys[start:start + BATCH_SIZE]
-        queries = [{"package": {"ecosystem": "Go", "name": name}, "version": version} for name, version in batch]
-        response = fetch(queries)
-        results = response.get("results")
+def advisory_results(queries, fetch=query_batch):
+    """Return validated query/advisory pairs; reject incomplete responses."""
+    for start in range(0, len(queries), BATCH_SIZE):
+        batch = queries[start:start + BATCH_SIZE]
+        results = fetch(batch).get("results")
         if not isinstance(results, list) or len(results) != len(batch):
             raise ValueError("Incomplete OSV batch response")
-        for (name, version), result in zip(batch, results, strict=True):
+        for query, result in zip(batch, results, strict=True):
             if not isinstance(result, dict) or result.get("next_page_token") or set(result) - {"vulns", "next_page_token"}:
                 raise ValueError("Incomplete or unexpected OSV result")
             vulnerabilities = result.get("vulns", [])
@@ -78,10 +75,19 @@ def check(linked, fetch=query_batch):
                 identifier = record["id"]
                 if not isinstance(identifier, str) or not identifier:
                     raise ValueError("Invalid OSV advisory ID")
-                findings.append({"module": name, "version": version, "targets": sorted(linked[(name, version)]),
-                                 "advisory": identifier})
+                yield query, identifier
+
+
+def check(linked, fetch=query_batch):
+    queries = [{"package": {"ecosystem": "Go", "name": name}, "version": version}
+               for name, version in sorted(linked)]
+    findings = []
+    for query, identifier in advisory_results(queries, fetch):
+        name, version = query["package"]["name"], query["version"]
+        findings.append({"module": name, "version": version, "targets": sorted(linked[(name, version)]),
+                         "advisory": identifier})
     return {"checkedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-            "source": API, "moduleVersions": len(keys), "findings": findings}
+            "source": API, "moduleVersions": len(queries), "findings": findings}
 
 
 def main():
