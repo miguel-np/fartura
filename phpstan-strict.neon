@@ -17,6 +17,8 @@ parameters:
         - src/Privacy
         - src/Recipe/Application/Query
         - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrineHomeDiscoveryQuery.php
+        - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrineRecipeLocalizationRepository.php
+        - src/Recipe/Infrastructure/Persistence/Doctrine/RecipeLocalizationReadMapper.php
         - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrinePublicRecipeCoverQuery.php
         - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrinePublicAuthorRecipesQuery.php
         - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrinePublicRecipeReadAccess.php
