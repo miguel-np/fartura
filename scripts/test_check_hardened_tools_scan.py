@@ -55,9 +55,21 @@ class ToolchainInventoryTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify(self.report, self.directory, "amd64")
 
+    def test_k6_binary_must_be_present_with_approved_modules(self):
+        without = copy.deepcopy(self.report)
+        without["Results"] = [item for item in without["Results"] if item["Target"] != PREFIX + "k6"]
+        with self.assertRaises(ValueError):
+            verify(without, self.directory, "amd64")
+        altered = copy.deepcopy(self.report)
+        k6 = next(item for item in altered["Results"] if item["Target"] == PREFIX + "k6")
+        net = next(item for item in k6["Packages"] if item["Name"] == "golang.org/x/net")
+        net["Version"] = "v0.62.0"
+        with self.assertRaises(ValueError):
+            verify(altered, self.directory, "amd64")
+
     def test_positive_fixture_requires_known_vulnerable_package_and_finding(self):
         fixture = tool_report()
-        fixture["Results"] = [fixture["Results"][-1]]
+        fixture["Results"] = [item for item in fixture["Results"] if item["Target"] == PREFIX + "trivy"]
         fixture["Results"][0]["Packages"] = [
             {"Name": "stdlib", "Version": "v1.27.4"},
             {"Name": "golang.org/x/net", "Version": "v0.62.0"},

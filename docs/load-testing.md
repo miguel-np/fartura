@@ -11,7 +11,7 @@ Cada VU del escenario autenticado requiere una cuenta de prueba propia. Usa rece
 
 ## Requisitos
 
-Instala k6 desde el repositorio oficial del sistema operativo. La aplicación objetivo tiene que estar en ejecución y lista, con fixtures y credenciales de carga. No uses URLs con tokens, datos personales ni secretos dentro de las rutas.
+En Linux, `make tools` prepara el k6 nativo de fuentes y dependencias bloqueadas, con verificación de SHA-256, Trivy y OSV. Usa el comando `sh scripts/run_hardened_tool.sh k6` para ejecutar ese binario aprobado. La aplicación objetivo tiene que estar en ejecución y lista, con fixtures y credenciales de carga. No uses URLs con tokens, datos personales ni secretos dentro de las rutas.
 
 ## Carga de lectura pública
 
@@ -23,7 +23,7 @@ export LOAD_TARGET_ENV=local
 export LOAD_TEST_RECIPE_PATH='/es/recetas/<slug-publicado-de-prueba>'
 export LOAD_VUS=2
 export LOAD_THINK_SECONDS=6
-k6 run --summary-export=load-public-summary.json tests/load/public.js
+sh scripts/run_hardened_tool.sh k6 run --no-usage-report --summary-export=load-public-summary.json tests/load/public.js
 ```
 
 La suite aborta si `/health/ready` no responde 200. La carga pública parte de 1 VU, sube aproximadamente hasta la mitad del pico en 30 segundos, alcanza el pico en otros 30 segundos y lo mantiene durante 60 segundos antes de bajar a cero. El máximo permitido por el script es 50 VU para evitar incrementos accidentales excesivos.
@@ -40,7 +40,7 @@ export LOAD_TEST_PASSWORD='<contraseña-del-entorno-de-test>'
 export LOAD_TEST_RECIPE_PATH='/es/recetas/<slug-publicado-de-prueba>'
 export LOAD_TEST_MEDIA_PATH='/media/recipes/<id-prueba>/cover/thumb.webp'
 export LOAD_VUS=3
-k6 run --summary-export=load-authenticated-summary.json tests/load/authenticated-read.js
+sh scripts/run_hardened_tool.sh k6 run --no-usage-report --summary-export=load-authenticated-summary.json tests/load/authenticated-read.js
 ```
 
 Configura valores solo en el terminal/secret store del entorno, nunca en el repositorio ni en informes. Usa al menos tantos usuarios como VU configurados, porque cada VU mantiene una sesión propia.
@@ -64,6 +64,20 @@ Registra los HTTP 429 por separado al interpretar una prueba. La búsqueda y las
 
 El resumen de k6 proporciona throughput, contadores de errores y latencias avg/mediana/p90/p95/p99. Durante la misma ventana, recoge por separado los datos de Prometheus `/metrics` y del host: conexiones activas/máximas de PostgreSQL, uso/latencia de Redis, backlog de las colas `async`/`failed`, CPU y memoria de app/worker/database. Correlaciona los puntos temporales con el resumen de k6; el script cliente no puede inferir esos recursos de servidor por sí solo.
 
+## Caché de portada y recetas relacionadas
+
+La aplicación reutiliza las tarjetas públicas en Redis mediante `cache.app` durante 30 segundos. Cada idioma tiene entradas independientes para portada y relacionadas. Las relacionadas comparten las cuatro primeras candidatas y excluyen la receta actual antes de entregar tres. Los favoritos pueden tardar hasta 30 segundos en cambiar el orden. La selección de favoritos del usuario sigue siendo individual.
+
+Aplica la migración `Version20261229143000` antes de activar el código. Los cambios en recetas, versiones, ingredientes, pasos, traducciones, slugs, opiniones y moderación actualizan la revisión en la misma transacción de PostgreSQL. Cada conexión escribe en una de 64 filas para repartir los bloqueos. Las lecturas dentro de una transacción omiten Redis. Para revertir, vuelve primero al código anterior y después revierte la migración.
+
+En staging, compara la primera petición tras publicar con las siguientes en ambos idiomas. Mide p95 y p99 de portada y ficha, las esperas por bloqueo al publicar y la tasa de aciertos de caché. Comprueba que ocultar una receta o una opinión actualiza la siguiente lectura y que una transacción revertida conserva el resultado anterior.
+
+## Búsqueda por fragmentos
+
+La migración `Version20261229151000` requiere que PostgreSQL disponga de `pg_trgm` y que la extensión esté instalada o el usuario de migraciones pueda crearla. Crea dos índices GIN parciales y estadísticas sobre títulos y descripciones. La creación bloquea escrituras en `recipe_localization` durante la migración. La reversión conserva la extensión compartida.
+
+En las mediciones de búsqueda y autocompletado incluye términos específicos, palabras muy frecuentes, fragmentos de uno y dos caracteres y consultas sin resultados. Mide cada grupo por separado. PostgreSQL puede elegir un recorrido secuencial para fragmentos muy cortos o frecuentes. Comprueba también el coste de publicación de traducciones con los índices activos.
+
 ## Seguridad y límites actuales
 
 - El target local se limita a loopback. Los targets remotos deben declarar `LOAD_TARGET_ENV=development` o `staging`.
@@ -78,6 +92,8 @@ La optimización del ranking no debe asumir que todas las versiones publicadas c
 ## Carga de CI sobre la imagen de producción
 
 El trabajo de producción de GitHub Actions carga 10.000 recetas sintéticas en su base descartable. Ejecuta las rutas públicas por Caddy y PHP-FPM con Redis, PostgreSQL y el worker de Messenger activos. Usa dos usuarios virtuales y una pausa de seis segundos por vuelta para respetar el límite de búsqueda desde una IP. Exige respuestas directas de las rutas y aplica los presupuestos p95 y p99 de la suite.
+
+El job ejecuta el binario nativo k6 del artefacto verificado de ese intento (sin imagen k6 externa ni contenedor con red del host); utiliza entorno limpio, desactiva telemetría y no hereda variables del runner. La prueba apunta exclusivamente al origen loopback de la pila descartable.
 
 El artefacto `production-load` guarda el resumen k6 y muestras fechadas de CPU y memoria, conexiones de PostgreSQL, memoria de Redis y profundidad de las colas. En las ejecuciones semanales y manuales se amplía la fase de carga a cinco minutos. Después se reinician Redis, PostgreSQL y el worker uno a uno en el entorno descartable. Tras cada reinicio se comprueba readiness y se envía un mensaje al worker cuyo resultado se lee desde Redis.
 

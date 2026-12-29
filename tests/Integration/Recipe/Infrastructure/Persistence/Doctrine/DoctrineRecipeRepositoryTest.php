@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Recipe\Infrastructure\Persistence\Doctrine;
 
+use App\Recipe\Domain\Exception\RecipeVersionConflict;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\RecipeIngredient;
@@ -122,6 +123,129 @@ final class DoctrineRecipeRepositoryTest extends KernelTestCase
             'SELECT title FROM recipe_version WHERE recipe_id = :id AND version_number = 2',
             ['id' => $id->value()],
         ));
+    }
+
+    public function testStalePublicationCannotEraseANewerEditorialVersion(): void
+    {
+        self::bootKernel();
+        $manager = self::getContainer()->get(EntityManagerInterface::class);
+        $owner = Uuid::v7()->toRfc4122();
+        $manager->persist(new UserRecord($owner, 'stale-publish-' . $owner . '@example.test', 'placeholder'));
+        $manager->flush();
+        $recipes = self::getContainer()->get(RecipeRepository::class);
+        $id = RecipeId::fromString(Uuid::v7()->toRfc4122());
+        $version = RecipeVersion::draft(1, 'Initial draft');
+        $version->addIngredient(new RecipeIngredient('ingredient', '1', 'unit', null, 1, false));
+        $version->addStep(new RecipeStep(1, 'Prepare.'));
+        $recipe = Recipe::create($id, Slug::fromString('stale-publish-' . $id->value()), $owner, $version);
+        $recipes->save($recipe);
+        $stale = $recipes->get($id);
+        $winner = $recipes->get($id);
+        self::assertNotNull($stale);
+        self::assertNotNull($winner);
+        $winner->addVersion(RecipeVersion::draft(2, 'Newer draft'));
+        $recipes->saveNewVersion($winner, 1);
+
+        $stale->publishVersion(1);
+        try {
+            $recipes->publish($stale, 1, 'es');
+            self::fail('A stale publication must be rejected before writing.');
+        } catch (RecipeVersionConflict $exception) {
+            self::assertSame(2, $exception->currentVersion);
+        }
+        $connection = $manager->getConnection();
+        self::assertSame('Newer draft', $connection->fetchOne('SELECT title FROM recipe_version WHERE recipe_id = :id AND version_number = 2', ['id' => $id->value()]));
+        self::assertSame('draft', $connection->fetchOne('SELECT status FROM recipe_version WHERE recipe_id = :id AND version_number = 1', ['id' => $id->value()]));
+    }
+
+    public function testStaleAggregateSaveCannotDiscardHistory(): void
+    {
+        self::bootKernel();
+        $manager = self::getContainer()->get(EntityManagerInterface::class);
+        $owner = Uuid::v7()->toRfc4122();
+        $manager->persist(new UserRecord($owner, 'stale-save-' . $owner . '@example.test', 'placeholder'));
+        $manager->flush();
+        $recipes = self::getContainer()->get(RecipeRepository::class);
+        $id = RecipeId::fromString(Uuid::v7()->toRfc4122());
+        $recipes->save(Recipe::create($id, Slug::fromString('stale-save-' . $id->value()), $owner, RecipeVersion::draft(1, 'Initial draft')));
+        $stale = $recipes->get($id);
+        $winner = $recipes->get($id);
+        self::assertNotNull($stale);
+        self::assertNotNull($winner);
+        $winner->addVersion(RecipeVersion::draft(2, 'Version to preserve'));
+        $recipes->saveNewVersion($winner, 1);
+        try {
+            $recipes->save($stale);
+            self::fail('A stale aggregate must never remove persisted recipe history.');
+        } catch (RecipeVersionConflict $exception) {
+            self::assertSame(2, $exception->currentVersion);
+        }
+        self::assertSame('Version to preserve', $manager->getConnection()->fetchOne('SELECT title FROM recipe_version WHERE recipe_id = :id AND version_number = 2', ['id' => $id->value()]));
+    }
+
+    public function testSaveAndPublishNewVersionArchivesPreviousPublicationAtomically(): void
+    {
+        self::bootKernel();
+        $manager = self::getContainer()->get(EntityManagerInterface::class);
+        $owner = Uuid::v7()->toRfc4122();
+        $manager->persist(new UserRecord($owner, 'atomic-publish-' . $owner . '@example.test', 'placeholder'));
+        $manager->flush();
+        $recipes = self::getContainer()->get(RecipeRepository::class);
+        $id = RecipeId::fromString(Uuid::v7()->toRfc4122());
+        $first = RecipeVersion::draft(1, 'First publication');
+        $first->addIngredient(new RecipeIngredient('ingredient', '1', 'unit', null, 1, false));
+        $first->addStep(new RecipeStep(1, 'Prepare.'));
+        $recipe = Recipe::create($id, Slug::fromString('atomic-publish-' . $id->value()), $owner, $first);
+        $recipe->publishVersion(1);
+        $recipes->publish($recipe, 1, 'es');
+        $second = RecipeVersion::draft(2, 'Second publication');
+        $second->addIngredient(new RecipeIngredient('ingredient', '2', 'unit', null, 1, false));
+        $second->addStep(new RecipeStep(1, 'Prepare again.'));
+        $recipe->addVersion($second);
+        $recipes->saveNewVersion($recipe, 1, 'es');
+        $connection = $manager->getConnection();
+        self::assertSame(['archived', 'published'], $connection->fetchFirstColumn('SELECT status FROM recipe_version WHERE recipe_id = :id ORDER BY version_number', ['id' => $id->value()]));
+        self::assertSame('Second publication', $connection->fetchOne('SELECT l.title FROM recipe_localization l JOIN recipe_version v ON v.id = l.version_id WHERE v.recipe_id = :id AND v.status = :status AND l.is_published', ['id' => $id->value(), 'status' => 'published']));
+    }
+
+    public function testPublishingExistingRecipeDoesNotOverwriteAnIndependentlyUpdatedCover(): void
+    {
+        self::bootKernel();
+        $manager = self::getContainer()->get(EntityManagerInterface::class);
+        $owner = Uuid::v7()->toRfc4122();
+        $manager->persist(new UserRecord($owner, 'cover-race-' . $owner . '@example.test', 'placeholder'));
+        $manager->flush();
+        $connection = $manager->getConnection();
+        $covers = [Uuid::v7()->toRfc4122(), Uuid::v7()->toRfc4122()];
+        foreach ($covers as $cover) {
+            $connection->insert('media_asset', ['id' => $cover, 'uploader_id' => $owner, 'original_path' => 'synthetic/' . $cover, 'mime_type' => 'image/png', 'width' => 1, 'height' => 1, 'byte_size' => 1, 'status' => 'ready', 'variants' => '[]', 'created_at' => '2026-01-01 00:00:00', 'updated_at' => '2026-01-01 00:00:00']);
+        }
+        $recipes = self::getContainer()->get(RecipeRepository::class);
+        $id = RecipeId::fromString(Uuid::v7()->toRfc4122());
+        $draft = RecipeVersion::draft(1, 'Original draft');
+        $draft->addIngredient(new RecipeIngredient('ingredient', '1', 'unit', null, 1, false));
+        $draft->addStep(new RecipeStep(1, 'Prepare.'));
+        $recipe = Recipe::create($id, Slug::fromString('cover-race-' . $id->value()), $owner, $draft);
+        $recipe->attachCoverMedia($covers[0]);
+        $recipes->save($recipe);
+        $stale = $recipes->get($id);
+        self::assertNotNull($stale);
+        // Independent mutation committed after the stale aggregate was read.
+        $connection->update('recipe', ['cover_media_id' => $covers[1]], ['id' => $id->value()]);
+        $manager->clear();
+        $stale->publishVersion(1);
+        $recipes->publish($stale, 1, 'es');
+        self::assertSame($covers[1], $connection->fetchOne('SELECT cover_media_id::text FROM recipe WHERE id = :id', ['id' => $id->value()]));
+        self::assertSame('published', $connection->fetchOne('SELECT status FROM recipe_version WHERE recipe_id = :id', ['id' => $id->value()]));
+        self::assertFalse($recipes->updateCoverMedia($id, Uuid::v7()->toRfc4122(), $covers[0]));
+        $connection->update('media_asset', ['status' => 'pending'], ['id' => $covers[0]]);
+        self::assertFalse($recipes->updateCoverMedia($id, $owner, $covers[0]));
+        $connection->update('media_asset', ['status' => 'ready'], ['id' => $covers[0]]);
+        self::assertTrue($recipes->updateCoverMedia($id, $owner, $covers[0]));
+        self::assertSame($covers[0], $connection->fetchOne('SELECT cover_media_id::text FROM recipe WHERE id = :id', ['id' => $id->value()]));
+        self::assertTrue($recipes->updateCoverMedia($id, $owner, null));
+        self::assertNull($connection->fetchOne('SELECT cover_media_id FROM recipe WHERE id = :id', ['id' => $id->value()]));
+        self::assertSame('published', $connection->fetchOne('SELECT status FROM recipe_version WHERE recipe_id = :id', ['id' => $id->value()]));
     }
 
     public function testPublishedVersionConstraintIsEnforcedByPostgres(): void

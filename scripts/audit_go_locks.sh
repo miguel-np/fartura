@@ -27,7 +27,7 @@ export GOPRIVATE='' GONOSUMDB='' GONOPROXY=none GOINSECURE='' GOVCS='*:off'
 export GOPATH="$WORK/gopath" GOMODCACHE="$WORK/gopath/pkg/mod" GOCACHE="$WORK/cache" GOTMPDIR="$WORK/tmp"
 test "$(go version)" = 'go version go1.27.5 linux/amd64'
 go telemetry off
-for source in docker/hardened/caddy docker/hardened/postgres tools/hardened/actionlint tools/hardened/compose tools/hardened/gitleaks tools/hardened/trivy; do
+for source in docker/hardened/caddy docker/hardened/postgres tools/hardened/actionlint tools/hardened/compose tools/hardened/gitleaks tools/hardened/trivy tools/hardened/k6; do
   name="${source##*/}"
   module="$WORK/$name"
   mkdir "$module"

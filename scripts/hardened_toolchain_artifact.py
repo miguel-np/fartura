@@ -11,7 +11,7 @@ import re
 import shutil
 import stat
 
-TOOLS = ("actionlint", "gitleaks", "docker-compose", "trivy")
+TOOLS = ("actionlint", "gitleaks", "docker-compose", "trivy", "k6")
 MACHINE = {"amd64": 62, "arm64": 183}
 MAX_BINARY_BYTES = 250 * 1024 * 1024
 MAX_MANIFEST_BYTES = 16 * 1024
@@ -54,7 +54,7 @@ def pinned_digests(path):
     lines = read_small(path).decode("ascii").splitlines()
     result = {}
     for line in lines:
-        match = re.fullmatch(r"([a-f0-9]{64})  (actionlint|gitleaks|docker-compose|trivy)", line)
+        match = re.fullmatch(r"([a-f0-9]{64})  (actionlint|gitleaks|docker-compose|trivy|k6)", line)
         if not match or match[2] in result:
             raise ValueError("invalid or duplicate expected digest")
         result[match[2]] = match[1]

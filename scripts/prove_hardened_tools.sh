@@ -27,7 +27,7 @@ mkdir -p "$REPORTS" "$WORK/clean/usr/local/bin" "$WORK/positive/usr/local/bin"
 PINNED="$ROOT/tools/hardened/approved/$arch.sha256"
 python3 "$ROOT/scripts/hardened_toolchain_artifact.py" verify "$TOOLS" "$PINNED" "$arch"
 cp "$PINNED" "$REPORTS/tools.sha256"
-for tool in actionlint gitleaks docker-compose trivy; do
+for tool in actionlint gitleaks docker-compose trivy k6; do
   cp "$TOOLS/$tool" "$WORK/clean/usr/local/bin/$tool"
   go version -m "$TOOLS/$tool" > "$REPORTS/$tool.build.txt"
 done
@@ -108,6 +108,20 @@ printf 'name: invalid\non: push\njobs:\n  demo:\n    runs-on: ubuntu-latest\n   
 status=0
 "$TOOLS/actionlint" "$WORK/invalid.yml" || status=$?
 test "$status" -eq 1
+
+# Verify actual k6 JS execution on this native architecture without networking or inherited environment.
+mkdir -m 700 "$WORK/k6-home"
+cat > "$WORK/k6-smoke.js" <<'JS_K6'
+import { check } from 'k6';
+export const options = { vus: 1, iterations: 1, thresholds: { checks: ['rate==1'] } };
+export default function () {
+  check(__ENV.FIXTURE, { 'explicit synthetic variable': value => value === 'synthetic' });
+  check(__ENV, { 'no inherited marker': value => value.FARTURA_K6_PRIVATE_MARKER === undefined });
+}
+JS_K6
+env -i HOME="$WORK/k6-home" PATH=/usr/bin:/bin LANG=C.UTF-8 FARTURA_K6_PRIVATE_MARKER=not-for-script \
+  "$TOOLS/k6" run --no-usage-report --include-system-env-vars=false -e FIXTURE=synthetic \
+  "$WORK/k6-smoke.js" > "$REPORTS/k6-smoke.txt" 2>&1
 
 # Test the rebuilt scanner on actual runtime images, and Compose with those
 # exact scanned images in a synthetic local stack, with no build/pull on startup.

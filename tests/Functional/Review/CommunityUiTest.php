@@ -21,6 +21,85 @@ use Symfony\Component\Uid\Uuid;
 
 final class CommunityUiTest extends FunctionalWebTestCase
 {
+    public function testReviewEditsAndDeletionRequireCsrfAndTheReviewAuthor(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $owner = $this->givenUser();
+        $reviewer = $this->givenUser();
+        [$recipeId] = $this->givenPublishedRecipe($owner);
+        $reviewId = Uuid::v7()->toRfc4122();
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->insert('recipe_review', ['id' => $reviewId, 'user_id' => $reviewer->id(), 'recipe_id' => $recipeId, 'rating' => 3, 'body' => 'Original synthetic review.', 'status' => 'published', 'created_at' => '2026-01-01 00:00:00']);
+        $path = '/es/recetas/' . $recipeId . '/opiniones/' . $reviewId;
+        $data = ['rating' => '5', 'body' => 'Updated synthetic review.', '_return' => '/es/perfil/opiniones'];
+        $client->loginUser($reviewer);
+        $client->request('POST', $path . '/editar', $data);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame('Original synthetic review.', $connection->fetchOne('SELECT body FROM recipe_review WHERE id = :id', ['id' => $reviewId]));
+        $client->loginUser($owner);
+        $client->request('POST', $path . '/editar', $data + ['_token' => $this->mutationToken($client, 'review_edit_' . $reviewId)]);
+        self::assertResponseRedirects('/es/perfil/opiniones', 303);
+        self::assertSame('Original synthetic review.', $connection->fetchOne('SELECT body FROM recipe_review WHERE id = :id', ['id' => $reviewId]));
+        $client->request('POST', $path . '/eliminar', ['_return' => '/es/perfil/opiniones', '_token' => $this->mutationToken($client, 'review_delete_' . $reviewId)]);
+        self::assertResponseRedirects('/es/perfil/opiniones', 303);
+        self::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM recipe_review WHERE id = :id', ['id' => $reviewId]));
+        $client->loginUser($reviewer);
+        $client->request('POST', $path . '/editar', ['rating' => '0', 'body' => 'Invalid rating', '_return' => '/es/perfil/opiniones', '_token' => $this->mutationToken($client, 'review_edit_' . $reviewId)]);
+        self::assertResponseRedirects('/es/perfil/opiniones', 303);
+        self::assertSame(3, (int) $connection->fetchOne('SELECT rating FROM recipe_review WHERE id = :id', ['id' => $reviewId]));
+        $client->request('POST', $path . '/editar', $data + ['_token' => $this->mutationToken($client, 'review_edit_' . $reviewId)]);
+        self::assertResponseRedirects('/es/perfil/opiniones', 303);
+        self::assertSame('Updated synthetic review.', $connection->fetchOne('SELECT body FROM recipe_review WHERE id = :id', ['id' => $reviewId]));
+        self::assertSame(5, (int) $connection->fetchOne('SELECT rating FROM recipe_review WHERE id = :id', ['id' => $reviewId]));
+        $client->request('POST', $path . '/eliminar', ['_return' => '/es/perfil/opiniones', '_token' => $this->mutationToken($client, 'review_delete_' . $reviewId)]);
+        self::assertResponseRedirects('/es/perfil/opiniones', 303);
+        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM recipe_review WHERE id = :id', ['id' => $reviewId]));
+    }
+
+    public function testCollectionItemsArePrivateAndOnlyTheOwnerCanAddOrRemoveThem(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $owner = $this->givenUser();
+        $other = $this->givenUser();
+        [$recipeId] = $this->givenPublishedRecipe($owner);
+        $collectionId = Uuid::v7()->toRfc4122();
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->insert('recipe_collection', ['id' => $collectionId, 'user_id' => $owner->id(), 'name' => 'Private synthetic collection', 'created_at' => '2026-01-01 00:00:00']);
+        $client->loginUser($other);
+        $client->request('GET', '/es/colecciones/' . $collectionId);
+        self::assertResponseStatusCodeSame(404);
+        $data = ['collection_id' => $collectionId, 'recipe_id' => $recipeId, '_return' => '/es/colecciones'];
+        $client->request('POST', '/es/colecciones/recetas', $data + ['_token' => $this->mutationToken($client, 'collection_item')]);
+        self::assertResponseRedirects('/es/colecciones', 303);
+        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM recipe_collection_item WHERE collection_id = :id', ['id' => $collectionId]));
+        $client->loginUser($owner);
+        $client->request('POST', '/es/colecciones/recetas', $data);
+        self::assertResponseStatusCodeSame(403);
+        $client->request('POST', '/es/colecciones/recetas', $data + ['_token' => $this->mutationToken($client, 'collection_item')]);
+        self::assertResponseRedirects('/es/colecciones', 303);
+        self::assertSame($recipeId, $connection->fetchOne('SELECT recipe_id::text FROM recipe_collection_item WHERE collection_id = :id', ['id' => $collectionId]));
+        $client->loginUser($other);
+        $client->request('POST', '/es/colecciones/' . $collectionId . '/recetas', $data + ['_token' => $this->mutationToken($client, 'collection_item_' . $collectionId)]);
+        self::assertResponseRedirects('/es/colecciones', 303);
+        self::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM recipe_collection_item WHERE collection_id = :id', ['id' => $collectionId]));
+        $client->loginUser($owner);
+        $client->request('POST', '/es/colecciones/' . $collectionId . '/recetas', $data + ['_token' => $this->mutationToken($client, 'collection_item_' . $collectionId)]);
+        self::assertResponseRedirects('/es/colecciones', 303);
+        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM recipe_collection_item WHERE collection_id = :id', ['id' => $collectionId]));
+    }
+
+    private function mutationToken(\Symfony\Bundle\FrameworkBundle\KernelBrowser $client, string $id): string
+    {
+        $token = bin2hex(random_bytes(32));
+        $session = $client->getSession();
+        $session->set('_csrf/' . $id, $token);
+        $session->save();
+
+        return $token;
+    }
+
     public function testFavoriteReturnCannotEscapeTheApplicationOrigin(): void
     {
         $client = static::createClient();

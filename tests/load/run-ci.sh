@@ -45,14 +45,16 @@ hold_seconds=60
 if [[ "${GITHUB_EVENT_NAME:-}" == schedule || "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]; then
     hold_seconds=300
 fi
-docker run --rm --network host --read-only --cap-drop ALL --security-opt no-new-privileges \
-    --user "$(id -u):$(id -g)" \
-    --volume "$PWD/tests/load:/tests:ro" --volume "$output:/results" \
-    --env "BASE_URL=$base_url" --env LOAD_TARGET_ENV=local \
-    --env LOAD_TEST_RECIPE_PATH=/es/recetas/carga-ci-1 \
-    --env LOAD_VUS=2 --env LOAD_THINK_SECONDS=6 --env "LOAD_HOLD_SECONDS=$hold_seconds" \
-    grafana/k6:2.4.0@sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e \
-    run --summary-export=/results/k6-summary.json /tests/public.js
+# The exact native binary is part of the verified CI toolchain artifact.
+# Give the load process no runner credentials, proxy variables, or persistent config.
+k6="$(sh scripts/resolve_hardened_tool.sh k6)"
+mkdir -m 700 "$output/k6-home"
+env -i HOME="$output/k6-home" PATH=/usr/bin:/bin LANG=C.UTF-8 \
+    "$k6" run --no-usage-report --include-system-env-vars=false \
+    -e "BASE_URL=$base_url" -e LOAD_TARGET_ENV=local \
+    -e LOAD_TEST_RECIPE_PATH=/es/recetas/carga-ci-1 \
+    -e LOAD_VUS=2 -e LOAD_THINK_SECONDS=6 -e "LOAD_HOLD_SECONDS=$hold_seconds" \
+    --summary-export="$output/k6-summary.json" "$PWD/tests/load/public.js"
 
 kill "$sampler_pid"
 wait "$sampler_pid" 2>/dev/null || true

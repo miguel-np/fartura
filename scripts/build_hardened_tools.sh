@@ -79,9 +79,12 @@ build compose https://github.com/docker/compose.git v5.8.1 60046ef6022f64924562c
 build trivy https://github.com/aquasecurity/trivy.git v0.77.0 4443afacf0ed5869ea54462418ba06d9aaecdc0d \
   be7c992ac2006871c96a3496aa6972184846f8011ada04938a45cd392fc74b9b 4a373cac5dc150399979c775bb8dcec2d15e1beadc6e755009e3df3d30bd144c \
   -ldflags '-s -w -X github.com/aquasecurity/trivy/pkg/version/app.ver=0.77.0' ./cmd/trivy
+build k6 https://github.com/grafana/k6.git v2.4.0 dd9395906d48437a8d7ab53e309afa47ad8d67e0 \
+  eee133310e618946a19ee65621110f38235a6cae15598126eb26b30c1dec36ab 7696130d17f69dc1d0d7f6bda1f6eb1e6cea4cc20788a6dc30dd9d48b7764e94 \
+  -ldflags '-s -w' .
 # Compose's conventional standalone filename is required for its CLI mode.
 mv "$OUTPUT/compose" "$OUTPUT/docker-compose"
 (
   cd "$OUTPUT"
-  sha256sum actionlint gitleaks docker-compose trivy > SHA256SUMS
+  sha256sum actionlint gitleaks docker-compose trivy k6 > SHA256SUMS
 )

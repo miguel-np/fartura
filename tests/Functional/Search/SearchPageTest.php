@@ -30,6 +30,22 @@ final class SearchPageTest extends FunctionalWebTestCase
         self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
     }
 
+    public function testSearchAndAutocompleteTreatPatternCharactersLiterally(): void
+    {
+        $client = static::createClient();
+        $token = bin2hex(random_bytes(5));
+        $title = "Salsa $token 50%_! suave";
+        $this->givenPublishedRecipe($title);
+        $this->givenPublishedRecipe("Salsa $token 50ab! suave");
+
+        foreach (['/es/buscar', '/es/buscar/autocomplete'] as $path) {
+            $client->request('GET', $path, ['q' => "$token 50%_!"], [], ['HTTP_ACCEPT' => 'application/json']);
+            self::assertResponseIsSuccessful();
+            $payload = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+            self::assertSame([$title], array_column($payload['results'], 'title'));
+        }
+    }
+
     public function testSearchPrioritisesExactTitleMatch(): void
     {
         $client = static::createClient();

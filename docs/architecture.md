@@ -32,6 +32,10 @@ El proveedor de usuarios vuelve a consultar la cuenta en PostgreSQL al recuperar
 
 Los cambios de contraseña y correo, y la revocación global de sesiones, se delegan a un caso de uso de seguridad. Tras bloquear la cuenta se comprueban la identidad y la versión de sesión actuales, la contraseña y el segundo factor cuando corresponde. La modificación, el consumo del código de recuperación, la invalidación de los tokens anteriores y la nueva verificación de correo forman una transacción de PostgreSQL. El cierre de las sesiones almacenadas en Redis y el envío de correo ocurren después del commit; una incidencia de almacenamiento o transporte no deshace la versión persistida ni reactiva credenciales anteriores.
 
+## Editor de recetas
+
+El formulario de borradores normaliza los valores HTML antes de construir el contrato tipado de receta. Los valores ausentes se distinguen de los formatos inválidos y la interfaz conserva los campos válidos al devolver un error de validación. La factoría de versiones usa el mismo contrato para formularios y JSON, sin trasladar conversiones de entrada a las invariantes del dominio. Los identificadores y slugs publicados siguen siendo responsabilidad del servidor.
+
 ## Capas
 
 - Domain: invariantes y objetos de negocio.
@@ -50,3 +54,7 @@ Los cambios de contraseña y correo, y la revocación global de sesiones, se del
 - Las consultas de listado no deben reconstituir agregados completos sin necesidad.
 - Las identidades entre agregados usan identificadores estables, no emails.
 - Deptrac verifica los límites entre módulos mediante `deptrac.yaml` y la independencia del dominio mediante [deptrac-domain.yaml](../deptrac-domain.yaml). El dominio puede utilizar PHP y sus modelos de negocio, pero no depende de la capa de aplicación, infraestructura, UI ni bibliotecas externas. `composer architecture` y `make deptrac` ejecutan ambos controles. Las restricciones adicionales de aplicación, infraestructura y UI deben incorporarse a medida que se desacoplan los casos de uso; el control de dominio no sustituye al de módulos.
+
+## Frontera de aplicación
+
+Además de la dependencia entre módulos y la independencia del dominio, `composer architecture` aplica una comprobación incremental (`deptrac-application.yaml`): la capa de aplicación de Recipe, Review, Analytics, Discovery, Collection, Search y Privacy no puede importar adaptadores UI o Infrastructure del proyecto. Los adaptadores llaman a la aplicación y las interfaces se mantienen en el lado consumidor. La comprobación no introduce un baseline ni excepciones en los módulos cubiertos; las bibliotecas externas se siguen evaluando por separado del límite entre capas. User todavía contiene dependencias explícitas de la persistencia que requieren una migración propia antes de ampliar el alcance.

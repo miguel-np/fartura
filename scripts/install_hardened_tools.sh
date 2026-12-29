@@ -30,7 +30,7 @@ trap 'exit 143' TERM
 sh "$HARDENED_ROOT/scripts/build_hardened_tools.sh" "$WORK/built"
 verify "$WORK/built"
 mkdir "$WORK/ready"
-for tool in actionlint gitleaks docker-compose trivy; do
+for tool in actionlint gitleaks docker-compose trivy k6; do
   install -m 0700 "$WORK/built/$tool" "$WORK/ready/$tool"
 done
 verify "$WORK/ready"
