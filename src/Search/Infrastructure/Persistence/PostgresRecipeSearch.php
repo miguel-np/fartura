@@ -39,12 +39,26 @@ final class PostgresRecipeSearch implements SearchEngine
 
         $rows = $this->connection->fetchAllAssociative(
             <<<SQL
-            WITH review_stats AS (
+            WITH matching_localizations AS MATERIALIZED (
+                SELECT l.recipe_id, l.version_id, l.locale, s.slug, l.title, l.description,
+                       l.modified_at, l.published_at, v.prep_minutes, v.cook_minutes, v.servings, v.difficulty
+                $publicRelation
+                WHERE $publicVisibility
+                  AND (
+                      lower(l.title) LIKE lower(:pattern) ESCAPE '!'
+                      OR lower(l.description) LIKE lower(:pattern) ESCAPE '!'
+                  )
+            ),
+            matching_ids AS (
+                SELECT DISTINCT recipe_id FROM matching_localizations
+            ),
+            review_stats AS (
                 SELECT
                     recipe_id,
                     AVG(rating) AS average_rating,
                     COUNT(*) AS rating_count
                 FROM recipe_review
+                INNER JOIN matching_ids USING (recipe_id)
                 WHERE status = 'approved'
                   AND NOT EXISTS (
                       SELECT 1
@@ -58,22 +72,13 @@ final class PostgresRecipeSearch implements SearchEngine
             favorite_stats AS (
                 SELECT recipe_id, COUNT(*) AS favorite_count
                 FROM recipe_favorite
+                INNER JOIN matching_ids USING (recipe_id)
                 GROUP BY recipe_id
-            ),
-            ingredient_counts AS (
-                SELECT version_id, COUNT(*) AS ingredient_count
-                FROM recipe_ingredient
-                GROUP BY version_id
-            ),
-            step_counts AS (
-                SELECT version_id, COUNT(*) AS step_count
-                FROM recipe_step
-                GROUP BY version_id
             ),
             matches AS (
                 SELECT
                     l.recipe_id,
-                    s.slug,
+                    l.slug,
                     l.title,
                     l.description,
                     l.locale,
@@ -88,11 +93,11 @@ final class PostgresRecipeSearch implements SearchEngine
                         0.45 * (
                             (
                                 CASE WHEN btrim(COALESCE(l.description, '')) <> '' THEN 1 ELSE 0 END
-                                + CASE WHEN v.prep_minutes IS NOT NULL OR v.cook_minutes IS NOT NULL THEN 1 ELSE 0 END
-                                + CASE WHEN v.servings IS NOT NULL THEN 1 ELSE 0 END
-                                + CASE WHEN v.difficulty IS NOT NULL THEN 1 ELSE 0 END
-                                + CASE WHEN COALESCE(ic.ingredient_count, 0) > 0 THEN 1 ELSE 0 END
-                                + CASE WHEN COALESCE(sc.step_count, 0) > 0 THEN 1 ELSE 0 END
+                                + CASE WHEN l.prep_minutes IS NOT NULL OR l.cook_minutes IS NOT NULL THEN 1 ELSE 0 END
+                                + CASE WHEN l.servings IS NOT NULL THEN 1 ELSE 0 END
+                                + CASE WHEN l.difficulty IS NOT NULL THEN 1 ELSE 0 END
+                                + CASE WHEN EXISTS (SELECT 1 FROM recipe_ingredient WHERE version_id = l.version_id) THEN 1 ELSE 0 END
+                                + CASE WHEN EXISTS (SELECT 1 FROM recipe_step WHERE version_id = l.version_id) THEN 1 ELSE 0 END
                             ) / 6.0
                         )
                         + 0.55 * COALESCE(rs.average_rating / 5.0, 0.0)
@@ -114,29 +119,14 @@ final class PostgresRecipeSearch implements SearchEngine
                             )
                         )
                     END AS freshness_score
-                $publicRelation
-                LEFT JOIN review_stats rs
-                    ON rs.recipe_id = l.recipe_id
-                LEFT JOIN favorite_stats fs
-                    ON fs.recipe_id = l.recipe_id
-                LEFT JOIN ingredient_counts ic
-                    ON ic.version_id = v.id
-                LEFT JOIN step_counts sc
-                    ON sc.version_id = v.id
-                WHERE $publicVisibility
-                  AND (
-                      position(lower(:query) in lower(l.title)) > 0
-                      OR position(lower(:query) in lower(COALESCE(l.description, ''))) > 0
-                  )
+                FROM matching_localizations l
+                LEFT JOIN review_stats rs ON rs.recipe_id = l.recipe_id
+                LEFT JOIN favorite_stats fs ON fs.recipe_id = l.recipe_id
             ),
             localized AS (
-                SELECT
-                    matches.*,
-                    ROW_NUMBER() OVER (
-                        PARTITION BY recipe_id
-                        ORDER BY text_relevance DESC, locale_match DESC, locale ASC
-                    ) AS locale_rank
+                SELECT DISTINCT ON (recipe_id) *
                 FROM matches
+                ORDER BY recipe_id, text_relevance DESC, locale_match DESC, locale ASC
             )
             SELECT
                 recipe_id,
@@ -151,7 +141,6 @@ final class PostgresRecipeSearch implements SearchEngine
                 favorites_score,
                 freshness_score
             FROM localized
-            WHERE locale_rank = 1
             ORDER BY
                 text_relevance DESC,
                 locale_match DESC,
@@ -164,6 +153,7 @@ final class PostgresRecipeSearch implements SearchEngine
             SQL,
             [
                 'query' => $query,
+                'pattern' => '%' . strtr($query, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%',
                 'interface_locale' => $locale,
                 'limit' => $limit,
             ],
