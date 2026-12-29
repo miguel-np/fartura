@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from hardened_toolchain_artifact import TOOLS, context, pinned_digests, transfer, verify
+from hardened_toolchain_artifact import TOOLS, context, pinned_digests, transfer, verify, verify_tool
 
 
 class ArtifactTest(unittest.TestCase):
@@ -69,6 +69,17 @@ class ArtifactTest(unittest.TestCase):
     def test_wrong_elf_native_architecture(self):
         with self.assertRaises(ValueError):
             verify(self.source, self.expected, "arm64")
+
+    def test_selected_tool_is_independently_verified(self):
+        (self.source / "trivy").unlink()
+        verify_tool(self.source, self.expected, "amd64", "docker-compose")
+        with self.assertRaises(OSError):
+            verify_tool(self.source, self.expected, "amd64", "trivy")
+        with self.assertRaises(ValueError):
+            verify_tool(self.source, self.expected, "amd64", "../foreign")
+        (self.source / "docker-compose").write_bytes(b"corrupt")
+        with self.assertRaises(ValueError):
+            verify_tool(self.source, self.expected, "amd64", "docker-compose")
 
     def test_pinned_manifest_must_be_exact(self):
         with self.pinned.open("a") as out:

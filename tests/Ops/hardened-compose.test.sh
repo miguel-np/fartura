@@ -9,7 +9,7 @@ TMP="$(mktemp -d)"
 started=0
 
 compose() {
-  "$COMPOSE" --project-name "$PROJECT" --project-directory "$ROOT" -f "$ROOT/compose.yaml" "$@"
+  sh "$ROOT/scripts/run_hardened_tool.sh" docker-compose --project-name "$PROJECT" --project-directory "$ROOT" -f "$ROOT/compose.yaml" "$@"
 }
 cleanup() {
   [ "$started" -eq 0 ] || compose down -v --remove-orphans >/dev/null 2>&1 || true
@@ -20,7 +20,8 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 checksum="$(cat "$REPORTS/compose.sha256")"
 printf '%s  %s\n' "$checksum" "$COMPOSE" | sha256sum --check
-"$COMPOSE" version | grep -Fx 'Docker Compose version v5.8.1-fartura.1'
+[ "$(sh "$ROOT/scripts/resolve_hardened_tool.sh" docker-compose)" = "$COMPOSE" ]
+sh "$ROOT/scripts/run_hardened_tool.sh" docker-compose version | grep -Fx 'Docker Compose version v5.8.1-fartura.1'
 compose config --format json > "$TMP/dev.json"
 python3 - "$TMP/dev.json" <<'PY'
 import json

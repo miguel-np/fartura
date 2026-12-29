@@ -98,10 +98,16 @@ def validate_binary(source, expected, architecture, destination=None):
         destination.chmod(0o700)
 
 
-def verify(directory, expected, architecture):
+def verify_tool(directory, expected, architecture, name):
+    if name not in TOOLS:
+        raise ValueError("unexpected tool name")
     require_directory(directory)
+    validate_binary(directory / name, expected[name], architecture)
+
+
+def verify(directory, expected, architecture):
     for name in TOOLS:
-        validate_binary(directory / name, expected[name], architecture)
+        verify_tool(directory, expected, architecture, name)
 
 
 def transfer(source, destination, expected, workflow, pack):
@@ -130,11 +136,12 @@ def transfer(source, destination, expected, workflow, pack):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("verify", "pack", "unpack"))
+    parser.add_argument("command", choices=("verify", "verify-tool", "pack", "unpack"))
     parser.add_argument("source", type=Path)
     parser.add_argument("pinned", type=Path)
     parser.add_argument("architecture", choices=MACHINE)
     parser.add_argument("--destination", type=Path)
+    parser.add_argument("--tool", choices=TOOLS)
     parser.add_argument("--commit")
     parser.add_argument("--run-id")
     parser.add_argument("--attempt")
@@ -143,6 +150,10 @@ def main():
         expected = pinned_digests(args.pinned)
         if args.command == "verify":
             verify(args.source, expected, args.architecture)
+        elif args.command == "verify-tool":
+            if args.tool is None:
+                raise ValueError("a named tool is required")
+            verify_tool(args.source, expected, args.architecture, args.tool)
         else:
             if not all((args.destination, args.commit, args.run_id, args.attempt)):
                 raise ValueError("workflow context and destination are required")

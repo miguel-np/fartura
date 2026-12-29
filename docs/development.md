@@ -2,7 +2,7 @@
 
 ## Requisitos
 
-PHP 8.5.14, Composer 2.11.4, Docker Engine y Compose, Python 3, curl y las utilidades de verificación SHA-256. Los servicios locales utilizan PostgreSQL 17.12 y Redis 7.4.12 con las imágenes endurecidas del proyecto. Composer resuelve el fichero de bloqueo con PHP 8.5.14. Los componentes del framework Symfony se mantienen en la rama 7.4 LTS; las dependencias con versiones independientes conservan sus propios ciclos de actualización.
+PHP 8.5.14, Composer 2.11.4, Docker Engine en Linux AMD64 o ARM64, Python 3, Git, curl, flock y las utilidades de verificación SHA-256. Compose y Trivy se preparan en el directorio privado del proyecto con `make tools`, sin instalar binarios globales; la primera compilación requiere conexión a las fuentes fijadas y espacio suficiente. Los servicios locales utilizan PostgreSQL 17.12 y Redis 7.4.12 con las imágenes endurecidas del proyecto. Composer resuelve el fichero de bloqueo con PHP 8.5.14. Los componentes del framework Symfony se mantienen en la rama 7.4 LTS; las dependencias con versiones independientes conservan sus propios ciclos de actualización.
 
 ## Arranque
 
@@ -13,7 +13,7 @@ make up
 php bin/console about
 ```
 
-El arranque compila las imágenes locales fijadas en el repositorio, verifica todas las severidades con una base de vulnerabilidades actualizada y arranca los servicios sin reconstruir ni descargar imágenes alternativas. Los volúmenes de datos conservan los mismos nombres y rutas.
+`make up` verifica o prepara primero las herramientas fijadas. El arranque compila las imágenes locales fijadas en el repositorio, verifica todas las severidades con una base de vulnerabilidades actualizada y arranca los servicios sin reconstruir ni descargar imágenes alternativas. Los volúmenes de datos conservan los mismos nombres y rutas.
 
 ## Make
 

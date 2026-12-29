@@ -133,6 +133,8 @@ for pair in postgres:fartura-hardened-postgres:17.12-r1 redis:fartura-hardened-r
   test "$(docker image inspect --format '{{.Id}}' "$reference")" = "$image_id"
 done
 sha256sum "$TOOLS/docker-compose" | cut -d' ' -f1 > "$REPORTS/compose.sha256"
-COMPOSE_BINARY="$TOOLS/docker-compose" HARDENED_REPORT_DIR="$REPORTS" sh "$ROOT/tests/Ops/hardened-compose.test.sh"
+FARTURA_TOOLCHAIN_DIR="$TOOLS" sh "$ROOT/scripts/install_hardened_tools.sh"
+FARTURA_TOOLCHAIN_DIR="$TOOLS" COMPOSE_BINARY="$TOOLS/docker-compose" HARDENED_REPORT_DIR="$REPORTS" \
+  sh "$ROOT/tests/Ops/hardened-compose.test.sh"
 python3 "$ROOT/scripts/hardened_toolchain_artifact.py" verify "$TOOLS" "$PINNED" "$arch"
 echo HARDENED_CI_TOOLCHAIN_NATIVE_OK

@@ -25,6 +25,9 @@ git -C "$REPOSITORY" merge-base --is-ancestor "$SHA" origin/main
 git -C "$REPOSITORY" cat-file -e "$SHA:ops/runtime-images.sh" || {
   echo 'The requested release predates the hardened runtime policy.' >&2; exit 1;
 }
+git -C "$REPOSITORY" cat-file -e "$SHA:scripts/resolve_hardened_tool.sh" || {
+  echo 'The requested release predates the verified toolchain policy.' >&2; exit 1;
+}
 
 RELEASE="$RELEASES/$SHA"
 if [ -e "$RELEASE" ]; then
@@ -61,6 +64,10 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+# Build and verify the project-private toolchain before changing live containers or pointers.
+FARTURA_TOOLCHAIN_HOME="${FARTURA_TOOLCHAIN_HOME:-$ROOT/toolchains}"
+export FARTURA_TOOLCHAIN_HOME
+sh "$RUNTIME_ROOT/scripts/install_hardened_tools.sh"
 # Build and scan before changing live containers or release pointers.
 runtime_verify_compose
 runtime_compose build --pull app web database redis
@@ -77,7 +84,7 @@ if [ -L "$CURRENT" ]; then
   old_target="$(readlink -f "$CURRENT")"
   old_sha="$(basename "$old_target")"
   case "$old_target" in "$RELEASES/"*) ;; *) echo 'Invalid current release path.' >&2; exit 1 ;; esac
-  old_container="$(docker compose --project-name "$PROJECT" --project-directory "$old_target" -f "$old_target/compose.prod.yaml" ps --status running -q database)"
+  old_container="$(sh "$RUNTIME_ROOT/scripts/run_hardened_tool.sh" docker-compose --project-name "$PROJECT" --project-directory "$old_target" -f "$old_target/compose.prod.yaml" ps --status running -q database)"
   [ -n "$old_container" ] || { echo 'Existing database must be running to take a pre-release backup.' >&2; exit 1; }
   timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
   dump_tmp="$(mktemp "$BACKUPS/.pre-$SHA-$timestamp.XXXXXX")"

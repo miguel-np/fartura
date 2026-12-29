@@ -10,8 +10,8 @@ POSTGRES_IMAGE="$RUNTIME_POSTGRES"
 REDIS_IMAGE="$RUNTIME_REDIS"
 AWS_IMAGE="$RUNTIME_AWS"
 case "$(uname -m)" in
-  x86_64) arch=amd64; suffix=64bit; sha=c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6 ;;
-  aarch64) arch=arm64; suffix=ARM64; sha=fd74c0251b136a68532f1cdbe38c3a52c2da1b4f11b0b81f643babfbc36ca595 ;;
+  x86_64) arch=amd64 ;;
+  aarch64) arch=arm64 ;;
   *) echo 'Unsupported scanner architecture.' >&2; exit 2 ;;
 esac
 TMP="$(mktemp -d)"
@@ -20,20 +20,7 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 reports="${HARDENED_REPORT_DIR:-var/ci/hardened-images/$arch}"
 mkdir -p "$reports"
-if [ -n "${FARTURA_TOOLCHAIN_DIR:-}" ]; then
-  python3 "$ROOT/scripts/hardened_toolchain_artifact.py" verify "$FARTURA_TOOLCHAIN_DIR" \
-    "$ROOT/tools/hardened/approved/$arch.sha256" "$arch"
-  TRIVY="$FARTURA_TOOLCHAIN_DIR/trivy"
-else
-  # Host activation is handled separately; CI never falls back to upstream.
-  [ "${GITHUB_ACTIONS:-false}" != true ] || { echo 'Verified CI toolchain is missing.' >&2; exit 1; }
-  archive="trivy_0.77.0_Linux-$suffix.tar.gz"
-  curl --fail --silent --show-error --location --retry 3 \
-    "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/$archive" -o "$TMP/$archive"
-  printf '%s  %s\n' "$sha" "$TMP/$archive" | sha256sum --check
-  tar -xzf "$TMP/$archive" -C "$TMP" trivy
-  TRIVY="$TMP/trivy"
-fi
+TRIVY="$(sh "$ROOT/scripts/resolve_hardened_tool.sh" trivy)"
 "$TRIVY" --version
 "$TRIVY" image --skip-version-check --disable-telemetry --cache-dir "$TMP/cache" --download-db-only --no-progress
 cp "$TMP/cache/db/metadata.json" "$reports/db-metadata.json"

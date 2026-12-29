@@ -86,8 +86,12 @@ else
   esac
 fi
 
-worker_state="$(docker compose --project-name "$PROJECT" --project-directory "$CURRENT" -f "$CURRENT/compose.prod.yaml" ps --status running --services 2>/dev/null || true)"
-printf '%s\n' "$worker_state" | grep -qx 'worker' || alert "Messenger worker is not running."
+RUNTIME_ROOT="$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)"
+if worker_state="$(FARTURA_TOOLCHAIN_HOME="${FARTURA_TOOLCHAIN_HOME:-$ROOT/toolchains}" sh "$RUNTIME_ROOT/scripts/run_hardened_tool.sh" docker-compose --project-name "$PROJECT" --project-directory "$CURRENT" -f "$CURRENT/compose.prod.yaml" ps --status running --services 2>/dev/null)"; then
+  printf '%s\n' "$worker_state" | grep -qx 'worker' || alert "Messenger worker is not running."
+else
+  alert "Unable to verify worker state with the approved toolchain."
+fi
 
 disk_usage="$(df -P "$ROOT" | awk 'NR == 2 {gsub(/%/, "", $5); print $5}')"
 case "$disk_usage" in

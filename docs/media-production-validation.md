@@ -20,15 +20,11 @@ No ejecutar `printenv`, `env`, `docker compose config` sin filtrar ni comandos q
 
 ## 2. Smoke test de escritura/lectura/borrado
 
-Una vez desplegada esta revisión, ejecutar en la VPS mediante la invocación directa (o con `sh ops/validate-media-storage.sh` desde el checkout de esa release):
+Una vez desplegada esta revisión, ejecutar en el VPS desde la release activa:
 
 ```sh
 ROOT="${FARTURA_ROOT:-/opt/fartura}"
-CURRENT="$ROOT/current"
-docker compose --project-name fartura \
-  --project-directory "$CURRENT" \
-  -f "$CURRENT/compose.prod.yaml" \
-  exec -T app php bin/console --env=prod media:storage-check
+FARTURA_ROOT="$ROOT" sh "$ROOT/current/ops/validate-media-storage.sh"
 ```
 
 El comando crea un objeto de texto aleatorio bajo `recipes/health-checks/`, lo lee y compara los bytes con `hash_equals`, y trata de borrarlo tanto si la prueba funciona como si falla. No imprime el contenido ni mensajes del proveedor que puedan incluir detalles sensibles. Exige permisos de Put/Get/Delete en el prefix usado. Un fallo de borrado emite la key aleatoria para que operaciones pueda limpiarla en la consola del bucket.
