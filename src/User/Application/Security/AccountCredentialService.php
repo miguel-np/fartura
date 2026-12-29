@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\User\Application\Security;
 
-use App\Shared\Security\AccountActivityLock;
 use App\User\Domain\Model\UserSecurityTokenType;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use App\User\Infrastructure\Persistence\Doctrine\UserSecurityTokenRepository;
@@ -17,7 +16,7 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 final readonly class AccountCredentialService
 {
     public function __construct(
-        private AccountActivityLock $accounts,
+        private AccountSecurityTransaction $transaction,
         private EntityManagerInterface $entityManager,
         private UserPasswordHasherInterface $passwordHasher,
         private AccountSecondFactorVerifier $secondFactor,
@@ -27,7 +26,7 @@ final readonly class AccountCredentialService
 
     public function changePassword(UserRecord $actor, string $currentPassword, string $newPassword, string $confirmation, string $secondFactor): void
     {
-        $this->withCurrentAccount($actor, function (UserRecord $account) use ($currentPassword, $newPassword, $confirmation, $secondFactor): true {
+        $this->transaction->run($actor, function (UserRecord $account) use ($currentPassword, $newPassword, $confirmation, $secondFactor): true {
             $this->requireCurrentPassword($account, $currentPassword);
             if (mb_strlen($newPassword) < 12 || $newPassword !== $confirmation) {
                 throw new AccountSecurityChangeRejected(AccountSecurityRejection::PasswordPolicyInvalid);
@@ -47,7 +46,7 @@ final readonly class AccountCredentialService
     {
         $newEmail = mb_strtolower(trim($newEmail));
 
-        return $this->withCurrentAccount($actor, function (UserRecord $account) use ($currentPassword, $newEmail, $secondFactor): string {
+        return $this->transaction->run($actor, function (UserRecord $account) use ($currentPassword, $newEmail, $secondFactor): string {
             $this->requireCurrentPassword($account, $currentPassword);
             if (false === filter_var($newEmail, FILTER_VALIDATE_EMAIL)) {
                 throw new AccountSecurityChangeRejected(AccountSecurityRejection::EmailInvalid);
@@ -75,32 +74,12 @@ final readonly class AccountCredentialService
 
     public function revokeAllSessions(UserRecord $actor): void
     {
-        $this->withCurrentAccount($actor, function (UserRecord $account): true {
+        $this->transaction->run($actor, function (UserRecord $account): true {
             $account->revokeSessions();
             $this->entityManager->flush();
 
             return true;
         });
-    }
-
-    /**
-     * @template T of string|true
-     * @param callable(UserRecord): T $mutation
-     * @return T
-     */
-    private function withCurrentAccount(UserRecord $actor, callable $mutation): string|true
-    {
-        $expectedVersion = $actor->getSessionVersion();
-        $expectedEmail = $actor->email();
-
-        return $this->accounts->whileActive($actor->id(), function () use ($actor, $expectedVersion, $expectedEmail, $mutation) {
-            $this->entityManager->refresh($actor);
-            if (!$actor->isEmailVerified() || $expectedVersion !== $actor->getSessionVersion() || $expectedEmail !== $actor->email()) {
-                throw new AccountSecurityChangeRejected(AccountSecurityRejection::StaleSession);
-            }
-
-            return $mutation($actor);
-        }) ?? throw new AccountSecurityChangeRejected(AccountSecurityRejection::StaleSession);
     }
 
     private function requireCurrentPassword(UserRecord $account, string $password): void

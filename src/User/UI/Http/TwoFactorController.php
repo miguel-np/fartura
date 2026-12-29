@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\User\UI\Http;
 
 use App\Shared\Infrastructure\Session\SessionRegistry;
+use App\User\Application\Security\AccountSecurityChangeRejected;
+use App\User\Application\Security\AccountSecurityRejection;
+use App\User\Application\Security\AccountTwoFactorService;
 use App\User\Application\Security\TotpService;
-use App\User\Application\Security\TwoFactorSecretCipher;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
-use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -16,9 +17,9 @@ use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -26,8 +27,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class TwoFactorController extends AbstractController
 {
     public function __construct(
-        private readonly EntityManagerInterface $entityManager,
-        private readonly UserPasswordHasherInterface $passwordHasher,
+        private readonly AccountTwoFactorService $secondFactor,
+        private readonly TokenStorageInterface $tokenStorage,
         private readonly SessionRegistry $sessionRegistry,
         #[Target('two_factor')]
         private readonly RateLimiterFactoryInterface $twoFactorLimiter,
@@ -42,7 +43,6 @@ final class TwoFactorController extends AbstractController
         #[CurrentUser]
         UserRecord $user,
         TotpService $totp,
-        TwoFactorSecretCipher $cipher,
     ): Response {
         $adminRoute = 'app_admin_2fa_setup' === $request->attributes->get('_route');
         if ($adminRoute) {
@@ -76,37 +76,24 @@ final class TwoFactorController extends AbstractController
                 ], new Response('', Response::HTTP_TOO_MANY_REQUESTS));
             }
 
-            $currentPassword = (string) $request->request->get('current_password');
-            if (!$this->passwordHasher->isPasswordValid($user, $currentPassword)) {
+            try {
+                $codes = $this->secondFactor->enable($user, (string) $request->request->get('current_password'), $pending, (string) $request->request->get('code'));
+            } catch (AccountSecurityChangeRejected $exception) {
+                if (AccountSecurityRejection::StaleSession === $exception->reason) {
+                    return $this->expireSession($request);
+                }
                 return $this->render('security/2fa_setup.html.twig', [
                     'secret' => $pending,
                     'provisioning_uri' => $totp->provisioningUri($pending, $user->email()),
-                    'error' => 'two_factor.password_invalid',
+                    'error' => AccountSecurityRejection::CurrentPasswordInvalid === $exception->reason ? 'two_factor.password_invalid' : 'two_factor.invalid',
                     'csrf_token_id' => $csrfId,
                 ], new Response('', Response::HTTP_UNPROCESSABLE_ENTITY));
             }
 
-            if (!$totp->verify($pending, (string) $request->request->get('code'))) {
-                return $this->render('security/2fa_setup.html.twig', [
-                    'secret' => $pending,
-                    'provisioning_uri' => $totp->provisioningUri($pending, $user->email()),
-                    'error' => 'two_factor.invalid',
-                    'csrf_token_id' => $csrfId,
-                ], new Response('', Response::HTTP_UNPROCESSABLE_ENTITY));
-            }
-
-            $codes = $this->generateRecoveryCodes();
-            $hashes = array_map(
-                static fn(string $code): string => password_hash($code, PASSWORD_DEFAULT),
-                $codes,
-            );
-
-            $user->enableTwoFactor($cipher->encrypt($pending), $hashes);
-            $this->entityManager->flush();
-
-            $revoked = $this->sessionRegistry->revokeAll($user->getUserId(), $session->getId());
+            $revoked = $this->revokeOtherSessions($user, $session->getId());
             $session->remove('_fartura_account_2fa_setup_secret');
             $session->remove('_fartura_2fa_setup_secret');
+            $session->migrate(true);
             $session->set('_fartura_2fa_verified', true);
             $session->set('_fartura_session_version', $user->getSessionVersion());
 
@@ -132,8 +119,6 @@ final class TwoFactorController extends AbstractController
         Request $request,
         #[CurrentUser]
         UserRecord $user,
-        TotpService $totp,
-        TwoFactorSecretCipher $cipher,
     ): Response {
         $adminRoute = 'app_admin_2fa_verify' === $request->attributes->get('_route');
         if ($adminRoute) {
@@ -158,18 +143,12 @@ final class TwoFactorController extends AbstractController
                 );
             }
 
-            $code = trim((string) $request->request->get('code'));
-            $valid = false;
-            $usedRecoveryCode = false;
-
-            if (preg_match('/^([A-F0-9]{5}-[A-F0-9]{5})$/i', $code)) {
-                $valid = $user->consumeRecoveryCode($code);
-                $usedRecoveryCode = $valid;
-            } elseif (preg_match('/^\d{6}$/', $code)) {
-                $valid = $totp->verify($cipher->decrypt($user->getTwoFactorSecret()), $code);
-            }
-
-            if (!$valid) {
+            try {
+                $usedRecoveryCode = $this->secondFactor->verify($user, (string) $request->request->get('code'));
+            } catch (AccountSecurityChangeRejected $exception) {
+                if (AccountSecurityRejection::StaleSession === $exception->reason) {
+                    return $this->expireSession($request);
+                }
                 $this->securityLogger->warning('security.two_factor_failed', [
                     'user_id' => $user->getUserId(),
                 ]);
@@ -179,10 +158,6 @@ final class TwoFactorController extends AbstractController
                     ['error' => 'two_factor.invalid', 'csrf_token_id' => $csrfId],
                     new Response('', Response::HTTP_UNPROCESSABLE_ENTITY),
                 );
-            }
-
-            if ($usedRecoveryCode) {
-                $this->entityManager->flush();
             }
 
             $request->getSession()->migrate(true);
@@ -205,8 +180,6 @@ final class TwoFactorController extends AbstractController
         Request $request,
         #[CurrentUser]
         UserRecord $user,
-        TotpService $totp,
-        TwoFactorSecretCipher $cipher,
     ): Response {
         if (!$user->isTwoFactorEnabled()) {
             return $this->redirectToRoute('account_security');
@@ -223,29 +196,19 @@ final class TwoFactorController extends AbstractController
             return $this->redirectToRoute('account_security', [], 303);
         }
 
-        if (!$this->passwordHasher->isPasswordValid($user, (string) $request->request->get('current_password'))) {
-            $this->addFlash('error', 'two_factor.password_invalid');
+        try {
+            $this->secondFactor->disable($user, (string) $request->request->get('current_password'), (string) $request->request->get('code'));
+        } catch (AccountSecurityChangeRejected $exception) {
+            if (AccountSecurityRejection::StaleSession === $exception->reason) {
+                return $this->expireSession($request);
+            }
+            $this->addFlash('error', AccountSecurityRejection::CurrentPasswordInvalid === $exception->reason ? 'two_factor.password_invalid' : 'two_factor.second_factor_invalid');
 
             return $this->redirectToRoute('account_security', [], 303);
         }
 
-        $code = trim((string) $request->request->get('code'));
-        $usedRecoveryCode = preg_match('/^([A-F0-9]{5}-[A-F0-9]{5})$/i', $code);
-        $valid = $usedRecoveryCode
-            ? $user->consumeRecoveryCode($code)
-            : $totp->verify($cipher->decrypt($user->getTwoFactorSecret()), $code);
-
-        if (!$valid) {
-            $this->addFlash('error', 'two_factor.second_factor_invalid');
-
-            return $this->redirectToRoute('account_security', [], 303);
-        }
-
-        $sessionId = $request->getSession()->getId();
-        $user->disableTwoFactor();
-        $this->entityManager->flush();
-        $revoked = $this->sessionRegistry->revokeAll($user->getUserId(), $sessionId);
-
+        $revoked = $this->revokeOtherSessions($user, $request->getSession()->getId());
+        $request->getSession()->migrate(true);
         $request->getSession()->set('_fartura_2fa_verified', true);
         $request->getSession()->set('_fartura_session_version', $user->getSessionVersion());
 
@@ -257,16 +220,27 @@ final class TwoFactorController extends AbstractController
         return $this->redirectToRoute('account_security', [], 303);
     }
 
-    /** @return list<string> */
-    private function generateRecoveryCodes(): array
+    private function revokeOtherSessions(UserRecord $user, string $currentSessionId): int
     {
-        $codes = [];
-        for ($i = 0; $i < 10; ++$i) {
-            $raw = strtoupper(bin2hex(random_bytes(5)));
-            $codes[] = substr($raw, 0, 5) . '-' . substr($raw, 5, 5);
-        }
+        try {
+            return $this->sessionRegistry->revokeAll($user->getUserId(), $currentSessionId);
+        } catch (\RuntimeException $exception) {
+            $this->securityLogger->warning('security.session_registry_cleanup_failed', [
+                'user_id' => $user->getUserId(),
+                'exception_class' => $exception::class,
+            ]);
 
-        return $codes;
+            return 0;
+        }
+    }
+
+    private function expireSession(Request $request): Response
+    {
+        $request->getSession()->clear();
+        $this->tokenStorage->setToken(null);
+        $this->addFlash('error', 'auth_flow.session_expired');
+
+        return $this->redirectToRoute('app_login', [], 303);
     }
 
     private function rateKey(UserRecord $user, Request $request): string
