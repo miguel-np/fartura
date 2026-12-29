@@ -235,6 +235,7 @@ stan: vendor/autoload.php ## PHPStan (nivel 8)
 
 deptrac: vendor/autoload.php ## Verifica las reglas de arquitectura (Deptrac)
 	$(DEPTRAC) analyse --config-file=deptrac.yaml
+	$(DEPTRAC) analyse --config-file=deptrac-domain.yaml
 
 legacy-guard: ## Detecta referencias legacy prohibidas en el código
 	@if grep -RniE 'FIRMS|PostGIS|lumes_galicia|CitizenReport|FireDetection' src config templates composer.json 2>/dev/null; then \

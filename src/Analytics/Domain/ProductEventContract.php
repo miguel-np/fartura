@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Analytics\Domain;
 
 use InvalidArgumentException;
-use Symfony\Component\Uid\Uuid;
 
 final class ProductEventContract
 {
@@ -155,11 +154,20 @@ final class ProductEventContract
 
     private static function uuid(mixed $value, string $property): string
     {
-        if (!is_string($value) || !Uuid::isValid($value)) {
+        if (!is_string($value) || !self::isCanonicalUuid($value)) {
             throw new InvalidArgumentException(sprintf('Product analytics property "%s" must be a valid UUID.', $property));
         }
 
         return strtolower($value);
+    }
+
+    private static function isCanonicalUuid(string $value): bool
+    {
+        $value = strtolower($value);
+
+        return '00000000-0000-0000-0000-000000000000' === $value
+            || 'ffffffff-ffff-ffff-ffff-ffffffffffff' === $value
+            || 1 === preg_match('/\A[0-9a-f]{8}(?:-[0-9a-f]{4}){2}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z/', $value);
     }
 
     private static function surface(mixed $value): string

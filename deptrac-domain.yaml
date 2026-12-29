@@ -1,0 +1,20 @@
+deptrac:
+  paths:
+    - ./src
+  layers:
+    - name: Domain
+      collectors:
+        - type: classLike
+          value: '^App\\[^\\]+\\Domain\\.*'
+    - name: ApplicationAndAdapters
+      collectors:
+        - type: classLike
+          value: '^App\\(?![^\\]+\\Domain\\).*'
+    - name: ExternalLibraries
+      collectors:
+        - type: classLike
+          value: '^(?!App\\)[^\\]+\\.*'
+  ruleset:
+    Domain: []
+    ApplicationAndAdapters: [Domain, ExternalLibraries]
+    ExternalLibraries: []

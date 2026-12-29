@@ -62,7 +62,7 @@ composer audit
 vendor/bin/php-cs-fixer fix --dry-run --diff
 vendor/bin/phpstan analyse
 vendor/bin/phpunit
-vendor/bin/deptrac analyse --config-file=deptrac.yaml
+composer architecture
 ```
 
 ## Migraciones

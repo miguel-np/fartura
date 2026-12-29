@@ -37,4 +37,4 @@ El [inventario de módulos](../README.md#arquitectura) sigue la configuración d
 - Las invariantes que pueden romperse por concurrencia se refuerzan también en PostgreSQL.
 - Las consultas de listado no deben reconstituir agregados completos sin necesidad.
 - Las identidades entre agregados usan identificadores estables, no emails.
-- Deptrac verifica las reglas.
+- Deptrac verifica los límites entre módulos mediante `deptrac.yaml` y la independencia del dominio mediante [deptrac-domain.yaml](../deptrac-domain.yaml). El dominio puede utilizar PHP y sus modelos de negocio, pero no depende de la capa de aplicación, infraestructura, UI ni bibliotecas externas. `composer architecture` y `make deptrac` ejecutan ambos controles. Las restricciones adicionales de aplicación, infraestructura y UI deben incorporarse a medida que se desacoplan los casos de uso; el control de dominio no sustituye al de módulos.
