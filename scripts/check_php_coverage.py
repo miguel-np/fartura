@@ -6,9 +6,9 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 
-# Measured on 041deff: 3,619 / 5,028 executable lines = 71.98%.
-# Retain a narrow initial allowance for adding tested code; ratchet after review.
-MIN_PER_MILLE = 715
+# Measured on 300c00b (CI 52617031372): 4,905 / 5,749 executable lines = 85.32%.
+# Preserve the verified 85% target; compare the exact ratio, not the rounded display.
+MIN_PER_MILLE = 850
 
 
 def verify(report: Path) -> tuple[int, int]:
