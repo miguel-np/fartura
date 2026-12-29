@@ -136,10 +136,16 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
-          php-version: '8.3'
-          extensions: gd, intl, pdo_pgsql, redis
-          tools: composer:v2
+          php-version: '8.5'
+          extensions: gd, intl, pdo_pgsql, redis-6.4.0, xdebug-3.5.3
+          tools: composer:2.11.4@sha256:564e8ef1c09f08d3e3244b652e61379ee5153a8ea014debce0490ac9f81ec8de
           coverage: xdebug
+
+      - name: Confirm pinned PHP toolchain
+        run: |
+          php -r 'exit(PHP_VERSION === "8.5.14" && phpversion("redis") === "6.4.0" ? 0 : 1);'
+          composer --version | grep -F 'Composer version 2.11.4 '
+          php -r 'exit(phpversion("xdebug") === "3.5.3" ? 0 : 1);'
 
       - name: Validate and audit locked PHP dependencies
         run: |
@@ -285,10 +291,15 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
-          php-version: '8.3'
-          extensions: gd, intl, pdo_pgsql, redis
-          tools: composer:v2
+          php-version: '8.5'
+          extensions: gd, intl, pdo_pgsql, redis-6.4.0
+          tools: composer:2.11.4@sha256:564e8ef1c09f08d3e3244b652e61379ee5153a8ea014debce0490ac9f81ec8de
           coverage: none
+
+      - name: Confirm pinned PHP toolchain
+        run: |
+          php -r 'exit(PHP_VERSION === "8.5.14" && phpversion("redis") === "6.4.0" ? 0 : 1);'
+          composer --version | grep -F 'Composer version 2.11.4 '
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7

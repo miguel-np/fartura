@@ -32,7 +32,7 @@ final class MediaControllerTest extends FunctionalWebTestCase
         $image = imagecreatetruecolor(80, 40);
         imagefill($image, 0, 0, 0xFFFFFF);
         imagepng($image, $path);
-        imagedestroy($image);
+        unset($image);
 
         try {
             $client->loginUser($user);

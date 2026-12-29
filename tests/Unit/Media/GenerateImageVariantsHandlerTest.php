@@ -22,7 +22,7 @@ final class GenerateImageVariantsHandlerTest extends TestCase
         ob_start();
         imagewebp($image, null, 85);
         $contents = ob_get_clean();
-        imagedestroy($image);
+        unset($image);
 
         self::assertIsString($contents);
 
@@ -59,7 +59,7 @@ final class GenerateImageVariantsHandlerTest extends TestCase
         ob_start();
         imagewebp($image, null, 85);
         $contents = ob_get_clean();
-        imagedestroy($image);
+        unset($image);
 
         self::assertIsString($contents);
 

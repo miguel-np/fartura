@@ -58,7 +58,7 @@ final class ImageVariantGenerator
                 ob_start();
                 $written = imagewebp($target, null, 82);
                 $encoded = ob_get_clean();
-                imagedestroy($target);
+                unset($target);
 
                 if (!$written || false === $encoded || '' === $encoded) {
                     throw new RuntimeException('Unable to encode image variant.');
@@ -74,7 +74,7 @@ final class ImageVariantGenerator
                 ];
             }
         } finally {
-            imagedestroy($source);
+            unset($source);
         }
 
         return $variants;

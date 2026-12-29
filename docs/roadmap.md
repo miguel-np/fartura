@@ -6,7 +6,7 @@
 
 La primera capa técnica está consolidada:
 
-- monolito modular Symfony 7.4 LTS / PHP 8.3+;
+- monolito modular Symfony 7.4 LTS / PHP 8.5.14;
 - agregado Recipe versionado y persistencia PostgreSQL;
 - autenticación, autorización, CSRF, throttling y headers de seguridad;
 - 2FA administrativo, recuperación de contraseña y verificación de correo;
