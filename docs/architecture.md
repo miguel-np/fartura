@@ -18,7 +18,7 @@ Los contratos de UI no deben depender de HTML concreto: los flujos interactivos 
 
 ## Módulos
 
-El [inventario de módulos](../README.md#arquitectura) sigue la configuración de [Deptrac](../deptrac.yaml). `Discovery` mantiene la política de ranking que consumen búsqueda, recetas y colecciones. `Analytics` registra eventos e informes de producto. `Privacy` implementa la exportación y el cierre de cuentas.
+El [inventario de módulos](../README.md#arquitectura) sigue la configuración de [Deptrac](../deptrac.yaml). `Discovery` mantiene la política de ranking que consumen búsqueda, recetas y colecciones. `Analytics` registra eventos e informes de producto. `Privacy` implementa la exportación y el cierre de cuentas. El puerto `CollectionReadRepository` de `Review` concentra las lecturas de colecciones; su adaptador PostgreSQL utiliza la misma relación de recetas visibles para contar y mostrar elementos, sin modificar la pertenencia a colecciones.
 
 ## Capas
 

@@ -34,6 +34,9 @@ services:
     arguments:
       $appSecret: '%kernel.secret%'
 
+  App\Review\Application\Query\CollectionReadRepository:
+    alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrineCollectionReadRepository
+
   App\Shared\Security\PublicContentVisibility:
     alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrineContentVisibility
 

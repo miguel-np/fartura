@@ -283,6 +283,96 @@ final class CommunityUiTest extends FunctionalWebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function testCollectionCountsFollowPublishedRecipeVisibilityAndPreserveItems(): void
+    {
+        $client = static::createClient();
+        $user = $this->givenUser();
+        $otherUser = $this->givenUser();
+        [$recipeId, $slug] = $this->givenPublishedRecipe($user);
+        $email = $user->getUserIdentifier();
+        $client->loginUser($user);
+
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $community = static::getContainer()->get(CommunityService::class);
+        $collectionId = $community->createCollection($email, 'Recetas visibles');
+        $emptyId = $community->createCollection($email, 'Colección vacía');
+        $community->addRecipeToCollection($email, $collectionId, $recipeId);
+
+        $assertCounts = static function (int $expected) use ($community, $email, $collectionId, $emptyId): void {
+            $collections = array_column($community->listCollections($email), null, 'id');
+            self::assertArrayHasKey($collectionId, $collections);
+            self::assertArrayHasKey($emptyId, $collections);
+            self::assertSame($expected, $collections[$collectionId]['item_count']);
+            self::assertSame(0, $collections[$emptyId]['item_count']);
+
+            foreach (['es', 'gl'] as $locale) {
+                $detail = $community->getCollectionForUser($email, $collectionId, $locale);
+                self::assertNotNull($detail);
+                self::assertCount($expected, $detail['items']);
+            }
+        };
+
+        $assertCounts(1);
+        $crawler = $client->request('GET', '/es/colecciones');
+        self::assertResponseIsSuccessful();
+        $countPath = '//li[.//a[@href="/es/colecciones/' . $collectionId . '"]]//p[@class="personal-collection-card__count"]';
+        self::assertSame('1 recetas', $crawler->filterXPath($countPath)->text());
+
+        $connection->executeStatement(
+            "INSERT INTO content_moderation (target_type, target_id, visibility, updated_at)
+             VALUES ('recipe', :recipe, 'hidden', CURRENT_TIMESTAMP)",
+            ['recipe' => $recipeId],
+        );
+        $assertCounts(0);
+        $client->request('GET', '/es/colecciones/' . $collectionId);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('.page-header .page-intro', '0 recetas');
+        $crawler = $client->request('GET', '/es/colecciones');
+        self::assertResponseIsSuccessful();
+        self::assertSame('0 recetas', $crawler->filterXPath($countPath)->text());
+        $connection->executeStatement("UPDATE content_moderation SET visibility = 'visible' WHERE target_type = 'recipe' AND target_id = :recipe", ['recipe' => $recipeId]);
+        $assertCounts(1);
+
+        $connection->executeStatement('UPDATE recipe_localization SET is_published = FALSE WHERE recipe_id = :recipe', ['recipe' => $recipeId]);
+        $assertCounts(0);
+        $connection->executeStatement('UPDATE recipe_localization SET is_published = TRUE WHERE recipe_id = :recipe', ['recipe' => $recipeId]);
+        $connection->executeStatement('UPDATE recipe_localized_slug SET is_public = FALSE WHERE recipe_id = :recipe', ['recipe' => $recipeId]);
+        $assertCounts(0);
+        $connection->executeStatement('UPDATE recipe_localized_slug SET is_public = TRUE, is_current = FALSE WHERE recipe_id = :recipe', ['recipe' => $recipeId]);
+        $assertCounts(0);
+        $connection->executeStatement('UPDATE recipe_localized_slug SET is_current = TRUE WHERE recipe_id = :recipe', ['recipe' => $recipeId]);
+        $connection->executeStatement("UPDATE recipe_version SET status = 'draft' WHERE recipe_id = :recipe", ['recipe' => $recipeId]);
+        $assertCounts(0);
+        $connection->executeStatement("UPDATE recipe_version SET status = 'published' WHERE recipe_id = :recipe", ['recipe' => $recipeId]);
+        $assertCounts(1);
+
+        $connection->executeStatement(
+            "INSERT INTO recipe_localization (id, recipe_id, version_id, locale, slug, title, ingredient_text, step_text, is_published, published_at)
+             SELECT :id, recipe_id, version_id, 'gl', :slug, 'Receita comunitaria', ingredient_text, step_text, TRUE, CURRENT_TIMESTAMP
+             FROM recipe_localization WHERE recipe_id = :recipe AND locale = 'es'",
+            ['id' => Uuid::v7()->toRfc4122(), 'slug' => $slug . '-gl', 'recipe' => $recipeId],
+        );
+        $connection->executeStatement(
+            "INSERT INTO recipe_localized_slug (id, recipe_id, locale, slug, is_current, is_public, created_at)
+             VALUES (:id, :recipe, 'gl', :slug, TRUE, TRUE, CURRENT_TIMESTAMP)",
+            ['id' => Uuid::v7()->toRfc4122(), 'recipe' => $recipeId, 'slug' => $slug . '-gl'],
+        );
+        $assertCounts(1);
+        $connection->executeStatement("UPDATE recipe_localization SET is_published = FALSE WHERE recipe_id = :recipe AND locale = 'es'", ['recipe' => $recipeId]);
+        $assertCounts(1);
+        $fallback = $community->getCollectionForUser($email, $collectionId, 'es');
+        self::assertNotNull($fallback);
+        self::assertSame($slug . '-gl', $fallback['items'][0]['slug']);
+
+        $connection->executeStatement('UPDATE recipe SET deleted_at = CURRENT_TIMESTAMP WHERE id = :recipe', ['recipe' => $recipeId]);
+        $assertCounts(0);
+        $connection->executeStatement('UPDATE recipe SET deleted_at = NULL WHERE id = :recipe', ['recipe' => $recipeId]);
+        $assertCounts(1);
+        self::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM recipe_collection_item WHERE collection_id = :collection AND recipe_id = :recipe', ['collection' => $collectionId, 'recipe' => $recipeId]));
+        self::assertSame([], $community->listCollections($otherUser->getUserIdentifier()));
+        self::assertNull($community->getCollectionForUser($otherUser->getUserIdentifier(), $collectionId, 'es'));
+    }
+
     private function givenUser(): UserRecord
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
