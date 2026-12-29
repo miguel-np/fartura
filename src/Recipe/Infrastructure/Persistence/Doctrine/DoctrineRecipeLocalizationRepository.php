@@ -10,6 +10,8 @@ use App\Recipe\Domain\Model\RecipeLocalization;
 use App\Recipe\Domain\Model\RecipeSitemapEntry;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
+use App\Shared\Infrastructure\Persistence\Doctrine\PublicRecipeReadRelation;
+use App\Shared\Infrastructure\Persistence\Doctrine\ReadRow;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
@@ -20,6 +22,8 @@ use Symfony\Component\Uid\Uuid;
 
 final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocalizationRepository
 {
+    private const string PUBLIC_LOCALIZATION = 'SELECT l.*, v.version_number ' . PublicRecipeReadRelation::FROM . ' WHERE ' . PublicRecipeReadRelation::VISIBLE;
+
     private Connection $connection;
 
     public function __construct(EntityManagerInterface $entityManager)
@@ -49,7 +53,7 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
             'SELECT is_published FROM recipe_localization WHERE version_id = :version_id AND locale = :locale',
             ['version_id' => $versionId, 'locale' => $localization->locale()],
         );
-        if (true === $existingPublished || 1 === $existingPublished || 't' === $existingPublished || '1' === $existingPublished) {
+        if (false !== $existingPublished && ReadRow::boolean(['published' => $existingPublished], 'published')) {
             throw new InvalidArgumentException('A published translation must be edited in a new recipe version.');
         }
 
@@ -104,7 +108,7 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
             'SELECT recipe_id FROM recipe_localized_slug WHERE locale = :locale AND slug = :slug',
             ['locale' => $localization->locale(), 'slug' => $slug],
         );
-        if (false === $reservedRecipeId || (string) $reservedRecipeId !== $localization->recipeId()->value()) {
+        if (false === $reservedRecipeId || ReadRow::string(['owner' => $reservedRecipeId], 'owner') !== $localization->recipeId()->value()) {
             throw new RecipeSlugConflict('Recipe slug is already in use for this locale.');
         }
     }
@@ -138,7 +142,7 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
             LIMIT 1
         SQL, ['recipe_id' => $recipeId->value(), 'locale' => $locale]);
 
-        return false === $slug ? null : (string) $slug;
+        return false === $slug ? null : ReadRow::string(['slug' => $slug], 'slug');
     }
 
     private function lockSlug(string $locale, string $slug): void
@@ -155,7 +159,7 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
             'SELECT recipe_id FROM recipe_localized_slug WHERE locale = :locale AND slug = :slug',
             ['locale' => $locale, 'slug' => $slug],
         );
-        if (false !== $owner && (string) $owner !== $recipeId->value()) {
+        if (false !== $owner && ReadRow::string(['owner' => $owner], 'owner') !== $recipeId->value()) {
             return true;
         }
 
@@ -168,7 +172,7 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
             ['slug' => $slug],
         );
 
-        return false !== $rootOwner && (string) $rootOwner !== $recipeId->value();
+        return false !== $rootOwner && ReadRow::string(['owner' => $rootOwner], 'owner') !== $recipeId->value();
     }
 
     private function uniqueLocalizedSlug(RecipeId $recipeId, string $title, string $locale): string
@@ -213,7 +217,7 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
                 throw new InvalidArgumentException('Recipe translation does not exist.');
             }
 
-            $slug = (string) $localization['slug'];
+            $slug = ReadRow::string($localization, 'slug');
             $collision = $this->connection->fetchOne(
                 'SELECT recipe_id FROM recipe_localized_slug WHERE locale = :locale AND slug = :slug',
                 ['locale' => $locale, 'slug' => $slug],
@@ -274,24 +278,12 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
     public function findPublishedBySlug(string $locale, string $slug): ?RecipeLocalization
     {
         $this->assertLocale($locale);
-        $row = $this->connection->fetchAssociative(<<<'SQL'
-            SELECT l.*
-            FROM recipe_localized_slug s
-            INNER JOIN recipe r ON r.id = s.recipe_id AND r.deleted_at IS NULL
-            INNER JOIN recipe_localization l
-                ON l.recipe_id = s.recipe_id AND l.locale = s.locale AND l.slug = s.slug
-            INNER JOIN recipe_version v
-                ON v.id = l.version_id AND v.status = 'published'
-            WHERE s.locale = :locale
-              AND s.slug = :slug
-              AND s.is_current = TRUE
-              AND s.is_public = TRUE
-              AND l.is_published = TRUE
-            ORDER BY v.version_number DESC
-            LIMIT 1
-        SQL, ['locale' => $locale, 'slug' => $slug]);
+        $row = $this->connection->fetchAssociative(
+            self::PUBLIC_LOCALIZATION . ' AND s.locale = :locale AND s.slug = :slug LIMIT 1',
+            ['locale' => $locale, 'slug' => $slug],
+        );
 
-        return false === $row ? null : $this->fromRow($row);
+        return false === $row ? null : RecipeLocalizationReadMapper::map($row);
     }
 
     public function findPublishedBySlugForAccess(string $interfaceLocale, string $slug, ?string $contentLocale = null): ?RecipeLocalization
@@ -299,68 +291,52 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
         $this->assertLocale($interfaceLocale);
 
         if (null !== $contentLocale) {
-            $this->assertLocale($contentLocale);
-
             return $this->findPublishedBySlug($contentLocale, $slug);
         }
 
-        $preferred = $this->findPublishedBySlug($interfaceLocale, $slug);
-        if (null !== $preferred) {
-            return $preferred;
-        }
-
-        $row = $this->connection->fetchAssociative(<<<'SQL'
-            SELECT l.*
-            FROM recipe_localized_slug s
-            INNER JOIN recipe r ON r.id = s.recipe_id AND r.deleted_at IS NULL
-            INNER JOIN recipe_localization l
-                ON l.recipe_id = s.recipe_id AND l.locale = s.locale AND l.slug = s.slug
-            INNER JOIN recipe_version v
-                ON v.id = l.version_id AND v.status = 'published'
-            WHERE s.slug = :slug
-              AND s.locale <> :interface_locale
-              AND s.is_current = TRUE
-              AND s.is_public = TRUE
-              AND l.is_published = TRUE
-            ORDER BY s.locale ASC
+        $relation = PublicRecipeReadRelation::FROM;
+        $visible = PublicRecipeReadRelation::VISIBLE;
+        // A hidden preferred slug must not redirect to a different recipe that shares it.
+        $row = $this->connection->fetchAssociative(
+            <<<SQL
+            SELECT l.*, v.version_number, CASE WHEN $visible THEN 1 ELSE 0 END AS access_allowed
+            $relation
+            WHERE r.deleted_at IS NULL AND s.slug = :slug
+            ORDER BY CASE WHEN l.locale = :locale THEN 0 ELSE 1 END, l.locale ASC
             LIMIT 1
-        SQL, ['slug' => $slug, 'interface_locale' => $interfaceLocale]);
+            SQL,
+            ['slug' => $slug, 'locale' => $interfaceLocale],
+        );
 
-        return false === $row ? null : $this->fromRow($row);
+        return false === $row || 1 !== ReadRow::integer($row, 'access_allowed') ? null : RecipeLocalizationReadMapper::map($row);
     }
 
     public function findForVersionAndLocale(RecipeId $recipeId, int $versionNumber, string $locale): ?RecipeLocalization
     {
         $this->assertLocale($locale);
         $row = $this->connection->fetchAssociative(<<<'SQL'
-            SELECT l.*
+            SELECT l.*, v.version_number
             FROM recipe_localization l
-            INNER JOIN recipe_version v ON v.id = l.version_id
+            INNER JOIN recipe_version v ON v.id = l.version_id AND v.recipe_id = l.recipe_id
             WHERE l.recipe_id = :recipe_id
               AND v.version_number = :version_number
               AND l.locale = :locale
             LIMIT 1
         SQL, ['recipe_id' => $recipeId->value(), 'version_number' => $versionNumber, 'locale' => $locale]);
 
-        return false === $row ? null : $this->fromRow($row);
+        return false === $row ? null : RecipeLocalizationReadMapper::map($row);
     }
 
     public function findPublishedTranslationsForRecipe(RecipeId $recipeId, int $versionNumber): array
     {
-        $rows = $this->connection->fetchAllAssociative(<<<'SQL'
-            SELECT l.*
-            FROM recipe_localization l
-            INNER JOIN recipe r ON r.id = l.recipe_id AND r.deleted_at IS NULL
-            INNER JOIN recipe_version v ON v.id = l.version_id AND v.status = 'published'
-            WHERE l.recipe_id = :recipe_id
-              AND v.version_number = :version_number
-              AND l.is_published = TRUE
-            ORDER BY l.locale ASC
-        SQL, ['recipe_id' => $recipeId->value(), 'version_number' => $versionNumber]);
+        $rows = $this->connection->fetchAllAssociative(
+            self::PUBLIC_LOCALIZATION . ' AND r.id = :recipe_id AND v.version_number = :version_number ORDER BY l.locale ASC',
+            ['recipe_id' => $recipeId->value(), 'version_number' => $versionNumber],
+        );
 
         $translations = [];
         foreach ($rows as $row) {
-            $translation = $this->fromRow($row);
+            $translation = RecipeLocalizationReadMapper::map($row);
             $translations[$translation->locale()] = $translation;
         }
 
@@ -370,135 +346,89 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
     public function findLatestPublished(string $locale, int $limit = 12): array
     {
         $this->assertLocale($locale);
-        $limit = max(1, min($limit, 50));
-        $rows = $this->connection->fetchAllAssociative(<<<'SQL'
-            SELECT l.*
-            FROM recipe_localized_slug s
-            INNER JOIN recipe r ON r.id = s.recipe_id AND r.deleted_at IS NULL
-            INNER JOIN recipe_localization l
-                ON l.recipe_id = s.recipe_id AND l.locale = s.locale AND l.slug = s.slug
-            INNER JOIN recipe_version v
-                ON v.id = l.version_id AND v.status = 'published'
-            WHERE s.locale = :locale
-              AND s.is_current = TRUE
-              AND s.is_public = TRUE
-              AND l.is_published = TRUE
-            ORDER BY l.published_at DESC NULLS LAST, l.title ASC
-            LIMIT :limit
-        SQL, ['locale' => $locale, 'limit' => $limit], ['limit' => ParameterType::INTEGER]);
+        $rows = $this->connection->fetchAllAssociative(
+            self::PUBLIC_LOCALIZATION . ' AND s.locale = :locale ORDER BY l.published_at DESC NULLS LAST, l.title ASC, r.id ASC LIMIT :limit',
+            ['locale' => $locale, 'limit' => max(1, min($limit, 50))],
+            ['limit' => ParameterType::INTEGER],
+        );
 
-        return array_map(fn(array $row): RecipeLocalization => $this->fromRow($row), $rows);
+        return array_map(RecipeLocalizationReadMapper::map(...), $rows);
     }
 
     public function findLatestPublishedForInterfaceLocale(string $interfaceLocale, int $limit = 12): array
     {
         $this->assertLocale($interfaceLocale);
-        $limit = max(1, min($limit, 50));
-
-        $rows = $this->connection->fetchAllAssociative(<<<'SQL'
+        $relation = PublicRecipeReadRelation::FROM;
+        $visible = PublicRecipeReadRelation::VISIBLE;
+        $rank = PublicRecipeReadRelation::PREFERRED_LOCALE_RANK;
+        $rows = $this->connection->fetchAllAssociative(
+            <<<SQL
             WITH ranked AS (
-                SELECT
-                    l.*,
-                    ROW_NUMBER() OVER (
-                        PARTITION BY l.recipe_id
-                        ORDER BY
-                            CASE WHEN l.locale = :interface_locale THEN 0 ELSE 1 END,
-                            l.locale ASC
-                    ) AS row_number
-                FROM recipe_localized_slug s
-                INNER JOIN recipe r ON r.id = s.recipe_id AND r.deleted_at IS NULL
-                INNER JOIN recipe_localization l
-                    ON l.recipe_id = s.recipe_id AND l.locale = s.locale AND l.slug = s.slug
-                INNER JOIN recipe_version v
-                    ON v.id = l.version_id AND v.status = 'published'
-                WHERE s.is_current = TRUE
-                  AND s.is_public = TRUE
-                  AND l.is_published = TRUE
+                SELECT l.*, v.version_number, $rank
+                $relation WHERE $visible
             )
-            SELECT *
-            FROM ranked
-            WHERE row_number = 1
-            ORDER BY published_at DESC NULLS LAST, title ASC
+            SELECT * FROM ranked
+            WHERE locale_rank = 1
+            ORDER BY published_at DESC NULLS LAST, title ASC, recipe_id ASC
             LIMIT :limit
-        SQL, [
-            'interface_locale' => $interfaceLocale,
-            'limit' => $limit,
-        ], [
-            'limit' => ParameterType::INTEGER,
-        ]);
+            SQL,
+            ['locale' => $interfaceLocale, 'limit' => max(1, min($limit, 50))],
+            ['limit' => ParameterType::INTEGER],
+        );
 
-        return array_map(fn(array $row): RecipeLocalization => $this->fromRow($row), $rows);
+        return array_map(RecipeLocalizationReadMapper::map(...), $rows);
     }
 
     public function currentPublishedSlugForAlias(string $locale, string $slug): ?string
     {
         $this->assertLocale($locale);
-        $current = $this->connection->fetchOne(<<<'SQL'
-            SELECT current_slug.slug
-            FROM recipe_localized_slug old_slug
-            INNER JOIN recipe r ON r.id = old_slug.recipe_id AND r.deleted_at IS NULL
-            INNER JOIN recipe_localized_slug current_slug
-                ON current_slug.recipe_id = old_slug.recipe_id
-               AND current_slug.locale = old_slug.locale
-               AND current_slug.is_current = TRUE
-            INNER JOIN recipe_localization l
-                ON l.recipe_id = current_slug.recipe_id
-               AND l.locale = current_slug.locale
-               AND l.slug = current_slug.slug
-               AND l.is_published = TRUE
-            INNER JOIN recipe_version v
-                ON v.id = l.version_id
-               AND v.status = 'published'
-            WHERE old_slug.locale = :locale
-              AND old_slug.slug = :slug
-              AND old_slug.is_current = FALSE
-              AND old_slug.is_public = TRUE
-            ORDER BY v.version_number DESC
+        $relation = PublicRecipeReadRelation::FROM;
+        $visible = PublicRecipeReadRelation::VISIBLE;
+        $current = $this->connection->fetchOne(
+            <<<SQL
+            SELECT s.slug
+            $relation
+            INNER JOIN recipe_localized_slug old_slug
+                ON old_slug.recipe_id = r.id AND old_slug.locale = s.locale
+               AND old_slug.is_current = FALSE AND old_slug.is_public = TRUE
+            WHERE $visible AND old_slug.locale = :locale AND old_slug.slug = :slug
             LIMIT 1
-        SQL, ['locale' => $locale, 'slug' => $slug]);
+            SQL,
+            ['locale' => $locale, 'slug' => $slug],
+        );
 
-        return false === $current ? null : (string) $current;
+        return false === $current ? null : ReadRow::string(['slug' => $current], 'slug');
     }
 
     public function findPublishedSitemapPage(string $locale, int $limit, int $offset): array
     {
         $this->assertLocale($locale);
-        $limit = max(1, min($limit, 50000));
-        $offset = max(0, $offset);
-        $rows = $this->connection->fetchAllAssociative(<<<'SQL'
+        $relation = PublicRecipeReadRelation::FROM;
+        $visible = PublicRecipeReadRelation::VISIBLE;
+        $rows = $this->connection->fetchAllAssociative(
+            <<<SQL
             SELECT s.recipe_id, v.version_number, s.locale, s.slug, l.modified_at
-            FROM recipe_localized_slug s
-            INNER JOIN recipe r ON r.id = s.recipe_id AND r.deleted_at IS NULL
-            INNER JOIN recipe_localization l
-                ON l.recipe_id = s.recipe_id AND l.locale = s.locale AND l.slug = s.slug
-            INNER JOIN recipe_version v
-                ON v.id = l.version_id AND v.status = 'published'
-            WHERE s.locale = :locale
-              AND s.is_current = TRUE
-              AND s.is_public = TRUE
-              AND l.is_published = TRUE
-              AND NOT EXISTS (
-                  SELECT 1
-                  FROM content_moderation cm
-                  WHERE cm.target_type = 'recipe'
-                    AND cm.target_id = s.recipe_id
-                    AND cm.visibility = 'hidden'
-              )
+            $relation
+            WHERE $visible AND s.locale = :locale
             ORDER BY s.slug ASC
             LIMIT :limit OFFSET :offset
-        SQL, ['locale' => $locale, 'limit' => $limit, 'offset' => $offset], [
-            'limit' => ParameterType::INTEGER,
-            'offset' => ParameterType::INTEGER,
-        ]);
+            SQL,
+            ['locale' => $locale, 'limit' => max(1, min($limit, 50000)), 'offset' => max(0, $offset)],
+            ['limit' => ParameterType::INTEGER, 'offset' => ParameterType::INTEGER],
+        );
 
         return array_map(
-            static fn(array $row): RecipeSitemapEntry => new RecipeSitemapEntry(
-                (string) $row['recipe_id'],
-                (int) $row['version_number'],
-                (string) $row['locale'],
-                (string) $row['slug'],
-                null === $row['modified_at'] ? null : new DateTimeImmutable((string) $row['modified_at']),
-            ),
+            static function (array $row): RecipeSitemapEntry {
+                $modifiedAt = ReadRow::nullableString($row, 'modified_at');
+
+                return new RecipeSitemapEntry(
+                    ReadRow::string($row, 'recipe_id'),
+                    ReadRow::integer($row, 'version_number', 1),
+                    ReadRow::string($row, 'locale'),
+                    ReadRow::string($row, 'slug'),
+                    null === $modifiedAt ? null : new DateTimeImmutable($modifiedAt),
+                );
+            },
             $rows,
         );
     }
@@ -506,26 +436,15 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
     public function countPublished(string $locale): int
     {
         $this->assertLocale($locale);
-        return (int) $this->connection->fetchOne(<<<'SQL'
-            SELECT COUNT(DISTINCT s.slug)
-            FROM recipe_localized_slug s
-            INNER JOIN recipe r ON r.id = s.recipe_id AND r.deleted_at IS NULL
-            INNER JOIN recipe_localization l
-                ON l.recipe_id = s.recipe_id AND l.locale = s.locale AND l.slug = s.slug
-            INNER JOIN recipe_version v
-                ON v.id = l.version_id AND v.status = 'published'
-            WHERE s.locale = :locale
-              AND s.is_current = TRUE
-              AND s.is_public = TRUE
-              AND l.is_published = TRUE
-              AND NOT EXISTS (
-                  SELECT 1
-                  FROM content_moderation cm
-                  WHERE cm.target_type = 'recipe'
-                    AND cm.target_id = s.recipe_id
-                    AND cm.visibility = 'hidden'
-              )
-        SQL, ['locale' => $locale]);
+        $row = $this->connection->fetchAssociative(
+            'SELECT COUNT(DISTINCT s.slug) AS count ' . PublicRecipeReadRelation::FROM . ' WHERE ' . PublicRecipeReadRelation::VISIBLE . ' AND s.locale = :locale',
+            ['locale' => $locale],
+        );
+        if (false === $row) {
+            throw new \UnexpectedValueException('Missing sitemap recipe count.');
+        }
+
+        return ReadRow::integer($row, 'count', 0);
     }
 
     private function versionId(RecipeId $recipeId, int $versionNumber): string
@@ -538,33 +457,7 @@ final readonly class DoctrineRecipeLocalizationRepository implements RecipeLocal
             throw new InvalidArgumentException('Recipe version does not exist.');
         }
 
-        return (string) $id;
-    }
-
-    /**
-     * @param array<string,mixed> $row
-     */
-    private function fromRow(array $row): RecipeLocalization
-    {
-        $ingredientText = json_decode((string) $row['ingredient_text'], true, flags: JSON_THROW_ON_ERROR);
-        $stepText = json_decode((string) $row['step_text'], true, flags: JSON_THROW_ON_ERROR);
-
-        return new RecipeLocalization(
-            RecipeId::fromString((string) $row['recipe_id']),
-            (int) $this->connection->fetchOne(
-                'SELECT version_number FROM recipe_version WHERE id = :id',
-                ['id' => $row['version_id']],
-            ),
-            (string) $row['locale'],
-            Slug::fromString((string) $row['slug']),
-            (string) $row['title'],
-            null === $row['description'] ? null : (string) $row['description'],
-            $ingredientText,
-            $stepText,
-            (bool) $row['is_published'],
-            null === $row['published_at'] ? null : new DateTimeImmutable((string) $row['published_at']),
-            null === $row['modified_at'] ? null : new DateTimeImmutable((string) $row['modified_at']),
-        );
+        return ReadRow::string(['id' => $id], 'id');
     }
 
     private function assertLocale(string $locale): void

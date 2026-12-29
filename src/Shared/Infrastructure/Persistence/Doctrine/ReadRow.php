@@ -56,6 +56,16 @@ final class ReadRow
     }
 
     /** @param array<string, mixed> $row */
+    public static function boolean(array $row, string $key): bool
+    {
+        return match (self::value($row, $key)) {
+            true, 1, '1', 't', 'true' => true,
+            false, 0, '0', 'f', 'false' => false,
+            default => throw self::invalid($key),
+        };
+    }
+
+    /** @param array<string, mixed> $row */
     public static function nullableFloat(array $row, string $key): ?float
     {
         $value = self::value($row, $key);

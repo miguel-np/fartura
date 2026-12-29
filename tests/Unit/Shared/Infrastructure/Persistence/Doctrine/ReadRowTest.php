@@ -24,6 +24,9 @@ final class ReadRowTest extends TestCase
         self::assertNull(ReadRow::nullableInteger(['value' => null], 'value', 0));
         self::assertSame(10, ReadRow::nullableInteger(['value' => '10'], 'value', 0));
         self::assertSame(0.5, ReadRow::float(['value' => '0.5'], 'value'));
+        self::assertTrue(ReadRow::boolean(['value' => 't'], 'value'));
+        self::assertFalse(ReadRow::boolean(['value' => 'f'], 'value'));
+        self::assertFalse(ReadRow::boolean(['value' => false], 'value'));
     }
 
     #[DataProvider('invalidIntegerValues')]
@@ -61,6 +64,12 @@ final class ReadRowTest extends TestCase
     {
         $this->expectException(UnexpectedValueException::class);
         ReadRow::float(['value' => null], 'value');
+    }
+
+    public function testAmbiguousBooleanIsRejected(): void
+    {
+        $this->expectException(UnexpectedValueException::class);
+        ReadRow::boolean(['value' => 'unknown'], 'value');
     }
 
     public function testNonFiniteFloatIsRejected(): void
