@@ -75,6 +75,8 @@ esac
             )
         }}))
         self.env["MOCK_CONFIG"] = str(config)
+        # No real scanner or network in this synthetic failure test, including in CI.
+        self.env.update(FARTURA_TOOLCHAIN_DIR="", GITHUB_ACTIONS="true")
         self.command("curl", "#!/bin/sh\nexit 1\n")
         self.command("docker", """#!/bin/sh
 printf '%s\\n' "$*" >> "$DOCKER_LOG"
@@ -96,6 +98,20 @@ esac
         self.assertTrue(backups[0].with_suffix(".dump.sha256").is_file())
         self.assertNotIn("run --rm", self.log.read_text())
         self.assertNotIn("up -d", self.log.read_text())
+
+    def test_ci_scanner_never_falls_back_to_upstream(self):
+        marker = self.root / "curl.log"
+        self.env.update(GITHUB_ACTIONS="true", HARDENED_REPORT_DIR=str(self.root / "reports"),
+                        CURL_LOG=str(marker))
+        self.command("curl", "#!/bin/sh\nprintf 'unexpected request' > \"$CURL_LOG\"\nexit 1\n")
+        for tool_dir in ("", str(self.root / "missing-toolchain")):
+            with self.subTest(tool_dir=tool_dir):
+                self.env["FARTURA_TOOLCHAIN_DIR"] = tool_dir
+                result = subprocess.run(["sh", str(ROOT / "scripts/scan_hardened_images.sh"), "postgres"],
+                                        env=self.env, cwd=ROOT, capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(marker.exists())
+                self.assertFalse(self.log.exists())
 
     def test_running_image_mismatch_rejected(self):
         self.command("docker", """#!/bin/sh

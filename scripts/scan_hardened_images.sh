@@ -18,15 +18,24 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-archive="trivy_0.77.0_Linux-$suffix.tar.gz"
 reports="${HARDENED_REPORT_DIR:-var/ci/hardened-images/$arch}"
 mkdir -p "$reports"
-curl --fail --silent --show-error --location --retry 3 \
-  "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/$archive" -o "$TMP/$archive"
-printf '%s  %s\n' "$sha" "$TMP/$archive" | sha256sum --check
-tar -xzf "$TMP/$archive" -C "$TMP" trivy
-"$TMP/trivy" --version
-"$TMP/trivy" image --skip-version-check --disable-telemetry --cache-dir "$TMP/cache" --download-db-only --no-progress
+if [ -n "${FARTURA_TOOLCHAIN_DIR:-}" ]; then
+  python3 "$ROOT/scripts/hardened_toolchain_artifact.py" verify "$FARTURA_TOOLCHAIN_DIR" \
+    "$ROOT/tools/hardened/approved/$arch.sha256" "$arch"
+  TRIVY="$FARTURA_TOOLCHAIN_DIR/trivy"
+else
+  # Host activation is handled separately; CI never falls back to upstream.
+  [ "${GITHUB_ACTIONS:-false}" != true ] || { echo 'Verified CI toolchain is missing.' >&2; exit 1; }
+  archive="trivy_0.77.0_Linux-$suffix.tar.gz"
+  curl --fail --silent --show-error --location --retry 3 \
+    "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/$archive" -o "$TMP/$archive"
+  printf '%s  %s\n' "$sha" "$TMP/$archive" | sha256sum --check
+  tar -xzf "$TMP/$archive" -C "$TMP" trivy
+  TRIVY="$TMP/trivy"
+fi
+"$TRIVY" --version
+"$TRIVY" image --skip-version-check --disable-telemetry --cache-dir "$TMP/cache" --download-db-only --no-progress
 cp "$TMP/cache/db/metadata.json" "$reports/db-metadata.json"
 python3 - "$reports/db-metadata.json" <<'PY'
 import datetime
@@ -50,13 +59,17 @@ scan() {
   image="$2"
   image_id="$(docker image inspect --format '{{.Id}}' "$image")"
   printf '%s\n' "$image_id" > "$reports/$service.image-id"
-  if ! "$TMP/trivy" image --skip-version-check --disable-telemetry --cache-dir "$TMP/cache" \
+  if ! "$TRIVY" image --skip-version-check --disable-telemetry --cache-dir "$TMP/cache" \
     --skip-db-update --image-src docker --scanners vuln --ignore-unfixed=false \
     --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --no-progress --timeout 5m \
     --list-all-pkgs --format json --output "$reports/$service.json" --exit-code 1 "$image"; then
     failed=1
   fi
   if ! python3 "$ROOT/scripts/check_hardened_image_scan.py" "$reports/$service.json" "$service" "$image_id" "$arch"; then
+    failed=1
+  fi
+  case "$service" in caddy|postgres) set -- --required ;; *) set -- ;; esac
+  if ! python3 "$ROOT/scripts/check_go_osv.py" "$reports/$service.json" "$reports/$service-osv.json" "$@"; then
     failed=1
   fi
   test "$(docker image inspect --format '{{.Id}}' "$image")" = "$image_id" || failed=1

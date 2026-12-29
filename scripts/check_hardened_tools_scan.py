@@ -13,6 +13,7 @@ EXPECTED = {
     },
     "gitleaks": {
         "github.com/zricethezav/gitleaks/v8": "v8.30.1",
+        "github.com/andybalholm/brotli": "v1.3.0",
         "github.com/klauspost/compress": "v1.20.2",
         "github.com/nwaples/rardecode/v2": "v2.4.6",
         "github.com/ulikunitz/xz": "v0.5.18",
@@ -80,14 +81,20 @@ def findings(report):
             for target, item in indexed.items() for v in (item.get("Vulnerabilities") or [])}
 
 
-def compare_positive(reference, rebuilt):
-    expected_targets = {PREFIX + "trivy"}
-    if set(report_results(reference)) != expected_targets or set(report_results(rebuilt)) != expected_targets:
+def verify_positive(report):
+    indexed = report_results(report)
+    if set(indexed) != {PREFIX + "trivy"}:
         raise ValueError("unexpected positive fixture inventory")
-    original = findings(reference)
-    if not original or original != findings(rebuilt):
-        raise ValueError("rebuilt scanner did not reproduce the reference findings")
-    print(f"Positive scanner fixture reproduced {len(original)} vulnerability records.")
+    packages = {package["Name"]: package["Version"] for package in indexed[PREFIX + "trivy"]["Packages"]}
+    if packages.get("stdlib") != "v1.27.4" or packages.get("golang.org/x/net") != "v0.62.0":
+        raise ValueError("positive fixture dependencies do not match the independently verified fixture")
+    known = {"CVE-2026-97044", "CVE-2026-97048", "CVE-2026-97049", "CVE-2026-97050", "CVE-2026-97053"}
+    observed = findings(report)
+    if not any(target == PREFIX + "trivy" and identifier in known and package == "stdlib"
+               and version == "v1.27.4" and severity == "HIGH"
+               for target, identifier, package, version, severity in observed):
+        raise ValueError("expected known positive fixture finding is missing")
+    print(f"Positive scanner fixture reproduced {len(observed)} vulnerability records.")
 
 
 def main():
@@ -97,15 +104,14 @@ def main():
     clean.add_argument("report", type=Path)
     clean.add_argument("tools", type=Path)
     clean.add_argument("arch", choices=MACHINE)
-    positive = sub.add_parser("compare-positive")
-    positive.add_argument("reference", type=Path)
-    positive.add_argument("rebuilt", type=Path)
+    positive = sub.add_parser("verify-positive")
+    positive.add_argument("report", type=Path)
     args = parser.parse_args()
     try:
         if args.command == "verify":
             verify(json.loads(args.report.read_text()), args.tools, args.arch)
         else:
-            compare_positive(json.loads(args.reference.read_text()), json.loads(args.rebuilt.read_text()))
+            verify_positive(json.loads(args.report.read_text()))
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
         parser.exit(1, f"Hardened toolchain rejected: {error}\n")
 

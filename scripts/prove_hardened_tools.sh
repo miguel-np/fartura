@@ -24,23 +24,21 @@ trap 'rm -rf "$WORK"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 mkdir -p "$REPORTS" "$WORK/clean/usr/local/bin" "$WORK/positive/usr/local/bin"
-(
-  cd "$TOOLS"
-  sha256sum --check SHA256SUMS
-)
-cp "$TOOLS/SHA256SUMS" "$REPORTS/tools.sha256"
-cp "$TOOLS/"*.build.txt "$REPORTS/"
+PINNED="$ROOT/tools/hardened/approved/$arch.sha256"
+python3 "$ROOT/scripts/hardened_toolchain_artifact.py" verify "$TOOLS" "$PINNED" "$arch"
+cp "$PINNED" "$REPORTS/tools.sha256"
 for tool in actionlint gitleaks docker-compose trivy; do
   cp "$TOOLS/$tool" "$WORK/clean/usr/local/bin/$tool"
+  go version -m "$TOOLS/$tool" > "$REPORTS/$tool.build.txt"
 done
 
-# Isolated independent reference scanner for compatibility proof only.
+# Checksum-verified vulnerable binary fixture; never execute this archive.
 archive="trivy_0.77.0_Linux-$suffix.tar.gz"
 curl --fail --silent --show-error --location --retry 3 "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/$archive" -o "$WORK/$archive"
 printf '%s  %s\n' "$trivy_sha" "$WORK/$archive" | sha256sum --check
 tar -xzf "$WORK/$archive" -C "$WORK" trivy
 cp "$WORK/trivy" "$WORK/positive/usr/local/bin/trivy"
-"$WORK/trivy" image --skip-version-check --disable-telemetry --cache-dir "$WORK/cache" --download-db-only --no-progress
+"$TOOLS/trivy" image --skip-version-check --disable-telemetry --cache-dir "$WORK/cache" --download-db-only --no-progress
 cp "$WORK/cache/db/metadata.json" "$REPORTS/db-metadata.json"
 python3 - "$REPORTS/db-metadata.json" <<'PY'
 import datetime
@@ -65,15 +63,27 @@ scan_rootfs() {
     --list-all-pkgs --format json --output "$report" --exit-code 1 "$subject" || status=$?
   test "$status" -eq "$expected_exit"
 }
-scan_rootfs "$WORK/trivy" "$WORK/clean" "$REPORTS/reference-clean.json" 0
-python3 "$ROOT/scripts/check_hardened_tools_scan.py" verify "$REPORTS/reference-clean.json" "$TOOLS" "$arch"
 scan_rootfs "$TOOLS/trivy" "$WORK/clean" "$REPORTS/rebuilt-clean.json" 0
 python3 "$ROOT/scripts/check_hardened_tools_scan.py" verify "$REPORTS/rebuilt-clean.json" "$TOOLS" "$arch"
-# The unmodified published scanner is a positive binary fixture, never launched
-# from the fixture directory. The two scanners must report the same findings.
-scan_rootfs "$WORK/trivy" "$WORK/positive" "$REPORTS/reference-positive.json" 1
+python3 "$ROOT/scripts/check_go_osv.py" "$REPORTS/rebuilt-clean.json" "$REPORTS/rebuilt-clean-osv.json" --required
+# The independently verified original binary is a positive fixture only.
 scan_rootfs "$TOOLS/trivy" "$WORK/positive" "$REPORTS/rebuilt-positive.json" 1
-python3 "$ROOT/scripts/check_hardened_tools_scan.py" compare-positive "$REPORTS/reference-positive.json" "$REPORTS/rebuilt-positive.json"
+python3 "$ROOT/scripts/check_hardened_tools_scan.py" verify-positive "$REPORTS/rebuilt-positive.json"
+# The independent advisory service must also detect a known vulnerable module.
+status=0
+python3 "$ROOT/scripts/check_go_osv.py" "$REPORTS/rebuilt-positive.json" "$REPORTS/rebuilt-positive-osv.json" --required || status=$?
+test "$status" -eq 1
+python3 - "$REPORTS/rebuilt-positive-osv.json" <<'PY_OSV'
+import json
+import sys
+with open(sys.argv[1], encoding="utf-8") as file:
+    report = json.load(file)
+known = {"GO-2026-7037", "GO-2026-7038", "GO-2026-7039", "GO-2026-7049", "GO-2026-7051", "GO-2026-7052"}
+if not any(item["module"] == "stdlib" and item["version"] == "v1.27.4" and item["advisory"] in known
+           for item in report["findings"]):
+    raise SystemExit("Expected OSV positive fixture advisory is missing")
+print("OSV positive fixture confirmed.")
+PY_OSV
 
 # Real lint and secret-detection behavior. ShellCheck remains independently
 # checksum-pinned; its non-Go dependency inventory is not inferred from Trivy.
@@ -115,12 +125,14 @@ for pair in postgres:fartura-hardened-postgres:17.12-r1 redis:fartura-hardened-r
     --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --no-progress --timeout 5m \
     --list-all-pkgs --format json --output "$REPORTS/$service.json" --exit-code 1 "$reference"
   python3 "$ROOT/scripts/check_hardened_image_scan.py" "$REPORTS/$service.json" "$service" "$image_id" "$arch"
+  if [ "$service" = postgres ]; then
+    python3 "$ROOT/scripts/check_go_osv.py" "$REPORTS/$service.json" "$REPORTS/$service-osv.json" --required
+  else
+    python3 "$ROOT/scripts/check_go_osv.py" "$REPORTS/$service.json" "$REPORTS/$service-osv.json"
+  fi
   test "$(docker image inspect --format '{{.Id}}' "$reference")" = "$image_id"
 done
 sha256sum "$TOOLS/docker-compose" | cut -d' ' -f1 > "$REPORTS/compose.sha256"
 COMPOSE_BINARY="$TOOLS/docker-compose" HARDENED_REPORT_DIR="$REPORTS" sh "$ROOT/tests/Ops/hardened-compose.test.sh"
-(
-  cd "$TOOLS"
-  sha256sum --check SHA256SUMS
-)
+python3 "$ROOT/scripts/hardened_toolchain_artifact.py" verify "$TOOLS" "$PINNED" "$arch"
 echo HARDENED_CI_TOOLCHAIN_NATIVE_OK
