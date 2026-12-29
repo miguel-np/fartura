@@ -335,6 +335,22 @@ final class EditorialUiTest extends FunctionalWebTestCase
         self::assertStringContainsString('/es/editor/recetas/' . $recipeId . '/traduccion/gl', (string) $client->getResponse()->getContent());
     }
 
+    public function testMalformedTranslationFormPreservesValidFieldsWithoutSaving(): void
+    {
+        $client = static::createClient();
+        $user = $this->givenUser();
+        $recipeId = $this->givenRecipe($user, 'Traducción de prueba');
+        $client->loginUser($user);
+        $path = '/es/editor/recetas/' . $recipeId . '/traduccion/gl';
+        $crawler = $client->request('GET', $path);
+        $token = $crawler->filterXPath('//form[contains(@action, "/traduccion/gl") and not(contains(@action, "/publicar"))]//input[@name="_token"]')->attr('value');
+        self::assertNotNull($token);
+        $client->request('POST', $path, ['_token' => $token, 'title' => ['malformed'], 'description' => 'Descrición conservada']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Descrición conservada', (string) $client->getResponse()->getContent());
+        self::assertSame(0, (int) static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne("SELECT COUNT(*) FROM recipe_localization WHERE recipe_id = :id AND locale = 'gl'", ['id' => $recipeId]));
+    }
+
     public function testCommunityUserCannotTranslateAnotherAuthorsRecipe(): void
     {
         $client = static::createClient();

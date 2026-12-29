@@ -19,7 +19,7 @@ final readonly class RecipeLocalizationFactory
     ) {}
 
     /**
-     * @param array<string,mixed> $payload
+     * @param array<array-key, mixed> $payload
      */
     public function create(Recipe $recipe, RecipeVersion $version, string $locale, array $payload): RecipeLocalization
     {
@@ -27,10 +27,8 @@ final readonly class RecipeLocalizationFactory
             throw new InvalidArgumentException('Recipe locale must be es or gl.');
         }
 
-        $title = trim((string) ($payload['title'] ?? ''));
-        if ('' === $title) {
-            throw new InvalidArgumentException('A translated recipe needs a title.');
-        }
+        $input = RecipeTranslationInput::fromArray($payload);
+        $title = $input->title;
 
         $existingLocalization = $this->localizations->findForVersionAndLocale(
             $recipe->id(),
@@ -43,51 +41,30 @@ final readonly class RecipeLocalizationFactory
                 : ($this->localizations->reservedSlugForRecipe($recipe->id(), $locale)
                     ?? $this->slugGenerator->generate($title, $locale, $recipe->id())->value()));
 
-        $rawIngredients = $payload['ingredients'] ?? [];
-        if (!is_array($rawIngredients) || count($rawIngredients) !== count($version->ingredients())) {
+        $versionIngredients = $version->ingredients();
+        if (count($input->ingredients) !== count($versionIngredients)) {
             throw new InvalidArgumentException('Every recipe ingredient needs a translation.');
         }
-
         $ingredients = [];
-        foreach (array_values($rawIngredients) as $index => $rawIngredient) {
-            if (!is_array($rawIngredient)) {
-                throw new InvalidArgumentException('Recipe ingredient translation is invalid.');
-            }
-            $baseIngredient = $version->ingredients()[$index];
-            $reference = trim((string) ($rawIngredient['reference'] ?? ''));
-            if ('' === $reference) {
-                throw new InvalidArgumentException('Recipe ingredient translation is invalid.');
-            }
-
-            $preparation = trim((string) ($rawIngredient['preparation'] ?? ''));
+        foreach ($input->ingredients as $index => $ingredient) {
             $ingredients[] = [
-                'position' => $baseIngredient->position(),
-                'reference' => $reference,
-                'preparation' => '' === $preparation ? null : $preparation,
+                'position' => $versionIngredients[$index]->position(),
+                'reference' => $ingredient['reference'],
+                'preparation' => $ingredient['preparation'],
             ];
         }
 
-        $rawSteps = $payload['steps'] ?? [];
-        if (!is_array($rawSteps) || count($rawSteps) !== count($version->steps())) {
+        $versionSteps = $version->steps();
+        if (count($input->steps) !== count($versionSteps)) {
             throw new InvalidArgumentException('Every recipe step needs a translation.');
         }
-
         $steps = [];
-        foreach (array_values($rawSteps) as $index => $rawStep) {
-            if (!is_array($rawStep)) {
-                throw new InvalidArgumentException('Recipe step translation is invalid.');
-            }
-            $instruction = trim((string) ($rawStep['instruction'] ?? ''));
-            if ('' === $instruction) {
-                throw new InvalidArgumentException('Recipe step translation is invalid.');
-            }
+        foreach ($input->steps as $index => $step) {
             $steps[] = [
-                'position' => $version->steps()[$index]->position(),
-                'instruction' => $instruction,
+                'position' => $versionSteps[$index]->position(),
+                'instruction' => $step['instruction'],
             ];
         }
-
-        $description = trim((string) ($payload['description'] ?? ''));
 
         return new RecipeLocalization(
             $recipe->id(),
@@ -95,7 +72,7 @@ final readonly class RecipeLocalizationFactory
             $locale,
             Slug::fromString($slug),
             $title,
-            '' === $description ? null : $description,
+            $input->description,
             $ingredients,
             $steps,
         );
