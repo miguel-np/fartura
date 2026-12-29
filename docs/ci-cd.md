@@ -50,9 +50,10 @@ The workflow:
 1. can only run when selected from main;
 2. accepts an exact 40-character commit SHA;
 3. checks out the full history of current `main` and verifies that the supplied SHA identifies a commit in that history;
-4. targets the GitHub production environment;
-5. connects to the VPS with an SSH key and pinned known-hosts file;
-6. executes ops/deploy.sh <sha> on the server.
+4. verifies an exact successful post-merge CI run for that commit and checks that its latest main CI execution has every required job green;
+5. targets the GitHub production environment;
+6. connects to the VPS with an SSH key and pinned known-hosts file;
+7. executes ops/deploy.sh <sha> on the server.
 
 The deployment workflow does not contain application secrets. The VPS remains the source of runtime configuration through /opt/fartura/.env.
 
@@ -66,7 +67,7 @@ The production environment must provide:
 - PRODUCTION_SSH_KNOWN_HOSTS;
 - optional PRODUCTION_ROOT when the server does not use /opt/fartura.
 
-For a protected production environment, configure the appropriate GitHub environment approval rules before enabling use. The workflow itself only ensures that the selected commit is already in main.
+For a protected production environment, configure the appropriate GitHub environment approval rules before enabling use. The workflow itself requires the selected commit to be in main with a complete successful CI execution. It does not replace the production environment approval policy or the fresh runtime image scans on the server.
 
 ## Rollback
 

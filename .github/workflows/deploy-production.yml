@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
     outputs:
       sha: ${{ steps.approve.outputs.sha }}
     steps:
@@ -48,6 +49,7 @@ jobs:
         shell: bash
         env:
           COMMIT_SHA: ${{ inputs.commit_sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [[ "$(git cat-file -t "$COMMIT_SHA")" != commit ]] ||
              ! git merge-base --is-ancestor "$COMMIT_SHA" HEAD; then
@@ -62,6 +64,14 @@ jobs:
             echo "The requested release predates the verified toolchain policy." >&2
             exit 2
           fi
+          runs="$RUNNER_TEMP/release-ci-runs.json"
+          jobs="$RUNNER_TEMP/release-ci-jobs.json"
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f head_sha="$COMMIT_SHA" -f per_page=100 > "$runs"
+          identity="$(python3 scripts/check_release_ci.py run "$runs" "$COMMIT_SHA")"
+          read -r run_id attempt <<< "$identity"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/attempts/$attempt/jobs?per_page=100" > "$jobs"
+          python3 scripts/check_release_ci.py jobs "$jobs" "$COMMIT_SHA" --run-id "$run_id" --attempt "$attempt"
           printf 'sha=%s\n' "$COMMIT_SHA" >> "$GITHUB_OUTPUT"
 
   deploy:
