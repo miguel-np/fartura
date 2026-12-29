@@ -23,6 +23,8 @@ parameters:
         - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrinePublicAuthorRecipesQuery.php
         - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrinePublicRecipeReadAccess.php
         - src/Recipe/UI/Http/PublicRecipeCoverController.php
+        - src/Recipe/UI/Http/PublicRecipeController.php
+        - src/Recipe/UI/Http/View
         - src/Review
         - src/Search
         - src/Shared/Infrastructure/Persistence/Doctrine

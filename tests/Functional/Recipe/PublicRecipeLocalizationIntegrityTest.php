@@ -85,6 +85,26 @@ final class PublicRecipeLocalizationIntegrityTest extends FunctionalWebTestCase
         self::assertSelectorTextSame('h1', 'Receita galega visible');
     }
 
+    public function testMalformedTranslationWithExtraIngredientIsNotRenderedPublicly(): void
+    {
+        $client = static::createClient();
+        $recipe = $this->publish($this->user(), 'Receta con datos localizados');
+        $slug = 'traduccion-' . str_replace('-', '', $recipe->id()->value());
+        $this->publishTranslation($recipe, $slug);
+        $client->request('GET', '/gl/receitas/' . $slug);
+        self::assertResponseIsSuccessful();
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->executeStatement(
+            "UPDATE recipe_localization SET ingredient_text = CAST(:text AS JSON) WHERE recipe_id = :id AND locale = 'gl'",
+            ['id' => $recipe->id()->value(), 'text' => json_encode([
+                ['position' => 1, 'reference' => 'ingrediente', 'preparation' => null],
+                ['position' => 2, 'reference' => 'extra', 'preparation' => null],
+            ], JSON_THROW_ON_ERROR)],
+        );
+        $client->request('GET', '/gl/receitas/' . $slug);
+        self::assertResponseStatusCodeSame(404);
+    }
+
     private function user(): UserRecord
     {
         $manager = static::getContainer()->get(EntityManagerInterface::class);
