@@ -44,6 +44,8 @@ k6 run --summary-export=load-authenticated-summary.json tests/load/authenticated
 
 Configura valores solo en el terminal/secret store del entorno, nunca en el repositorio ni en informes. Usa al menos tantos usuarios como VU configurados, porque cada VU mantiene una sesión propia.
 
+El escenario conserva la cookie de sesión durante todas las iteraciones de cada VU. Las lecturas de favoritos y colecciones fallan si devuelven una redirección al acceso.
+
 ## Umbrales de partida
 
 Los scripts aplican presupuestos iniciales de laboratorio. Exigen menos del 1 % de respuestas HTTP fallidas y más del 99 % de comprobaciones correctas.
@@ -56,6 +58,8 @@ Los scripts aplican presupuestos iniciales de laboratorio. Exigen menos del 1 % 
 | Envío del formulario de acceso | < 1,5 s | < 3 s |
 
 Revisa estos umbrales después de medir una línea base en un entorno representativo.
+
+Registra los HTTP 429 por separado al interpretar una prueba. La búsqueda y las imágenes tienen límites propios por IP y los VU lanzados desde un solo generador comparten esa cuota. Una ejecución que alcance el límite mide también el rechazo de peticiones y sus percentiles deben interpretarse con esa condición.
 
 El resumen de k6 proporciona throughput, contadores de errores y latencias avg/mediana/p90/p95/p99. Durante la misma ventana, recoge por separado los datos de Prometheus `/metrics` y del host: conexiones activas/máximas de PostgreSQL, uso/latencia de Redis, backlog de las colas `async`/`failed`, CPU y memoria de app/worker/database. Correlaciona los puntos temporales con el resumen de k6; el script cliente no puede inferir esos recursos de servidor por sí solo.
 
