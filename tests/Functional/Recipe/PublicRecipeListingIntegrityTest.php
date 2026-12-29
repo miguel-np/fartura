@@ -17,6 +17,7 @@ use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Search\Application\Port\SearchEngine;
 use App\Tests\Support\FunctionalWebTestCase;
+use App\Tests\Support\LegacyRecipeAssociationFixture;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -68,19 +69,22 @@ final class PublicRecipeListingIntegrityTest extends FunctionalWebTestCase
         self::assertSame(1, $metrics['summary']['published_recipes']);
         self::assertSame(1, $metrics['summary']['impressions']);
 
-        // Model a mismatched localization/version relation, using synthetic data only.
-        $connection->executeStatement("UPDATE recipe_localization SET is_published = FALSE WHERE recipe_id = :id AND locale = 'es'", ['id' => $first->id()->value()]);
-        $connection->executeStatement(
-            "UPDATE recipe_localization SET version_id = (SELECT id FROM recipe_version WHERE recipe_id = :other AND status = 'published') WHERE recipe_id = :id AND locale = 'gl'",
-            ['id' => $first->id()->value(), 'other' => $second->id()->value()],
-        );
+        LegacyRecipeAssociationFixture::withLegacyLocalizationRelation($connection, function () use ($connection, $first, $second, $search, $title, $byAuthor, $author, $engagement): void {
+            // Model a mismatched localization/version relation, using synthetic data only.
+            $connection->executeStatement("UPDATE recipe_localization SET is_published = FALSE WHERE recipe_id = :id AND locale = 'es'", ['id' => $first->id()->value()]);
+            $connection->executeStatement(
+                "UPDATE recipe_localization SET version_id = (SELECT id FROM recipe_version WHERE recipe_id = :other AND status = 'published') WHERE recipe_id = :id AND locale = 'gl'",
+                ['id' => $first->id()->value(), 'other' => $second->id()->value()],
+            );
 
-        self::assertSame([], $search->search($title, 'gl'));
-        self::assertSame(0, $byAuthor->countVisiblePublished($author->id()));
-        self::assertSame([], $byAuthor->findVisiblePublished($author->id(), 'gl', 20, 0));
-        $metrics = $engagement->forAuthor($author->id(), new DateTimeImmutable('-30 days'), new DateTimeImmutable());
-        self::assertSame(0, $metrics['summary']['published_recipes']);
-        self::assertSame(0, $metrics['summary']['impressions']);
+            self::assertSame([], $search->search($title, 'gl'));
+            self::assertSame(0, $byAuthor->countVisiblePublished($author->id()));
+            self::assertSame([], $byAuthor->findVisiblePublished($author->id(), 'gl', 20, 0));
+            $metrics = $engagement->forAuthor($author->id(), new DateTimeImmutable('-30 days'), new DateTimeImmutable());
+            self::assertSame(0, $metrics['summary']['published_recipes']);
+            self::assertSame(0, $metrics['summary']['impressions']);
+        });
+        self::assertSame(1, $byAuthor->countVisiblePublished($author->id()));
     }
 
     private function user(EntityManagerInterface $manager): UserRecord
