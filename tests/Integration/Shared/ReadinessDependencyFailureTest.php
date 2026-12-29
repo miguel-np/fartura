@@ -39,4 +39,25 @@ final class ReadinessDependencyFailureTest extends KernelTestCase
         self::assertSame(503, $response->getStatusCode());
         self::assertSame(['status' => 'unready', 'service' => 'fartura'], json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR));
     }
+    public function testReadinessRejectsPositivePingOnAnUnconnectedClient(): void
+    {
+        self::bootKernel();
+        $connection = self::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        // A disconnected client may return a non-false ping result on different extension releases.
+        $redis = new class extends Redis {
+            public function isConnected(): bool
+            {
+                return false;
+            }
+
+            public function ping($message = null): Redis|bool|string
+            {
+                return true;
+            }
+        };
+        $response = (new HealthController($connection, $redis, new NullLogger()))->ready();
+        self::assertSame(503, $response->getStatusCode());
+        self::assertSame(['status' => 'unready', 'service' => 'fartura'], json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR));
+    }
+
 }

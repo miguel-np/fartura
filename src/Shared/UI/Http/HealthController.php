@@ -39,7 +39,7 @@ final class HealthController
         }
 
         try {
-            if (false === $this->redis->ping()) {
+            if (!$this->redis->isConnected() || !in_array($this->redis->ping(), [true, 'PONG', '+PONG'], true)) {
                 throw new \RuntimeException('Redis ping failed.');
             }
         } catch (\Throwable $exception) {
