@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Review;
 
+use App\Recipe\Domain\Model\Recipe;
+use App\Recipe\Domain\Model\RecipeId;
+use App\Recipe\Domain\Model\RecipeIngredient;
+use App\Recipe\Domain\Model\RecipeStep;
+use App\Recipe\Domain\Model\RecipeVersion;
+use App\Recipe\Domain\Model\Slug;
+use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Review\Application\CommunityService;
 use App\Tests\Support\FunctionalWebTestCase;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
@@ -83,11 +90,14 @@ final class ModerationReportTest extends FunctionalWebTestCase
         $reviewId = Uuid::v7()->toRfc4122();
 
         $connection = static::getContainer()->get(Connection::class);
-        $connection->insert('recipe', [
-            'id' => $recipeId,
-            'slug' => 'moderation-test-' . bin2hex(random_bytes(4)),
-            'author_id' => $reporter->id(),
-        ]);
+        $version = RecipeVersion::draft(1, 'Receta para moderación');
+        $version->addIngredient(new RecipeIngredient('ingrediente', '1', 'ud', null, 1, false));
+        $version->addStep(new RecipeStep(1, 'Preparar y servir.'));
+        $recipe = Recipe::create(RecipeId::fromString($recipeId), Slug::fromString('moderation-test-' . bin2hex(random_bytes(4))), $reporter->id(), $version);
+        $recipes = static::getContainer()->get(RecipeRepository::class);
+        $recipes->save($recipe);
+        $recipe->publishVersion(1);
+        $recipes->publish($recipe, 1, 'es');
         $connection->insert('recipe_review', [
             'id' => $reviewId,
             'user_id' => $reporter->id(),

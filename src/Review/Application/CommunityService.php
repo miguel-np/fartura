@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Review\Application;
 
 use App\Review\Application\Query\CollectionReadRepository;
+use App\Review\Application\Query\RecipeReviewReadRepository;
 use App\Shared\Application\ModerationOverviewReader;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
@@ -34,6 +35,7 @@ final class CommunityService implements ModerationOverviewReader
     public function __construct(
         private readonly Connection $connection,
         private readonly CollectionReadRepository $collectionReads,
+        private readonly RecipeReviewReadRepository $reviewReads,
     ) {}
 
     public function isFavorite(string $userEmail, string $recipeId): bool
@@ -163,15 +165,7 @@ final class CommunityService implements ModerationOverviewReader
     /** @return list<array{id: string, rating: int, body: ?string, status: string, created_at: string}> */
     public function myReviewsForRecipe(string $userEmail, string $recipeId): array
     {
-        /** @var list<array{id: string, rating: int, body: ?string, status: string, created_at: string}> */
-        return $this->connection->fetchAllAssociative(
-            'SELECT rv.id, rv.rating, rv.body, rv.status, rv.created_at
-             FROM recipe_review rv
-             INNER JOIN recipe r ON r.id = rv.recipe_id AND r.deleted_at IS NULL
-             WHERE rv.user_id = :user AND rv.recipe_id = :recipe
-             ORDER BY rv.created_at DESC',
-            ['user' => $this->userId($userEmail), 'recipe' => $recipeId],
-        );
+        return $this->reviewReads->findForReviewer($this->userId($userEmail), $recipeId);
     }
 
     /**
@@ -321,61 +315,16 @@ final class CommunityService implements ModerationOverviewReader
         $this->connection->update('recipe_review', ['status' => $status], ['id' => $reviewId]);
     }
 
-    /**
-     * @return array{count: int, average: ?float}
-     */
+    /** @return array{count: int, average: ?float} */
     public function reviewSummary(string $recipeId): array
     {
-        $row = $this->connection->fetchAssociative(
-            "SELECT COUNT(*) AS count, AVG(rating) AS average
-             FROM recipe_review rv
-             INNER JOIN recipe r ON r.id = rv.recipe_id AND r.deleted_at IS NULL
-             WHERE rv.recipe_id = :recipe
-               AND rv.status IN ('published', 'approved')
-               AND NOT EXISTS (
-                   SELECT 1
-                   FROM content_moderation cm
-                   WHERE cm.target_type = 'review'
-                     AND cm.target_id = rv.id
-                     AND cm.visibility = 'hidden'
-               )",
-            ['recipe' => $recipeId],
-        );
-
-        if (false === $row) {
-            return ['count' => 0, 'average' => null];
-        }
-
-        return [
-            'count' => (int) ($row['count'] ?? 0),
-            'average' => null === ($row['average'] ?? null) ? null : round((float) $row['average'], 1),
-        ];
+        return $this->reviewReads->summary($recipeId);
     }
 
-    /**
-     * @return list<array{id: string, rating: int, body: ?string, created_at: string, author_name: ?string}>
-     */
+    /** @return list<array{id: string, rating: int, body: ?string, created_at: string, author_name: ?string}> */
     public function approvedReviewsForRecipe(string $recipeId): array
     {
-        /** @var list<array{id: string, rating: int, body: ?string, created_at: string, author_name: ?string}> */
-        return $this->connection->fetchAllAssociative(
-            "SELECT rv.id, rv.rating, rv.body, rv.created_at, u.public_display_name AS author_name
-             FROM recipe_review rv
-             INNER JOIN recipe r ON r.id = rv.recipe_id AND r.deleted_at IS NULL
-             INNER JOIN app_user u ON u.id = rv.user_id
-             WHERE rv.recipe_id = :recipe
-               AND rv.status IN ('published', 'approved')
-               AND NOT EXISTS (
-                   SELECT 1
-                   FROM content_moderation cm
-                   WHERE cm.target_type = 'review'
-                     AND cm.target_id = rv.id
-                     AND cm.visibility = 'hidden'
-               )
-             ORDER BY rv.created_at DESC
-             LIMIT 50",
-            ['recipe' => $recipeId],
-        );
+        return $this->reviewReads->findPublic($recipeId);
     }
 
     /** @return list<array{id: string, name: string, created_at: string, item_count: int}> */
