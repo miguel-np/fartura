@@ -236,6 +236,45 @@ final class AccountCredentialChangeTest extends FunctionalWebTestCase
         }
     }
 
+    public function testRejectedCredentialChangesLeaveAccountAndTokensIntactAndConsumeRateLimit(): void
+    {
+        $client = static::createClient();
+        $user = $this->createUser();
+        $other = $this->createUser();
+        $id = $user->id();
+        $oldEmail = $user->email();
+        $oldHash = $user->getPassword();
+        $version = $user->getSessionVersion();
+        $token = static::getContainer()->get(UserSecurityTokenService::class)->issue($user, UserSecurityTokenType::PasswordReset, new DateInterval('PT1H'));
+        $crawler = $this->loginAndOpenSecurity($client, $user);
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $passwordForm = 'form[action$="/contrasena"]';
+        $emailForm = 'form[action$="/correo"]';
+        $validPassword = ['current_password' => 'correct-password', 'new_password' => 'new-secure-password', 'new_password_confirmation' => 'new-secure-password'];
+        $cases = [
+            [$passwordForm, array_replace($validPassword, ['current_password' => 'wrong-password']), 'Comprueba tu contraseña actual'],
+            [$passwordForm, array_replace($validPassword, ['new_password' => 'short', 'new_password_confirmation' => 'short']), 'Usa una contraseña de al menos 12 caracteres'],
+            [$emailForm, ['current_password' => 'correct-password', 'new_email' => 'not-an-email'], 'Introduce una dirección de correo válida'],
+            [$emailForm, ['current_password' => 'correct-password', 'new_email' => $oldEmail], 'El nuevo correo debe ser distinto'],
+            [$emailForm, ['current_password' => 'correct-password', 'new_email' => $other->email()], 'Ese correo electrónico ya está en uso'],
+            [$passwordForm, $validPassword, 'Por seguridad, espera un momento'],
+        ];
+        foreach ($cases as [$selector, $fields, $message]) {
+            $client->submit($crawler->filter($selector)->form($fields));
+            self::assertResponseRedirects('/es/cuenta/seguridad', 303);
+            $crawler = $client->followRedirect();
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString($message, (string) $client->getResponse()->getContent());
+            self::assertSame($oldEmail, $connection->fetchOne('SELECT email FROM app_user WHERE id = :id', ['id' => $id]));
+            self::assertSame($oldHash, $connection->fetchOne('SELECT password_hash FROM app_user WHERE id = :id', ['id' => $id]));
+            self::assertSame($version, (int) $connection->fetchOne('SELECT session_version FROM app_user WHERE id = :id', ['id' => $id]));
+            self::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM user_security_token WHERE token_hash = :hash AND revoked_at IS NULL AND used_at IS NULL', ['hash' => hash('sha256', $token)]));
+        }
+        $client->request('POST', '/es/cuenta/seguridad/contrasena', $validPassword);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame($oldHash, $connection->fetchOne('SELECT password_hash FROM app_user WHERE id = :id', ['id' => $id]));
+    }
+
     private function createUser(): UserRecord
     {
         $manager = static::getContainer()->get(EntityManagerInterface::class);
