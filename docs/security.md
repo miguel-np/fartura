@@ -7,7 +7,7 @@ Fartura aplica defensa en profundidad, mínimo privilegio, validación server-si
 - Usuarios persistidos en PostgreSQL.
 - Email normalizado a minúsculas y único.
 - Password hashing mediante Symfony PasswordHasher.
-- Sesiones HTTP almacenadas en Redis con TTL y cookies HttpOnly/SameSite.
+- Sesiones HTTP almacenadas en Redis con TTL y cookies HttpOnly/SameSite. La revocación individual y la persistencia se coordinan atómicamente en Redis. El identificador revocado deja de ser válido; las escrituras tardías no restauran sesiones eliminadas o caducadas. La marca de revocación dura lo mismo que la sesión y un identificador nuevo sigue el flujo normal de autenticación.
 - Cada sesión autenticada queda vinculada a una versión por usuario; cambiar la contraseña, desactivar la cuenta o cambiar 2FA incrementa esa versión y revoca las sesiones existentes.
 - Login con CSRF.
 - Login throttling: máximo 5 intentos por ventana de 15 minutos.
