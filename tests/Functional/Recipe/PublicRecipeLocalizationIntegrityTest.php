@@ -14,6 +14,7 @@ use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Tests\Support\FunctionalWebTestCase;
+use App\Tests\Support\LegacyRecipeAssociationFixture;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Uuid;
@@ -23,6 +24,7 @@ final class PublicRecipeLocalizationIntegrityTest extends FunctionalWebTestCase
     public function testThePublicPageAndSitemapRejectLocalizationFromAnotherRecipeVersion(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
         $owner = $this->user();
         $recipe = $this->publish($owner, 'Receta original');
         $other = $this->publish($owner, 'Receta distinta');
@@ -31,16 +33,22 @@ final class PublicRecipeLocalizationIntegrityTest extends FunctionalWebTestCase
         $client->request('GET', '/gl/receitas/' . $slug);
         self::assertResponseIsSuccessful();
         $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
-        $connection->executeStatement(
-            "UPDATE recipe_localization SET version_id = (SELECT id FROM recipe_version WHERE recipe_id = :other AND status = 'published') WHERE recipe_id = :id AND locale = 'gl'",
-            ['id' => $recipe->id()->value(), 'other' => $other->id()->value()],
-        );
+        LegacyRecipeAssociationFixture::withLegacyLocalizationRelation($connection, function () use ($connection, $other, $recipe, $client, $slug): void {
+            $connection->executeStatement(
+                "UPDATE recipe_localization SET version_id = (SELECT id FROM recipe_version WHERE recipe_id = :other AND status = 'published') WHERE recipe_id = :id AND locale = 'gl'",
+                ['id' => $recipe->id()->value(), 'other' => $other->id()->value()],
+            );
 
+            $client->request('GET', '/gl/receitas/' . $slug);
+            self::assertResponseStatusCodeSame(404);
+            $client->request('GET', '/sitemap-gl-1.xml');
+            self::assertResponseIsSuccessful();
+            self::assertStringNotContainsString($slug, (string) $client->getResponse()->getContent());
+            self::assertSame($connection, static::getContainer()->get(EntityManagerInterface::class)->getConnection());
+            self::assertTrue($connection->isTransactionActive());
+        });
         $client->request('GET', '/gl/receitas/' . $slug);
-        self::assertResponseStatusCodeSame(404);
-        $client->request('GET', '/sitemap-gl-1.xml');
         self::assertResponseIsSuccessful();
-        self::assertStringNotContainsString($slug, (string) $client->getResponse()->getContent());
     }
 
     public function testAlternatesOnlyAdvertiseCurrentPublicTranslations(): void

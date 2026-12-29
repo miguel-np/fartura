@@ -34,4 +34,4 @@ Las URLs públicas canónicas y sus enlaces alternativos siguen siendo específi
 
 ## Integridad y lectura
 
-Las relaciones críticas con usuarios se refuerzan con claves foráneas en PostgreSQL. Las consultas de listados públicos deben usar proyecciones ligeras y paginadas; la reconstitución completa del agregado queda reservada a los casos de uso que la necesitan.
+Las relaciones críticas con usuarios se refuerzan con claves foráneas en PostgreSQL. Una clave foránea compuesta exige que la localización pertenezca a la misma receta que su versión y otra que una portada opcional pertenezca al autor de la receta. Eliminar una versión conserva el borrado en cascada de sus localizaciones; eliminar un medio retira únicamente la portada, sin modificar la autoría. La migración de estas restricciones aborta si detecta asociaciones incompatibles, sin corregirlas ni eliminarlas automáticamente. Las consultas de listados públicos deben usar proyecciones ligeras y paginadas; la reconstitución completa del agregado queda reservada a los casos de uso que la necesitan.
