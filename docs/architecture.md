@@ -24,6 +24,10 @@ El [inventario de módulos](../README.md#arquitectura) sigue la configuración d
 
 La emisión de un nuevo token de verificación o recuperación bloquea la cuenta activa y sustituye los tokens anteriores del mismo tipo en una única transacción. Si la identidad de la cuenta ha cambiado desde la solicitud, no se emite otro token. El consumo vuelve a comprobar la vigencia del token bajo el mismo orden de bloqueo (cuenta, luego token), compartido con el cierre de cuenta. Durante la recuperación de contraseña, el estado del segundo factor se obtiene de la cuenta actualizada y un código de recuperación se consume en la misma transacción que el cambio de contraseña.
 
+## Validación de sesiones
+
+El proveedor de usuarios vuelve a consultar la cuenta en PostgreSQL al recuperar una sesión autenticada. Las cuentas desactivadas, no verificadas o cuya versión de sesión ya no coincide se rechazan antes de ejecutar el controlador, incluso si su sesión Redis todavía existe. Se mantienen los controles de Symfony sobre identidad, contraseña y roles. La versión persistida no depende de la eliminación de la sesión en caché.
+
 ## Capas
 
 - Domain: invariantes y objetos de negocio.

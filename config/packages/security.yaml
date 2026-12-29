@@ -10,9 +10,7 @@ security:
 
   providers:
     users:
-      entity:
-        class: App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord
-        property: email
+      id: App\User\Infrastructure\Security\VersionedUserProvider
 
   firewalls:
     dev:
