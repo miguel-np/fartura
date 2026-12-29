@@ -26,7 +26,7 @@ Fartura aplica defensa en profundidad, mínimo privilegio, validación server-si
 - Mutaciones de comunidad protegidas con CSRF explícito y rate limiting.
 - Registro protegido con rate limiting por IP.
 - Acciones de comunidad y moderación sensibles se emiten al canal de auditoría estructurado.
-- 2FA TOTP obligatorio para cuentas administrativas, con secreto cifrado en reposo, códigos de recuperación de un solo uso y bloqueo del perímetro `/admin` hasta verificar el segundo factor.
+- 2FA TOTP obligatorio para cuentas administrativas, con secreto cifrado en reposo y códigos de recuperación de un solo uso. Una sesión autenticada que requiere configurar o verificar el segundo factor solo puede completar el reto correspondiente o cerrar sesión; las solicitudes a la API se rechazan con 403. La configuración administrativa y la ordinaria comparten comprobación de contraseña, CSRF y límite de intentos.
 
 ## Protección global contra abuso
 

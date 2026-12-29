@@ -128,7 +128,7 @@ final class ModerationReportTest extends FunctionalWebTestCase
         );
         self::assertResponseStatusCodeSame(403);
 
-        $client->loginUser($admin);
+        $this->loginVerifiedAdmin($client, $admin);
         $client->request('GET', '/');
         $token = $this->csrfToken($client, 'community_report_resolve');
 

@@ -13,6 +13,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\Target;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -35,6 +36,7 @@ final class TwoFactorController extends AbstractController
     ) {}
 
     #[Route(path: ['es' => '/es/cuenta/seguridad/2fa/configurar', 'gl' => '/gl/conta/seguridade/2fa/configurar'], name: 'account_2fa_setup', methods: ['GET', 'POST'])]
+    #[Route('/admin/2fa/setup', name: 'app_admin_2fa_setup', methods: ['GET', 'POST'])]
     public function setup(
         Request $request,
         #[CurrentUser]
@@ -42,19 +44,25 @@ final class TwoFactorController extends AbstractController
         TotpService $totp,
         TwoFactorSecretCipher $cipher,
     ): Response {
+        $adminRoute = 'app_admin_2fa_setup' === $request->attributes->get('_route');
+        if ($adminRoute) {
+            $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        }
         if ($user->isTwoFactorEnabled()) {
-            return $this->redirectToRoute('account_security');
+            return $this->redirectToRoute($adminRoute ? 'app_admin_2fa_verify' : 'account_security');
         }
 
+        $csrfId = $adminRoute ? '2fa_setup' : 'account_2fa_setup';
+        $setupSecretKey = $adminRoute ? '_fartura_2fa_setup_secret' : '_fartura_account_2fa_setup_secret';
         $session = $request->getSession();
-        $pending = $session->get('_fartura_account_2fa_setup_secret');
+        $pending = $session->get($setupSecretKey);
         if (!is_string($pending)) {
             $pending = $totp->generateSecret();
-            $session->set('_fartura_account_2fa_setup_secret', $pending);
+            $session->set($setupSecretKey, $pending);
         }
 
         if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('account_2fa_setup', (string) $request->request->get('_token'))) {
+            if (!$this->isCsrfTokenValid($csrfId, (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
 
@@ -64,7 +72,7 @@ final class TwoFactorController extends AbstractController
                     'secret' => $pending,
                     'provisioning_uri' => $totp->provisioningUri($pending, $user->email()),
                     'error' => 'two_factor.rate_limited',
-                    'csrf_token_id' => 'account_2fa_setup',
+                    'csrf_token_id' => $csrfId,
                 ], new Response('', Response::HTTP_TOO_MANY_REQUESTS));
             }
 
@@ -74,7 +82,7 @@ final class TwoFactorController extends AbstractController
                     'secret' => $pending,
                     'provisioning_uri' => $totp->provisioningUri($pending, $user->email()),
                     'error' => 'two_factor.password_invalid',
-                    'csrf_token_id' => 'account_2fa_setup',
+                    'csrf_token_id' => $csrfId,
                 ], new Response('', Response::HTTP_UNPROCESSABLE_ENTITY));
             }
 
@@ -83,7 +91,7 @@ final class TwoFactorController extends AbstractController
                     'secret' => $pending,
                     'provisioning_uri' => $totp->provisioningUri($pending, $user->email()),
                     'error' => 'two_factor.invalid',
-                    'csrf_token_id' => 'account_2fa_setup',
+                    'csrf_token_id' => $csrfId,
                 ], new Response('', Response::HTTP_UNPROCESSABLE_ENTITY));
             }
 
@@ -98,6 +106,7 @@ final class TwoFactorController extends AbstractController
 
             $revoked = $this->sessionRegistry->revokeAll($user->getUserId(), $session->getId());
             $session->remove('_fartura_account_2fa_setup_secret');
+            $session->remove('_fartura_2fa_setup_secret');
             $session->set('_fartura_2fa_verified', true);
             $session->set('_fartura_session_version', $user->getSessionVersion());
 
@@ -113,11 +122,12 @@ final class TwoFactorController extends AbstractController
             'secret' => $pending,
             'provisioning_uri' => $totp->provisioningUri($pending, $user->email()),
             'error' => null,
-            'csrf_token_id' => 'account_2fa_setup',
+            'csrf_token_id' => $csrfId,
         ]);
     }
 
     #[Route(path: ['es' => '/es/cuenta/seguridad/2fa/verificar', 'gl' => '/gl/conta/seguridade/2fa/verificar'], name: 'account_2fa_verify', methods: ['GET', 'POST'])]
+    #[Route('/admin/2fa/verify', name: 'app_admin_2fa_verify', methods: ['GET', 'POST'])]
     public function verify(
         Request $request,
         #[CurrentUser]
@@ -125,12 +135,17 @@ final class TwoFactorController extends AbstractController
         TotpService $totp,
         TwoFactorSecretCipher $cipher,
     ): Response {
+        $adminRoute = 'app_admin_2fa_verify' === $request->attributes->get('_route');
+        if ($adminRoute) {
+            $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        }
         if (!$user->isTwoFactorEnabled()) {
-            return $this->redirectToRoute('account_security');
+            return $this->redirectToRoute($adminRoute ? 'app_admin_2fa_setup' : 'account_security');
         }
 
+        $csrfId = $adminRoute ? '2fa_verify' : 'account_2fa_verify';
         if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('account_2fa_verify', (string) $request->request->get('_token'))) {
+            if (!$this->isCsrfTokenValid($csrfId, (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
 
@@ -138,7 +153,7 @@ final class TwoFactorController extends AbstractController
             if (!$limit->isAccepted()) {
                 return $this->render(
                     'security/2fa_verify.html.twig',
-                    ['error' => 'two_factor.rate_limited', 'csrf_token_id' => 'account_2fa_verify'],
+                    ['error' => 'two_factor.rate_limited', 'csrf_token_id' => $csrfId],
                     new Response('', Response::HTTP_TOO_MANY_REQUESTS),
                 );
             }
@@ -161,7 +176,7 @@ final class TwoFactorController extends AbstractController
 
                 return $this->render(
                     'security/2fa_verify.html.twig',
-                    ['error' => 'two_factor.invalid', 'csrf_token_id' => 'account_2fa_verify'],
+                    ['error' => 'two_factor.invalid', 'csrf_token_id' => $csrfId],
                     new Response('', Response::HTTP_UNPROCESSABLE_ENTITY),
                 );
             }
@@ -179,10 +194,10 @@ final class TwoFactorController extends AbstractController
                 'recovery_code' => $usedRecoveryCode,
             ]);
 
-            return $this->redirectToRoute('home');
+            return $adminRoute ? new RedirectResponse('/admin') : $this->redirectToRoute('home');
         }
 
-        return $this->render('security/2fa_verify.html.twig', ['error' => null, 'csrf_token_id' => 'account_2fa_verify']);
+        return $this->render('security/2fa_verify.html.twig', ['error' => null, 'csrf_token_id' => $csrfId]);
     }
 
     #[Route(path: ['es' => '/es/cuenta/seguridad/2fa/desactivar', 'gl' => '/gl/conta/seguridade/2fa/desactivar'], name: 'account_2fa_disable', methods: ['POST'])]

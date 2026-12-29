@@ -102,9 +102,10 @@ final class AbuseProtectionTest extends FunctionalWebTestCase
             ['ROLE_ADMIN'],
         );
 
-        $client->loginUser($user);
+        $this->loginVerifiedAdmin($client, $user);
 
-        for ($i = 0; $i < 30; ++$i) {
+        // The second-factor POST has already consumed one of the shared mutation slots.
+        for ($i = 0; $i < 29; ++$i) {
             $client->request(
                 'POST',
                 '/es/admin/opiniones/not-used/moderar',

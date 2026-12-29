@@ -17,7 +17,7 @@ final class AdminBackofficeUiTest extends FunctionalWebTestCase
     {
         $client = static::createClient();
         $admin = $this->createUser('admin-backoffice-' . bin2hex(random_bytes(4)) . '@example.test', ['ROLE_ADMIN']);
-        $client->loginUser($admin);
+        $this->loginVerifiedAdmin($client, $admin);
 
         $crawler = $client->request('GET', '/es/admin');
 
@@ -66,7 +66,7 @@ final class AdminBackofficeUiTest extends FunctionalWebTestCase
             'created_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
         ]);
 
-        $client->loginUser($admin);
+        $this->loginVerifiedAdmin($client, $admin);
         $crawler = $client->request('GET', '/es/admin/opiniones?q=filtro&rating=2');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.backoffice__table', 'Tarta de filtro');
