@@ -11,6 +11,7 @@ use App\Media\Infrastructure\Persistence\Doctrine\Entity\MediaAssetRecord;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
+use UnexpectedValueException;
 
 final readonly class DoctrineMediaAssetRepository implements MediaAssetRepository
 {
@@ -77,7 +78,13 @@ final readonly class DoctrineMediaAssetRepository implements MediaAssetRepositor
                 'limit' => ParameterType::INTEGER,
             ]);
 
-            return array_map(static fn(mixed $id): string => (string) $id, $ids);
+            return array_map(static function (mixed $id): string {
+                if (!is_string($id) || '' === $id) {
+                    throw new UnexpectedValueException('Invalid claimed media asset identifier.');
+                }
+
+                return $id;
+            }, $ids);
         });
     }
 

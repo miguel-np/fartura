@@ -2,7 +2,7 @@
 
 ## Alcance
 
-La subida escribe el original en almacenamiento de objetos, guarda `media_asset` y despacha `GenerateImageVariantsMessage`. El worker produce `thumb`, `medium` y `large` WebP y cambia el asset a `ready`; las excepciones llevan el asset a `failed`. El adaptador S3 compatible usa SHA-256 al subir y no establece ACL pública en la petición. Esto es distinto de demostrar que R2 está configurado de forma privada en producción.
+La subida escribe el original en almacenamiento de objetos, guarda `media_asset` y despacha `GenerateImageVariantsMessage`. El worker produce `thumb`, `medium` y `large` WebP y cambia el asset a `ready`; las excepciones llevan el asset a `failed`. El adaptador S3 compatible usa SHA-256 al subir y no establece ACL pública en la petición. La lectura acepta bytes o un flujo PSR-7 legible y devuelve sus bytes completos; una respuesta sin cuerpo válido o un fallo de lectura se trata como error, no como un objeto vacío. Esto es distinto de demostrar que R2 está configurado de forma privada en producción.
 
 La validación del bucket real sigue pendiente ([#92](https://github.com/miguel-np/fartura/issues/92)). La prueba unitaria del adaptador y el test funcional con storage local no acreditan acceso real a Cloudflare R2, permisos de producción ni que el worker de producción procese mensajes.
 
