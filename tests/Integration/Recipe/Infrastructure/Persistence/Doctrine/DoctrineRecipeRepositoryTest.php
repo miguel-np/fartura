@@ -208,6 +208,46 @@ final class DoctrineRecipeRepositoryTest extends KernelTestCase
         self::assertSame('Second publication', $connection->fetchOne('SELECT l.title FROM recipe_localization l JOIN recipe_version v ON v.id = l.version_id WHERE v.recipe_id = :id AND v.status = :status AND l.is_published', ['id' => $id->value(), 'status' => 'published']));
     }
 
+    public function testPublishingExistingRecipeDoesNotOverwriteAnIndependentlyUpdatedCover(): void
+    {
+        self::bootKernel();
+        $manager = self::getContainer()->get(EntityManagerInterface::class);
+        $owner = Uuid::v7()->toRfc4122();
+        $manager->persist(new UserRecord($owner, 'cover-race-' . $owner . '@example.test', 'placeholder'));
+        $manager->flush();
+        $connection = $manager->getConnection();
+        $covers = [Uuid::v7()->toRfc4122(), Uuid::v7()->toRfc4122()];
+        foreach ($covers as $cover) {
+            $connection->insert('media_asset', ['id' => $cover, 'uploader_id' => $owner, 'original_path' => 'synthetic/' . $cover, 'mime_type' => 'image/png', 'width' => 1, 'height' => 1, 'byte_size' => 1, 'status' => 'ready', 'variants' => '[]', 'created_at' => '2026-01-01 00:00:00', 'updated_at' => '2026-01-01 00:00:00']);
+        }
+        $recipes = self::getContainer()->get(RecipeRepository::class);
+        $id = RecipeId::fromString(Uuid::v7()->toRfc4122());
+        $draft = RecipeVersion::draft(1, 'Original draft');
+        $draft->addIngredient(new RecipeIngredient('ingredient', '1', 'unit', null, 1, false));
+        $draft->addStep(new RecipeStep(1, 'Prepare.'));
+        $recipe = Recipe::create($id, Slug::fromString('cover-race-' . $id->value()), $owner, $draft);
+        $recipe->attachCoverMedia($covers[0]);
+        $recipes->save($recipe);
+        $stale = $recipes->get($id);
+        self::assertNotNull($stale);
+        // Independent mutation committed after the stale aggregate was read.
+        $connection->update('recipe', ['cover_media_id' => $covers[1]], ['id' => $id->value()]);
+        $manager->clear();
+        $stale->publishVersion(1);
+        $recipes->publish($stale, 1, 'es');
+        self::assertSame($covers[1], $connection->fetchOne('SELECT cover_media_id::text FROM recipe WHERE id = :id', ['id' => $id->value()]));
+        self::assertSame('published', $connection->fetchOne('SELECT status FROM recipe_version WHERE recipe_id = :id', ['id' => $id->value()]));
+        self::assertFalse($recipes->updateCoverMedia($id, Uuid::v7()->toRfc4122(), $covers[0]));
+        $connection->update('media_asset', ['status' => 'pending'], ['id' => $covers[0]]);
+        self::assertFalse($recipes->updateCoverMedia($id, $owner, $covers[0]));
+        $connection->update('media_asset', ['status' => 'ready'], ['id' => $covers[0]]);
+        self::assertTrue($recipes->updateCoverMedia($id, $owner, $covers[0]));
+        self::assertSame($covers[0], $connection->fetchOne('SELECT cover_media_id::text FROM recipe WHERE id = :id', ['id' => $id->value()]));
+        self::assertTrue($recipes->updateCoverMedia($id, $owner, null));
+        self::assertNull($connection->fetchOne('SELECT cover_media_id FROM recipe WHERE id = :id', ['id' => $id->value()]));
+        self::assertSame('published', $connection->fetchOne('SELECT status FROM recipe_version WHERE recipe_id = :id', ['id' => $id->value()]));
+    }
+
     public function testPublishedVersionConstraintIsEnforcedByPostgres(): void
     {
         self::bootKernel();

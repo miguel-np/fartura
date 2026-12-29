@@ -19,6 +19,9 @@ interface RecipeRepository
 
     public function publish(Recipe $recipe, int $versionNumber, string $locale): void;
 
+    /** Change only the optional cover of an active recipe owned by the author. */
+    public function updateCoverMedia(RecipeId $id, string $authorId, ?string $mediaAssetId): bool;
+
     public function softDelete(RecipeId $id, string $authorId): bool;
 
     public function get(RecipeId $id): ?Recipe;

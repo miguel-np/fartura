@@ -56,7 +56,6 @@ final class DoctrineRecipeRepository implements RecipeRepository
                 $this->entityManager->persist($record);
             } else {
                 $record->changeSlug($recipe->slug()->value());
-                $record->changeCoverMedia($recipe->coverMediaId());
             }
 
             foreach ($recipe->versions() as $version) {
@@ -166,6 +165,34 @@ final class DoctrineRecipeRepository implements RecipeRepository
             }
             $this->save($recipe);
             $this->localizations->publish($recipe->id(), $versionNumber, $locale);
+        });
+    }
+
+    public function updateCoverMedia(RecipeId $id, string $authorId, ?string $mediaAssetId): bool
+    {
+        $connection = $this->entityManager->getConnection();
+
+        return $connection->transactional(function () use ($connection, $id, $authorId, $mediaAssetId): bool {
+            // Serialize with editorial writes and hold the referenced ready asset until commit.
+            if (false === $connection->fetchOne(
+                'SELECT id FROM recipe WHERE id = :id AND author_id = :author AND deleted_at IS NULL FOR UPDATE',
+                ['id' => $id->value(), 'author' => $authorId],
+            )) {
+                return false;
+            }
+            if (null !== $mediaAssetId && false === $connection->fetchOne(
+                "SELECT id FROM media_asset WHERE id = :asset AND uploader_id = :author AND status = 'ready' FOR SHARE",
+                ['asset' => $mediaAssetId, 'author' => $authorId],
+            )) {
+                return false;
+            }
+            $connection->update('recipe', ['cover_media_id' => $mediaAssetId], ['id' => $id->value()]);
+            $record = $this->entityManager->find(RecipeRecord::class, $id->value());
+            if ($record instanceof RecipeRecord) {
+                $this->entityManager->refresh($record);
+            }
+
+            return true;
         });
     }
 
