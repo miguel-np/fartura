@@ -48,6 +48,6 @@ El repositorio dispone de procedimientos de despliegue, recuperación, y observa
 - [Desarrollo y comandos](docs/development.md)
 - [Arquitectura y contratos HTTP](docs/architecture.md)
 - [Seguridad y privacidad](docs/security.md)
-- [CI/CD](docs/ci-cd.md) y [operaciones](docs/operations.md)
+- [Integración continua](docs/ci-cd.md) y [operaciones](docs/operations.md)
 - [Contribuir](CONTRIBUTING.md) y [reglas para agentes](AGENTS.md)
 - [Reporte responsable de vulnerabilidades](.github/SECURITY.md)

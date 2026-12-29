@@ -5,7 +5,7 @@
 - [Desarrollo local](development.md)
 - [Calidad y pruebas PHP](quality.md)
 - [Pruebas de navegador](frontend-testing.md)
-- [CI/CD](ci-cd.md)
+- [Integración continua](ci-cd.md)
 - [Contribuir](../CONTRIBUTING.md)
 - [Guía para agentes](../AGENTS.md)
 

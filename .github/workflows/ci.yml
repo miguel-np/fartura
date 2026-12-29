@@ -30,8 +30,8 @@ env:
   FARTURA_METRICS_TOKEN: ci-metrics-token
 
 jobs:
+  # Both native toolchain jobs already run actionlint and Gitleaks on full history.
   repository:
-    needs: hardened-tools
     name: Repository checks
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -39,23 +39,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          fetch-depth: 0
-
-      - name: Download toolchain for this exact CI attempt
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: hardened-tools-amd64-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/toolchain-transfer
-
-      - name: Verify native toolchain artifact before use
-        env:
-          TOOL_ARCH: amd64
-        run: |
-          python3 scripts/hardened_toolchain_artifact.py unpack "$RUNNER_TEMP/toolchain-transfer" \
-            "tools/hardened/approved/$TOOL_ARCH.sha256" "$TOOL_ARCH" \
-            --destination "$RUNNER_TEMP/verified-tools" --commit "$GITHUB_SHA" \
-            --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"
-          printf 'FARTURA_TOOLCHAIN_DIR=%s\n' "$RUNNER_TEMP/verified-tools" >> "$GITHUB_ENV"
 
       - name: Set up pinned ShellCheck
         run: |
@@ -66,16 +49,11 @@ jobs:
           printf '%s  %s\n' '28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754' "$archive" | sha256sum --check
           tar -xJf "$archive" -C "$RUNNER_TEMP" shellcheck-v0.12.0/shellcheck
 
-      - name: Validate GitHub Actions workflows
-        run: '"$FARTURA_TOOLCHAIN_DIR/actionlint" -shellcheck "$RUNNER_TEMP/shellcheck-v0.12.0/shellcheck"'
-
-      - name: Scan Git history for leaked secrets
-        run: '"$FARTURA_TOOLCHAIN_DIR/gitleaks" git --redact --no-banner "$GITHUB_WORKSPACE"'
-
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: '.node-version'
+          cache: npm
 
       - name: Set up pinned npm
         run: |
@@ -90,8 +68,12 @@ jobs:
         run: |
           npm run lint:js
           npm run lint:css
-          npm run test:ci-contracts
-          python3 -m unittest discover -s scripts -p 'test_*.py'
+
+      - name: Test JavaScript contracts
+        run: npm run test:ci-contracts
+
+      - name: Test CI and operations scripts
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
 
       - name: Audit locked Node dependencies
         run: npm audit --audit-level=low

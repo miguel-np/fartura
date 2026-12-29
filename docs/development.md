@@ -53,7 +53,6 @@ El `Makefile` de la raíz autodocumenta todos los comandos del proyecto (`make h
 - `make test`, `make test-unit`, `make test-integration`, `make test-functional`: suites de PHPUnit.
 - `make qa`: quality gate sin tests; `make ci`: ejecuta los controles de PHP y base de datos en local (CI añade los restantes).
 - `make console CMD="debug:router"`: acceso directo a `bin/console`.
-- `make deploy SHA=<commit-sha>` y `make rollback`: operaciones de release del VPS.
 
 ## Checks
 

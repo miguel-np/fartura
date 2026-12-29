@@ -2,7 +2,7 @@
 
 ## Estado actual
 
-La aplicación dispone de runtime compartido con Redis, Messenger sobre PostgreSQL y un procedimiento de despliegue por release para el VPS. La documentación distingue entre infraestructura preparada en código y validaciones que requieren un entorno productivo real.
+La aplicación dispone de runtime compartido con Redis, Messenger sobre PostgreSQL. La documentación distingue entre infraestructura preparada en código y validaciones que requieren un entorno productivo real.
 
 ## Runtime compartido
 
@@ -30,70 +30,7 @@ Las invariantes críticas de Recipe están reforzadas en PostgreSQL:
 
 La migración de autoría aborta de forma explícita si encuentra recetas heredadas sin usuario resoluble; no realiza conversiones silenciosas.
 
-## Despliegue del VPS
-
-### Prerrequisitos
-
-- Docker Engine en Linux AMD64 o ARM64, Python 3, curl, Git, flock y sha256sum. El host debe acceder a las fuentes fijadas, registros de imágenes y bases de vulnerabilidades. Compose y Trivy se preparan en el directorio privado del proyecto (`FARTURA_TOOLCHAIN_HOME`, por defecto `$ROOT/toolchains`), no se requiere un plugin global.
-- DNS de `FARTURA_DOMAIN` apuntando al VPS.
-- Firewall permitiendo solo los puertos 80/443 de la aplicación.
-- Clon del repositorio en `/opt/fartura/repository`.
-- Variables de producción en `/opt/fartura/.env`, fuera de Git.
-
-El fichero de producción debe incluir `APP_ENV=prod`, `APP_DEBUG=0`, `APP_SECRET`, credenciales de PostgreSQL/Redis, `DATABASE_URL`, `REDIS_URL`, `MESSENGER_TRANSPORT_DSN` y `FARTURA_DOMAIN`.
-
-El fichero `$ROOT/.env` debe ser legible solo por el usuario de despliegue: `chmod 600 /opt/fartura/.env`.
-
-### Gestión y rotación de credenciales
-
-- Los secretos viven únicamente en `/opt/fartura/.env`, fuera de Git.
-- El entrypoint de los contenedores aborta el arranque si `APP_ENV=prod` con un `APP_SECRET` vacío o uno de los valores de ejemplo conocidos. Genera un valor aleatorio y conserva su seguridad; el control no certifica la entropía de cualquier valor.
-- La imagen se construye con `APP_SECRET=build-only-secret` para `cache:clear`; el runtime lo sobrescribe siempre desde el `env_file`. No ejecutar nunca la imagen sin el entorno enlazado.
-- Los dumps de pre-release se crean con permisos `0600` (umask `077` en `deploy.sh`).
-- Rotación de credenciales:
-  1. Actualizar los valores en `/opt/fartura/.env`;
-  2. aplicar el cambio en el servicio correspondiente (p. ej. `ALTER USER` en PostgreSQL o `CONFIG SET requirepass` en Redis);
-  3. relanzar los servicios afectados mediante el procedimiento de release iniciado con el SHA actual, que verifica las imágenes antes de arrancarlas.
-- Antes de rotar `APP_SECRET`, coordina el drenaje y la recuperación del [correo cifrado en Messenger](messenger-idempotency.md#correo-transaccional-asíncrono). Planifica el efecto sobre los secretos TOTP y las sesiones, y la ventana de mantenimiento. No elimines una clave necesaria para recuperar datos cifrados.
-
-### Release
-
-Cada release se identifica por un commit SHA de `main`.
-
-```bash
-cd /opt/fartura/repository
-sha=SHA_COMPLETO_DEL_COMMIT_APROBADO
-sh ops/deploy.sh "$sha"
-```
-
-Sustituye el marcador por el SHA completo y confirma que el CI del commit está aprobado. El workflow de GitHub verifica este requisito automáticamente; la ejecución manual requiere la misma comprobación previa.
-
-El script:
-
-1. comprueba que el SHA pertenece a `main` y que incorpora las políticas de imágenes y herramientas verificadas;
-2. crea o reutiliza un worktree sin modificaciones de archivos versionados y enlaza el entorno externo;
-3. prepara y verifica el paquete privado de herramientas; construye la imagen de aplicación por SHA y las imágenes de Caddy 2.11.9, PostgreSQL 17.12 y Redis 7.4.12; descarga AWS CLI 2.44.9 por digest;
-4. audita las cinco imágenes con una base de vulnerabilidades reciente, bloqueando todas las severidades y comprobando la identidad de cada imagen;
-5. si existe una release previa, genera un dump del PostgreSQL ya en ejecución y comprueba su lectura con la imagen nueva antes de cambiar los servicios (no inicia una imagen anterior para obtener el dump);
-6. arranca PostgreSQL y Redis con las imágenes ya verificadas, conserva los volúmenes y ejecuta Doctrine migrations;
-7. arranca PHP-FPM, worker y Caddy sin descargar ni reconstruir imágenes y comprueba sus identidades;
-8. comprueba `/health/ready` y la portada pública;
-9. conserva siete dumps de pre-release y al menos las releases actual y anterior, sin forzar la eliminación de worktrees modificados.
-
-Los arranques y la recuperación se serializan mediante el bloqueo de release. Si existe un volumen PostgreSQL sin una release actual, el despliegue se detiene para evitar una inicialización sin copia previa.
-
-Estos dumps son snapshots de emergencia y no sustituyen el backup diario ni el restore drill descritos en docs/recovery.md.
-
-### Rollback
-
-```bash
-cd /opt/fartura/repository
-./ops/rollback.sh
-```
-
-El rollback cambia la release de aplicación, pero no revierte el esquema PostgreSQL. Solo es seguro cuando la release anterior sigue siendo compatible con el esquema actual y sus imágenes locales pasan de nuevo el control de vulnerabilidades. No se reconstruyen ni descargan imágenes en un rollback. Si una release anterior utiliza referencias previas a la política endurecida, se rechaza el rollback: la primera actualización endurecida exige disponer de una copia verificada y de un plan de recuperación. Si el arranque falla después del cambio de release, no se inicia automáticamente una versión antigua; se conserva el dump de pre-release y se sigue el procedimiento de recuperación. La recuperación de base de datos debe usar un backup/restore probado, no una reversión automática de migraciones.
-
-### Topología
+## Topología
 
 ```text
 Internet
@@ -109,7 +46,7 @@ Red interna de Docker
 
 Caddy termina HTTPS y reenvía los headers necesarios. Symfony confía únicamente en rangos privados de proxy.
 
-### Media
+## Media
 
 Consulta el [procedimiento de validación de imágenes](media-production-validation.md). El bucket R2 debe permanecer privado; una comprobación de salud correcta no demuestra el acceso al almacenamiento ni el procesamiento por el worker.
 
@@ -134,13 +71,11 @@ El pipeline sigue siendo asíncrono:
 Para esta primera versión, Fartura mantiene las credenciales de R2 exclusivamente servidor-servidor. Si posteriormente se necesita entrega directa al navegador, se podrá añadir acceso temporal mediante URLs firmadas sin cambiar el backend de almacenamiento.
 
 
-## CI/CD
+## Integración continua
 
-El workflow .github/workflows/ci.yml valida el artefacto productivo antes del release: build de Docker con composer.lock, migración desde el esquema anterior, escaneo de la imagen de aplicación y de las imágenes de servicio antes del arranque completo de PostgreSQL/Redis/PHP-FPM/worker/Caddy y smoke tests de readiness y portada.
+El workflow .github/workflows/ci.yml valida la imagen de aplicación en una pila aislada: build de Docker con composer.lock, migración desde el esquema anterior, escaneo de la imagen de aplicación y de las imágenes de servicio antes del arranque completo de PostgreSQL/Redis/PHP-FPM/worker/Caddy y smoke tests de readiness y portada.
 
-El workflow .github/workflows/deploy-production.yml solo acepta un commit de 40 caracteres que sea ancestro de main, con CI completo verificado para ese SHA, y ejecuta ops/deploy.sh contra el VPS mediante el entorno de GitHub production. La documentación detallada de secretos y flujo está en docs/ci-cd.md.
-
-El CI/CD no sustituye backups ni un restore drill; esas prácticas forman parte del runbook de recuperación y deben verificarse operativamente.
+El CI no sustituye backups ni un restore drill; esas prácticas forman parte del runbook de recuperación y deben verificarse operativamente.
 
 
 ## Observabilidad
