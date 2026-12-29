@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# The production CI job owns this disposable Compose project.
+test "${GITHUB_ACTIONS:-}" = true
+test "${COMPOSE_PROJECT_NAME:-}" = fartura-ci
+test "${COMPOSE_FILE:-}" = compose.prod.yaml:compose.ci.yaml
+compose=("$FARTURA_TOOLCHAIN_DIR/docker-compose")
+output="$RUNNER_TEMP/production-load"
+mkdir -p "$output"
+printf '%s\n' "$GITHUB_SHA" >"$output/commit.txt"
+
+"${compose[@]}" exec -T database psql -X -v ON_ERROR_STOP=1 -U fartura -d fartura < tests/load/production-fixture.sql >/dev/null
+endpoint=$("${compose[@]}" port web 80)
+[[ "$endpoint" =~ ^127\.0\.0\.1:[0-9]+$ ]]
+base_url="http://localhost:${endpoint##*:}"
+containers=()
+for service in app web worker database redis; do
+    container=$("${compose[@]}" ps --status running -q "$service")
+    test -n "$container"
+    containers+=("$container")
+done
+
+sample_stack() {
+    date -u '+%FT%TZ'
+    curl --noproxy '*' --fail --silent --show-error --max-time 5 \
+        --header "Authorization: Bearer $FARTURA_METRICS_TOKEN" "$base_url/metrics"
+    "${compose[@]}" exec -T database psql -X -At -U fartura -d fartura -c \
+        "SELECT 'pg_connections|' || count(*) FILTER (WHERE backend_type = 'client backend') || '|' || current_setting('max_connections') FROM pg_stat_activity"
+    "${compose[@]}" exec -T redis sh -c 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli INFO memory' \
+        | tr -d '\r' | awk -F: '$1 == "used_memory" || $1 == "maxmemory"'
+    docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}' "${containers[@]}"
+}
+
+sample_stack >>"$output/resources.txt"
+(
+    while sleep 15; do
+        sample_stack >>"$output/resources.txt" 2>>"$output/sampling-errors.txt" || true
+    done
+) &
+sampler_pid=$!
+trap 'kill "$sampler_pid" 2>/dev/null || true' EXIT
+
+hold_seconds=60
+if [[ "${GITHUB_EVENT_NAME:-}" == schedule || "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]; then
+    hold_seconds=300
+fi
+docker run --rm --network host --read-only --cap-drop ALL --security-opt no-new-privileges \
+    --user "$(id -u):$(id -g)" \
+    --volume "$PWD/tests/load:/tests:ro" --volume "$output:/results" \
+    --env "BASE_URL=$base_url" --env LOAD_TARGET_ENV=local \
+    --env LOAD_TEST_RECIPE_PATH=/es/recetas/carga-ci-1 \
+    --env LOAD_VUS=2 --env LOAD_THINK_SECONDS=6 --env "LOAD_HOLD_SECONDS=$hold_seconds" \
+    grafana/k6:2.4.0@sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e \
+    run --summary-export=/results/k6-summary.json /tests/public.js
+
+kill "$sampler_pid"
+wait "$sampler_pid" 2>/dev/null || true
+sample_stack >>"$output/resources.txt"
+
+# Exercise recovery after the baseline on the same isolated stack.
+if [[ "${GITHUB_EVENT_NAME:-}" == schedule || "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]; then
+    for service in redis database worker; do
+        "${compose[@]}" restart "$service"
+        curl --noproxy '*' --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 1 \
+            --max-time 5 "$base_url/health/ready" >/dev/null
+        "${compose[@]}" exec -T app php bin/console runtime:probe "$(openssl rand -hex 12)"
+        printf '%s %s\n' "$(date -u '+%FT%TZ')" "$service recovered" >>"$output/recovery.txt"
+    done
+fi

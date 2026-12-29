@@ -97,7 +97,7 @@ jobs:
 
       - name: Analyze shell scripts with ShellCheck
         run: |
-          "$RUNNER_TEMP/shellcheck-v0.12.0/shellcheck" ops/*.sh docker/*.sh tests/Ops/*.sh scripts/scan_hardened_images.sh scripts/build_hardened_tools.sh scripts/prove_hardened_tools.sh scripts/hardened_toolchain_location.sh scripts/resolve_hardened_tool.sh scripts/run_hardened_tool.sh scripts/install_hardened_tools.sh scripts/verify_hardened_tools_fresh.sh scripts/audit_go_locks.sh
+          "$RUNNER_TEMP/shellcheck-v0.12.0/shellcheck" ops/*.sh docker/*.sh tests/Ops/*.sh scripts/scan_hardened_images.sh scripts/build_hardened_tools.sh scripts/prove_hardened_tools.sh scripts/hardened_toolchain_location.sh scripts/resolve_hardened_tool.sh scripts/run_hardened_tool.sh scripts/install_hardened_tools.sh scripts/verify_hardened_tools_fresh.sh scripts/audit_go_locks.sh tests/load/run-ci.sh
 
       - name: Validate observability shell contracts
         run: |
@@ -535,6 +535,18 @@ jobs:
 
           probe_token="$(openssl rand -hex 12)"
           "$FARTURA_TOOLCHAIN_DIR/docker-compose" exec -T app php bin/console runtime:probe "$probe_token"
+
+      - name: Measure public routes on the isolated stack
+        run: bash tests/load/run-ci.sh
+
+      - name: Upload public load measurements
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: production-load
+          path: ${{ runner.temp }}/production-load/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Collect production diagnostics
         if: ${{ failure() }}

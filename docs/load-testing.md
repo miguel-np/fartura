@@ -21,7 +21,8 @@ Para desarrollo local, sustituye el slug por una receta publicada del entorno lo
 export BASE_URL=http://127.0.0.1:8000
 export LOAD_TARGET_ENV=local
 export LOAD_TEST_RECIPE_PATH='/es/recetas/<slug-publicado-de-prueba>'
-export LOAD_VUS=5
+export LOAD_VUS=2
+export LOAD_THINK_SECONDS=6
 k6 run --summary-export=load-public-summary.json tests/load/public.js
 ```
 
@@ -73,3 +74,11 @@ El resumen de k6 proporciona throughput, contadores de errores y latencias avg/m
 ## Preservación de calidad del descubrimiento
 
 La optimización del ranking no debe asumir que todas las versiones publicadas conservan ingredientes y pasos: los registros históricos o inconsistentes siguen siendo representables en PostgreSQL. Una prueba de integración verifica las señales de calidad reales. La comparación de consultas sobre 50.000 recetas sintéticas y 90.000 versiones (incluidos estados históricos, localizaciones y registros incompletos) descartó una simplificación que alteraba el conjunto de candidatos. Se mantiene la consulta de referencia porque las alternativas equivalentes no demostraron una mejora de rendimiento consistente y una de ellas degradaba el plan con memoria limitada. El índice de recuperación de medios se evalúa por separado.
+
+## Carga de CI sobre la imagen de producción
+
+El trabajo de producción de GitHub Actions carga 10.000 recetas sintéticas en su base descartable. Ejecuta las rutas públicas por Caddy y PHP-FPM con Redis, PostgreSQL y el worker de Messenger activos. Usa dos usuarios virtuales y una pausa de seis segundos por vuelta para respetar el límite de búsqueda desde una IP. Exige respuestas directas de las rutas y aplica los presupuestos p95 y p99 de la suite.
+
+El artefacto `production-load` guarda el resumen k6 y muestras fechadas de CPU y memoria, conexiones de PostgreSQL, memoria de Redis y profundidad de las colas. En las ejecuciones semanales y manuales se amplía la fase de carga a cinco minutos. Después se reinician Redis, PostgreSQL y el worker uno a uno en el entorno descartable. Tras cada reinicio se comprueba readiness y se envía un mensaje al worker cuyo resultado se lee desde Redis.
+
+En la suite pública se puede ajustar la pausa con `LOAD_THINK_SECONDS` y la duración de la fase de carga con `LOAD_HOLD_SECONDS`. La duración admite entre 60 y 1.800 segundos. Ajusta la pausa y el número de usuarios virtuales a las cuotas por IP del entorno. Evalúa el tráfico representativo y los fallos durante saturación por separado en staging.
