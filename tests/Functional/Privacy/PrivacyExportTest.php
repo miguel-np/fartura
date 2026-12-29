@@ -53,12 +53,12 @@ final class PrivacyExportTest extends FunctionalWebTestCase
         $reports = [];
         $mediaIds = [];
         foreach ([[$owner, $ownerRecipe, $otherRecipe], [$other, $otherRecipe, $ownerRecipe]] as [$user, $recipe, $favorited]) {
-            $email = $user->getUserIdentifier();
-            self::assertTrue($community->toggleFavorite($email, $favorited));
-            $id = $community->createCollection($email, 'Colección ' . $user->id());
-            $community->addRecipeToCollection($email, $id, $favorited);
+            $actorId = $user->getUserId();
+            self::assertTrue($community->toggleFavorite($actorId, $favorited));
+            $id = $community->createCollection($actorId, 'Colección ' . $user->id());
+            $community->addRecipeToCollection($actorId, $id, $favorited);
             $collections[$user->id()] = $id;
-            $reviews[$user->id()] = $community->addReview($email, $favorited, 4, 'Opinión propia de prueba.');
+            $reviews[$user->id()] = $community->addReview($actorId, $favorited, 4, 'Opinión propia de prueba.');
             $reports[$user->id()] = static::getContainer()->get(ModerationService::class)->createReport($user->id(), 'recipe', $favorited, 'other')['id'];
             $assetId = Uuid::v7()->toRfc4122();
             $mediaIds[$user->id()] = $assetId;
@@ -67,9 +67,9 @@ final class PrivacyExportTest extends FunctionalWebTestCase
 
         self::assertSame(9, $this->countExportQueries($owner->id()));
 
-        $emptyCollectionId = $community->createCollection($owner->email(), 'Colección vacía');
-        $secondCollectionId = $community->createCollection($owner->email(), 'Otra colección');
-        $community->addRecipeToCollection($owner->email(), $secondCollectionId, $ownerRecipe);
+        $emptyCollectionId = $community->createCollection($owner->getUserId(), 'Colección vacía');
+        $secondCollectionId = $community->createCollection($owner->getUserId(), 'Otra colección');
+        $community->addRecipeToCollection($owner->getUserId(), $secondCollectionId, $ownerRecipe);
 
         self::assertSame(9, $this->countExportQueries($owner->id()));
 

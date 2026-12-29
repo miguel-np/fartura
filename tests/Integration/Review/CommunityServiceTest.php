@@ -34,8 +34,8 @@ final class CommunityServiceTest extends KernelTestCase
 
         $community = self::getContainer()->get(CommunityService::class);
 
-        self::assertTrue($community->toggleFavorite($email, $recipeId));
-        self::assertFalse($community->toggleFavorite($email, $recipeId));
+        self::assertTrue($community->toggleFavorite($userId, $recipeId));
+        self::assertFalse($community->toggleFavorite($userId, $recipeId));
         self::assertSame(
             0,
             (int) $connection->fetchOne(

@@ -17,7 +17,6 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -33,7 +32,7 @@ final class CommunityUiController extends AbstractController
     ) {}
 
     #[Route(path: ['es' => '/es/recetas/{recipeId}/favorito', 'gl' => '/gl/receitas/{recipeId}/favorito'], name: 'community_favorite_button', methods: ['GET'])]
-    public function favoriteButton(string $recipeId, Request $request, #[CurrentUser] ?UserInterface $user): Response
+    public function favoriteButton(string $recipeId, Request $request, #[CurrentUser] ?IdentifiableUserInterface $user): Response
     {
         if (!$this->recipeReadAccess->canRead($recipeId)) {
             throw $this->createNotFoundException();
@@ -42,7 +41,7 @@ final class CommunityUiController extends AbstractController
         return $this->render('community/_favorite_button.html.twig', [
             'recipe_id' => $recipeId,
             'return' => $this->safeReturnUrl($request->query->get('return')),
-            'is_favorite' => null !== $user && $this->community->isFavorite($user->getUserIdentifier(), $recipeId),
+            'is_favorite' => null !== $user && $this->community->isFavorite($user->getUserId(), $recipeId),
         ]);
     }
 
@@ -54,7 +53,7 @@ final class CommunityUiController extends AbstractController
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
 
-        $added = $this->community->toggleFavorite($user->getUserIdentifier(), $recipeId);
+        $added = $this->community->toggleFavorite($user->getUserId(), $recipeId);
 
         $session = $request->getSession();
         if (!$session->isStarted()) {
@@ -83,14 +82,14 @@ final class CommunityUiController extends AbstractController
     }
 
     #[Route(path: ['es' => '/es/recetas/{recipeId}/opiniones', 'gl' => '/gl/receitas/{recipeId}/opinions'], name: 'community_reviews', methods: ['GET'])]
-    public function reviews(string $recipeId, Request $request, #[CurrentUser] ?UserInterface $user): Response
+    public function reviews(string $recipeId, Request $request, #[CurrentUser] ?IdentifiableUserInterface $user): Response
     {
         if (!$this->recipeReadAccess->canRead($recipeId)) {
             throw $this->createNotFoundException();
         }
 
         $myReviews = null !== $user
-            ? $this->community->myReviewsForRecipe($user->getUserIdentifier(), $recipeId)
+            ? $this->community->myReviewsForRecipe($user->getUserId(), $recipeId)
             : [];
         $myReviewIds = [];
         foreach ($myReviews as $myReview) {
@@ -109,14 +108,14 @@ final class CommunityUiController extends AbstractController
             'return' => $this->safeReturnUrl($request->query->get('return')),
             'reviews' => $reviews,
             'review_summary' => $this->community->reviewSummary($recipeId),
-            'is_recipe_owner' => null !== $user && $this->community->isRecipeOwner($user->getUserIdentifier(), $recipeId),
+            'is_recipe_owner' => null !== $user && $this->community->isRecipeOwner($user->getUserId(), $recipeId),
             'my_reviews' => $myReviews,
         ]);
     }
 
     #[Route(path: ['es' => '/es/recetas/{recipeId}/opiniones', 'gl' => '/gl/receitas/{recipeId}/opinions'], name: 'community_review_create', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
-    public function addReview(string $recipeId, Request $request, #[CurrentUser] UserInterface $user): Response
+    public function addReview(string $recipeId, Request $request, #[CurrentUser] IdentifiableUserInterface $user): Response
     {
         if (!$this->isCsrfTokenValid('review_' . $recipeId, (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
@@ -133,7 +132,7 @@ final class CommunityUiController extends AbstractController
 
         try {
             $this->community->addReview(
-                $user->getUserIdentifier(),
+                $user->getUserId(),
                 $recipeId,
                 $rating,
                 $body,
@@ -151,14 +150,14 @@ final class CommunityUiController extends AbstractController
 
     #[Route(path: ['es' => '/es/recetas/{recipeId}/opiniones/{reviewId}/rechazar', 'gl' => '/gl/receitas/{recipeId}/opinions/{reviewId}/rexeitar'], name: 'community_review_reject', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
-    public function rejectReview(string $recipeId, string $reviewId, Request $request, #[CurrentUser] UserInterface $user): Response
+    public function rejectReview(string $recipeId, string $reviewId, Request $request, #[CurrentUser] IdentifiableUserInterface $user): Response
     {
         if (!$this->isCsrfTokenValid('review_reject_' . $reviewId, (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
 
         try {
-            $this->community->rejectReviewAsRecipeOwner($user->getUserIdentifier(), $recipeId, $reviewId);
+            $this->community->rejectReviewAsRecipeOwner($user->getUserId(), $recipeId, $reviewId);
             $this->addFlash('success', 'community.review_rejected');
         } catch (InvalidArgumentException) {
             $this->addFlash('error', 'community.review_reject_forbidden');
@@ -169,7 +168,7 @@ final class CommunityUiController extends AbstractController
 
     #[Route(path: ['es' => '/es/recetas/{recipeId}/opiniones/{reviewId}/editar', 'gl' => '/gl/receitas/{recipeId}/opinions/{reviewId}/editar'], name: 'community_review_edit', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
-    public function editReview(string $recipeId, string $reviewId, Request $request, #[CurrentUser] UserInterface $user): Response
+    public function editReview(string $recipeId, string $reviewId, Request $request, #[CurrentUser] IdentifiableUserInterface $user): Response
     {
         if (!$this->isCsrfTokenValid('review_edit_' . $reviewId, (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
@@ -186,7 +185,7 @@ final class CommunityUiController extends AbstractController
 
         try {
             $this->community->updateReview(
-                $user->getUserIdentifier(),
+                $user->getUserId(),
                 $reviewId,
                 $recipeId,
                 $rating,
@@ -205,14 +204,14 @@ final class CommunityUiController extends AbstractController
 
     #[Route(path: ['es' => '/es/recetas/{recipeId}/opiniones/{reviewId}/eliminar', 'gl' => '/gl/receitas/{recipeId}/opinions/{reviewId}/eliminar'], name: 'community_review_delete', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
-    public function deleteReview(string $recipeId, string $reviewId, Request $request, #[CurrentUser] UserInterface $user): Response
+    public function deleteReview(string $recipeId, string $reviewId, Request $request, #[CurrentUser] IdentifiableUserInterface $user): Response
     {
         if (!$this->isCsrfTokenValid('review_delete_' . $reviewId, (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
 
         try {
-            $this->community->deleteReview($user->getUserIdentifier(), $reviewId, $recipeId);
+            $this->community->deleteReview($user->getUserId(), $reviewId, $recipeId);
         } catch (InvalidArgumentException) {
             $this->addFlash('error', 'community.review_delete_failed');
         }
@@ -251,14 +250,14 @@ final class CommunityUiController extends AbstractController
 
     #[Route(path: ['es' => '/es/favoritos', 'gl' => '/gl/favoritos'], name: 'community_favorites', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
-    public function favorites(Request $request, #[CurrentUser] UserInterface $user): Response
+    public function favorites(Request $request, #[CurrentUser] IdentifiableUserInterface $user): Response
     {
         $query = trim((string) $request->query->get('q', ''));
-        $summary = $this->personalSpace->summary($user->getUserIdentifier());
+        $summary = $this->personalSpace->summary($user->getUserId());
 
         return $this->render('community/favorites.html.twig', [
-            'favorites' => $this->community->listFavoriteRecipes($user->getUserIdentifier(), $request->getLocale(), $query),
-            'collections' => $this->community->listCollectionsForRecipeManager($user->getUserIdentifier()),
+            'favorites' => $this->community->listFavoriteRecipes($user->getUserId(), $request->getLocale(), $query),
+            'collections' => $this->community->listCollectionsForRecipeManager($user->getUserId()),
             'query' => $query,
             'favorite_total' => $summary['favorites'],
         ]);
@@ -266,9 +265,9 @@ final class CommunityUiController extends AbstractController
 
     #[Route(path: ['es' => '/es/colecciones', 'gl' => '/gl/coleccions'], name: 'community_collections', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
-    public function collections(#[CurrentUser] UserInterface $user): Response
+    public function collections(#[CurrentUser] IdentifiableUserInterface $user): Response
     {
-        $collections = $this->community->listCollections($user->getUserIdentifier());
+        $collections = $this->community->listCollections($user->getUserId());
         $totalCollectionItems = array_sum(array_map(
             static fn(array $collection): int => (int) $collection['item_count'],
             $collections,
@@ -282,14 +281,14 @@ final class CommunityUiController extends AbstractController
 
     #[Route(path: ['es' => '/es/colecciones', 'gl' => '/gl/coleccions'], name: 'community_collection_create', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
-    public function createCollection(Request $request, #[CurrentUser] UserInterface $user): Response
+    public function createCollection(Request $request, #[CurrentUser] IdentifiableUserInterface $user): Response
     {
         if (!$this->isCsrfTokenValid('collection', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
 
         try {
-            $this->community->createCollection($user->getUserIdentifier(), (string) $request->request->get('name'));
+            $this->community->createCollection($user->getUserId(), (string) $request->request->get('name'));
         } catch (InvalidArgumentException) {
             $this->addFlash('error', 'community.collection_name_invalid');
 
@@ -303,9 +302,9 @@ final class CommunityUiController extends AbstractController
 
     #[Route(path: ['es' => '/es/colecciones/{collectionId}', 'gl' => '/gl/coleccions/{collectionId}'], name: 'community_collection_show', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
-    public function collectionShow(string $collectionId, Request $request, #[CurrentUser] UserInterface $user): Response
+    public function collectionShow(string $collectionId, Request $request, #[CurrentUser] IdentifiableUserInterface $user): Response
     {
-        $collection = $this->community->getCollectionForUser($user->getUserIdentifier(), $collectionId, $request->getLocale());
+        $collection = $this->community->getCollectionForUser($user->getUserId(), $collectionId, $request->getLocale());
         if (null === $collection) {
             throw $this->createNotFoundException();
         }
@@ -317,7 +316,7 @@ final class CommunityUiController extends AbstractController
 
     #[Route(path: ['es' => '/es/colecciones/recetas', 'gl' => '/gl/coleccions/receitas'], name: 'community_collection_add', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
-    public function collectionAdd(Request $request, #[CurrentUser] UserInterface $user): Response
+    public function collectionAdd(Request $request, #[CurrentUser] IdentifiableUserInterface $user): Response
     {
         try {
             $collectionId = (string) $request->request->get('collection_id');
@@ -325,7 +324,7 @@ final class CommunityUiController extends AbstractController
                 throw $this->createAccessDeniedException('Invalid CSRF token.');
             }
             $this->community->addRecipeToCollection(
-                $user->getUserIdentifier(),
+                $user->getUserId(),
                 $collectionId,
                 (string) $request->request->get('recipe_id'),
             );
@@ -339,7 +338,7 @@ final class CommunityUiController extends AbstractController
 
     #[Route(path: ['es' => '/es/colecciones/{collectionId}/recetas', 'gl' => '/gl/coleccions/{collectionId}/receitas'], name: 'community_collection_remove', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
-    public function collectionRemove(string $collectionId, Request $request, #[CurrentUser] UserInterface $user): Response
+    public function collectionRemove(string $collectionId, Request $request, #[CurrentUser] IdentifiableUserInterface $user): Response
     {
         if (!$this->isCsrfTokenValid('collection_item_' . $collectionId, (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
@@ -347,7 +346,7 @@ final class CommunityUiController extends AbstractController
 
         try {
             $this->community->removeRecipeFromCollection(
-                $user->getUserIdentifier(),
+                $user->getUserId(),
                 $collectionId,
                 (string) $request->request->get('recipe_id'),
             );
@@ -360,10 +359,10 @@ final class CommunityUiController extends AbstractController
 
     #[Route(path: ['es' => '/es/perfil/opiniones', 'gl' => '/gl/perfil/opinions'], name: 'profile_reviews', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
-    public function profileReviews(Request $request, #[CurrentUser] UserInterface $user): Response
+    public function profileReviews(Request $request, #[CurrentUser] IdentifiableUserInterface $user): Response
     {
         return $this->render('profile/reviews.html.twig', [
-            'reviews' => $this->community->listUserReviews($user->getUserIdentifier(), $request->getLocale()),
+            'reviews' => $this->community->listUserReviews($user->getUserId(), $request->getLocale()),
         ]);
     }
 

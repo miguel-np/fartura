@@ -7,11 +7,11 @@ namespace App\Recipe\UI\Http;
 use App\Recipe\Application\Query\HomeDiscoveryQuery;
 use App\Recipe\Application\ReadModel\HomeDiscovery;
 use App\Shared\Application\PersonalSpaceService;
+use App\Shared\Security\IdentifiableUserInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\User\UserInterface;
 
 final class HomeController extends AbstractController
 {
@@ -36,7 +36,7 @@ final class HomeController extends AbstractController
     private function favoriteIds(HomeDiscovery $home): array
     {
         $user = $this->getUser();
-        if (!$user instanceof UserInterface) {
+        if (!$user instanceof IdentifiableUserInterface) {
             return [];
         }
 
@@ -46,7 +46,7 @@ final class HomeController extends AbstractController
         }
 
         return $this->personalSpace->favoriteRecipeIds(
-            $user->getUserIdentifier(),
+            $user->getUserId(),
             array_values(array_unique($recipeIds)),
         );
     }

@@ -7,10 +7,10 @@ namespace App\Review\Application;
 use App\Review\Application\Query\CollectionReadRepository;
 use App\Review\Application\Query\FavoriteRecipeReadRepository;
 use App\Review\Application\Query\RecipeReviewReadRepository;
+use App\Shared\Security\ActiveAccountIdentity;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
-use RuntimeException;
 use Symfony\Component\Uid\Uuid;
 
 final class CommunityService
@@ -20,19 +20,20 @@ final class CommunityService
         private readonly CollectionReadRepository $collectionReads,
         private readonly FavoriteRecipeReadRepository $favoriteReads,
         private readonly RecipeReviewReadRepository $reviewReads,
+        private readonly ActiveAccountIdentity $accounts,
     ) {}
 
-    public function isFavorite(string $userEmail, string $recipeId): bool
+    public function isFavorite(string $actorId, string $recipeId): bool
     {
         return false !== $this->connection->fetchOne(
             'SELECT 1 FROM recipe_favorite WHERE user_id = :user AND recipe_id = :recipe',
-            ['user' => $this->userId($userEmail), 'recipe' => $recipeId],
+            ['user' => $this->accounts->requireActive($actorId), 'recipe' => $recipeId],
         );
     }
 
-    public function toggleFavorite(string $userEmail, string $recipeId): bool
+    public function toggleFavorite(string $actorId, string $recipeId): bool
     {
-        $userId = $this->userId($userEmail);
+        $userId = $this->accounts->requireActive($actorId);
         $inserted = $this->connection->executeStatement(
             'INSERT INTO recipe_favorite (user_id, recipe_id, created_at)
              VALUES (:user, :recipe, CURRENT_TIMESTAMP)
@@ -52,7 +53,7 @@ final class CommunityService
         return false;
     }
 
-    public function createCollection(string $userEmail, string $name): string
+    public function createCollection(string $actorId, string $name): string
     {
         $name = trim($name);
         if ('' === $name || mb_strlen($name) > 120) {
@@ -62,7 +63,7 @@ final class CommunityService
         $id = Uuid::v7()->toRfc4122();
         $this->connection->insert('recipe_collection', [
             'id' => $id,
-            'user_id' => $this->userId($userEmail),
+            'user_id' => $this->accounts->requireActive($actorId),
             'name' => $name,
             'created_at' => (new DateTimeImmutable())->format('Y-m-d H:i:s'),
         ]);
@@ -70,7 +71,7 @@ final class CommunityService
         return $id;
     }
 
-    public function addRecipeToCollection(string $userEmail, string $collectionId, string $recipeId): void
+    public function addRecipeToCollection(string $actorId, string $collectionId, string $recipeId): void
     {
         $updated = $this->connection->executeStatement(
             'INSERT INTO recipe_collection_item (collection_id, recipe_id, created_at)
@@ -81,14 +82,14 @@ final class CommunityService
             [
                 'collection' => $collectionId,
                 'recipe' => $recipeId,
-                'user' => $this->userId($userEmail),
+                'user' => $this->accounts->requireActive($actorId),
             ],
         );
 
         if (1 !== $updated) {
             $exists = $this->connection->fetchOne(
                 'SELECT 1 FROM recipe_collection WHERE id = :collection AND user_id = :user',
-                ['collection' => $collectionId, 'user' => $this->userId($userEmail)],
+                ['collection' => $collectionId, 'user' => $this->accounts->requireActive($actorId)],
             );
             if (false === $exists) {
                 throw new InvalidArgumentException('Collection not found or not owned by the current user.');
@@ -96,7 +97,7 @@ final class CommunityService
         }
     }
 
-    public function removeRecipeFromCollection(string $userEmail, string $collectionId, string $recipeId): void
+    public function removeRecipeFromCollection(string $actorId, string $collectionId, string $recipeId): void
     {
         $deleted = $this->connection->executeStatement(
             'DELETE FROM recipe_collection_item
@@ -109,7 +110,7 @@ final class CommunityService
             [
                 'collection' => $collectionId,
                 'recipe' => $recipeId,
-                'user' => $this->userId($userEmail),
+                'user' => $this->accounts->requireActive($actorId),
             ],
         );
 
@@ -118,7 +119,7 @@ final class CommunityService
         }
     }
 
-    public function addReview(string $userEmail, string $recipeId, int $rating, ?string $body): string
+    public function addReview(string $actorId, string $recipeId, int $rating, ?string $body): string
     {
         if ($rating < 1 || $rating > 5) {
             throw new InvalidArgumentException('Rating must be between 1 and 5.');
@@ -135,7 +136,7 @@ final class CommunityService
         $id = Uuid::v7()->toRfc4122();
         $this->connection->insert('recipe_review', [
             'id' => $id,
-            'user_id' => $this->userId($userEmail),
+            'user_id' => $this->accounts->requireActive($actorId),
             'recipe_id' => $recipeId,
             'rating' => $rating,
             'body' => $body,
@@ -147,18 +148,18 @@ final class CommunityService
     }
 
     /** @return list<array{id: string, rating: int, body: ?string, status: string, created_at: string}> */
-    public function myReviewsForRecipe(string $userEmail, string $recipeId): array
+    public function myReviewsForRecipe(string $actorId, string $recipeId): array
     {
-        return $this->reviewReads->findForReviewer($this->userId($userEmail), $recipeId);
+        return $this->reviewReads->findForReviewer($this->accounts->requireActive($actorId), $recipeId);
     }
 
     /** @return list<array{id: string, recipe_id: string, slug: string, title: string, content_locale: string, rating: int, body: ?string, status: string, created_at: string}> */
-    public function listUserReviews(string $userEmail, string $locale): array
+    public function listUserReviews(string $actorId, string $locale): array
     {
-        return $this->reviewReads->listForReviewer($this->userId($userEmail), $locale);
+        return $this->reviewReads->listForReviewer($this->accounts->requireActive($actorId), $locale);
     }
 
-    public function updateReview(string $userEmail, string $reviewId, string $recipeId, int $rating, ?string $body): void
+    public function updateReview(string $actorId, string $reviewId, string $recipeId, int $rating, ?string $body): void
     {
         if ($rating < 1 || $rating > 5) {
             throw new InvalidArgumentException('Rating must be between 1 and 5.');
@@ -183,7 +184,7 @@ final class CommunityService
                 'body' => $body,
                 'id' => $reviewId,
                 'recipe' => $recipeId,
-                'user' => $this->userId($userEmail),
+                'user' => $this->accounts->requireActive($actorId),
             ],
         );
 
@@ -192,14 +193,14 @@ final class CommunityService
         }
     }
 
-    public function deleteReview(string $userEmail, string $reviewId, string $recipeId): void
+    public function deleteReview(string $actorId, string $reviewId, string $recipeId): void
     {
         $deleted = $this->connection->executeStatement(
             'DELETE FROM recipe_review WHERE id = :id AND recipe_id = :recipe AND user_id = :user',
             [
                 'id' => $reviewId,
                 'recipe' => $recipeId,
-                'user' => $this->userId($userEmail),
+                'user' => $this->accounts->requireActive($actorId),
             ],
         );
 
@@ -208,15 +209,15 @@ final class CommunityService
         }
     }
 
-    public function isRecipeOwner(string $userEmail, string $recipeId): bool
+    public function isRecipeOwner(string $actorId, string $recipeId): bool
     {
         return false !== $this->connection->fetchOne(
             'SELECT 1 FROM recipe WHERE id = :recipe AND author_id = :owner',
-            ['recipe' => $recipeId, 'owner' => $this->userId($userEmail)],
+            ['recipe' => $recipeId, 'owner' => $this->accounts->requireActive($actorId)],
         );
     }
 
-    public function rejectReviewAsRecipeOwner(string $ownerEmail, string $recipeId, string $reviewId): void
+    public function rejectReviewAsRecipeOwner(string $actorId, string $recipeId, string $reviewId): void
     {
         $updated = $this->connection->executeStatement(
             "UPDATE recipe_review rv
@@ -233,7 +234,7 @@ final class CommunityService
             [
                 'review' => $reviewId,
                 'recipe' => $recipeId,
-                'owner' => $this->userId($ownerEmail),
+                'owner' => $this->accounts->requireActive($actorId),
             ],
         );
 
@@ -255,36 +256,27 @@ final class CommunityService
     }
 
     /** @return list<array{id: string, name: string, created_at: string, item_count: int}> */
-    public function listCollections(string $userEmail): array
+    public function listCollections(string $actorId): array
     {
-        return $this->collectionReads->listForOwner($this->userId($userEmail));
+        return $this->collectionReads->listForOwner($this->accounts->requireActive($actorId));
     }
 
     /** @return array{id: string, name: string, created_at: string, items: list<array{recipe_id: string, slug: string, title: string, content_locale: string}>}|null */
-    public function getCollectionForUser(string $userEmail, string $collectionId, string $locale): ?array
+    public function getCollectionForUser(string $actorId, string $collectionId, string $locale): ?array
     {
-        return $this->collectionReads->findForOwner($this->userId($userEmail), $collectionId, $locale);
+        return $this->collectionReads->findForOwner($this->accounts->requireActive($actorId), $collectionId, $locale);
     }
 
     /** @return list<array{id: string, name: string, created_at: string, item_count: int}> */
-    public function listCollectionsForRecipeManager(string $userEmail): array
+    public function listCollectionsForRecipeManager(string $actorId): array
     {
-        return $this->listCollections($userEmail);
+        return $this->listCollections($actorId);
     }
 
     /** @return list<array{recipe_id: string, slug: string, title: string, content_locale: string}> */
-    public function listFavoriteRecipes(string $userEmail, string $locale, string $query = ''): array
+    public function listFavoriteRecipes(string $actorId, string $locale, string $query = ''): array
     {
-        return $this->favoriteReads->listForOwner($this->userId($userEmail), $locale, $query);
+        return $this->favoriteReads->listForOwner($this->accounts->requireActive($actorId), $locale, $query);
     }
 
-    private function userId(string $email): string
-    {
-        $id = $this->connection->fetchOne('SELECT id FROM app_user WHERE email = :email', ['email' => $email]);
-        if (!is_string($id) || '' === $id) {
-            throw new RuntimeException('Authenticated user record was not found.');
-        }
-
-        return $id;
-    }
 }
