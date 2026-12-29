@@ -61,10 +61,14 @@ sample_stack >>"$output/resources.txt"
 # Exercise recovery after the baseline on the same isolated stack.
 if [[ "${GITHUB_EVENT_NAME:-}" == schedule || "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]; then
     for service in redis database worker; do
+        started=$SECONDS
         "${compose[@]}" restart "$service"
         curl --noproxy '*' --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 1 \
             --max-time 5 "$base_url/health/ready" >/dev/null
-        "${compose[@]}" exec -T app php bin/console runtime:probe "$(openssl rand -hex 12)"
-        printf '%s %s\n' "$(date -u '+%FT%TZ')" "$service recovered" >>"$output/recovery.txt"
+        if ! "${compose[@]}" exec -T app php bin/console runtime:probe "$(openssl rand -hex 12)"; then
+            "${compose[@]}" logs --no-color --tail 60 worker "$service"
+            exit 1
+        fi
+        printf '%s %s recovered in %ss\n' "$(date -u '+%FT%TZ')" "$service" "$((SECONDS - started))" | tee -a "$output/recovery.txt"
     done
 fi
