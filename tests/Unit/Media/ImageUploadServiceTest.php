@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Media;
 use App\Media\Application\ImageUploadService;
 use App\Media\Application\Port\MediaAssetRepository;
 use App\Media\Application\Port\ObjectStorage;
+use App\Shared\Security\AccountActivityLock;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -42,7 +43,7 @@ final class ImageUploadServiceTest extends TestCase
             ->with(self::isInstanceOf(\App\Media\Application\GenerateImageVariantsMessage::class))
             ->willReturn(new Envelope(new \App\Media\Application\GenerateImageVariantsMessage('probe')));
 
-        $service = new ImageUploadService($storage, $repository, $bus, $this->createStub(LoggerInterface::class));
+        $service = new ImageUploadService($storage, $repository, $bus, $this->createStub(LoggerInterface::class), $this->activeLock());
         $asset = $service->store($contents, 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa');
 
         self::assertSame('pending', $asset->status()->value);
@@ -71,7 +72,7 @@ final class ImageUploadServiceTest extends TestCase
                 self::callback(static fn(array $context): bool => isset($context['asset_id'], $context['exception_class'])),
             );
 
-        $asset = (new ImageUploadService($storage, $repository, $bus, $logger))
+        $asset = (new ImageUploadService($storage, $repository, $bus, $logger, $this->activeLock()))
             ->store($contents, 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa');
 
         self::assertSame('pending', $asset->status()->value);
@@ -97,6 +98,7 @@ final class ImageUploadServiceTest extends TestCase
             $repository,
             $bus,
             $this->createStub(LoggerInterface::class),
+            $this->activeLock(),
         );
 
         $this->expectException(RuntimeException::class);
@@ -112,10 +114,27 @@ final class ImageUploadServiceTest extends TestCase
         $bus = $this->createMock(MessageBusInterface::class);
         $bus->expects(self::never())->method('dispatch');
 
-        $service = new ImageUploadService($storage, $repository, $bus, $this->createStub(LoggerInterface::class));
+        $service = new ImageUploadService($storage, $repository, $bus, $this->createStub(LoggerInterface::class), $this->activeLock());
 
         $this->expectException(\InvalidArgumentException::class);
         $service->store('not an image', 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa');
+    }
+
+    public function testClosedAccountCannotWriteOrQueueMedia(): void
+    {
+        $storage = $this->createMock(ObjectStorage::class);
+        $storage->expects(self::never())->method('putPrivate');
+        $storage->expects(self::never())->method('delete');
+        $repository = $this->createMock(MediaAssetRepository::class);
+        $repository->expects(self::never())->method('save');
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects(self::never())->method('dispatch');
+        $accounts = $this->createStub(AccountActivityLock::class);
+        $accounts->method('whileActive')->willReturn(null);
+
+        $this->expectException(\InvalidArgumentException::class);
+        (new ImageUploadService($storage, $repository, $bus, $this->createStub(LoggerInterface::class), $accounts))
+            ->store($this->pngContents(), 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa');
     }
 
     private function pngContents(): string
@@ -131,4 +150,13 @@ final class ImageUploadServiceTest extends TestCase
 
         return $contents;
     }
+
+    private function activeLock(): AccountActivityLock
+    {
+        $accounts = $this->createStub(AccountActivityLock::class);
+        $accounts->method('whileActive')->willReturnCallback(static fn(string $id, callable $work): mixed => $work());
+
+        return $accounts;
+    }
+
 }

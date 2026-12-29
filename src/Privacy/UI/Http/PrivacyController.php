@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Privacy\UI\Http;
 
+use App\Privacy\Application\Closure\AccountClosureConflict;
 use App\Privacy\Application\PrivacyService;
 use App\Privacy\Application\Query\AccountExport;
 use App\Privacy\Application\Query\AccountExportSubject;
@@ -76,24 +77,41 @@ final class PrivacyController extends AbstractController
 
         $limit = $this->limiter->create($user->getUserId() . '|' . ($request->getClientIp() ?? 'unknown'))->consume(1);
         if (!$limit->isAccepted()) {
+            $this->addFlash('error', 'privacy_page.closure_limited');
+
             return $this->redirectToRoute('account_privacy', [], 303);
         }
 
         if (!$this->passwordHasher->isPasswordValid($user, (string) $request->request->get('current_password'))) {
+            $this->addFlash('error', 'privacy_page.closure_confirmation_invalid');
+
             return $this->redirectToRoute('account_privacy', [], 303);
         }
 
         if ($user->isTwoFactorEnabled() && !$this->verifySecondFactor($request, $user)) {
+            $this->addFlash('error', 'privacy_page.closure_confirmation_invalid');
+
             return $this->redirectToRoute('account_privacy', [], 303);
         }
 
         $userId = $user->getUserId();
-        $this->privacy->deleteAccount($user);
+        try {
+            $this->privacy->deleteAccount($userId, $user->getSessionVersion());
+        } catch (AccountClosureConflict) {
+            $this->addFlash('error', 'privacy_page.closure_retry');
+
+            return $this->redirectToRoute('account_privacy', [], 303);
+        }
 
         $this->securityLogger->notice('privacy.account_anonymized', ['user_id' => $userId]);
 
         $this->tokenStorage->setToken(null);
-        $request->getSession()->clear();
+        try {
+            $request->getSession()->invalidate();
+            $this->addFlash('success', 'privacy_page.closure_complete');
+        } catch (\Throwable $exception) {
+            $this->securityLogger->warning('privacy.session_cleanup_pending', ['user_id' => $userId, 'exception_class' => $exception::class]);
+        }
 
         return $this->redirectToRoute('app_login', [], 303);
     }

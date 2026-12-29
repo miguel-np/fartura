@@ -7,6 +7,7 @@ namespace App\Media\Application;
 use App\Media\Application\Port\MediaAssetRepository;
 use App\Media\Application\Port\ObjectStorage;
 use App\Media\Domain\Model\MediaAsset;
+use App\Shared\Security\AccountActivityLock;
 use finfo;
 use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
@@ -26,6 +27,7 @@ final readonly class ImageUploadService
         private MediaAssetRepository $assets,
         private MessageBusInterface $bus,
         private LoggerInterface $logger,
+        private AccountActivityLock $accounts,
     ) {}
 
     public function store(string $contents, string $uploaderId): MediaAsset
@@ -63,19 +65,30 @@ final readonly class ImageUploadService
             strlen($contents),
         );
 
+        $writeAttempted = false;
         try {
-            $this->storage->putPrivate($path, $contents, $mime);
-            $this->assets->save($asset);
+            $persisted = $this->accounts->whileActive($uploaderId, function () use ($asset, $path, $contents, $mime, &$writeAttempted): MediaAsset {
+                $writeAttempted = true;
+                $this->storage->putPrivate($path, $contents, $mime);
+                $this->assets->save($asset);
+
+                return $asset;
+            });
+            if (null === $persisted) {
+                throw new InvalidArgumentException('Account is unavailable.');
+            }
         } catch (Throwable $exception) {
-            try {
-                // A failed upload or database insert must not leave an unreferenced original.
-                $this->storage->delete($path);
-            } catch (Throwable $cleanupException) {
-                $this->logger->critical('An original media object could not be cleaned up after upload persistence failed.', [
-                    'asset_id' => $assetId,
-                    'object_path' => $path,
-                    'exception_class' => $cleanupException::class,
-                ]);
+            if ($writeAttempted) {
+                try {
+                    // A failed upload or database transaction must not leave an unreferenced original.
+                    $this->storage->delete($path);
+                } catch (Throwable $cleanupException) {
+                    $this->logger->critical('An original media object could not be cleaned up after upload persistence failed.', [
+                        'asset_id' => $assetId,
+                        'object_path' => $path,
+                        'exception_class' => $cleanupException::class,
+                    ]);
+                }
             }
 
             throw $exception;

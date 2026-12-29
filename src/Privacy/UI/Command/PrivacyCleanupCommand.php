@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Privacy\UI\Command;
 
+use App\Privacy\Application\Closure\AccountClosureCleanup;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -16,7 +17,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 )]
 final class PrivacyCleanupCommand extends Command
 {
-    public function __construct(private readonly Connection $connection)
+    public function __construct(private readonly Connection $connection, private readonly AccountClosureCleanup $cleanup)
     {
         parent::__construct();
     }
@@ -44,6 +45,9 @@ final class PrivacyCleanupCommand extends Command
             $reports,
         ));
 
-        return Command::SUCCESS;
+        $result = $this->cleanup->process(null, 100);
+        $output->writeln(sprintf('Account closure cleanup: %d completed, %d failed and pending.', $result->completed, $result->failed));
+
+        return $result->failed > 0 ? Command::FAILURE : Command::SUCCESS;
     }
 }
