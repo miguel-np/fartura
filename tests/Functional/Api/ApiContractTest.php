@@ -174,6 +174,129 @@ final class ApiContractTest extends FunctionalWebTestCase
         );
     }
 
+    public function testRecipeApiRejectsInvalidQuantityWithLocalizedValidationResponse(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $client->loginUser($this->givenUser(['ROLE_EDITOR']));
+        $title = 'Cantidad inválida API ' . bin2hex(random_bytes(6));
+        $client->request(
+            'POST',
+            '/api/editor/recipes',
+            server: ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $this->csrfToken($client, 'editor_recipe_create')],
+            content: json_encode(['title' => $title, 'ingredients' => [['reference' => 'harina', 'quantity' => 'no-numérico']]], JSON_THROW_ON_ERROR),
+        );
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('validation_failed', $this->jsonResponse($client)['error']['code']);
+        self::assertSame(0, (int) static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM recipe_version WHERE title = :title',
+            ['title' => $title],
+        ));
+    }
+
+    public function testTranslationApiRejectsNumericTextWithoutPersisting(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $editor = $this->givenUser(['ROLE_EDITOR']);
+        $client->loginUser($editor);
+        $recipeId = Uuid::v7()->toRfc4122();
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->insert('recipe', ['id' => $recipeId, 'slug' => 'translation-api-' . $recipeId, 'author_id' => $editor->getUserId()]);
+        $connection->insert('recipe_version', ['id' => Uuid::v7()->toRfc4122(), 'recipe_id' => $recipeId, 'version_number' => 1, 'status' => 'draft', 'title' => 'Base draft']);
+        $client->request('PUT', '/api/editor/recipes/' . $recipeId . '/translations/gl', server: [
+            'CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $this->csrfToken($client, 'editor_recipe_translation_save'),
+        ], content: json_encode(['title' => 123, 'ingredients' => [], 'steps' => []], JSON_THROW_ON_ERROR));
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('validation_failed', $this->jsonResponse($client)['error']['code']);
+        self::assertSame(0, (int) $connection->fetchOne("SELECT COUNT(*) FROM recipe_localization WHERE recipe_id = :id AND locale = 'gl'", ['id' => $recipeId]));
+    }
+
+    public function testEditorialApiPublishesCanonicalAndTranslatedRecipesOnlyWithValidCsrf(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $editor = $this->givenUser(['ROLE_EDITOR']);
+        $editor->changePublicDisplayName('Synthetic API Editor');
+        $manager = static::getContainer()->get(EntityManagerInterface::class);
+        $manager->flush();
+        $client->loginUser($editor);
+        $title = 'Receta API ' . bin2hex(random_bytes(6));
+        $client->request('POST', '/api/editor/recipes', server: [
+            'CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $this->csrfToken($client, 'editor_recipe_create'),
+        ], content: json_encode(['title' => $title, 'ingredients' => [['reference' => 'harina', 'quantity' => '2', 'unit' => 'g']], 'steps' => [['instruction' => 'Mezclar.']]], JSON_THROW_ON_ERROR));
+        self::assertResponseStatusCodeSame(201);
+        $created = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $id = $created['id'];
+        $connection = $manager->getConnection();
+        $publish = '/api/editor/recipes/' . $id . '/publish';
+        $client->request('POST', $publish);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame('draft', $connection->fetchOne('SELECT status FROM recipe_version WHERE recipe_id = :id', ['id' => $id]));
+        $client->request('POST', $publish, server: ['HTTP_X_CSRF_TOKEN' => $this->csrfToken($client, 'editorial_recipe_publish')]);
+        self::assertResponseIsSuccessful();
+        self::assertSame('published', $connection->fetchOne('SELECT status FROM recipe_version WHERE recipe_id = :id', ['id' => $id]));
+        $translations = '/api/editor/recipes/' . $id . '/translations/gl';
+        $translation = json_encode(['title' => 'Receita galega ' . $id, 'description' => 'Texto galego.', 'ingredients' => [['reference' => 'fariña']], 'steps' => [['instruction' => 'Mesturar.']]], JSON_THROW_ON_ERROR);
+        $client->request('PUT', $translations, server: ['CONTENT_TYPE' => 'application/json'], content: $translation);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame(0, (int) $connection->fetchOne("SELECT COUNT(*) FROM recipe_localization WHERE recipe_id = :id AND locale = 'gl'", ['id' => $id]));
+        $client->request('PUT', $translations, server: ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $this->csrfToken($client, 'editor_recipe_translation_save')], content: $translation);
+        self::assertResponseStatusCodeSame(201);
+        $client->request('POST', $translations . '/publish');
+        self::assertResponseStatusCodeSame(403);
+        self::assertFalse((bool) $connection->fetchOne("SELECT is_published FROM recipe_localization WHERE recipe_id = :id AND locale = 'gl'", ['id' => $id]));
+        $client->request('POST', $translations . '/publish', server: ['HTTP_X_CSRF_TOKEN' => $this->csrfToken($client, 'editor_recipe_translation_publish')]);
+        self::assertResponseIsSuccessful();
+        $localized = $connection->fetchAssociative("SELECT slug, title, is_published FROM recipe_localization WHERE recipe_id = :id AND locale = 'gl'", ['id' => $id]);
+        self::assertNotFalse($localized);
+        self::assertTrue((bool) $localized['is_published']);
+        self::assertSame('Receita galega ' . $id, $localized['title']);
+        $client->request('GET', '/gl/receitas/' . $localized['slug']);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('h1', $localized['title']);
+    }
+
+    public function testRecipeCoverApiOnlyAttachesReadyOwnedMediaAndCanRemoveCover(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $editor = $this->givenUser(['ROLE_EDITOR']);
+        $other = $this->givenUser(['ROLE_EDITOR']);
+        $client->loginUser($editor);
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $id = Uuid::v7()->toRfc4122();
+        $own = Uuid::v7()->toRfc4122();
+        $foreign = Uuid::v7()->toRfc4122();
+        $connection->insert('recipe', ['id' => $id, 'slug' => 'cover-api-' . $id, 'author_id' => $editor->id()]);
+        $connection->insert('recipe_version', ['id' => Uuid::v7()->toRfc4122(), 'recipe_id' => $id, 'version_number' => 1, 'status' => 'draft', 'title' => 'Synthetic cover API draft']);
+        foreach ([[$own, $editor->id(), 'pending'], [$foreign, $other->id(), 'ready']] as [$media, $owner, $status]) {
+            $connection->insert('media_asset', ['id' => $media, 'uploader_id' => $owner, 'original_path' => 'synthetic/' . $media, 'mime_type' => 'image/png', 'width' => 1, 'height' => 1, 'byte_size' => 1, 'status' => $status, 'variants' => '[]', 'created_at' => '2026-01-01 00:00:00', 'updated_at' => '2026-01-01 00:00:00']);
+        }
+        $path = '/api/editor/recipes/' . $id . '/cover';
+        $headers = ['CONTENT_TYPE' => 'application/json'];
+        foreach ([['{', 400], ['{}', 422], ['{"mediaAssetId":"invalid"}', 422], [json_encode(['mediaAssetId' => $foreign], JSON_THROW_ON_ERROR), 404], [json_encode(['mediaAssetId' => $own], JSON_THROW_ON_ERROR), 409]] as [$body, $status]) {
+            $client->request('PUT', $path, server: $headers, content: $body);
+            self::assertResponseStatusCodeSame($status);
+            self::assertNull($connection->fetchOne('SELECT cover_media_id FROM recipe WHERE id = :id', ['id' => $id]));
+        }
+        $connection->update('media_asset', ['status' => 'ready'], ['id' => $own]);
+        $client->request('PUT', $path, server: $headers, content: json_encode(['mediaAssetId' => $own], JSON_THROW_ON_ERROR));
+        self::assertResponseIsSuccessful();
+        self::assertSame(['coverMediaId' => $own], json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR));
+        self::assertSame($own, $connection->fetchOne('SELECT cover_media_id::text FROM recipe WHERE id = :id', ['id' => $id]));
+        $client->loginUser($other);
+        $client->request('DELETE', $path);
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame($own, $connection->fetchOne('SELECT cover_media_id::text FROM recipe WHERE id = :id', ['id' => $id]));
+        $client->loginUser($editor);
+        $client->request('DELETE', $path);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['coverMediaId' => null], json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR));
+        self::assertNull($connection->fetchOne('SELECT cover_media_id FROM recipe WHERE id = :id', ['id' => $id]));
+    }
+
     private function csrfToken(\Symfony\Bundle\FrameworkBundle\KernelBrowser $client, string $id): string
     {
         $token = bin2hex(random_bytes(32));

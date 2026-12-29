@@ -15,41 +15,38 @@ final class RecipeVersionFactory
      */
     public function draftVersion(array $payload, int $versionNumber = 1): RecipeVersion
     {
+        return $this->fromInput(RecipeDraftInput::fromArray($payload), $versionNumber);
+    }
+
+    public function fromInput(RecipeDraftInput $input, int $versionNumber = 1): RecipeVersion
+    {
         $version = RecipeVersion::draft(
             $versionNumber,
-            trim((string) ($payload['title'] ?? '')),
-            isset($payload['description']) ? (string) $payload['description'] : null,
-            isset($payload['prepMinutes']) ? (int) $payload['prepMinutes'] : null,
-            isset($payload['cookMinutes']) ? (int) $payload['cookMinutes'] : null,
-            isset($payload['servings']) ? (int) $payload['servings'] : null,
-            isset($payload['difficulty']) ? (string) $payload['difficulty'] : null,
+            $input->title,
+            $input->description,
+            $input->prepMinutes,
+            $input->cookMinutes,
+            $input->servings,
+            $input->difficulty,
         );
 
-        foreach (($payload['ingredients'] ?? []) as $position => $ingredient) {
-            if (!is_array($ingredient)) {
-                continue;
-            }
-
+        foreach ($input->ingredients as $position => $ingredient) {
             $version->addIngredient(new RecipeIngredient(
-                (string) ($ingredient['reference'] ?? ''),
-                isset($ingredient['quantity']) && '' !== (string) $ingredient['quantity'] ? (string) $ingredient['quantity'] : null,
-                (string) ($ingredient['unit'] ?? 'unidad'),
-                isset($ingredient['preparation']) ? (string) $ingredient['preparation'] : null,
-                (int) $position + 1,
-                (bool) ($ingredient['optional'] ?? false),
+                $ingredient['reference'],
+                $ingredient['quantity'],
+                $ingredient['unit'],
+                $ingredient['preparation'],
+                $position + 1,
+                $ingredient['optional'],
             ));
         }
 
-        foreach (($payload['steps'] ?? []) as $position => $step) {
-            if (!is_array($step)) {
-                continue;
-            }
-
+        foreach ($input->steps as $position => $step) {
             $version->addStep(new RecipeStep(
-                (int) $position + 1,
-                (string) ($step['instruction'] ?? ''),
-                isset($step['durationSeconds']) && '' !== (string) $step['durationSeconds'] ? (int) $step['durationSeconds'] : null,
-                isset($step['temperatureCelsius']) && '' !== (string) $step['temperatureCelsius'] ? (int) $step['temperatureCelsius'] : null,
+                $position + 1,
+                $step['instruction'],
+                $step['durationSeconds'],
+                $step['temperatureCelsius'],
             ));
         }
 

@@ -67,6 +67,8 @@ La política de retención de los eventos brutos es de 90 días. El comando apli
 
 `php bin/console product-analytics:prune --days=90`
 
+El comando fija una fecha de corte y elimina primero los eventos más antiguos en lotes de hasta 1.000 filas. Cada lote se confirma por separado. Tras una interrupción se puede repetir el comando para continuar la limpieza. El contador recoge los eventos eliminados en esa ejecución.
+
 No existe una tabla de perfiles analíticos persistentes ni una agregación con identidad individual.
 
 ## Privacidad

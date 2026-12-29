@@ -98,6 +98,55 @@ final class EditorialUiTest extends FunctionalWebTestCase
         self::assertSame('draft', $status);
     }
 
+    public function testMalformedNumericFormInputIsRejectedWithoutSilentlyCreatingADraft(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->givenUser());
+        $crawler = $client->request('GET', '/es/editor/recetas/nueva');
+        $token = $crawler->filter('input[name="_token"]')->attr('value');
+        self::assertNotNull($token);
+        $title = 'Número inválido ' . bin2hex(random_bytes(6));
+        $client->request('POST', '/es/editor/recetas/nueva', [
+            '_token' => $token,
+            'intent' => 'draft',
+            'title' => $title,
+            'prepMinutes' => 'no es un número',
+            'description' => 'Descripción válida conservable.',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
+        self::assertStringContainsString('Descripción válida conservable.', (string) $client->getResponse()->getContent());
+        self::assertSame(0, (int) static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM recipe_version WHERE title = :title',
+            ['title' => $title],
+        ));
+    }
+
+    public function testMalformedNestedFormInputIsRejectedRatherThanCoerced(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->givenUser());
+        $crawler = $client->request('GET', '/es/editor/recetas/nueva');
+        $token = $crawler->filter('input[name="_token"]')->attr('value');
+        self::assertNotNull($token);
+        $title = 'Ingrediente inválido ' . bin2hex(random_bytes(6));
+        $client->request('POST', '/es/editor/recetas/nueva', [
+            '_token' => $token,
+            'intent' => 'draft',
+            'title' => $title,
+            'ingredients' => [['reference' => ['unexpected'], 'quantity' => '20', 'unit' => 'g']],
+            'steps' => [['instruction' => 'Preparar.']],
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
+        self::assertSame(0, (int) static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM recipe_version WHERE title = :title',
+            ['title' => $title],
+        ));
+    }
+
     public function testDuplicateRecipeTitlesReceiveDistinctAutomaticSlugs(): void
     {
         $client = static::createClient();
@@ -286,6 +335,22 @@ final class EditorialUiTest extends FunctionalWebTestCase
         self::assertStringContainsString('/es/editor/recetas/' . $recipeId . '/traduccion/gl', (string) $client->getResponse()->getContent());
     }
 
+    public function testMalformedTranslationFormPreservesValidFieldsWithoutSaving(): void
+    {
+        $client = static::createClient();
+        $user = $this->givenUser();
+        $recipeId = $this->givenRecipe($user, 'Traducción de prueba');
+        $client->loginUser($user);
+        $path = '/es/editor/recetas/' . $recipeId . '/traduccion/gl';
+        $crawler = $client->request('GET', $path);
+        $token = $crawler->filterXPath('//form[contains(@action, "/traduccion/gl") and not(contains(@action, "/publicar"))]//input[@name="_token"]')->attr('value');
+        self::assertNotNull($token);
+        $client->request('POST', $path, ['_token' => $token, 'title' => ['malformed'], 'description' => 'Descrición conservada']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Descrición conservada', (string) $client->getResponse()->getContent());
+        self::assertSame(0, (int) static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne("SELECT COUNT(*) FROM recipe_localization WHERE recipe_id = :id AND locale = 'gl'", ['id' => $recipeId]));
+    }
+
     public function testCommunityUserCannotTranslateAnotherAuthorsRecipe(): void
     {
         $client = static::createClient();
@@ -417,6 +482,45 @@ final class EditorialUiTest extends FunctionalWebTestCase
             'SELECT MAX(version_number) FROM recipe_version WHERE recipe_id = :id',
             ['id' => $recipeId],
         ));
+    }
+
+    public function testEditingAndPublishingRollsBackNewDraftWhenPublicationConflicts(): void
+    {
+        $client = static::createClient();
+        $editor = $this->givenEditor();
+        $recipeId = Uuid::v7()->toRfc4122();
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->insert('recipe', ['id' => $recipeId, 'slug' => 'atomic-edit-' . $recipeId, 'author_id' => $editor->getUserId()]);
+        $connection->insert('recipe_version', [
+            'id' => Uuid::v7()->toRfc4122(), 'recipe_id' => $recipeId, 'version_number' => 1,
+            'status' => 'draft', 'title' => 'Original draft',
+        ]);
+        $client->loginUser($editor);
+        $crawler = $client->request('GET', '/es/editor/recetas/' . $recipeId . '/editar');
+        $token = $crawler->filter('input[name="_token"]')->attr('value');
+        self::assertNotNull($token);
+        $connection->executeStatement(<<<'SQL'
+            CREATE FUNCTION test_conflict_editorial_publication() RETURNS trigger LANGUAGE plpgsql
+            AS $$ BEGIN RAISE EXCEPTION 'synthetic publication conflict' USING ERRCODE = '23505'; END; $$
+            SQL);
+        $connection->executeStatement(sprintf(
+            "CREATE TRIGGER test_conflict_editorial_publication BEFORE UPDATE OF is_published ON recipe_localization FOR EACH ROW WHEN (NEW.recipe_id = '%s'::uuid AND NEW.is_published) EXECUTE FUNCTION test_conflict_editorial_publication()",
+            $recipeId,
+        ));
+        try {
+            $client->request('POST', '/es/editor/recetas/' . $recipeId . '/editar', [
+                '_token' => $token, 'expected_version' => '1', 'intent' => 'publish',
+                'title' => 'Keep these changes', 'ingredients' => [['reference' => 'harina', 'unit' => 'g']],
+                'steps' => [['instruction' => 'Preparar.']],
+            ]);
+            self::assertResponseStatusCodeSame(409);
+            self::assertStringContainsString('Keep these changes', (string) $client->getResponse()->getContent());
+            self::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM recipe_version WHERE recipe_id = :id', ['id' => $recipeId]));
+            self::assertSame('Original draft', $connection->fetchOne('SELECT title FROM recipe_version WHERE recipe_id = :id', ['id' => $recipeId]));
+        } finally {
+            $connection->executeStatement('DROP TRIGGER test_conflict_editorial_publication ON recipe_localization');
+            $connection->executeStatement('DROP FUNCTION test_conflict_editorial_publication()');
+        }
     }
 
     public function testCommunityUserCannotPublishAnotherAuthorsRecipe(): void
