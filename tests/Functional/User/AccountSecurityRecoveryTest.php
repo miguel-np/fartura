@@ -14,6 +14,7 @@ use App\User\Domain\Model\UserSecurityTokenType;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserSecurityTokenRecord;
 use DateInterval;
+use Doctrine\DBAL\Exception as DatabaseException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Uuid;
 
@@ -250,6 +251,133 @@ final class AccountSecurityRecoveryTest extends FunctionalWebTestCase
         $client->request('GET', '/recuperar-contrasena/' . $token);
 
         self::assertResponseStatusCodeSame(410);
+    }
+
+    public function testFailedTokenReplacementPreservesPreviouslyIssuedToken(): void
+    {
+        static::createClient();
+        $user = $this->createUser('token-rollback-' . bin2hex(random_bytes(5)) . '@example.test', 'old-password-123');
+        $service = static::getContainer()->get(UserSecurityTokenService::class);
+        $oldToken = $service->issue($user, UserSecurityTokenType::PasswordReset, new DateInterval('PT1H'));
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->executeStatement(<<<'SQL'
+            CREATE FUNCTION test_reject_token_replacement() RETURNS trigger LANGUAGE plpgsql
+            AS $$ BEGIN RAISE EXCEPTION 'synthetic token replacement rollback'; END; $$
+            SQL);
+        $connection->executeStatement(sprintf(
+            "CREATE TRIGGER test_token_replacement_failure BEFORE INSERT ON user_security_token FOR EACH ROW WHEN (NEW.user_id = '%s'::uuid) EXECUTE FUNCTION test_reject_token_replacement()",
+            $user->id(),
+        ));
+
+        try {
+            try {
+                $service->issue($user, UserSecurityTokenType::PasswordReset, new DateInterval('PT1H'));
+                self::fail('Expected the synthetic insert failure.');
+            } catch (DatabaseException $exception) {
+                self::assertStringContainsString('synthetic token replacement rollback', $exception->getMessage());
+            }
+            self::assertSame(1, (int) $connection->fetchOne(
+                'SELECT COUNT(*) FROM user_security_token WHERE token_hash = :hash AND revoked_at IS NULL AND used_at IS NULL',
+                ['hash' => hash('sha256', $oldToken)],
+            ));
+        } finally {
+            $connection->executeStatement('DROP TRIGGER test_token_replacement_failure ON user_security_token');
+            $connection->executeStatement('DROP FUNCTION test_reject_token_replacement()');
+        }
+    }
+
+    public function testInactiveAccountCannotConsumePreviouslyIssuedToken(): void
+    {
+        static::createClient();
+        $user = $this->createUser('token-inactive-' . bin2hex(random_bytes(5)) . '@example.test', 'old-password-123');
+        $service = static::getContainer()->get(UserSecurityTokenService::class);
+        $token = $service->issue($user, UserSecurityTokenType::PasswordReset, new DateInterval('PT1H'));
+        $manager = static::getContainer()->get(EntityManagerInterface::class);
+        $manager->getConnection()->executeStatement('UPDATE app_user SET is_active = FALSE WHERE id = :id', ['id' => $user->id()]);
+        self::assertNull($service->consume(UserSecurityTokenType::PasswordReset, $token, static function (): void {
+            self::fail('Inactive account must not be modified by a token.');
+        }));
+        self::assertNull($service->findUser(UserSecurityTokenType::PasswordReset, $token));
+        self::assertFalse($service->isUsable(UserSecurityTokenType::PasswordReset, $token));
+    }
+
+    public function testTokenIssuanceRejectsStaleAccountIdentity(): void
+    {
+        static::createClient();
+        $user = $this->createUser('token-stale-' . bin2hex(random_bytes(5)) . '@example.test', 'old-password-123');
+        $service = static::getContainer()->get(UserSecurityTokenService::class);
+        $manager = static::getContainer()->get(EntityManagerInterface::class);
+        $manager->getConnection()->executeStatement(
+            'UPDATE app_user SET email = :email, session_version = session_version + 1 WHERE id = :id',
+            ['email' => 'changed-' . bin2hex(random_bytes(5)) . '@example.test', 'id' => $user->id()],
+        );
+
+        self::assertNull($service->tryIssue($user, UserSecurityTokenType::PasswordReset, new DateInterval('PT1H')));
+        self::assertSame(0, (int) $manager->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM user_security_token WHERE user_id = :id',
+            ['id' => $user->id()],
+        ));
+    }
+
+    public function testTokenConsumptionUsesCurrentSecondFactorState(): void
+    {
+        static::createClient();
+        $user = $this->createUser('token-fresh-' . bin2hex(random_bytes(5)) . '@example.test', 'old-password-123');
+        $service = static::getContainer()->get(UserSecurityTokenService::class);
+        $token = $service->issue($user, UserSecurityTokenType::PasswordReset, new DateInterval('PT1H'));
+        $manager = static::getContainer()->get(EntityManagerInterface::class);
+        $manager->getConnection()->executeStatement(
+            'UPDATE app_user SET two_factor_enabled = TRUE, session_version = session_version + 1 WHERE id = :id',
+            ['id' => $user->id()],
+        );
+
+        $consumed = $service->consume(UserSecurityTokenType::PasswordReset, $token, static function (UserRecord $current): void {
+            self::assertTrue($current->isTwoFactorEnabled(), 'Mutation must see the latest second-factor state under the owner lock.');
+        });
+        self::assertNotNull($consumed);
+    }
+
+    public function testRecoveryCodeIsConsumedOnlyWithSuccessfulPasswordReset(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $user = $this->createUser('reset-code-' . bin2hex(random_bytes(5)) . '@example.test', 'old-password-123');
+        $totp = static::getContainer()->get(TotpService::class);
+        $cipher = static::getContainer()->get(TwoFactorSecretCipher::class);
+        $code = 'ABCDE-12345';
+        $user->enableTwoFactor($cipher->encrypt($totp->generateSecret()), [password_hash($code, PASSWORD_DEFAULT)]);
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+        $service = static::getContainer()->get(UserSecurityTokenService::class);
+        $token = $service->issue($user, UserSecurityTokenType::PasswordReset, new DateInterval('PT1H'));
+
+        $crawler = $client->request('GET', '/recuperar-contrasena/' . $token);
+        $client->submit($crawler->selectButton('Cambiar contraseña')->form([
+            'second_factor' => $code,
+            'password' => 'short',
+            'password_confirmation' => 'short',
+        ]));
+        self::assertResponseStatusCodeSame(422);
+
+        $crawler = $client->request('GET', '/recuperar-contrasena/' . $token);
+        $client->submit($crawler->selectButton('Cambiar contraseña')->form([
+            'second_factor' => $code,
+            'password' => 'new-password-123',
+            'password_confirmation' => 'new-password-123',
+        ]));
+        self::assertResponseRedirects('/es/acceder');
+
+        $user = static::getContainer()->get(EntityManagerInterface::class)->find(UserRecord::class, $user->id());
+        self::assertInstanceOf(UserRecord::class, $user);
+        $service = static::getContainer()->get(UserSecurityTokenService::class);
+        $nextToken = $service->issue($user, UserSecurityTokenType::PasswordReset, new DateInterval('PT1H'));
+        $crawler = $client->request('GET', '/recuperar-contrasena/' . $nextToken);
+        $client->submit($crawler->selectButton('Cambiar contraseña')->form([
+            'second_factor' => $code,
+            'password' => 'another-password-123',
+            'password_confirmation' => 'another-password-123',
+        ]));
+        self::assertResponseStatusCodeSame(422);
+        self::assertTrue($service->isUsable(UserSecurityTokenType::PasswordReset, $nextToken));
     }
 
     private function createUser(string $email, string $password): UserRecord

@@ -82,8 +82,10 @@ final class EmailVerificationController extends AbstractController
                 ? $this->entityManager->getRepository(UserRecord::class)->findOneBy(['email' => $normalizedEmail])
                 : null;
 
-            if ($user instanceof UserRecord && $user->isActive() && !$user->isEmailVerified()) {
-                $token = $this->tokenService->issue($user, UserSecurityTokenType::EmailVerification, new DateInterval('P1D'));
+            $token = $user instanceof UserRecord && $user->isActive() && !$user->isEmailVerified()
+                ? $this->tokenService->tryIssue($user, UserSecurityTokenType::EmailVerification, new DateInterval('P1D'))
+                : null;
+            if ($user instanceof UserRecord && null !== $token) {
                 $url = $this->generateUrl(
                     'app_email_verify',
                     ['token' => $token],
