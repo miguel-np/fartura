@@ -26,7 +26,7 @@ export LOAD_THINK_SECONDS=6
 k6 run --summary-export=load-public-summary.json tests/load/public.js
 ```
 
-La suite aborta si `/health/ready` no responde 200. La carga pública parte de 1 VU, sube aproximadamente hasta la mitad del pico en 30 segundos, alcanza el pico durante los 60 segundos siguientes y baja a cero en 30 segundos. El máximo permitido por el script es 50 VU para evitar incrementos accidentales excesivos.
+La suite aborta si `/health/ready` no responde 200. La carga pública parte de 1 VU, sube aproximadamente hasta la mitad del pico en 30 segundos, alcanza el pico en otros 30 segundos y lo mantiene durante 60 segundos antes de bajar a cero. El máximo permitido por el script es 50 VU para evitar incrementos accidentales excesivos.
 
 ## Carga autenticada de solo lectura
 

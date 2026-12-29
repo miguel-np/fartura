@@ -41,6 +41,7 @@ export const options = {
       startVUs: 1,
       stages: [
         { duration: '30s', target: Math.max(1, Math.ceil(peakVUs / 2)) },
+        { duration: '30s', target: peakVUs },
         { duration: `${holdSeconds}s`, target: peakVUs },
         { duration: '30s', target: 0 },
       ],
