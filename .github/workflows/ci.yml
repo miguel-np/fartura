@@ -105,6 +105,7 @@ jobs:
             sh -n "$script"
           done
           sh tests/Ops/observability-metrics.test.sh
+          sh tests/Ops/production-monitor.test.sh
 
       - name: Legacy domain guard
         run: make legacy-guard
@@ -233,12 +234,11 @@ jobs:
           migrated_slug="$(psql -h 127.0.0.1 -U fartura -d fartura_upgrade -v ON_ERROR_STOP=1 -At -c "SELECT slug || ':' || locale || ':' || is_current FROM recipe_localized_slug WHERE recipe_id = '00000000-0000-7000-8000-000000000002'")"
           test "$migrated_slug" = "legacy-ci-recipe:es:true"
 
-      - name: Backup and restore drill
-        run: |
+          # Restore the migrated database with the existing synthetic recipe, not an empty schema.
           dump="$(mktemp "$RUNNER_TEMP/fartura-ci.XXXXXX")"
-          trap 'rm -f "$dump"' EXIT
-          "$FARTURA_TOOLCHAIN_DIR/docker-compose" exec -T database pg_dump -U fartura -d fartura --format=custom --no-owner --no-acl > "$dump"
-          sh ops/restore-drill.sh "$dump"
+          trap 'rm -f "$dump"; cleanup' EXIT
+          "$FARTURA_TOOLCHAIN_DIR/docker-compose" exec -T database pg_dump -U fartura -d fartura_upgrade --format=custom --no-owner --no-acl > "$dump"
+          sh ops/restore-drill.sh "$dump" legacy-ci-recipe
 
       - name: PHP-CS-Fixer
         run: composer cs

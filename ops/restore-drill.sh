@@ -3,12 +3,14 @@ set -eu
 umask 077
 
 DUMP_FILE="${1:-}"
+EXPECTED_RECIPE_SLUG="${2:-}"
+STARTED_AT="$(date +%s)"
 CONTAINER="fartura-restore-drill-$(date +%s)-$$"
 RUNTIME_ROOT="$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)"
 # shellcheck source=ops/runtime-images.sh
 . "$RUNTIME_ROOT/ops/runtime-images.sh"
 
-[ -n "$DUMP_FILE" ] || { echo "Usage: $0 <custom-format-dump>" >&2; exit 2; }
+[ "$#" -le 2 ] && [ -n "$DUMP_FILE" ] || { echo "Usage: $0 <custom-format-dump> [expected-fixture-slug]" >&2; exit 2; }
 [ -s "$DUMP_FILE" ] || { echo "Backup file is missing or empty: $DUMP_FILE" >&2; exit 1; }
 
 IMAGE="$(runtime_image_id "$RUNTIME_POSTGRES")"
@@ -61,7 +63,26 @@ docker exec -i "$CONTAINER" pg_restore \
   --no-acl \
   < "$DUMP_FILE"
 
-recipe_table="$(docker exec "$CONTAINER" psql -U postgres -d restore_drill -Atqc "SELECT to_regclass('public.recipe')")"
-[ "$recipe_table" = "recipe" ] || { echo "Restore drill did not restore the recipe table." >&2; exit 1; }
+verified="$(docker exec -i "$CONTAINER" psql -U postgres -d restore_drill -v ON_ERROR_STOP=1 \
+  -v expected_slug="$EXPECTED_RECIPE_SLUG" -At <<'SQL'
+SELECT NOT EXISTS (
+    SELECT 1
+    FROM recipe
+    LEFT JOIN app_user ON app_user.id = recipe.author_id
+    WHERE app_user.id IS NULL
+) AND (
+    :'expected_slug' = '' OR EXISTS (
+        SELECT 1
+        FROM recipe
+        JOIN app_user ON app_user.id = recipe.author_id
+        JOIN recipe_version ON recipe_version.recipe_id = recipe.id
+        JOIN recipe_ingredient ON recipe_ingredient.version_id = recipe_version.id
+        JOIN recipe_step ON recipe_step.version_id = recipe_version.id
+        WHERE recipe.slug = :'expected_slug'
+    )
+);
+SQL
+)"
+[ "$verified" = "t" ] || { echo "Restore drill failed its recipe data checks." >&2; exit 1; }
 
-echo "Restore drill succeeded for $DUMP_FILE"
+echo "PostgreSQL restore drill completed in $(($(date +%s) - STARTED_AT)) seconds."

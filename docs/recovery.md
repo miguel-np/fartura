@@ -45,11 +45,11 @@ FARTURA_BACKUP_S3_SECRET_ACCESS_KEY=<secreto-dedicado>
 
 Mantén `FARTURA_BACKUP_REMOTE_ENABLED=false` (o sin definir) hasta que el destino exista y esté verificado. Al activarlo, todos los valores salvo el booleano y la región son obligatorios; los valores de acceso deben ser una credencial **dedicada** al bucket de backups, no las credenciales usadas por las imágenes. El script rechaza que el bucket de backups sea igual a `AWS_S3_BUCKET`, obliga a usar un endpoint HTTPS y no imprime credenciales. La política del bucket debe limitarse al prefijo de backups y permitir como mínimo escritura/lectura de objetos para la subida y la comprobación HEAD. Configura privacidad y cifrado en reposo en el proveedor, y una regla de ciclo de vida independiente para la retención remota.
 
-Con `FARTURA_BACKUP_REMOTE_ENABLED=true`, un error en credenciales, subida o comprobación hace que el trabajo falle y **no ejecute la purga local**; el dump local recién creado se conserva para investigación. Si la copia remota no está habilitada, el script registra una advertencia y conserva el flujo local existente. La comprobación de integridad de la copia remota no sustituye la restauración aislada.
+Con `FARTURA_BACKUP_REMOTE_ENABLED=true`, un error en credenciales, subida o comprobación hace que el trabajo falle y **no ejecute la purga local**; el dump local recién creado se conserva para investigación. Si la copia remota no está habilitada, el script registra una advertencia y conserva el flujo local existente. La comprobación de integridad de la copia remota no sustituye la restauración aislada. El script registra el nombre de la última copia local verificada en `last-local-verified` y el de la remota en `last-remote-verified` dentro del directorio de backups. Esos registros se generan al completar las verificaciones de cada copia. El monitor alerta si el registro falta o la copia supera la antigüedad configurada.
 
 ## Restore drill
 
-`ops/restore-drill.sh <dump>` crea un PostgreSQL 17.12 efímero sin red a partir de la imagen local aprobada y escaneada, restaura el dump completo y verifica que la tabla `public.recipe` exista después de la restauración.
+`ops/restore-drill.sh <dump>` crea un PostgreSQL 17.12 efímero sin red a partir de la imagen local aprobada y escaneada, restaura el dump completo y comprueba que las recetas restauradas conservan su autor. En CI se pasa el slug de la receta sintética como segundo argumento para comprobar que también se recuperaron su versión, ingredientes y pasos. El tiempo informado corresponde al simulacro de PostgreSQL e incluye el arranque del contenedor.
 
 Ejemplo:
 

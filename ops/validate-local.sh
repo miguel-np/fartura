@@ -24,6 +24,7 @@ sh -n ops/monitor-production.sh
 sh -n ops/check-observability-metrics.sh
 sh -n ops/verify-observability.sh
 sh tests/Ops/observability-metrics.test.sh
+sh tests/Ops/production-monitor.test.sh
 
 printf '%s\n' '== Composer and application configuration =='
 composer validate --strict --no-check-publish

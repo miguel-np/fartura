@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Recipe;
 
+use App\Media\Application\GenerateImageVariantsHandler;
+use App\Media\Application\GenerateImageVariantsMessage;
 use App\Media\Application\Port\MediaAssetRepository;
 use App\Media\Application\Port\ObjectStorage;
-use App\Media\Domain\Model\MediaAsset;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\RecipeIngredient;
@@ -17,6 +18,7 @@ use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Tests\Support\FunctionalWebTestCase;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Uid\Uuid;
 
 final class PublicRecipeCoverTest extends FunctionalWebTestCase
@@ -24,38 +26,63 @@ final class PublicRecipeCoverTest extends FunctionalWebTestCase
     public function testCoverRequestsRevalidatePublicationAndNeverReuseAnUnavailableRecipe(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
         $owner = new UserRecord(Uuid::v7()->toRfc4122(), 'cover-' . bin2hex(random_bytes(6)) . '@example.test', 'placeholder', ['ROLE_EDITOR']);
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $entityManager->persist($owner);
         $entityManager->flush();
         $connection = $entityManager->getConnection();
 
-        $assetId = Uuid::v7()->toRfc4122();
-        $path = 'recipes/variants/' . $assetId . '/thumb.webp';
-        $img = imagecreatetruecolor(8, 8);
-        ob_start();
-        imagewebp($img);
-        $image = ob_get_clean();
-        self::assertIsString($image);
+        $uploadPath = tempnam(sys_get_temp_dir(), 'fartura-cover-');
+        self::assertNotFalse($uploadPath);
         $storage = static::getContainer()->get(ObjectStorage::class);
-        $storage->putPrivate($path, $image, 'image/webp');
-        $asset = MediaAsset::pending($assetId, $owner->id(), 'recipes/original/' . $assetId . '.png', 'image/png', 8, 8, strlen($image));
-        $asset->markReady(['thumb' => ['path' => $path, 'width' => 8, 'height' => 8, 'bytes' => strlen($image), 'mimeType' => 'image/webp']]);
-        static::getContainer()->get(MediaAssetRepository::class)->save($asset);
-
-        $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
-        $version = RecipeVersion::draft(1, 'Receta con portada');
-        $version->addIngredient(new RecipeIngredient('ingrediente', '1', 'ud', null, 1, false));
-        $version->addStep(new RecipeStep(1, 'Preparar.'));
-        $recipe = Recipe::create($recipeId, Slug::fromString('cover-' . str_replace('-', '', $recipeId->value())), $owner->id(), $version);
-        $recipe->attachCoverMedia($assetId);
-        $recipes = static::getContainer()->get(RecipeRepository::class);
-        $recipes->save($recipe);
-        $recipe->publishVersion(1);
-        $recipes->publish($recipe, 1, 'es');
-        $url = '/media/recipes/' . $recipeId->value() . '/cover/thumb.webp';
+        $storedPaths = [];
 
         try {
+            $inputImage = imagecreatetruecolor(8, 8);
+            self::assertTrue(imagepng($inputImage, $uploadPath));
+            $client->loginUser($owner);
+            $client->request(
+                'POST',
+                '/api/editor/media',
+                [],
+                ['file' => new UploadedFile($uploadPath, 'cover.png', 'image/png', UPLOAD_ERR_OK, true)],
+            );
+            self::assertResponseStatusCodeSame(202);
+            $upload = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+            $assetId = $upload['id'];
+            self::assertSame('pending', $upload['status']);
+            $storedPaths[] = $upload['original']['path'];
+
+            $handler = static::getContainer()->get(GenerateImageVariantsHandler::class);
+            $handler(new GenerateImageVariantsMessage($assetId));
+            $asset = static::getContainer()->get(MediaAssetRepository::class)->get($assetId);
+            self::assertNotNull($asset);
+            self::assertSame('ready', $asset->status()->value);
+            foreach ($asset->variants() as $variant) {
+                $storedPaths[] = $variant['path'];
+                self::assertNotSame('', $storage->get($variant['path']));
+            }
+
+            self::assertEqualsCanonicalizing(['thumb', 'medium', 'large'], array_keys($asset->variants()));
+            $image = $storage->get($asset->variants()['thumb']['path']);
+            $client->getCookieJar()->clear();
+
+            $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
+            $version = RecipeVersion::draft(1, 'Receta con portada');
+            $version->addIngredient(new RecipeIngredient('ingrediente', '1', 'ud', null, 1, false));
+            $version->addStep(new RecipeStep(1, 'Preparar.'));
+            $recipe = Recipe::create($recipeId, Slug::fromString('cover-' . str_replace('-', '', $recipeId->value())), $owner->id(), $version);
+            $recipe->attachCoverMedia($assetId);
+            $recipes = static::getContainer()->get(RecipeRepository::class);
+            $recipes->save($recipe);
+            $url = '/media/recipes/' . $recipeId->value() . '/cover/thumb.webp';
+
+            $client->request('GET', $url);
+            self::assertResponseStatusCodeSame(404);
+            $recipe->publishVersion(1);
+            $recipes->publish($recipe, 1, 'es');
+
             $client->request('GET', $url);
             self::assertResponseIsSuccessful();
             self::assertResponseHeaderSame('content-type', 'image/webp');
@@ -95,7 +122,10 @@ final class PublicRecipeCoverTest extends FunctionalWebTestCase
             $client->request('GET', '/media/recipes/not-a-uuid/cover/thumb.webp');
             self::assertResponseStatusCodeSame(404);
         } finally {
-            $storage->delete($path);
+            unlink($uploadPath);
+            foreach ($storedPaths as $storedPath) {
+                $storage->delete($storedPath);
+            }
         }
     }
 }
