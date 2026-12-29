@@ -91,7 +91,7 @@ final class CommunityUxTest extends FunctionalWebTestCase
     private function givenPublishedRecipe(string $authorId, string $title): array
     {
         $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
-        $suffix = substr(str_replace('-', '', $recipeId->value()), 0, 10);
+        $suffix = str_replace('-', '', $recipeId->value());
         $slug = 'recipe-' . $suffix;
 
         $version = RecipeVersion::draft(1, $title);

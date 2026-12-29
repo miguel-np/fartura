@@ -463,7 +463,7 @@ final class CommunityUiTest extends FunctionalWebTestCase
         $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
 
         $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
-        $slug = 'community-' . substr(str_replace('-', '', $recipeId->value()), 0, 10);
+        $slug = 'community-' . str_replace('-', '', $recipeId->value());
         $version = RecipeVersion::draft(1, 'Receta comunitaria');
         $version->addIngredient(new RecipeIngredient('ingrediente', '1', 'ud', null, 1, false));
         $version->addStep(new RecipeStep(1, 'Cocinar.'));
