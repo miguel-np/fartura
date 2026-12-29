@@ -68,16 +68,6 @@ final class PostgresRecipeSearch implements SearchEngine
                 FROM recipe_favorite
                 GROUP BY recipe_id
             ),
-            ingredient_counts AS (
-                SELECT version_id, COUNT(*) AS ingredient_count
-                FROM recipe_ingredient
-                GROUP BY version_id
-            ),
-            step_counts AS (
-                SELECT version_id, COUNT(*) AS step_count
-                FROM recipe_step
-                GROUP BY version_id
-            ),
             matches AS (
                 SELECT
                     l.recipe_id,
@@ -95,12 +85,11 @@ final class PostgresRecipeSearch implements SearchEngine
                     (
                         0.45 * (
                             (
-                                CASE WHEN btrim(COALESCE(l.description, '')) <> '' THEN 1 ELSE 0 END
+                                -- RecipeVersion::publish() requires ingredients and steps.
+                                2 + CASE WHEN btrim(COALESCE(l.description, '')) <> '' THEN 1 ELSE 0 END
                                 + CASE WHEN v.prep_minutes IS NOT NULL OR v.cook_minutes IS NOT NULL THEN 1 ELSE 0 END
                                 + CASE WHEN v.servings IS NOT NULL THEN 1 ELSE 0 END
                                 + CASE WHEN v.difficulty IS NOT NULL THEN 1 ELSE 0 END
-                                + CASE WHEN COALESCE(ic.ingredient_count, 0) > 0 THEN 1 ELSE 0 END
-                                + CASE WHEN COALESCE(sc.step_count, 0) > 0 THEN 1 ELSE 0 END
                             ) / 6.0
                         )
                         + 0.55 * COALESCE(rs.average_rating / 5.0, 0.0)
@@ -137,10 +126,6 @@ final class PostgresRecipeSearch implements SearchEngine
                     ON rs.recipe_id = l.recipe_id
                 LEFT JOIN favorite_stats fs
                     ON fs.recipe_id = l.recipe_id
-                LEFT JOIN ingredient_counts ic
-                    ON ic.version_id = v.id
-                LEFT JOIN step_counts sc
-                    ON sc.version_id = v.id
                 WHERE s.is_current = TRUE
                   AND s.is_public = TRUE
                   AND l.is_published = TRUE

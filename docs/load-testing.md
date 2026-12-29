@@ -65,3 +65,11 @@ El resumen de k6 proporciona throughput, contadores de errores y latencias avg/m
 - Para un target declarado `production`, además se exige `CONFIRM_PRODUCTION_LOAD=YES`. Esto es una segunda barrera técnica, no una autorización: hace falta aprobar ventana, nivel de carga, rollback y propietario del servicio antes de lanzar nada contra producción.
 - La suite solo lee los flujos cubiertos. Publicación de opiniones, escritura de favoritos, subida de imágenes, generación de variantes y medición de backlog de Messenger necesitan escenarios mutantes separados, fixtures descartables, limpieza y observación de colas.
 - Registra el entorno, el SHA, el resumen de k6 y el análisis de recursos en [#127](https://github.com/miguel-np/fartura/issues/127).
+
+## Caché de portada y recetas relacionadas
+
+La aplicación reutiliza las tarjetas públicas en Redis mediante `cache.app` durante 30 segundos. Cada idioma tiene entradas independientes para portada y relacionadas. Las relacionadas comparten las cuatro primeras candidatas y excluyen la receta actual antes de entregar tres. Los favoritos pueden tardar hasta 30 segundos en cambiar el orden. La selección de favoritos del usuario sigue siendo individual.
+
+Aplica la migración `Version20261229143000` antes de activar el código. Los cambios en recetas, versiones, traducciones, slugs, opiniones y moderación actualizan la revisión en la misma transacción de PostgreSQL. Cada conexión escribe en una de 64 filas para repartir los bloqueos. Las lecturas dentro de una transacción omiten Redis. Para revertir, vuelve primero al código anterior y después revierte la migración.
+
+En staging, compara la primera petición tras publicar con las siguientes en ambos idiomas. Mide p95 y p99 de portada y ficha, las esperas por bloqueo al publicar y la tasa de aciertos de caché. Comprueba que ocultar una receta o una opinión actualiza la siguiente lectura y que una transacción revertida conserva el resultado anterior.

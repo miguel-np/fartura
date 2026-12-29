@@ -15,6 +15,8 @@ use App\Shared\Infrastructure\Persistence\Doctrine\ReadRow;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use InvalidArgumentException;
+use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\Cache\ItemInterface;
 
 final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
 {
@@ -28,11 +30,17 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
     public function __construct(
         private Connection $connection,
         private RankingPolicy $rankingPolicy,
+        private CacheInterface $cache,
     ) {}
 
     public function find(string $locale): HomeDiscovery
     {
         $this->assertLocale($locale);
+        return $this->remember('home', $locale, fn(): HomeDiscovery => $this->buildHome($locale));
+    }
+
+    private function buildHome(string $locale): HomeDiscovery
+    {
         $rows = $this->fetchCandidateRows($locale, false);
 
         $rowsById = [];
@@ -84,6 +92,17 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
     public function related(string $locale, string $excludeRecipeId): array
     {
         $this->assertLocale($locale);
+        $cards = $this->remember('related', $locale, fn(): array => $this->buildRelated($locale));
+
+        return array_slice(array_filter(
+            $cards,
+            static fn(HomeRecipeCard $card): bool => $card->id !== $excludeRecipeId,
+        ), 0, self::RELATED_LIMIT);
+    }
+
+    /** @return list<HomeRecipeCard> */
+    private function buildRelated(string $locale): array
+    {
         $rows = $this->fetchCandidateRows($locale, true);
 
         $rowsById = [];
@@ -91,20 +110,45 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
             $rowsById[ReadRow::string($row, 'id')] = $row;
         }
 
-        $relatedRows = array_values(array_filter(
-            $rows,
-            static fn(array $row): bool => ReadRow::string($row, 'id') !== $excludeRecipeId,
-        ));
-
         $candidates = array_map(
             fn(array $row): RankingCandidate => $this->toCandidate($row),
-            $relatedRows,
+            $rows,
         );
 
         return $this->cards(
             $this->rankingPolicy->rank($candidates, RankingProfile::Related),
             $rowsById,
-            self::RELATED_LIMIT,
+            self::RELATED_LIMIT + 1,
+        );
+    }
+
+    /**
+     * @template T
+     * @param callable(): T $build
+     * @return T
+     */
+    private function remember(string $section, string $locale, callable $build): mixed
+    {
+        // Never publish uncommitted data to a shared cache.
+        if ($this->connection->isTransactionActive()) {
+            return $build();
+        }
+
+        // Writers update one slot per backend to avoid a single global write lock.
+        $revision = $this->connection->fetchOne(
+            "SELECT string_agg(revision::text, ',' ORDER BY slot) FROM discovery_cache_revision",
+        );
+        if (!is_string($revision)) {
+            return $build();
+        }
+
+        return $this->cache->get(
+            "discovery.v1.$section.$locale." . hash('sha256', $revision),
+            static function (ItemInterface $item) use ($build): mixed {
+                $item->expiresAfter(30);
+
+                return $build();
+            },
         );
     }
 
