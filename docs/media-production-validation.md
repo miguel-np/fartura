@@ -54,7 +54,7 @@ Con una cuenta editor de pruebas autorizada, subir una imagen de prueba no sensi
    ```
 
 3. Verificar que el worker consume `async` y que el asset termina en `ready`; debe tener las tres variantes `thumb`, `medium` y `large`, con MIME `image/webp`, dimensiones positivas y bytes mayores que cero.
-4. Vincular el asset de prueba a una receta no sensible del entorno de validación y pedir `/media/recipes/{recipeId}/cover/thumb.webp`, `medium.webp` y `large.webp`. Comprobar 200, `Content-Type: image/webp`, ETag y `X-Content-Type-Options: nosniff`. Probar también la ficha no publicada y un ID no válido: el recurso no debe estar disponible.
+4. Vincular el asset de prueba a una receta no sensible del entorno de validación y pedir `/media/recipes/{recipeId}/cover/thumb.webp`, `medium.webp` y `large.webp`. Comprobar 200, `Content-Type: image/webp`, ETag y `X-Content-Type-Options: nosniff`. La URL es mutable: la caché debe revalidar cada acceso y solo se responde 304 si la receta sigue siendo elegible públicamente. Probar también la ficha no publicada y un ID no válido: el recurso no debe estar disponible. Las cabeceras nuevas no eliminan copias que ya conservan cachés anteriores.
 5. Revisar logs de app/worker solo en el contexto autorizado. No adjuntar stack traces completos, variables de entorno ni payloads de mensajes a informes externos.
 
 La ventana de 15 minutos es una alarma operativa inicial para elementos estancados, no una SLA contractual; ajustarla con latencia real y tráfico medido.
