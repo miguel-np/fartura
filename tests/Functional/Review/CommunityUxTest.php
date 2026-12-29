@@ -31,7 +31,7 @@ final class CommunityUxTest extends FunctionalWebTestCase
         $connection = static::getContainer()->get(Connection::class);
 
         $community = static::getContainer()->get(CommunityService::class);
-        $reviewId = $community->addReview($reviewer->getUserIdentifier(), $recipeId, 2, 'Demasiado salada para mi gusto.');
+        $reviewId = $community->addReview($reviewer->getUserId(), $recipeId, 2, 'Demasiado salada para mi gusto.');
 
         $status = $connection->fetchOne('SELECT status FROM recipe_review WHERE id = :id', ['id' => $reviewId]);
         self::assertSame('published', $status);
@@ -39,13 +39,13 @@ final class CommunityUxTest extends FunctionalWebTestCase
         self::assertCount(1, $community->approvedReviewsForRecipe($recipeId));
 
         try {
-            $community->rejectReviewAsRecipeOwner($intruder->getUserIdentifier(), $recipeId, $reviewId);
+            $community->rejectReviewAsRecipeOwner($intruder->getUserId(), $recipeId, $reviewId);
             self::fail('A non-owner must not be able to reject reviews.');
         } catch (InvalidArgumentException) {
             self::assertTrue(true);
         }
 
-        $community->rejectReviewAsRecipeOwner($author->getUserIdentifier(), $recipeId, $reviewId);
+        $community->rejectReviewAsRecipeOwner($author->getUserId(), $recipeId, $reviewId);
         self::assertSame(['count' => 0, 'average' => null], $community->reviewSummary($recipeId));
     }
 
@@ -56,21 +56,21 @@ final class CommunityUxTest extends FunctionalWebTestCase
 
         $community = static::getContainer()->get(CommunityService::class);
 
-        self::assertTrue($community->toggleFavorite($user->getUserIdentifier(), $recipeId));
-        self::assertTrue($community->isFavorite($user->getUserIdentifier(), $recipeId));
-        self::assertSame($slug, $community->listFavoriteRecipes($user->getUserIdentifier(), 'es')[0]['slug']);
+        self::assertTrue($community->toggleFavorite($user->getUserId(), $recipeId));
+        self::assertTrue($community->isFavorite($user->getUserId(), $recipeId));
+        self::assertSame($slug, $community->listFavoriteRecipes($user->getUserId(), 'es')[0]['slug']);
 
-        $collectionId = $community->createCollection($user->getUserIdentifier(), 'Para esta semana');
-        $community->addRecipeToCollection($user->getUserIdentifier(), $collectionId, $recipeId);
+        $collectionId = $community->createCollection($user->getUserId(), 'Para esta semana');
+        $community->addRecipeToCollection($user->getUserId(), $collectionId, $recipeId);
 
-        $collection = $community->getCollectionForUser($user->getUserIdentifier(), $collectionId, 'es');
+        $collection = $community->getCollectionForUser($user->getUserId(), $collectionId, 'es');
         self::assertNotNull($collection);
         self::assertSame('Para esta semana', $collection['name']);
         self::assertCount(1, $collection['items']);
         self::assertSame('Arroz de prueba', $collection['items'][0]['title']);
 
-        $community->removeRecipeFromCollection($user->getUserIdentifier(), $collectionId, $recipeId);
-        $collection = $community->getCollectionForUser($user->getUserIdentifier(), $collectionId, 'es');
+        $community->removeRecipeFromCollection($user->getUserId(), $collectionId, $recipeId);
+        $collection = $community->getCollectionForUser($user->getUserId(), $collectionId, 'es');
         self::assertNotNull($collection);
         self::assertCount(0, $collection['items']);
     }

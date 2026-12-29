@@ -107,7 +107,7 @@ class SessionRegistry
             return false;
         }
 
-        $this->sessionHandler->destroy($sessionId);
+        $this->sessionHandler->revoke($sessionId);
         $this->redis->del($handleKey, $this->metaKey($sessionId));
         $this->redis->sRem($this->userKey($userId), $handle);
 
@@ -163,7 +163,7 @@ class SessionRegistry
             $metaKey = $this->metaKey($sessionId);
             $metadata = $this->decode($this->redis->get($metaKey));
             if (null !== $metadata && $metadata['user_id'] === $userId) {
-                $this->sessionHandler->destroy($sessionId);
+                $this->sessionHandler->revoke($sessionId);
                 if (0 !== $this->redis->exists($this->sessionPrefix . $sessionId)) {
                     throw new RuntimeException('Session could not be invalidated in storage.');
                 }

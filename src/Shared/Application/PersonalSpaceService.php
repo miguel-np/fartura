@@ -4,27 +4,21 @@ declare(strict_types=1);
 
 namespace App\Shared\Application;
 
+use App\Shared\Security\ActiveAccountIdentity;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use RuntimeException;
 
 final class PersonalSpaceService
 {
     public function __construct(
         private readonly Connection $connection,
+        private readonly ActiveAccountIdentity $accounts,
     ) {}
 
     /** @return array{favorites: int, collections: int, reviews: int, recipes: int} */
-    public function summary(string $userEmail): array
+    public function summary(string $actorId): array
     {
-        $userId = $this->connection->fetchOne(
-            'SELECT id FROM app_user WHERE email = :email',
-            ['email' => $userEmail],
-        );
-
-        if (!is_string($userId) || '' === $userId) {
-            throw new RuntimeException('Authenticated user record was not found.');
-        }
+        $userId = $this->accounts->requireActive($actorId);
 
         return [
             'favorites' => (int) $this->connection->fetchOne(
@@ -50,20 +44,13 @@ final class PersonalSpaceService
      *
      * @return list<string>
      */
-    public function favoriteRecipeIds(string $userEmail, array $recipeIds): array
+    public function favoriteRecipeIds(string $actorId, array $recipeIds): array
     {
         if ([] === $recipeIds) {
             return [];
         }
 
-        $userId = $this->connection->fetchOne(
-            'SELECT id FROM app_user WHERE email = :email',
-            ['email' => $userEmail],
-        );
-
-        if (!is_string($userId) || '' === $userId) {
-            throw new RuntimeException('Authenticated user record was not found.');
-        }
+        $userId = $this->accounts->requireActive($actorId);
 
         $rows = $this->connection->fetchAllAssociative(
             'SELECT recipe_id FROM recipe_favorite WHERE user_id = :user AND recipe_id IN (:ids)',
