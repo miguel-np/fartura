@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "26c78d0c6f985eb5524f6c4d54053d2a",
+    "content-hash": "b55fdaf42606784d7c434ab23f9537c8",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -6581,36 +6581,36 @@
         },
         {
             "name": "symfony/stimulus-bundle",
-            "version": "v2.36.3",
+            "version": "v3.9.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/stimulus-bundle.git",
-                "reference": "8b97f10aca6d3c90b4a26f72eac9b1b4936b0820"
+                "reference": "dde5cb42fedf8e0496ef7e29c73dc831f50b651e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/stimulus-bundle/zipball/8b97f10aca6d3c90b4a26f72eac9b1b4936b0820",
-                "reference": "8b97f10aca6d3c90b4a26f72eac9b1b4936b0820",
+                "url": "https://api.github.com/repos/symfony/stimulus-bundle/zipball/dde5cb42fedf8e0496ef7e29c73dc831f50b651e",
+                "reference": "dde5cb42fedf8e0496ef7e29c73dc831f50b651e",
                 "shasum": ""
             },
             "require": {
-                "php": ">=8.1",
-                "symfony/config": "^5.4|^6.0|^7.0|^8.0",
-                "symfony/dependency-injection": "^5.4|^6.0|^7.0|^8.0",
+                "php": ">=8.4",
+                "symfony/config": "^7.4|^8.0",
+                "symfony/dependency-injection": "^7.4|^8.0",
                 "symfony/deprecation-contracts": "^2.0|^3.0",
-                "symfony/finder": "^5.4|^6.0|^7.0|^8.0",
-                "symfony/http-kernel": "^5.4|^6.0|^7.0|^8.0",
-                "twig/twig": "^2.15.3|^3.8"
+                "symfony/finder": "^7.4|^8.0",
+                "symfony/http-kernel": "^7.4|^8.0",
+                "twig/twig": "^2.15.3|^3.8|^4.0"
             },
             "conflict": {
-                "symfony/asset-mapper": ">=8.2"
+                "symfony/asset-mapper": "<6.4"
             },
             "require-dev": {
-                "symfony/asset-mapper": "^6.3|^7.0|^8.0",
-                "symfony/framework-bundle": "^5.4|^6.0|^7.0|^8.0",
-                "symfony/phpunit-bridge": "^5.4|^6.0|^7.0|^8.0",
-                "symfony/twig-bundle": "^5.4|^6.0|^7.0|^8.0",
-                "zenstruck/browser": "^1.4"
+                "phpunit/phpunit": "^11.1|^12.0",
+                "symfony/asset-mapper": "^7.4|^8.0",
+                "symfony/framework-bundle": "^7.4|^8.0",
+                "symfony/twig-bundle": "^7.4|^8.0",
+                "zenstruck/browser": "^1.9"
             },
             "type": "symfony-bundle",
             "autoload": {
@@ -6633,7 +6633,7 @@
                 "symfony-ux"
             ],
             "support": {
-                "source": "https://github.com/symfony/stimulus-bundle/tree/v2.36.3"
+                "source": "https://github.com/symfony/stimulus-bundle/tree/v3.9.0"
             },
             "funding": [
                 {
@@ -6653,8 +6653,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-24T07:14:16+00:00",
-            "published-time": "2026-11-24T07:16:14+00:00"
+            "time": "2026-12-11T10:40:37+00:00",
+            "published-time": "2026-12-11T10:41:23+00:00"
         },
         {
             "name": "symfony/stopwatch",
