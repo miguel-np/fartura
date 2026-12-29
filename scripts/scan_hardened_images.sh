@@ -68,6 +68,10 @@ scan() {
   if ! python3 "$ROOT/scripts/check_hardened_image_scan.py" "$reports/$service.json" "$service" "$image_id" "$arch"; then
     failed=1
   fi
+  case "$service" in caddy|postgres) set -- --required ;; *) set -- ;; esac
+  if ! python3 "$ROOT/scripts/check_go_osv.py" "$reports/$service.json" "$reports/$service-osv.json" "$@"; then
+    failed=1
+  fi
   test "$(docker image inspect --format '{{.Id}}' "$image")" = "$image_id" || failed=1
 }
 if [ "$#" -eq 0 ]; then

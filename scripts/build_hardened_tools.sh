@@ -71,7 +71,7 @@ build actionlint https://github.com/rhysd/actionlint.git v1.7.12 914e7df21a07ef5
   fadbacdde5214c42bbba9216a55d4ac3bda7a2470be07181f99bba736a9604f1 90b3cc642143849df43b782740243510721f92cc986114313eeacf5c8ce30e5a \
   ./cmd/actionlint
 build gitleaks https://github.com/gitleaks/gitleaks.git v8.30.1 83d9cd684c87d95d656c1458ef04895a7f1cbd8e \
-  8264e1b91c2662e7f675a82569f3cc94d99444e8bef72633d002ca81b313fe97 6b515e54c71c196c012e446dce7ee4d3240caee3fb6e10152d935c448b24a787 \
+  085f78a6d4ff190802bf436fd81477eb367b0affdd83c4ea1cc15fb2d3812050 4ca05f56dd11831ad29cb3ddb8c79a0fab1fef8bbd1b848e2ab9404a236f44e8 \
   -ldflags '-X=github.com/zricethezav/gitleaks/v8/version.Version=8.30.1-fartura.1' .
 build compose https://github.com/docker/compose.git v5.8.1 60046ef6022f64924562cb01806aaee0353ea5a1 \
   d817cfb3c523f0113035828b72126432c40cd76cc6988c2fb4870846d4298d42 73459ff34eb188aa1d23dc02067b2a7339a167cf99b0c040e973614326e00ffb \

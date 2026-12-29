@@ -13,6 +13,7 @@ EXPECTED = {
     },
     "gitleaks": {
         "github.com/zricethezav/gitleaks/v8": "v8.30.1",
+        "github.com/andybalholm/brotli": "v1.3.0",
         "github.com/klauspost/compress": "v1.20.2",
         "github.com/nwaples/rardecode/v2": "v2.4.6",
         "github.com/ulikunitz/xz": "v0.5.18",

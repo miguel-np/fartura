@@ -65,9 +65,25 @@ scan_rootfs() {
 }
 scan_rootfs "$TOOLS/trivy" "$WORK/clean" "$REPORTS/rebuilt-clean.json" 0
 python3 "$ROOT/scripts/check_hardened_tools_scan.py" verify "$REPORTS/rebuilt-clean.json" "$TOOLS" "$arch"
+python3 "$ROOT/scripts/check_go_osv.py" "$REPORTS/rebuilt-clean.json" "$REPORTS/rebuilt-clean-osv.json" --required
 # The independently verified original binary is a positive fixture only.
 scan_rootfs "$TOOLS/trivy" "$WORK/positive" "$REPORTS/rebuilt-positive.json" 1
 python3 "$ROOT/scripts/check_hardened_tools_scan.py" verify-positive "$REPORTS/rebuilt-positive.json"
+# The independent advisory service must also detect a known vulnerable module.
+status=0
+python3 "$ROOT/scripts/check_go_osv.py" "$REPORTS/rebuilt-positive.json" "$REPORTS/rebuilt-positive-osv.json" --required || status=$?
+test "$status" -eq 1
+python3 - "$REPORTS/rebuilt-positive-osv.json" <<'PY_OSV'
+import json
+import sys
+with open(sys.argv[1], encoding="utf-8") as file:
+    report = json.load(file)
+known = {"GO-2026-7037", "GO-2026-7038", "GO-2026-7039", "GO-2026-7049", "GO-2026-7051", "GO-2026-7052"}
+if not any(item["module"] == "stdlib" and item["version"] == "v1.27.4" and item["advisory"] in known
+           for item in report["findings"]):
+    raise SystemExit("Expected OSV positive fixture advisory is missing")
+print("OSV positive fixture confirmed.")
+PY_OSV
 
 # Real lint and secret-detection behavior. ShellCheck remains independently
 # checksum-pinned; its non-Go dependency inventory is not inferred from Trivy.
@@ -109,6 +125,11 @@ for pair in postgres:fartura-hardened-postgres:17.12-r1 redis:fartura-hardened-r
     --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --no-progress --timeout 5m \
     --list-all-pkgs --format json --output "$REPORTS/$service.json" --exit-code 1 "$reference"
   python3 "$ROOT/scripts/check_hardened_image_scan.py" "$REPORTS/$service.json" "$service" "$image_id" "$arch"
+  if [ "$service" = postgres ]; then
+    python3 "$ROOT/scripts/check_go_osv.py" "$REPORTS/$service.json" "$REPORTS/$service-osv.json" --required
+  else
+    python3 "$ROOT/scripts/check_go_osv.py" "$REPORTS/$service.json" "$REPORTS/$service-osv.json"
+  fi
   test "$(docker image inspect --format '{{.Id}}' "$reference")" = "$image_id"
 done
 sha256sum "$TOOLS/docker-compose" | cut -d' ' -f1 > "$REPORTS/compose.sha256"
