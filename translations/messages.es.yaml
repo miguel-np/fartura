@@ -33,6 +33,9 @@ common:
   offline: Ahora mismo no hay conexión. Comprueba tu red y vuelve a intentarlo cuando se restablezca.
   online: Conexión restaurada.
 search:
+  explore_title: Explorar recetas
+  explore_recipes: Ideas para cocinar
+  explore_intro: Descubre una selección de recetas publicadas recientemente y recomendadas. También puedes buscar un plato o ingrediente.
   autocomplete_empty: No hemos encontrado coincidencias.
   autocomplete_error: No se han podido cargar las sugerencias. Pulsa Enter para ver resultados.
   results_kicker: Búsqueda

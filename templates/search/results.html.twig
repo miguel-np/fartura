@@ -1,13 +1,12 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'search.title'|trans }} | Fartura{% endblock %}
+{% block title %}{{ (query is empty ? 'search.explore_title' : 'search.title')|trans }} | Fartura{% endblock %}
 
 {% block body %}
 <section class="search-page" aria-labelledby="search-title">
   <div class="page-header">
     <div>
-      <span class="section-kicker">{{ 'search.results_kicker'|trans }}</span>
-      <h1 id="search-title">{{ 'search.heading'|trans }}</h1>
+      <h1 id="search-title">{{ (query is empty ? 'search.explore_title' : 'search.heading')|trans }}</h1>
     </div>
   </div>
 
@@ -89,6 +88,19 @@
         </ul>
       {% endif %}
     </section>
+  {% else %}
+    {{ include('components/_home_discovery_section.html.twig', {
+      id: 'explore-recipes',
+      kicker: null,
+      title: 'search.explore_recipes'|trans,
+      intro: 'search.explore_intro'|trans,
+      recipes: explore_recipes,
+      empty_message: 'home.empty'|trans,
+      empty_link_url: path('home'),
+      empty_link_label: 'nav.home'|trans,
+      favorite_ids: favorite_ids,
+      track_analytics: false
+    }) }}
   {% endif %}
 </section>
 {% endblock %}

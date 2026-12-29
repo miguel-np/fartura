@@ -34,6 +34,9 @@ services:
     alias: App\User\Infrastructure\Persistence\Doctrine\DoctrineAccountAnonymizer
   App\Shared\Security\PublicUserProfileReader:
     alias: App\User\Infrastructure\Persistence\Doctrine\DoctrinePublicUserProfileReader
+  App\Discovery\Application\Query\ExploreRecipesQuery:
+    alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrineHomeDiscoveryQuery
+
   App\Discovery\Application\Ranking\RankingPolicy:
     alias: App\Discovery\Application\Ranking\DeterministicRankingPolicy
   App\Search\Application\Port\SearchEngine:

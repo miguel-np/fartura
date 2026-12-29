@@ -27,6 +27,8 @@ Los secretos y códigos son solo de test: no se añaden al repositorio, logs, is
 
 La suite adjunta capturas e informes geométricos al resultado de Playwright. Conserva `playwright-report/` y `test-results/` como artefactos de la ejecución. Un test omitido, un fallo de navegación, una ruta que redirige, un viewport no ejecutado o un fixture ausente deben quedar explícitos en el registro.
 
+El CI conserva el artefacto `ux-explore-evidence` de la navegación pública sin consulta a 320/375/1440 px. No contiene rutas autenticadas ni datos reales; revisa estas capturas además del resultado automatizado, sin confundirlas con una aprobación visual de todas las superficies.
+
 ## 2. Matriz de revisión humana
 
 Revisa cada superficie para los viewports 320, 375, 768, 1280 y 1440 CSS px, cuando aplique. Para backoffice y 2FA, la suite captura 320, 768 y 1440; amplía a 375 y 1280 durante la revisión manual si el layout cambia en esos rangos.

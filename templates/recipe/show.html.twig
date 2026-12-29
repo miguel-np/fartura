@@ -36,7 +36,7 @@
 {% set back_label = 'recipe.back_to_discovery'|trans %}
 {% if context_url == '/es' or context_url starts with '/es/' or context_url == '/gl' or context_url starts with '/gl/' %}
   {% set back_url = context_url %}
-  {% if context_url == '/es/buscar' or context_url starts with '/es/buscar?' or context_url == '/gl/procurar' or context_url starts with '/gl/procurar?' %}
+  {% if context_url starts with '/es/buscar?' or context_url starts with '/gl/procurar?' %}
     {% set back_label = 'recipe.back_to_results'|trans %}
   {% endif %}
 {% endif %}
