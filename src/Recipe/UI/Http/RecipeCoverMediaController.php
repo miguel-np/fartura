@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Recipe\UI\Http;
 
 use App\Media\Application\Port\MediaAssetRepository;
+use App\Recipe\Domain\Exception\RecipeVersionConflict;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Shared\Security\IdentifiableUserInterface;
@@ -42,7 +43,11 @@ final readonly class RecipeCoverMediaController
 
         if ('DELETE' === $request->getMethod()) {
             $recipe->detachCoverMedia();
-            $this->recipes->save($recipe);
+            try {
+                $this->recipes->save($recipe);
+            } catch (RecipeVersionConflict) {
+                return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.conflict')), $request);
+            }
 
             return new JsonResponse(['coverMediaId' => null]);
         }
@@ -72,7 +77,11 @@ final readonly class RecipeCoverMediaController
             return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(Response::HTTP_UNPROCESSABLE_ENTITY, 'validation_failed', $this->apiErrorLocalizer->translate($request, 'api_error.cover_media_invalid')), $request);
         }
 
-        $this->recipes->save($recipe);
+        try {
+            $this->recipes->save($recipe);
+        } catch (RecipeVersionConflict) {
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.conflict')), $request);
+        }
 
         return new JsonResponse(['coverMediaId' => $mediaAssetId]);
     }
