@@ -71,7 +71,7 @@ Nunca:
 - Compartir el estado HTTP en Redis y mantener el bloqueo nativo de sesiones de PHP.
 - Ejecutar Messenger en un proceso separado con transporte Doctrine sobre PostgreSQL, reintentos y cola de fallos.
 - Publicar únicamente Caddy en los puertos 80/443 de la aplicación. Mantener PostgreSQL y Redis en la red interna de Docker.
-- Identificar cada release con un SHA inmutable y validar readiness y las comprobaciones de arranque antes de darla por desplegada.
+- Identificar cada release con un SHA inmutable y validar readiness y las comprobaciones de arranque antes de aceptar su arranque.
 - Comprobar la compatibilidad con el esquema PostgreSQL antes de revertir una release de aplicación.
 
 ## Pruebas

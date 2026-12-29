@@ -33,10 +33,10 @@
 
 ## Operaciones
 
-- [Despliegue y runtime](operations.md)
+- [Operaciones y runtime](operations.md)
 - [Copias y recuperación](recovery.md)
 - [Observabilidad y alertas](observability.md)
-- [Validación de imágenes en producción](media-production-validation.md)
+- [Validación operativa de imágenes](media-production-validation.md)
 - [Idempotencia y recuperación de Messenger](messenger-idempotency.md)
 - [Pruebas de carga](load-testing.md)
 

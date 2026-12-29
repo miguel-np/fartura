@@ -1,14 +1,14 @@
-# Validación operativa de Media en producción
+# Validación operativa de imágenes
 
 ## Alcance
 
-La subida escribe el original en almacenamiento de objetos, guarda `media_asset` y despacha `GenerateImageVariantsMessage`. El worker produce `thumb`, `medium` y `large` WebP y cambia el asset a `ready`; las excepciones llevan el asset a `failed`. El adaptador S3 compatible usa SHA-256 al subir y no establece ACL pública en la petición. La lectura acepta bytes o un flujo PSR-7 legible y devuelve sus bytes completos; una respuesta sin cuerpo válido o un fallo de lectura se trata como error, no como un objeto vacío. Esto es distinto de demostrar que R2 está configurado de forma privada en producción.
+La subida escribe el original en almacenamiento de objetos, guarda `media_asset` y despacha `GenerateImageVariantsMessage`. El worker produce `thumb`, `medium` y `large` WebP y cambia el asset a `ready`; las excepciones llevan el asset a `failed`. El adaptador S3 compatible usa SHA-256 al subir y no establece ACL pública en la petición. La lectura acepta bytes o un flujo PSR-7 legible y devuelve sus bytes completos; una respuesta sin cuerpo válido o un fallo de lectura se trata como error, no como un objeto vacío. Esto es distinto de demostrar que R2 está configurado de forma privada en el entorno de prueba.
 
-La validación del bucket real sigue pendiente ([#92](https://github.com/miguel-np/fartura/issues/92)). La prueba unitaria del adaptador y el test funcional con storage local no acreditan acceso real a Cloudflare R2, permisos de producción ni que el worker de producción procese mensajes.
+La validación del bucket real sigue pendiente ([#92](https://github.com/miguel-np/fartura/issues/92)). La prueba unitaria del adaptador y el test funcional con storage local no acreditan acceso real a Cloudflare R2, permisos del bucket ni que el worker procese mensajes en ese entorno.
 
 ## 1. Preflight sin revelar secretos
 
-En la VPS, confirmar a través del gestor de secretos/entorno que existen y son correctos, sin imprimir valores:
+En el entorno de prueba, confirmar a través del gestor de secretos/entorno que existen y son correctos, sin imprimir valores:
 
 - `AWS_REGION=auto`;
 - `AWS_ENDPOINT_URL` apunta al endpoint R2 de la cuenta correcta;
@@ -20,7 +20,7 @@ No ejecutar `printenv`, `env`, `docker compose config` sin filtrar ni comandos q
 
 ## 2. Smoke test de escritura/lectura/borrado
 
-Una vez desplegado un commit aprobado, ejecutar en el VPS desde la release activa:
+Desde el directorio de la versión en prueba, ejecutar:
 
 ```sh
 ROOT="${FARTURA_ROOT:-/opt/fartura}"
@@ -65,8 +65,8 @@ La ventana de 15 minutos es una alarma operativa inicial para elementos estancad
 - Desde un contexto no autenticado y sin token, confirmar que ningún objeto original/variante privado se puede recuperar mediante un endpoint público directo. No usar una URL firmada para esta verificación.
 - Comprobar que los fallos de job aparecen en la cola `failed`; antes de reintentar, identificar la causa, evitar reintentos repetidos sin corrección y comprobar que la operación es idempotente.
 - Eliminar la imagen de prueba/relación con la receta según el flujo soportado y retirar cualquier objeto de prueba huérfano. No borrar objetos de usuarios para “limpiar”.
-- El backup PostgreSQL que hace el deploy no es una copia de los bytes de R2. Confirmar una estrategia de recuperación del bucket (versionado o backup compatible) y ejecutar una prueba de restauración en un entorno controlado antes de considerar la recuperación integral validada.
+- La copia de PostgreSQL no incluye los objetos de R2. Confirmar una estrategia de recuperación del bucket (versionado o backup compatible) y ejecutar una prueba de restauración en un entorno controlado antes de considerar la recuperación integral validada.
 
 ## Evidencia mínima de cierre
 
-Adjuntar: SHA desplegado; resultado de `media:storage-check`; estados de cola antes/después; IDs de assets de prueba redactados según la política interna; presencia de las tres variantes; respuestas HTTP y MIME; comprobación independiente de acceso privado; estrategia y resultado de restauración. Hasta que se recopile esa evidencia en producción, la validación de media se mantiene **pendiente**.
+Adjuntar: SHA validado; resultado de `media:storage-check`; estados de cola antes/después; IDs de assets de prueba redactados según la política interna; presencia de las tres variantes; respuestas HTTP y MIME; comprobación independiente de acceso privado; estrategia y resultado de restauración. Hasta que se recopile esa evidencia, la validación de media se mantiene **pendiente**.

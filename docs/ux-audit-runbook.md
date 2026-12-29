@@ -4,7 +4,7 @@ Usa este procedimiento para revisar capturas, accesibilidad y recorridos de prod
 
 ## 1. Entorno y datos de prueba
 
-Usa una instancia local o staging aislada, con una base de datos que pueda reiniciarse y sin datos personales reales. Despliega el SHA exacto que se va a auditar y anota versión de navegador y sistema operativo.
+Usa una instancia local o staging aislada, con una base de datos que pueda reiniciarse y sin datos personales reales. Ejecuta el SHA exacto que se va a auditar y anota versión de navegador y sistema operativo.
 
 La cobertura pública no necesita credenciales. Las superficies personales, editoriales y administrativas se omiten explícitamente si no se configuran las cuentas aisladas correspondientes; un test omitido no cuenta como superficie aprobada.
 

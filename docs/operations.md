@@ -2,12 +2,12 @@
 
 ## Estado actual
 
-La aplicación dispone de runtime compartido con Redis, Messenger sobre PostgreSQL. La documentación distingue entre infraestructura preparada en código y validaciones que requieren un entorno productivo real.
+La aplicación usa Redis para el estado compartido y PostgreSQL para las colas de Messenger.
 
 ## Runtime compartido
 
 - Redis debe estar disponible antes de arrancar el tráfico HTTP que requiera sesión o caché.
-- Las sesiones usan el handler nativo de phpredis con bloqueo activado; la concurrencia de sesiones en el VPS se valida dentro de la puesta en producción ([#87](https://github.com/miguel-np/fartura/issues/87)).
+- Las sesiones usan el handler nativo de phpredis con bloqueo activado.
 - Messenger usa las colas `async` y `failed` sobre PostgreSQL; el worker se ejecuta como proceso separado.
 - El worker se puede ejecutar con `composer worker` y debe gestionarse con una política de reinicio en producción.
 
@@ -50,9 +50,7 @@ Caddy termina HTTPS y reenvía los headers necesarios. Symfony confía únicamen
 
 Consulta el [procedimiento de validación de imágenes](media-production-validation.md). El bucket R2 debe permanecer privado; una comprobación de salud correcta no demuestra el acceso al almacenamiento ni el procesamiento por el worker.
 
-El primer despliegue sigue siendo de un solo VPS, pero las imágenes de receta no se almacenan en el disco del VPS.
-
-El entorno de producción está preparado para **Cloudflare R2** como object storage mediante su API S3-compatible. La configuración de aplicación usa:
+El adaptador de almacenamiento de objetos admite **Cloudflare R2** mediante su API compatible con S3. La configuración de aplicación usa:
 
 - `AWS_REGION=auto`;
 - `AWS_ENDPOINT_URL=https://<ACCOUNT_ID>.r2.cloudflarestorage.com`;
@@ -86,15 +84,13 @@ Los logs de producción se emiten en JSON estructurado a stderr para que Docker/
 - `GET /health/ready`: readiness de PostgreSQL y Redis.
 - `GET /metrics`: métricas Prometheus con disponibilidad de dependencias y profundidad de las colas `async`/`failed`.
 
-La métrica de aplicación no debe considerarse un sistema de trazas. Los incidentes deben conservar los logs del runtime y el contexto de la release desplegada.
+La métrica de aplicación no debe considerarse un sistema de trazas. Los incidentes deben conservar los logs del runtime y el contexto de la versión en ejecución.
 
 ## Backups y recuperación
 
 El backup diario se ejecuta mediante `ops/backup.sh` y el timer systemd descrito en `docs/recovery.md`. Los dumps diarios viven fuera del worktree de la release y tienen SHA-256 y validación estructural.
 
-La copia fuera del VPS es opcional hasta configurar `FARTURA_BACKUP_REMOTE_ENABLED=true` y las credenciales dedicadas documentadas en `docs/recovery.md`. Cuando está activada, el trabajo falla si la copia remota o la comprobación de tamaño y SHA-256 de los bytes recuperados no se completan; la purga local ocurre solo después del éxito remoto. No se debe reutilizar el bucket de media para los dumps de PostgreSQL.
-
-Los snapshots pre-<sha>-<timestamp>.dump creados durante un despliegue siguen siendo una protección adicional.
+La copia remota es opcional hasta configurar `FARTURA_BACKUP_REMOTE_ENABLED=true` y las credenciales dedicadas documentadas en `docs/recovery.md`. Cuando está activada, el trabajo falla si la copia remota o la comprobación de tamaño y SHA-256 de los bytes recuperados no se completan; la purga local ocurre solo después del éxito remoto. No se debe reutilizar el bucket de media para los dumps de PostgreSQL.
 
 El restore drill utiliza PostgreSQL efímero y prueba una restauración completa del dump. Los objetivos operativos iniciales son RPO 24 h y RTO 60 min; no son SLA.
 
@@ -128,14 +124,14 @@ Antes de activar el transporte de producción:
 1. Registrar el dominio remitente en el proveedor elegido.
 2. Publicar exactamente los registros SPF y DKIM proporcionados por el proveedor.
 3. Publicar un registro DMARC para el dominio remitente. Empezar con una política de monitorización (`p=none`) si el dominio aún no tiene un historial de entregabilidad controlado y endurecerla después.
-4. Esperar a que el proveedor marque el dominio como verificado antes de desplegar `MAILER_MODE=resend`.
+4. Esperar a que el proveedor marque el dominio como verificado antes de activar `MAILER_MODE=resend`.
 5. Mantener la identidad usada en `MAILER_FROM` dentro del dominio verificado.
 
 No se deben inventar valores de SPF/DKIM: copiar los registros exactos que entregue el proveedor.
 
 ### Validación operativa
 
-Después del despliegue, validar con una cuenta real y una dirección de recuperación independiente:
+En un entorno de prueba, validar con una cuenta de prueba y una dirección de recuperación independiente:
 
 - registro nuevo → recepción y uso del enlace de verificación;
 - recuperación de contraseña → recepción, cambio y rechazo del enlace tras su primer uso;

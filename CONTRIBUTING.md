@@ -56,4 +56,4 @@ No publiques vulnerabilidades explotables en Issues. Sigue [.github/SECURITY.md]
 
 ## Cambios de documentación
 
-Si un cambio modifica comportamiento, contratos, comandos, variables de entorno, despliegues o políticas, la documentación correspondiente debe actualizarse en la misma PR.
+Si un cambio modifica comportamiento, contratos, comandos, variables de entorno o políticas, la documentación correspondiente debe actualizarse en la misma PR.

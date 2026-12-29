@@ -2,7 +2,7 @@
 
 ## Decisión
 
-Fartura se construye como un monolito modular Symfony. La separación inicial es de dominio y capas, no de despliegues.
+Fartura se construye como un monolito modular Symfony. La aplicación se organiza por dominios y capas.
 
 El objetivo de producción es mantener separadas las responsabilidades y evitar que consultas de listado o restricciones de concurrencia dependan únicamente de la lógica HTTP.
 

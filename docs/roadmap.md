@@ -10,9 +10,7 @@ El roadmap describe resultados y prioridades. Los criterios de aceptación y el 
 - Autenticación, verificación de correo, recuperación de contraseña, 2FA administrativo, favoritos, colecciones, opiniones y moderación.
 - Procesamiento asíncrono de imágenes y correo, con [idempotencia y recuperación en Messenger](messenger-idempotency.md).
 - [CI/CD](ci-cd.md) con controles obligatorios de calidad, dependencias, seguridad, navegador, migraciones y restauración en entornos aislados.
-- Procedimientos de despliegue y rollback, copias de PostgreSQL, recuperación, observabilidad y escenarios de carga.
-
-Estos resultados reflejan capacidades del código, no una certificación de la experiencia completa ni un despliegue en producción.
+- Copias de PostgreSQL, recuperación, observabilidad y escenarios de carga.
 
 ## Prioridades de producto
 
@@ -28,16 +26,15 @@ La seguridad, la privacidad y la integridad del contenido forman parte de cualqu
 
 ## Validación en infraestructura
 
-Las siguientes actividades requieren un entorno representativo o productivo y autorización específica. Se ejecutarán una vez estabilizado el producto.
+La primera validación del producto se hará con Sites. Las comprobaciones de infraestructura de esta tabla requieren un entorno de prueba con las dependencias correspondientes.
 
 | Seguimiento | Objetivo |
 | --- | --- |
-| [#87](https://github.com/miguel-np/fartura/issues/87) · Producción | Primer despliegue verificable en el VPS con HTTPS, migraciones, comprobaciones tras el arranque y recuperación. |
 | [#89](https://github.com/miguel-np/fartura/issues/89) · Recuperación | Configurar destino remoto, recuperar una copia en un entorno limpio y medir RPO y RTO. |
 | [#92](https://github.com/miguel-np/fartura/issues/92) · Imágenes | Comprobar la privacidad del almacenamiento, las variantes y el procedimiento de recuperación. |
 | [#235](https://github.com/miguel-np/fartura/issues/235) · Observabilidad | Verificar funcionamiento y recepción de alertas en staging. |
 
-Los controles automatizados están definidos en [CI/CD](ci-cd.md). Superarlos no sustituye la validación del VPS, de las credenciales, del almacenamiento real ni de una restauración completa.
+Los controles automatizados están definidos en [CI/CD](ci-cd.md). Las pruebas de infraestructura también deben comprobar las credenciales, el almacenamiento y la restauración completa.
 
 ## Evolución
 
