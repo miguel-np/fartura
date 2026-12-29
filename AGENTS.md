@@ -65,18 +65,18 @@ Nunca:
 - publicar originales sin control;
 - registrar contraseñas, tokens o cookies.
 
-## Runtime
+## Entorno de producción
 
-- Production runtime must not use local filesystem state for sessions, cache, queues or business media.
-- Shared HTTP state uses Redis with native PHP session locking enabled.
-- MVP asynchronous messages use PostgreSQL Doctrine Messenger with retries and a failure transport; workers run as a separate process.
-- The production VPS exposes only Caddy on ports 80/443; PostgreSQL and Redis stay on the internal Docker network.
-- Production releases are immutable commit SHAs and must pass readiness/smoke checks before the release is considered successful.
-- Application rollback must never assume that PostgreSQL schema can be rolled back automatically.
+- Mantener sesiones, caché, colas y medios fuera del sistema de archivos local de los procesos de aplicación.
+- Compartir el estado HTTP en Redis y mantener el bloqueo nativo de sesiones de PHP.
+- Ejecutar Messenger en un proceso separado con transporte Doctrine sobre PostgreSQL, reintentos y cola de fallos.
+- Publicar únicamente Caddy en los puertos 80/443 de la aplicación. Mantener PostgreSQL y Redis en la red interna de Docker.
+- Identificar cada release con un SHA inmutable y validar readiness y las comprobaciones de arranque antes de darla por desplegada.
+- Comprobar la compatibilidad con el esquema PostgreSQL antes de revertir una release de aplicación.
 
-## Testing
+## Pruebas
 
-Unit para dominio; Integration para persistencia, Messenger, Redis y adaptadores; Functional para HTTP, auth y flujos críticos.
+Pruebas unitarias para el dominio. Pruebas de integración para persistencia, Messenger, Redis y adaptadores. Pruebas funcionales para HTTP, autenticación y flujos críticos.
 
 ## Git / PR
 

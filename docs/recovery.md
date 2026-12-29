@@ -4,7 +4,7 @@
 
 Los objetivos iniciales del primer VPS son:
 
-- **RPO objetivo:** 24 horas para el backup programado. Los snapshots pre-release de `ops/deploy.sh` son una protección adicional, no parte del RPO garantizado.
+- **RPO objetivo:** 24 horas para el backup programado. Los snapshots pre-release de `ops/deploy.sh` son una protección adicional, no constituyen una garantía del RPO.
 - **RTO objetivo:** 60 minutos para recuperar PostgreSQL y volver a servir tráfico con una release conocida.
 
 Son objetivos operativos, no un SLA. Deben recalibrarse con el primer restore drill medido.
@@ -21,8 +21,8 @@ El backup programado debe residir fuera del ciclo de vida de las releases. La ub
 
 Para automatizarlo en el VPS:
 
-1. Ajustar `User`/`Group` y rutas en `ops/systemd/fartura-backup.service`.
-2. Instalar ambos ficheros en `/etc/systemd/system/`.
+1. Ajustar `User`/`Group` y rutas en [el servicio](../ops/systemd/fartura-backup.service). Crear el directorio de copias con los permisos necesarios y verificar que el usuario puede acceder al motor Docker y a las herramientas verificadas.
+2. Instalar el servicio y [el temporizador](../ops/systemd/fartura-backup.timer) en `/etc/systemd/system/`. El temporizador está configurado a las 03:15 UTC con retraso aleatorio de hasta 15 minutos.
 3. Ejecutar `systemctl daemon-reload`.
 4. Habilitar el timer con `systemctl enable --now fartura-backup.timer`.
 5. Verificar `systemctl list-timers fartura-backup.timer`.
@@ -45,19 +45,19 @@ FARTURA_BACKUP_S3_SECRET_ACCESS_KEY=<secreto-dedicado>
 
 Mantén `FARTURA_BACKUP_REMOTE_ENABLED=false` (o sin definir) hasta que el destino exista y esté verificado. Al activarlo, todos los valores salvo el booleano y la región son obligatorios; los valores de acceso deben ser una credencial **dedicada** al bucket de backups, no las credenciales usadas por las imágenes. El script rechaza que el bucket de backups sea igual a `AWS_S3_BUCKET`, obliga a usar un endpoint HTTPS y no imprime credenciales. La política del bucket debe limitarse al prefijo de backups y permitir como mínimo escritura/lectura de objetos para la subida y la comprobación HEAD. Configura privacidad y cifrado en reposo en el proveedor, y una regla de ciclo de vida independiente para la retención remota.
 
-Con `FARTURA_BACKUP_REMOTE_ENABLED=true`, un error en credenciales, subida o comprobación hace que el trabajo falle y **no ejecute la purga local**; el dump local recién creado se conserva para investigación. Si la copia remota no está habilitada, el script registra una advertencia y conserva el flujo local existente. La verificación HEAD no sustituye a descargar una copia remota y restaurarla en un entorno aislado.
+Con `FARTURA_BACKUP_REMOTE_ENABLED=true`, un error en credenciales, subida o comprobación hace que el trabajo falle y **no ejecute la purga local**; el dump local recién creado se conserva para investigación. Si la copia remota no está habilitada, el script registra una advertencia y conserva el flujo local existente. La comprobación de integridad de la copia remota no sustituye la restauración aislada.
 
 ## Restore drill
 
-`ops/restore-drill.sh <dump>` crea un PostgreSQL 17.12 efímero sin red a partir de la imagen local aprobada y escaneada, restaura el dump completo y verifica que el esquema `recipe` exista después de la restauración.
+`ops/restore-drill.sh <dump>` crea un PostgreSQL 17.12 efímero sin red a partir de la imagen local aprobada y escaneada, restaura el dump completo y verifica que la tabla `public.recipe` exista después de la restauración.
 
 Ejemplo:
 
 ```bash
-./ops/restore-drill.sh /opt/fartura/backups/daily/fartura-<timestamp>.dump
+sh ops/restore-drill.sh /opt/fartura/backups/daily/fartura-20261009T020000Z.dump
 ```
 
-La imagen debe estar disponible localmente (por ejemplo mediante `make up` en desarrollo o después de un despliegue verificado). No se descargan imágenes alternativas ni se admite una referencia antigua.
+Sustituye el nombre de ejemplo por el de una copia de prueba existente. La imagen debe estar disponible localmente (por ejemplo mediante `make up` en desarrollo o después de un despliegue verificado). No se descargan imágenes alternativas ni se admite una referencia antigua.
 
 El restore drill debe ejecutarse al menos mensualmente y después de cambios importantes de esquema.
 

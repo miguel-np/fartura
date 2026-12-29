@@ -1,57 +1,44 @@
 # Roadmap
 
-> Estado revisado el 2026-10-07. Las Issues enlazadas se mantienen como trazabilidad del trabajo del repositorio.
+El roadmap describe resultados y prioridades. Los criterios de aceptación y el estado de cada incidencia se mantienen en [GitHub](https://github.com/miguel-np/fartura/issues).
 
-## Completado — Fundación y MVP
+## Implementado en el repositorio
 
-La primera capa técnica está consolidada:
+- Catálogo de recetas versionadas, localizaciones, slugs históricos, sitemap dinámico y perfiles públicos de autor.
+- Navegación, búsqueda, descubrimiento y [modo cocina](ux-guidelines.md#modo-cocina).
+- [Ranking](ranking.md) y [analítica de producto](product-analytics.md) con informes agregados y métricas privadas de autor.
+- Autenticación, verificación de correo, recuperación de contraseña, 2FA administrativo, favoritos, colecciones, opiniones y moderación.
+- Procesamiento asíncrono de imágenes y correo, con [idempotencia y recuperación en Messenger](messenger-idempotency.md).
+- [CI/CD](ci-cd.md) con controles obligatorios de calidad, dependencias, seguridad, navegador, migraciones y restauración en entornos aislados.
+- Procedimientos de despliegue y rollback, copias de PostgreSQL, recuperación, observabilidad y escenarios de carga.
 
-- monolito modular Symfony 7.4 LTS / PHP 8.5.14;
-- agregado Recipe versionado y persistencia PostgreSQL;
-- autenticación, autorización, CSRF, throttling y headers de seguridad;
-- 2FA administrativo, recuperación de contraseña y verificación de correo;
-- SEO técnico, slugs y localización base;
-- comunidad persistente, colecciones, favoritos, opiniones y moderación;
-- object storage S3-compatible con pipeline de media asíncrono;
-- runtime compartido con Redis y Symfony Messenger;
-- CI/CD de producción, build de imagen, smoke tests y Trivy;
-- backups locales, restore drill, health checks y monitorización operativa;
-- sistema de diseño y mejoras premium de experiencia;
-- perfil, favoritos, colecciones, comunidad, responsive y accesibilidad de producto.
+Estos resultados reflejan capacidades del código, no una certificación de la experiencia completa ni un despliegue en producción.
 
-## Prioridad actual — Producto
+## Prioridades de producto
 
-### P0 — Discovery y experiencia de receta
+| Seguimiento | Resultado buscado |
+| --- | --- |
+| [#287](https://github.com/miguel-np/fartura/issues/287) · Visibilidad | Consolidar las reglas de acceso público de recetas entre módulos. |
+| [#286](https://github.com/miguel-np/fartura/issues/286) · Colecciones | Alinear recuentos con las recetas realmente visibles. |
+| [#187](https://github.com/miguel-np/fartura/issues/187) · Experiencia de usuario | Unificar la experiencia visual y editorial y validar accesibilidad, estados, navegación y responsive. |
+| [#127](https://github.com/miguel-np/fartura/issues/127) · Capacidad | Medir escenarios representativos y fijar presupuestos de rendimiento. |
+| [#237](https://github.com/miguel-np/fartura/issues/237) · Evaluación de clasificación | Investigar su utilidad, privacidad y compatibilidad antes de incorporar servicios externos. |
 
-- **#139** — Refinar navegación, discovery y arquitectura de información.
-- **#140** — Rediseñar la experiencia de receta y crear un modo cocina premium.
+La seguridad, la privacidad y la integridad del contenido forman parte de cualquier cambio de producto, y se priorizan sobre funcionalidades adicionales.
 
-### P1 — Descubrimiento y evolución técnica
+## Validación en infraestructura
 
-- **#124** — Instrumentar analítica de producto y funnel de descubrimiento.
-- **#125** — Diseñar ranking y recomendaciones evolucionables.
-- **#126** — Endurecer Messenger con idempotencia y recuperación segura.
-- **#127** — Crear pruebas de carga y presupuestos de capacidad.
+Las siguientes actividades requieren un entorno representativo o productivo y autorización específica. Se ejecutarán una vez estabilizado el producto.
 
-## Prioridad actual — Operaciones reales
+| Seguimiento | Objetivo |
+| --- | --- |
+| [#87](https://github.com/miguel-np/fartura/issues/87) · Producción | Primer despliegue verificable en el VPS con HTTPS, migraciones, comprobaciones tras el arranque y recuperación. |
+| [#89](https://github.com/miguel-np/fartura/issues/89) · Recuperación | Configurar destino remoto, recuperar una copia en un entorno limpio y medir RPO y RTO. |
+| [#92](https://github.com/miguel-np/fartura/issues/92) · Imágenes | Comprobar la privacidad del almacenamiento, las variantes y el procedimiento de recuperación. |
+| [#235](https://github.com/miguel-np/fartura/issues/235) · Observabilidad | Verificar funcionamiento y recepción de alertas en staging. |
 
-- **#87** — Validar y ejecutar el despliegue real en producción.
-- **#89** — Implementar backup remoto y probar recuperación completa.
-- **#92** — Validar storage/media de producción y alinear la documentación operativa.
+Los controles automatizados están definidos en [CI/CD](ci-cd.md). Superarlos no sustituye la validación del VPS, de las credenciales, del almacenamiento real ni de una restauración completa.
 
-Estas tareas distinguen claramente entre **infraestructura preparada en código** y **validación real de un entorno productivo**.
+## Evolución
 
-## Siguiente evolución
-
-Tras estabilizar las prioridades anteriores:
-
-- escalado de cantidades y planificación;
-- búsqueda dedicada si las métricas justifican el coste;
-- CDN y procesamiento distribuido cuando exista necesidad real;
-- API pública versionada;
-- personalización basada en señales de producto explicables;
-- hardening adicional guiado por métricas y amenazas observadas.
-
-## Regla de evolución
-
-El roadmap describe resultados y prioridades, no una lista exhaustiva de implementación. El detalle técnico y los criterios de aceptación viven en sus Issues y ADRs.
+El escalado de cantidades, la planificación, la API pública y la personalización explicable son líneas de evolución. Los cambios de infraestructura para búsqueda, CDN o procesamiento distribuido se valoran con mediciones de capacidad, necesidades de producto y costes reales.

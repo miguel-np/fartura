@@ -1,6 +1,6 @@
-# Ejecución y cierre de la auditoría UX/UI (#187)
+# Procedimiento de auditoría UX/UI
 
-Este procedimiento define cómo convertir los tests existentes en evidencia revisada. **Añadir tests o conseguir un proceso verde no cierra #187 sin revisar capturas y registrar hallazgos.**
+Usa este procedimiento para revisar capturas, accesibilidad y recorridos de producto. El seguimiento transversal está en [#187](https://github.com/miguel-np/fartura/issues/187).
 
 ## 1. Entorno y datos de prueba
 
@@ -8,7 +8,7 @@ Usa una instancia local o staging aislada, con una base de datos que pueda reini
 
 La cobertura pública no necesita credenciales. Las superficies personales, editoriales y administrativas se omiten explícitamente si no se configuran las cuentas aisladas correspondientes; un test omitido no cuenta como superficie aprobada.
 
-Ejemplo:
+Prepara la base y el servidor según la [guía de pruebas frontend](frontend-testing.md#ejecutar-localmente). Exporta las variables siguientes al preparar los usuarios y al ejecutar Playwright. Usa códigos dedicados al entorno de pruebas.
 
 ```sh
 export BASE_URL=http://127.0.0.1:8000
@@ -20,12 +20,12 @@ export E2E_ADMIN_EMAIL=ux-admin@example.test
 export E2E_ADMIN_PASSWORD='<secreto-local>'
 export E2E_ADMIN_RECOVERY_CODES='<códigos de recuperación de test separados por coma>'
 npm run check:css-contracts
-npm run test:ux-audit
+npm run test:ux-audit -- --reporter=list,html
 ```
 
 Los secretos y códigos son solo de test: no se añaden al repositorio, logs, issues ni artefactos compartidos. Para la cuenta admin se necesitan códigos de recuperación válidos, dedicados al fixture, porque el flujo consume uno. Restaura el fixture antes de reintentar; no reutilices códigos ya consumidos.
 
-La suite adjunta capturas e informes geométricos al resultado de Playwright. Guarda el HTML report y el directorio de resultados como artefactos del run. Un test omitido, un fallo de navegación, una ruta que redirige, un viewport no ejecutado o un fixture ausente deben quedar explícitos en el registro.
+La suite adjunta capturas e informes geométricos al resultado de Playwright. Conserva `playwright-report/` y `test-results/` como artefactos de la ejecución. Un test omitido, un fallo de navegación, una ruta que redirige, un viewport no ejecutado o un fixture ausente deben quedar explícitos en el registro.
 
 ## 2. Matriz de revisión humana
 
@@ -62,7 +62,7 @@ Copia este registro en la issue o en el artefacto de auditoría. Una fila por co
 
 No inventes mediciones ni marques "aprobado" por ausencia de errores automatizados. Si la revisión manual no se realizó, marca "pendiente".
 
-## 4. Journeys a observar
+## 4. Recorridos a observar
 
 Ejecuta con tareas, no con instrucciones que dicten dónde hacer clic:
 
@@ -76,11 +76,11 @@ Ejecuta con tareas, no con instrucciones que dicten dónde hacer clic:
 
 Registra éxito de tarea, tiempo, retrocesos, errores, solicitudes de ayuda y comentarios espontáneos. No fijes objetivos de tiempo sin una primera medición. Obtén consentimiento para sesiones observadas y no grabes credenciales ni información personal.
 
-## 5. Criterios para cerrar #187
+## 5. Criterios de cierre
 
 - Las superficies públicas, personales, editoriales, de cuenta y administrativas tienen evidencia visual revisada, incluyendo estados aplicables.
 - No quedan defectos bloqueantes/altos conocidos sin issue y decisión explícita.
-- Los journeys críticos se completan sin callejones sin salida de severidad alta.
+- Los recorridos críticos se completan sin callejones sin salida de severidad alta.
 - Teclado y lector de pantalla se han probado en navegador; reduced-motion se ha verificado.
 - Las capturas y artefactos están vinculados al SHA y al resultado de ejecución.
 - Cada test omitido tiene una razón; las superficies sin evidencia siguen marcadas como pendientes.

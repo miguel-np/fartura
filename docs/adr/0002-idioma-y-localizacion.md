@@ -2,7 +2,7 @@
 
 ## Estado
 
-Aceptado.
+Aceptado. La interfaz actual habilita español y gallego. Consulta la [guía de traducciones](../internationalization.md).
 
 ## Decisión
 

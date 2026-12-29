@@ -1,19 +1,20 @@
-# Composición de Home
+# Composición de la portada
 
 ## Objetivo
-La portada orienta primero a encontrar una receta y después a explorar contenido publicado. El hero no crea taxonomías ni resultados artificiales: búsqueda, secciones y acciones enlazan con rutas/capacidades que ya existen.
+La portada facilita encontrar una receta y explorar contenido publicado. Vincula la búsqueda, las secciones y las acciones a destinos reales del catálogo.
 
-## Desktop
-- La jerarquía del hero se limita a eyebrow, titular, introducción, búsqueda y CTA.
+## Escritorio
+- La jerarquía del hero se limita a antetítulo, titular, introducción, búsqueda y acción principal.
 - El contenido se agrupa en un ancho legible y alinea la búsqueda y las acciones con el titular.
-- La imagen de fondo mantiene un overlay para legibilidad y un fondo de color como fallback.
-- Las secciones de recetas siguen siendo módulos independientes; Home no impone su composición al resto de rutas.
+- La imagen de fondo mantiene una capa que conserva la legibilidad y un color de respaldo.
+- Las secciones de recetas siguen siendo módulos independientes; cada vista adapta la composición a su tarea.
 
 ## Móvil
-- El titular puede envolver sin ensanchar el viewport.
-- El buscador ocupa el ancho disponible; los CTA se apilan con un área táctil mínima de 44px.
-- Las tarjetas reservan su proporción de imagen; un fallo de media no elimina el título ni la acción.
-- La página sigue mostrando contenido y acciones sin JavaScript. Reduced motion elimina el movimiento no esencial de controles.
+- El titular puede envolver sin ensanchar el ancho de pantalla.
+- El buscador ocupa el ancho disponible; las acciones se apilan con un área táctil mínima de 44px.
+- Las tarjetas reservan su proporción de imagen; un fallo de imagen no elimina el título ni la acción.
+- La página sigue mostrando contenido y acciones sin JavaScript. `prefers-reduced-motion` elimina el movimiento no esencial de controles.
 
 ## Revisión
-Usar `docs/visual-regression-matrix.md` para la matriz de viewports y estados. La aprobación visual depende de capturas reales a 320/375/768/1280/1440px; la definición de este layout no sustituye esas capturas. No añadir chips de categorías hasta que el modelo de dominio exponga categorías reales y se puedan enlazar a filtros válidos.
+
+Usa la [matriz visual](visual-regression-matrix.md) para elegir anchos y estados. Las entradas a categorías deben enlazar a filtros que el catálogo admita.

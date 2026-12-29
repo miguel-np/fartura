@@ -4,7 +4,7 @@
 
 `public/styles/design-system.css` es la fuente de verdad para el lenguaje visual transversal. Define tokens de color, tipografía, espaciado, radios, elevación, foco, motion, tamaños de control y aliases compatibles con la capa existente.
 
-La capa `public/styles/premium.css` de la Fase 04 consume estos tokens para sus patrones de experiencia y no mantiene una segunda paleta ni una segunda escala de radios/sombras.
+La capa `public/styles/premium.css` consume estos tokens para sus patrones de experiencia y no mantiene una segunda paleta ni una segunda escala de radios/sombras.
 
 ## Principios
 
@@ -58,7 +58,7 @@ Fast/base/slow se mantienen en 140/180/280 ms. Los patrones no esenciales se des
 - **Error:** comunica el problema y permite recuperación sin exponer detalles internos.
 - **Disabled/pending:** conserva affordance y evita doble envío.
 - **Recipe card:** acepta contenido básico existente y variantes opcionales de imagen, eyebrow y footer; las variables opcionales usan defaults Twig para no romper callers legacy.
-- **Navigation:** mantiene foco, aria-current y la navegación móvil de la Fase 04.
+- **Navigation:** mantiene foco, aria-current y la navegación móvil.
 - **Cocina:** el patrón interactivo existente permanece en `premium.css`; sus tokens px derivan del design system.
 
 ## Contratos de accesibilidad
@@ -73,7 +73,7 @@ Fast/base/slow se mantienen en 140/180/280 ms. Los patrones no esenciales se des
 
 - `design-system.css`: tokens, aliases y primitives reutilizables.
 - `app.css`: layout y reglas de aplicación, consumiendo los aliases.
-- `premium.css`: composición premium y patrones específicos de Fase 04, consumiendo tokens del sistema.
+- `premium.css`: composición premium y patrones, consumiendo tokens del sistema.
 - Twig macros/partials: contratos semánticos y markup accesible.
 
 ### Espacio personal
@@ -94,7 +94,7 @@ Antes de cerrar una superficie:
 - no rompe los callers existentes de los partials Twig.
 
 
-## Composición editorial transversal (#187)
+## Composición editorial transversal
 
 El sistema visual se aplica a toda la aplicación mediante una gramática compartida, no mediante una copia de la Home.
 
@@ -110,7 +110,7 @@ Patrones de composición que deben reutilizarse en nuevas pantallas:
 
 Las pantallas pueden cambiar densidad o composición según contexto, pero no deben introducir una segunda escala visual equivalente.
 
-## Contrato de microinteracciones y movimiento (#207)
+## Contrato de microinteracciones y movimiento
 
 - El movimiento nunca comunica por sí solo un estado funcional; botones, progreso y feedback conservan su semántica sin transición.
 - La escala de motion usa los tokens fast/base/slow (140/180/280 ms). Las animaciones de entrada son decorativas y no retrasan el contenido SSR.
