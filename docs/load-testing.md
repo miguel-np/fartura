@@ -63,17 +63,6 @@ Registra los HTTP 429 por separado al interpretar una prueba. La búsqueda y las
 
 El resumen de k6 proporciona throughput, contadores de errores y latencias avg/mediana/p90/p95/p99. Durante la misma ventana, recoge por separado los datos de Prometheus `/metrics` y del host: conexiones activas/máximas de PostgreSQL, uso/latencia de Redis, backlog de las colas `async`/`failed`, CPU y memoria de app/worker/database. Correlaciona los puntos temporales con el resumen de k6; el script cliente no puede inferir esos recursos de servidor por sí solo.
 
-## Seguridad y límites actuales
-
-- El target local se limita a loopback. Los targets remotos deben declarar `LOAD_TARGET_ENV=development` o `staging`.
-- Para un target declarado `production`, además se exige `CONFIRM_PRODUCTION_LOAD=YES`. Esto es una segunda barrera técnica, no una autorización: hace falta aprobar ventana, nivel de carga, rollback y propietario del servicio antes de lanzar nada contra producción.
-- La suite solo lee los flujos cubiertos. Publicación de opiniones, escritura de favoritos, subida de imágenes, generación de variantes y medición de backlog de Messenger necesitan escenarios mutantes separados, fixtures descartables, limpieza y observación de colas.
-- Registra el entorno, el SHA, el resumen de k6 y el análisis de recursos en [#127](https://github.com/miguel-np/fartura/issues/127).
-
-## Preservación de calidad del descubrimiento
-
-La optimización del ranking no debe asumir que todas las versiones publicadas conservan ingredientes y pasos: los registros históricos o inconsistentes siguen siendo representables en PostgreSQL. Una prueba de integración verifica las señales de calidad reales. La comparación de consultas sobre 50.000 recetas sintéticas y 90.000 versiones (incluidos estados históricos, localizaciones y registros incompletos) descartó una simplificación que alteraba el conjunto de candidatos. Se mantiene la consulta de referencia porque las alternativas equivalentes no demostraron una mejora de rendimiento consistente y una de ellas degradaba el plan con memoria limitada. El índice de recuperación de medios se evalúa por separado.
-
 ## Caché de portada y recetas relacionadas
 
 La aplicación reutiliza las tarjetas públicas en Redis mediante `cache.app` durante 30 segundos. Cada idioma tiene entradas independientes para portada y relacionadas. Las relacionadas comparten las cuatro primeras candidatas y excluyen la receta actual antes de entregar tres. Los favoritos pueden tardar hasta 30 segundos en cambiar el orden. La selección de favoritos del usuario sigue siendo individual.
@@ -87,3 +76,14 @@ En staging, compara la primera petición tras publicar con las siguientes en amb
 La migración `Version20261229151000` requiere que PostgreSQL disponga de `pg_trgm` y que la extensión esté instalada o el usuario de migraciones pueda crearla. Crea dos índices GIN parciales y estadísticas sobre títulos y descripciones. La creación bloquea escrituras en `recipe_localization` durante la migración. La reversión conserva la extensión compartida.
 
 En las mediciones de búsqueda y autocompletado incluye términos específicos, palabras muy frecuentes, fragmentos de uno y dos caracteres y consultas sin resultados. Mide cada grupo por separado. PostgreSQL puede elegir un recorrido secuencial para fragmentos muy cortos o frecuentes. Comprueba también el coste de publicación de traducciones con los índices activos.
+
+## Seguridad y límites actuales
+
+- El target local se limita a loopback. Los targets remotos deben declarar `LOAD_TARGET_ENV=development` o `staging`.
+- Para un target declarado `production`, además se exige `CONFIRM_PRODUCTION_LOAD=YES`. Esto es una segunda barrera técnica, no una autorización: hace falta aprobar ventana, nivel de carga, rollback y propietario del servicio antes de lanzar nada contra producción.
+- La suite solo lee los flujos cubiertos. Publicación de opiniones, escritura de favoritos, subida de imágenes, generación de variantes y medición de backlog de Messenger necesitan escenarios mutantes separados, fixtures descartables, limpieza y observación de colas.
+- Registra el entorno, el SHA, el resumen de k6 y el análisis de recursos en [#127](https://github.com/miguel-np/fartura/issues/127).
+
+## Preservación de calidad del descubrimiento
+
+La optimización del ranking no debe asumir que todas las versiones publicadas conservan ingredientes y pasos: los registros históricos o inconsistentes siguen siendo representables en PostgreSQL. Una prueba de integración verifica las señales de calidad reales. La comparación de consultas sobre 50.000 recetas sintéticas y 90.000 versiones (incluidos estados históricos, localizaciones y registros incompletos) descartó una simplificación que alteraba el conjunto de candidatos. Se mantiene la consulta de referencia porque las alternativas equivalentes no demostraron una mejora de rendimiento consistente y una de ellas degradaba el plan con memoria limitada. El índice de recuperación de medios se evalúa por separado.
