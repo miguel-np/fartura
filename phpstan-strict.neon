@@ -13,6 +13,7 @@ parameters:
         - src/Media
         - src/Privacy
         - src/Recipe/Application/Query
+        - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrineHomeDiscoveryQuery.php
         - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrinePublicRecipeCoverQuery.php
         - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrinePublicRecipeReadAccess.php
         - src/Recipe/UI/Http/PublicRecipeCoverController.php

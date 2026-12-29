@@ -10,6 +10,8 @@ use App\Discovery\Application\Ranking\RankingProfile;
 use App\Recipe\Application\Query\HomeDiscoveryQuery;
 use App\Recipe\Application\ReadModel\HomeDiscovery;
 use App\Recipe\Application\ReadModel\HomeRecipeCard;
+use App\Shared\Infrastructure\Persistence\Doctrine\PublicRecipeReadRelation;
+use App\Shared\Infrastructure\Persistence\Doctrine\ReadRow;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use InvalidArgumentException;
@@ -35,7 +37,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
 
         $rowsById = [];
         foreach ($rows as $row) {
-            $rowsById[(string) $row['id']] = $row;
+            $rowsById[ReadRow::string($row, 'id')] = $row;
         }
 
         $candidates = array_map(
@@ -45,7 +47,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
 
         $topRatedPool = array_values(array_filter(
             $candidates,
-            static fn(RankingCandidate $candidate): bool => (int) $rowsById[$candidate->id]['rating_count'] >= self::TOP_RATED_MINIMUM,
+            static fn(RankingCandidate $candidate): bool => ReadRow::integer($rowsById[$candidate->id], 'rating_count', 0) >= self::TOP_RATED_MINIMUM,
         ));
         $topRatedCandidates = array_slice(
             $this->rankingPolicy->rank($topRatedPool, RankingProfile::HomepageTopRated),
@@ -86,12 +88,12 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
 
         $rowsById = [];
         foreach ($rows as $row) {
-            $rowsById[(string) $row['id']] = $row;
+            $rowsById[ReadRow::string($row, 'id')] = $row;
         }
 
         $relatedRows = array_values(array_filter(
             $rows,
-            static fn(array $row): bool => (string) $row['id'] !== $excludeRecipeId,
+            static fn(array $row): bool => ReadRow::string($row, 'id') !== $excludeRecipeId,
         ));
 
         $candidates = array_map(
@@ -113,51 +115,14 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
         }
     }
 
-    /**
-     * @return list<array{
-     *     id: string,
-     *     slug: string,
-     *     cover_media_id: string|null,
-     *     title: string,
-     *     content_locale: string,
-     *     description: string|null,
-     *     prep_minutes: int|string|null,
-     *     cook_minutes: int|string|null,
-     *     servings: int|string|null,
-     *     difficulty: string|null,
-     *     average_rating: float|int|string|null,
-     *     rating_count: int|string,
-     *     quality_score: float|int|string,
-     *     popularity_score: float|int|string,
-     *     favorites_score: float|int|string,
-     *     freshness_score: float|int|string|null,
-     *     locale_match: float|int|string,
-     *     publication_order_score: float|int|string
-     * }>
-     */
+    /** @return list<array<string, mixed>> */
     private function fetchCandidateRows(string $locale, bool $includePublishedReviews): array
     {
         $reviewStatuses = $includePublishedReviews ? "'published', 'approved'" : "'approved'";
-        /** @var list<array{
-         *     id: string,
-         *     slug: string,
-         *     cover_media_id: string|null,
-         *     title: string,
-         *     content_locale: string,
-         *     description: string|null,
-         *     prep_minutes: int|string|null,
-         *     cook_minutes: int|string|null,
-         *     servings: int|string|null,
-         *     difficulty: string|null,
-         *     average_rating: float|int|string|null,
-         *     rating_count: int|string,
-         *     quality_score: float|int|string,
-         *     popularity_score: float|int|string,
-         *     favorites_score: float|int|string,
-         *     freshness_score: float|int|string|null,
-         *     locale_match: float|int|string,
-         *     publication_order_score: float|int|string
-         * }> $rows */
+        $publicRelation = PublicRecipeReadRelation::FROM;
+        $publicVisibility = PublicRecipeReadRelation::VISIBLE;
+        $localeRank = PublicRecipeReadRelation::PREFERRED_LOCALE_RANK;
+
         $rows = $this->connection->fetchAllAssociative(
             <<<SQL
             WITH review_stats AS (
@@ -191,7 +156,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                 FROM recipe_step
                 GROUP BY version_id
             ),
-            published AS (
+            eligible AS (
                 SELECT
                     r.id,
                     s.slug,
@@ -200,19 +165,37 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                     l.title,
                     l.description,
                     COALESCE(l.modified_at, l.published_at) AS discovery_at,
+                    v.id AS version_id,
                     v.prep_minutes,
                     v.cook_minutes,
                     v.servings,
                     v.difficulty,
+                    $localeRank
+                $publicRelation
+                WHERE $publicVisibility
+            ),
+            published AS (
+                SELECT
+                    e.id,
+                    e.slug,
+                    e.cover_media_id,
+                    e.content_locale,
+                    e.title,
+                    e.description,
+                    e.discovery_at,
+                    e.prep_minutes,
+                    e.cook_minutes,
+                    e.servings,
+                    e.difficulty,
                     rs.average_rating,
                     COALESCE(rs.rating_count, 0) AS rating_count,
                     (
                         0.45 * (
                             (
-                                CASE WHEN btrim(COALESCE(l.description, '')) <> '' THEN 1 ELSE 0 END
-                                + CASE WHEN v.prep_minutes IS NOT NULL OR v.cook_minutes IS NOT NULL THEN 1 ELSE 0 END
-                                + CASE WHEN v.servings IS NOT NULL THEN 1 ELSE 0 END
-                                + CASE WHEN v.difficulty IS NOT NULL THEN 1 ELSE 0 END
+                                CASE WHEN btrim(COALESCE(e.description, '')) <> '' THEN 1 ELSE 0 END
+                                + CASE WHEN e.prep_minutes IS NOT NULL OR e.cook_minutes IS NOT NULL THEN 1 ELSE 0 END
+                                + CASE WHEN e.servings IS NOT NULL THEN 1 ELSE 0 END
+                                + CASE WHEN e.difficulty IS NOT NULL THEN 1 ELSE 0 END
                                 + CASE WHEN COALESCE(ic.ingredient_count, 0) > 0 THEN 1 ELSE 0 END
                                 + CASE WHEN COALESCE(sc.step_count, 0) > 0 THEN 1 ELSE 0 END
                             ) / 6.0
@@ -222,59 +205,30 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
                     LEAST(1.0, COALESCE(rs.rating_count, 0) / 20.0) AS popularity_score,
                     LEAST(1.0, COALESCE(fs.favorite_count, 0) / 20.0) AS favorites_score,
                     CASE
-                        WHEN COALESCE(l.modified_at, l.published_at) IS NULL THEN NULL
+                        WHEN e.discovery_at IS NULL THEN NULL
                         ELSE GREATEST(
                             0.0,
                             LEAST(
                                 1.0,
                                 1.0 - EXTRACT(
                                     EPOCH FROM (
-                                        CURRENT_TIMESTAMP::timestamp
-                                        - COALESCE(l.modified_at, l.published_at)
+                                        CURRENT_TIMESTAMP::timestamp - e.discovery_at
                                     )
                                 ) / 2592000.0
                             )
                         )
                     END AS freshness_score,
-                    CASE WHEN l.locale = :locale THEN 1.0 ELSE 0.0 END AS locale_match
-                FROM recipe r
-                INNER JOIN (
-                    SELECT
-                        s.*,
-                        ROW_NUMBER() OVER (
-                            PARTITION BY s.recipe_id
-                            ORDER BY CASE WHEN s.locale = :locale THEN 0 ELSE 1 END, s.locale ASC
-                        ) AS locale_rank
-                    FROM recipe_localized_slug s
-                    WHERE s.is_current = TRUE
-                      AND s.is_public = TRUE
-                ) s
-                    ON s.recipe_id = r.id
-                   AND s.locale_rank = 1
-                INNER JOIN recipe_localization l
-                    ON l.recipe_id = s.recipe_id
-                   AND l.locale = s.locale
-                   AND l.slug = s.slug
-                   AND l.is_published = TRUE
-                INNER JOIN recipe_version v
-                    ON v.id = l.version_id
-                   AND v.status = 'published'
+                    CASE WHEN e.content_locale = :locale THEN 1.0 ELSE 0.0 END AS locale_match
+                FROM eligible e
                 LEFT JOIN review_stats rs
-                    ON rs.recipe_id = r.id
+                    ON rs.recipe_id = e.id
                 LEFT JOIN favorite_stats fs
-                    ON fs.recipe_id = r.id
+                    ON fs.recipe_id = e.id
                 LEFT JOIN ingredient_counts ic
-                    ON ic.version_id = v.id
+                    ON ic.version_id = e.version_id
                 LEFT JOIN step_counts sc
-                    ON sc.version_id = v.id
-                WHERE r.deleted_at IS NULL
-                  AND NOT EXISTS (
-                    SELECT 1
-                    FROM content_moderation cm
-                    WHERE cm.target_type = 'recipe'
-                      AND cm.target_id = r.id
-                      AND cm.visibility = 'hidden'
-                  )
+                    ON sc.version_id = e.version_id
+                WHERE e.locale_rank = 1
             ),
             candidate_ids AS (
                 (SELECT id FROM published
@@ -356,16 +310,16 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
     private function toCandidate(array $row): RankingCandidate
     {
         return new RankingCandidate(
-            id: (string) $row['id'],
-            tieBreaker: (string) $row['title'],
+            id: ReadRow::string($row, 'id'),
+            tieBreaker: ReadRow::string($row, 'title'),
             signals: [
-                'locale_match' => (float) $row['locale_match'],
-                'quality' => (float) $row['quality_score'],
-                'freshness' => null === $row['freshness_score'] ? null : (float) $row['freshness_score'],
-                'popularity' => (float) $row['popularity_score'],
-                'favorites' => (float) $row['favorites_score'],
-                'exploration' => 1.0 / (1.0 + (int) $row['rating_count']),
-                'publication_order' => (float) $row['publication_order_score'],
+                'locale_match' => ReadRow::float($row, 'locale_match'),
+                'quality' => ReadRow::float($row, 'quality_score'),
+                'freshness' => ReadRow::nullableFloat($row, 'freshness_score'),
+                'popularity' => ReadRow::float($row, 'popularity_score'),
+                'favorites' => ReadRow::float($row, 'favorites_score'),
+                'exploration' => 1.0 / (1.0 + ReadRow::integer($row, 'rating_count', 0)),
+                'publication_order' => ReadRow::float($row, 'publication_order_score'),
                 'taxonomy_relation' => null,
                 'context' => null,
             ],
@@ -399,18 +353,18 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
         foreach (array_slice($candidates, 0, $limit) as $candidate) {
             $row = $rowsById[$candidate->id];
             $cards[] = new HomeRecipeCard(
-                id: (string) $row['id'],
-                slug: (string) $row['slug'],
-                title: (string) $row['title'],
-                contentLocale: (string) $row['content_locale'],
-                description: null === $row['description'] ? null : (string) $row['description'],
-                prepMinutes: null === $row['prep_minutes'] ? null : (int) $row['prep_minutes'],
-                cookMinutes: null === $row['cook_minutes'] ? null : (int) $row['cook_minutes'],
-                servings: null === $row['servings'] ? null : (int) $row['servings'],
-                difficulty: null === $row['difficulty'] ? null : (string) $row['difficulty'],
-                averageRating: null === $row['average_rating'] ? null : (float) $row['average_rating'],
-                ratingCount: (int) $row['rating_count'],
-                coverMediaId: null === $row['cover_media_id'] ? null : (string) $row['cover_media_id'],
+                id: ReadRow::string($row, 'id'),
+                slug: ReadRow::string($row, 'slug'),
+                title: ReadRow::string($row, 'title'),
+                contentLocale: ReadRow::string($row, 'content_locale'),
+                description: ReadRow::nullableString($row, 'description'),
+                prepMinutes: ReadRow::nullableInteger($row, 'prep_minutes', 0),
+                cookMinutes: ReadRow::nullableInteger($row, 'cook_minutes', 0),
+                servings: ReadRow::nullableInteger($row, 'servings', 0),
+                difficulty: ReadRow::nullableString($row, 'difficulty'),
+                averageRating: ReadRow::nullableFloat($row, 'average_rating'),
+                ratingCount: ReadRow::integer($row, 'rating_count', 0),
+                coverMediaId: ReadRow::nullableString($row, 'cover_media_id'),
             );
         }
 

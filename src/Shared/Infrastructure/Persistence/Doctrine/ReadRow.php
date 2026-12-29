@@ -44,6 +44,18 @@ final class ReadRow
     }
 
     /** @param array<string, mixed> $row */
+    public static function nullableInteger(array $row, string $key, int $minimum = PHP_INT_MIN): ?int
+    {
+        return null === self::value($row, $key) ? null : self::integer($row, $key, $minimum);
+    }
+
+    /** @param array<string, mixed> $row */
+    public static function float(array $row, string $key): float
+    {
+        return self::nullableFloat($row, $key) ?? throw self::invalid($key);
+    }
+
+    /** @param array<string, mixed> $row */
     public static function nullableFloat(array $row, string $key): ?float
     {
         $value = self::value($row, $key);
