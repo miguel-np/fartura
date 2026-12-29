@@ -10,7 +10,7 @@ La autoría se identifica por el UUID estable de `User`. Los emails no forman pa
 
 El enum `RecipeStatus` define `draft`, `review`, `scheduled`, `published` y `archived`. El flujo editorial documentado cubre el borrador y la publicación.
 
-Una receta solo puede tener una versión `published` a la vez. Esta invariancia se protege tanto en el dominio como en PostgreSQL mediante un índice único parcial.
+Una receta solo puede tener una versión `published` a la vez. Esta invariancia se protege tanto en el dominio como en PostgreSQL mediante un índice único parcial. Guardar y publicar una nueva versión en una única acción editorial comparte una transacción: si la publicación falla, tampoco se persiste el nuevo borrador. La publicación y el guardado comprueban las versiones almacenadas bajo un bloqueo de la receta, y un agregado desactualizado no puede descartar historial confirmado.
 
 ## RecipeIngredient
 

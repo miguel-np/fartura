@@ -20,6 +20,7 @@ use App\Recipe\Infrastructure\Persistence\Doctrine\Entity\RecipeIngredientRecord
 use App\Recipe\Infrastructure\Persistence\Doctrine\Entity\RecipeRecord;
 use App\Recipe\Infrastructure\Persistence\Doctrine\Entity\RecipeStepRecord;
 use App\Recipe\Infrastructure\Persistence\Doctrine\Entity\RecipeVersionRecord;
+use App\Shared\Infrastructure\Persistence\Doctrine\ReadRow;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\String\Slugger\AsciiSlugger;
@@ -35,6 +36,12 @@ final class DoctrineRecipeRepository implements RecipeRepository
     public function save(Recipe $recipe): void
     {
         $this->entityManager->getConnection()->transactional(function () use ($recipe): void {
+            $storedVersions = $this->lockStoredVersions($recipe->id());
+            $desiredVersions = array_map(static fn(RecipeVersion $version): int => $version->versionNumber(), $recipe->versions());
+            if (null !== $storedVersions && [] !== array_diff($storedVersions, $desiredVersions)) {
+                throw new RecipeVersionConflict($storedVersions[count($storedVersions) - 1] ?? 0);
+            }
+
             /** @var RecipeRecord|null $record */
             $record = $this->entityManager->find(RecipeRecord::class, $recipe->id()->value());
 
@@ -52,17 +59,8 @@ final class DoctrineRecipeRepository implements RecipeRepository
                 $record->changeCoverMedia($recipe->coverMediaId());
             }
 
-            $desiredVersions = [];
-
             foreach ($recipe->versions() as $version) {
-                $desiredVersions[$version->versionNumber()] = true;
                 $this->syncVersion($record, $version);
-            }
-
-            foreach ($record->versions() as $existing) {
-                if (!isset($desiredVersions[$existing->versionNumber()])) {
-                    $record->removeVersion($existing);
-                }
             }
 
             $this->entityManager->flush();
@@ -119,24 +117,26 @@ final class DoctrineRecipeRepository implements RecipeRepository
         );
     }
 
-    public function saveNewVersion(Recipe $recipe, int $expectedLatestVersion): void
+    /** @return list<int>|null Null means the recipe does not exist. */
+    private function lockStoredVersions(RecipeId $id): ?array
     {
         $connection = $this->entityManager->getConnection();
+        if (false === $connection->fetchOne('SELECT id FROM recipe WHERE id = :id FOR UPDATE', ['id' => $id->value()])) {
+            return null;
+        }
 
-        $connection->transactional(function () use ($connection, $recipe, $expectedLatestVersion): void {
-            // Serialize editorial writes even when both requests read the aggregate before either commits.
-            $lockedId = $connection->fetchOne(
-                'SELECT id FROM recipe WHERE id = :id FOR UPDATE',
-                ['id' => $recipe->id()->value()],
-            );
+        return array_map(
+            static fn(array $row): int => ReadRow::integer($row, 'version_number', 1),
+            $connection->fetchAllAssociative('SELECT version_number FROM recipe_version WHERE recipe_id = :id ORDER BY version_number', ['id' => $id->value()]),
+        );
+    }
 
-            $storedLatestVersion = false === $lockedId
-                ? 0
-                : (int) $connection->fetchOne(
-                    'SELECT COALESCE(MAX(version_number), 0) FROM recipe_version WHERE recipe_id = :id',
-                    ['id' => $recipe->id()->value()],
-                );
-
+    public function saveNewVersion(Recipe $recipe, int $expectedLatestVersion, ?string $publishLocale = null): void
+    {
+        $this->entityManager->getConnection()->transactional(function () use ($recipe, $expectedLatestVersion, $publishLocale): void {
+            // Serialize version writes even when concurrent requests read before either commits.
+            $storedVersions = $this->lockStoredVersions($recipe->id());
+            $storedLatestVersion = null === $storedVersions ? 0 : ($storedVersions[count($storedVersions) - 1] ?? 0);
             if ($storedLatestVersion !== $expectedLatestVersion) {
                 throw new RecipeVersionConflict($storedLatestVersion);
             }
@@ -148,13 +148,22 @@ final class DoctrineRecipeRepository implements RecipeRepository
             }
 
             $this->save($recipe);
+            if (null !== $publishLocale) {
+                // Persist the draft first, but keep the outer transaction open through publication.
+                $recipe->publishVersion($newestVersion->versionNumber());
+                $this->publish($recipe, $newestVersion->versionNumber(), $publishLocale);
+            }
         });
     }
 
     public function publish(Recipe $recipe, int $versionNumber, string $locale): void
     {
-        $connection = $this->entityManager->getConnection();
-        $connection->transactional(function () use ($recipe, $versionNumber, $locale): void {
+        $this->entityManager->getConnection()->transactional(function () use ($recipe, $versionNumber, $locale): void {
+            $storedVersions = $this->lockStoredVersions($recipe->id());
+            $storedLatest = null === $storedVersions ? 0 : ($storedVersions[count($storedVersions) - 1] ?? 0);
+            if ((null !== $storedVersions && $storedLatest !== $versionNumber) || (null === $storedVersions && 1 !== $versionNumber)) {
+                throw new RecipeVersionConflict($storedLatest);
+            }
             $this->save($recipe);
             $this->localizations->publish($recipe->id(), $versionNumber, $locale);
         });

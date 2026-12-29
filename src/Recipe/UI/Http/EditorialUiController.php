@@ -232,12 +232,7 @@ final class EditorialUiController extends AbstractController
         try {
             $newVersion = $this->versionFactory->draftVersion($payload, $latest->versionNumber() + 1);
             $recipe->addVersion($newVersion);
-            $this->recipes->saveNewVersion($recipe, $latest->versionNumber());
-
-            if ($publishImmediately) {
-                $recipe->publishVersion($newVersion->versionNumber());
-                $this->recipes->publish($recipe, $newVersion->versionNumber(), 'es');
-            }
+            $this->recipes->saveNewVersion($recipe, $latest->versionNumber(), $publishImmediately ? 'es' : null);
         } catch (RecipeVersionConflict $exception) {
             return $this->render('editorial/new.html.twig', [
                 'errors' => [],
@@ -341,7 +336,7 @@ final class EditorialUiController extends AbstractController
             $this->addFlash('error', 'editorial.recipe_not_ready');
 
             return $this->redirectToRoute('editorial_recipe_list', [], 303);
-        } catch (UniqueConstraintViolationException) {
+        } catch (RecipeVersionConflict|UniqueConstraintViolationException) {
             $this->addFlash('error', 'editorial.publish_conflict');
 
             return $this->redirectToRoute('editorial_recipe_list', [], 303);
@@ -443,7 +438,7 @@ final class EditorialUiController extends AbstractController
             $this->addFlash('error', 'editorial.translation_not_ready');
 
             return $this->redirectToRoute('editorial_recipe_translation', ['id' => $id, 'locale' => $locale], 303);
-        } catch (UniqueConstraintViolationException) {
+        } catch (RecipeVersionConflict|UniqueConstraintViolationException) {
             $this->addFlash('error', 'editorial.slug_conflict');
 
             return $this->redirectToRoute('editorial_recipe_translation', ['id' => $id, 'locale' => $locale], 303);

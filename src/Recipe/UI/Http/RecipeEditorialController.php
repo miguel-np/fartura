@@ -8,6 +8,7 @@ use App\Recipe\Application\RecipeLocalizationFactory;
 use App\Recipe\Application\RecipeSlugGenerator;
 use App\Recipe\Application\RecipeVersionFactory;
 use App\Recipe\Domain\Exception\RecipeSlugConflict;
+use App\Recipe\Domain\Exception\RecipeVersionConflict;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\RecipeStatus;
@@ -144,7 +145,7 @@ final class RecipeEditorialController
             $this->recipes->publish($recipe, $latest->versionNumber(), 'es');
         } catch (InvalidArgumentException $exception) {
             return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.recipe_unpublishable')), $request);
-        } catch (UniqueConstraintViolationException) {
+        } catch (RecipeVersionConflict|UniqueConstraintViolationException) {
             throw new ConflictHttpException('Recipe publication conflicted with another concurrent publication. Retry.');
         }
 
@@ -185,7 +186,7 @@ final class RecipeEditorialController
             $this->recipes->publish($recipe, $latest->versionNumber(), $locale);
         } catch (InvalidArgumentException $exception) {
             return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.recipe_unpublishable')), $request);
-        } catch (UniqueConstraintViolationException) {
+        } catch (RecipeVersionConflict|UniqueConstraintViolationException) {
             return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.publication_conflict')), $request);
         }
 
