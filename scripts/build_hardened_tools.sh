@@ -36,6 +36,7 @@ go version
 build() {
   tool="$1"; repository="$2"; tag="$3"; revision="$4"; mod_sha="$5"; sum_sha="$6"; shift 6
   source="$WORK/$tool"
+  printf '\nBuilding %s from %s (%s)\n' "$tool" "$tag" "$revision"
   git -c core.hooksPath=/dev/null clone --quiet --depth 1 --branch "$tag" "$repository" "$source"
   test "$(git -C "$source" rev-parse HEAD)" = "$revision"
   cp "$ROOT/tools/hardened/$tool/go.mod" "$ROOT/tools/hardened/$tool/go.sum" "$source/"

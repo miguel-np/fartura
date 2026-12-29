@@ -568,7 +568,16 @@ jobs:
           fetch-depth: 0
 
       - name: Build native hardened CI toolchain
-        run: sh scripts/build_hardened_tools.sh "$RUNNER_TEMP/hardened-tools"
+        run: |
+          mkdir -p "$RUNNER_TEMP/tool-reports"
+          log="$RUNNER_TEMP/tool-reports/build.log"
+          status=0
+          sh scripts/build_hardened_tools.sh "$RUNNER_TEMP/hardened-tools" > "$log" 2>&1 || status=$?
+          tail -n 120 "$log"
+          if [ "$status" -ne 0 ]; then
+            df -h "$RUNNER_TEMP"
+            exit "$status"
+          fi
 
       - name: Prove independent scan parity, lint, secret detection and Compose
         run: sh scripts/prove_hardened_tools.sh "$RUNNER_TEMP/hardened-tools" "$RUNNER_TEMP/tool-reports"
