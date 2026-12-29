@@ -2,7 +2,7 @@
 
 ## Quality barrier
 
-CI runs on pull requests, pushes to `main`, manual dispatch and a weekly security recheck. The jobs run independently. The required `quality` check reports success only when every job succeeds, including both native hardened-image builds.
+CI runs on pull requests, pushes to `main`, manual dispatch and a weekly security recheck. The jobs run independently. The required `quality` check reports success only when every job succeeds, including both native hardened-image and toolchain proof builds.
 
 | Job | Checks |
 | --- | --- |
@@ -11,10 +11,11 @@ CI runs on pull requests, pushes to `main`, manual dispatch and a weekly securit
 | Browser tests | Locked npm install and audit, freshly scanned hardened PostgreSQL, Redis and Caddy images, dedicated users and a published recipe fixture, compiled AssetMapper resources and one Playwright run of the full suite. Skips, expected failures, flaky cases and empty suites cannot pass CI. |
 | Production image and smoke test | Production Compose validation, actual service image builds and scans before use, application image build, Trivy 0.77 OS and library audit blocking every severity (including vulnerabilities without a fix), with exact image identity and package inventory verification, full stack startup, checks through Caddy for `/health/ready` and the homepage, and a shared runtime probe. |
 | Hardened service images | Native AMD64 and ARM64 builds of pinned Caddy, PostgreSQL and Redis recipes, and pinned AWS CLI image; fresh all-severity vulnerability scans check actual image identities and inventories. Isolated PostgreSQL privilege-drop/backup/restore, Redis authentication/persistence, and Caddy config/TLS/proxy/compression proofs. |
+| Hardened CI toolchain | Native AMD64 and ARM64 builds of Compose, actionlint, Gitleaks and Trivy from pinned upstream source and dependency locks with Go 1.27.5. Independent full-severity binary inventory verification, positive scanner parity, actual lint and secret-detection controls, and an isolated PostgreSQL/Redis Compose smoke test. |
 
 PHP publishes coverage and JUnit reports. Failed browser and production runs publish diagnostics when artifact storage is available and retain them for seven days. The production job also prints service status and recent logs. Artifact upload errors appear as warnings alongside the primary job failure.
 
-Node 26 LTS is pinned by `.node-version` and npm by `packageManager` in `package.json`; use these exact versions and install the locked tools with `npm ci`. Run `npm run lint:js`, `npm run lint:css`, and `npm run test:ci-contracts` locally. JavaScript complexity, nesting and function-length budgets bound new code; the broader limit for serial browser fixtures accommodates their existing multi-step journeys. The PHP line-coverage gate requires at least 71.5% of executable statements on the full suite (measured 72.02%); review and raise the threshold as coverage improves. Deptrac enforces module dependencies; SOLID and Clean Code design decisions also require code review, not just numerical metrics.
+Node 26 LTS is pinned by `.node-version` and npm by `packageManager` in `package.json`; use these exact versions and install the locked tools with `npm ci`. Run `npm run lint:js`, `npm run lint:css`, and `npm run test:ci-contracts` locally. JavaScript complexity, nesting and function-length budgets bound new code; the broader limit for serial browser fixtures accommodates their existing multi-step journeys. The PHP line-coverage gate requires at least 71.5% of executable statements on the full suite (measured 72.05%); review and raise the threshold as coverage improves. Deptrac enforces module dependencies; SOLID and Clean Code design decisions also require code review, not just numerical metrics.
 
 The public performance suite measures cold CSS/JS requests through the dedicated Caddy compression proxy used in CI (`E2E_PERFORMANCE_BASE_URL`), reproducing production compression. The original 20 KiB app CSS and 12 KiB script transfer budgets remain, with an additional 24 KiB total CSS transfer bound and a non-growth check on uncompressed `app.css`. For an equivalent local performance test, run `tests/E2E/Caddyfile.performance` with Caddy alongside the PHP development server.
 
@@ -26,7 +27,7 @@ The CI production stack uses `compose.ci.yaml` only in GitHub Actions to bind te
 
 The production image is built from `Dockerfile` using the committed `composer.lock`, the same build entry point used by the VPS release procedure. The build applies package updates from the base image's Alpine release before installing PHP build dependencies.
 
-The hardened service recipes in `docker/hardened` are used in development, CI and production Compose. Their sources and base digests are fixed, Go dependencies are locked, and final images must have zero detected vulnerability records across all severities. PostgreSQL remains on the supported 17 release line and Redis on the 7.4 extended-support release line (security maintenance through December 2029), preserving existing data formats. Each runner’s own service image is scanned before startup, independently of the two native proof jobs. A future major database upgrade requires an isolated compatibility and recovery proof before changing runtime references. Repository integration does not deploy to a VPS.
+The hardened service recipes in `docker/hardened` are used in development, CI and production Compose. The auxiliary toolchain recipes in `tools/hardened` prove patched executables without changing the general CI or host tooling references. The existing pinned scanner is used as an independent validation reference in an isolated proof; the rebuilt scanner must reproduce nonempty known findings as well as clean binary inventories. ShellCheck remains independently checksum-verified; lack of a Go package inventory is not evidence that its dependencies are vulnerability-free. The service image recipes pin source and base digests, lock Go dependencies, and require zero detected vulnerability records across all severities. PostgreSQL remains on the supported 17 release line and Redis on the 7.4 extended-support release line (security maintenance through December 2029), preserving existing data formats. Each runner’s own service image is scanned before startup, independently of the two native proof jobs. A future major database upgrade requires an isolated compatibility and recovery proof before changing runtime references. Repository integration does not deploy to a VPS.
 
 ## Main branch protection
 
@@ -69,7 +70,7 @@ For a protected production environment, configure the appropriate GitHub environ
 
 ## Rollback
 
-ops/deploy.sh switches current only after preparing the release. Its failure trap restores the previous application release and re-runs the production stack before returning the original error.
+ops/deploy.sh switches current only after preparing the release and preserving a pre-release database backup when an existing installation is present. If startup fails after the switch, the failure trap reports the error and retains the backup; it does not automatically start older images. Follow the recovery procedure before deciding whether to roll back.
 
 ops/rollback.sh is the explicit manual rollback path. The rollback rejects legacy or vulnerable images and never downloads or rebuilds an unverified image. Neither workflow nor script automatically rolls PostgreSQL backwards; schema recovery must use the tested backup/restore procedure documented in docs/recovery.md.
 

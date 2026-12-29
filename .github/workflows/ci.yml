@@ -98,7 +98,7 @@ jobs:
 
       - name: Analyze shell scripts with ShellCheck
         run: |
-          "$RUNNER_TEMP/shellcheck-v0.12.0/shellcheck" ops/*.sh docker/*.sh tests/Ops/*.sh scripts/scan_hardened_images.sh
+          "$RUNNER_TEMP/shellcheck-v0.12.0/shellcheck" ops/*.sh docker/*.sh tests/Ops/*.sh scripts/scan_hardened_images.sh scripts/build_hardened_tools.sh scripts/prove_hardened_tools.sh
 
       - name: Validate observability shell contracts
         run: |
@@ -549,10 +549,43 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  hardened-tools:
+    name: Hardened CI toolchain (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Build native hardened CI toolchain
+        run: sh scripts/build_hardened_tools.sh "$RUNNER_TEMP/hardened-tools"
+
+      - name: Prove independent scan parity, lint, secret detection and Compose
+        run: sh scripts/prove_hardened_tools.sh "$RUNNER_TEMP/hardened-tools" "$RUNNER_TEMP/tool-reports"
+
+      - name: Upload full toolchain proof reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: hardened-toolchain-reports-${{ matrix.arch }}
+          path: ${{ runner.temp }}/tool-reports/
+          if-no-files-found: warn
+          retention-days: 7
+
   quality:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    needs: [repository, php, browser, production, hardened-images]
+    needs: [repository, php, browser, production, hardened-images, hardened-tools]
     if: ${{ always() }}
     permissions: {}
     steps:
@@ -563,7 +596,8 @@ jobs:
           BROWSER_RESULT: ${{ needs.browser.result }}
           PRODUCTION_RESULT: ${{ needs.production.result }}
           HARDENED_IMAGES_RESULT: ${{ needs.hardened-images.result }}
+          HARDENED_TOOLS_RESULT: ${{ needs.hardened-tools.result }}
         run: |
-          printf 'Repository: %s\nPHP: %s\nBrowser: %s\nProduction: %s\nHardened images: %s\n' \
-            "$REPOSITORY_RESULT" "$PHP_RESULT" "$BROWSER_RESULT" "$PRODUCTION_RESULT" "$HARDENED_IMAGES_RESULT"
-          test "$REPOSITORY_RESULT/$PHP_RESULT/$BROWSER_RESULT/$PRODUCTION_RESULT/$HARDENED_IMAGES_RESULT" = success/success/success/success/success
+          printf 'Repository: %s\nPHP: %s\nBrowser: %s\nProduction: %s\nHardened images: %s\nHardened tools: %s\n' \
+            "$REPOSITORY_RESULT" "$PHP_RESULT" "$BROWSER_RESULT" "$PRODUCTION_RESULT" "$HARDENED_IMAGES_RESULT" "$HARDENED_TOOLS_RESULT"
+          test "$REPOSITORY_RESULT/$PHP_RESULT/$BROWSER_RESULT/$PRODUCTION_RESULT/$HARDENED_IMAGES_RESULT/$HARDENED_TOOLS_RESULT" = success/success/success/success/success/success
