@@ -6,9 +6,9 @@ namespace App\Recipe\UI\Http;
 
 use App\Media\Application\Port\MediaAssetRepository;
 use App\Media\Application\Port\ObjectStorage;
+use App\Recipe\Application\Query\PublicRecipeCoverQuery;
 use App\Recipe\Domain\Model\RecipeId;
-use App\Recipe\Domain\Repository\RecipeRepository;
-use App\Shared\Security\PublicContentVisibility;
+use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,12 +18,12 @@ use Symfony\Component\Routing\Attribute\Route;
 final class PublicRecipeCoverController extends AbstractController
 {
     private const array ALLOWED_VARIANTS = ['thumb', 'medium', 'large'];
+    private const string CACHE_CONTROL = 'public, no-cache, max-age=0, must-revalidate';
 
     public function __construct(
-        private readonly RecipeRepository $recipes,
+        private readonly PublicRecipeCoverQuery $covers,
         private readonly MediaAssetRepository $assets,
         private readonly ObjectStorage $storage,
-        private readonly PublicContentVisibility $visibility,
     ) {}
 
     #[Route('/media/recipes/{recipeId}/cover/{variant}.webp', name: 'recipe_cover_media', methods: ['GET'], requirements: ['variant' => 'thumb|medium|large'])]
@@ -34,17 +34,13 @@ final class PublicRecipeCoverController extends AbstractController
         }
 
         try {
-            $recipe = $this->recipes->get(RecipeId::fromString($recipeId));
-        } catch (\Throwable) {
+            $id = RecipeId::fromString($recipeId);
+        } catch (InvalidArgumentException) {
             throw new NotFoundHttpException();
         }
 
-        $coverMediaId = $recipe?->coverMediaId();
-        if (null === $recipe || null === $coverMediaId || null === $recipe->publishedVersion()) {
-            throw new NotFoundHttpException();
-        }
-
-        if (!$this->visibility->isVisible('recipe', $recipeId)) {
+        $coverMediaId = $this->covers->findMediaId($id);
+        if (null === $coverMediaId) {
             throw new NotFoundHttpException();
         }
 
@@ -61,22 +57,23 @@ final class PublicRecipeCoverController extends AbstractController
         $variantPath = $variantData['path'];
         $variantMimeType = $variantData['mimeType'];
 
-        $etag = '"' . hash('sha256', $asset->id() . ':' . $asset->updatedAt()->format(DATE_ATOM) . ':' . $variant) . '"';
-        if ($request->headers->get('If-None-Match') === $etag) {
-            return new Response(null, Response::HTTP_NOT_MODIFIED, ['ETag' => $etag, 'Cache-Control' => 'public, max-age=31536000, immutable']);
+        $etag = hash('sha256', $asset->id() . ':' . $asset->updatedAt()->format(DATE_ATOM) . ':' . $variant);
+        $response = new Response('', Response::HTTP_OK, [
+            'Content-Type' => $variantMimeType,
+            'Cache-Control' => self::CACHE_CONTROL,
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+        $response->setEtag($etag);
+        if ($response->isNotModified($request)) {
+            return $response;
         }
 
         try {
-            $contents = $this->storage->get($variantPath);
+            $response->setContent($this->storage->get($variantPath));
         } catch (\Throwable) {
             throw new NotFoundHttpException();
         }
 
-        return new Response($contents, Response::HTTP_OK, [
-            'Content-Type' => $variantMimeType,
-            'Cache-Control' => 'public, max-age=31536000, immutable',
-            'ETag' => $etag,
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        return $response;
     }
 }
