@@ -244,7 +244,7 @@ legacy-guard: ## Detecta referencias legacy prohibidas en el código
 		exit 1; \
 	fi
 
-##@ Producción y despliegue
+##@ Stack de contenedores
 
 .PHONY: prod-build prod-up prod-down prod-ps prod-logs deploy rollback
 prod-build: tools ## Construye las imágenes del stack de producción
@@ -264,11 +264,11 @@ prod-ps: ## Estado del stack de producción
 prod-logs: ## Logs de producción en vivo: make prod-logs S=app
 	$(COMPOSE_PROD) logs --follow $(S)
 
-deploy: ## Despliega un release en el VPS: make deploy SHA=<commit-sha>
+deploy:
 	@test -n "$(SHA)" || { printf "$(RED)Falta SHA.$(RESET) Uso: make deploy SHA=<commit-sha>\n"; exit 2; }
 	sh ops/deploy.sh "$(SHA)"
 
-rollback: ## Rollback de aplicación al release anterior (no revierte el schema)
+rollback:
 	$(call ask_confirm,Se restaurará el release anterior en producción.)
 	sh ops/rollback.sh
 

@@ -2,11 +2,11 @@
 
 ## Arquitectura
 
-El entorno de producción expone `/health/live`, `/health/ready` y `/metrics`. Los logs de aplicación siguen siendo JSON a stderr y deben ser recogidos por Docker/systemd o por el agente de logs del VPS. Cada petición HTTP recibe un `X-Request-Id` aleatorio generado en servidor; el procesador de Monolog lo añade a los eventos emitidos durante esa petición. No se acepta como identificador confiable el valor enviado por el cliente.
+La aplicación expone `/health/live`, `/health/ready` y `/metrics`. Los logs de aplicación siguen siendo JSON a stderr y deben ser recogidos por Docker/systemd o por el agente de logs del entorno. Cada petición HTTP recibe un `X-Request-Id` aleatorio generado en servidor; el procesador de Monolog lo añade a los eventos emitidos durante esa petición. No se acepta como identificador confiable el valor enviado por el cliente.
 
 La integración de alertas es agnóstica al proveedor. ops/monitor-production.sh ejecuta comprobaciones desde fuera de PHP y entrega las alertas mediante un webhook HTTPS.
 
-## Variables de producción
+## Configuración del monitor
 
 Añadir a /opt/fartura/.env:
 
@@ -33,9 +33,9 @@ Los errores también quedan en stderr de systemd: journalctl -u fartura-monitor.
 
 ## Métricas y logs externos
 
-Configurar un scraper Prometheus/Grafana/servicio equivalente para https://<FARTURA_DOMAIN>/metrics enviando el header `Authorization: Bearer <FARTURA_METRICS_TOKEN>` y un agente de logs del VPS para recoger stderr de Docker. Retención inicial recomendada: logs 14 días y métricas 30 días.
+Configurar un scraper Prometheus/Grafana/servicio equivalente para https://<FARTURA_DOMAIN>/metrics enviando el header `Authorization: Bearer <FARTURA_METRICS_TOKEN>` y un agente de logs del entorno para recoger stderr de Docker. Retención inicial recomendada: logs 14 días y métricas 30 días.
 
-El monitor local alerta sobre uso de disco. Recoge CPU, memoria y demás métricas de infraestructura con el agente del VPS.
+El monitor local alerta sobre uso de disco. Recoge CPU, memoria y demás métricas de infraestructura con el agente del entorno.
 
 El endpoint exporta las clases HTTP 1xx–5xx cuando Redis está disponible. `fartura_http_metrics_available` indica si esos contadores pudieron consultarse; `fartura_messenger_queue_metrics_available` indica si las profundidades de cola pudieron medirse. Si una dependencia falla, no se publica una profundidad de cola falsa de cero. Los fallos de readiness/métricas se registran con dependencia y clase de excepción, sin mensaje bruto ni argumentos.
 
@@ -62,7 +62,7 @@ En staging deben validarse las alertas y su recuperación antes de dar el proced
 
 ## Verificación automatizada en staging
 
-Después de desplegar el commit aprobado en staging, ejecuta el smoke check desde un host con salida HTTPS:
+Con el commit aprobado en ejecución en staging, ejecuta el smoke check desde un host con salida HTTPS:
 
 ```bash
 FARTURA_DOMAIN=staging.example.com \

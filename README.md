@@ -40,7 +40,7 @@ La estructura de dependencias entre módulos se define en [Deptrac](deptrac.yaml
 
 `make ci` ejecuta los controles locales de PHP y base de datos. El [CI de GitHub](docs/ci-cd.md) exige además controles frontend, de arquitectura, seguridad, restauración aislada, pruebas de navegador y verificación de imágenes. Los cambios se integran únicamente cuando el control obligatorio `quality` pasa.
 
-El repositorio dispone de procedimientos de despliegue, recuperación, y observabilidad; su preparación no acredita que exista un entorno de producción operativo. El [roadmap](docs/roadmap.md) describe la evolución del producto y separa las tareas pendientes de validación real.
+La primera validación de Fartura se hará con Sites. El [roadmap](docs/roadmap.md) recoge las prioridades del producto y las comprobaciones pendientes.
 
 ## Documentación
 

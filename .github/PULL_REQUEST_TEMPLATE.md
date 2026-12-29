@@ -24,7 +24,7 @@ Describe cualquier cambio de superficie de ataque, autorización, datos personal
 
 ## Compatibilidad y operaciones
 
-Indica cambios de configuración, variables de entorno, despliegue, rollback o migraciones.
+Indica cambios de configuración, variables de entorno, recuperación o migraciones.
 
 ## Producto
 

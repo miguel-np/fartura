@@ -11,7 +11,7 @@ Cada VU del escenario autenticado requiere una cuenta de prueba propia. Usa rece
 
 ## Requisitos
 
-Instala k6 desde el repositorio oficial del sistema operativo. La aplicación objetivo tiene que estar desplegada y lista, con fixtures y credenciales de carga. No uses URLs con tokens, datos personales ni secretos dentro de las rutas.
+Instala k6 desde el repositorio oficial del sistema operativo. La aplicación objetivo tiene que estar en ejecución y lista, con fixtures y credenciales de carga. No uses URLs con tokens, datos personales ni secretos dentro de las rutas.
 
 ## Carga de lectura pública
 

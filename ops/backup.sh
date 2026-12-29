@@ -170,7 +170,7 @@ case "$REMOTE_ENABLED" in
     echo "Remote backup uploaded and verified: s3://$REMOTE_BUCKET/$REMOTE_KEY ($REMOTE_SIZE bytes)."
     ;;
   false|0|"")
-    echo "WARNING: off-host backup is disabled; only the local VPS copy was created." >&2
+    echo "WARNING: off-host backup is disabled; only the local copy was created." >&2
     ;;
   *)
     echo "FARTURA_BACKUP_REMOTE_ENABLED must be true, false, 1, or 0." >&2

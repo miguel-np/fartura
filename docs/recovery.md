@@ -2,9 +2,9 @@
 
 ## Objetivos
 
-Los objetivos iniciales del primer VPS son:
+Los objetivos iniciales de recuperación son:
 
-- **RPO objetivo:** 24 horas para el backup programado. Los snapshots pre-release de `ops/deploy.sh` son una protección adicional, no constituyen una garantía del RPO.
+- **RPO objetivo:** 24 horas para el backup programado.
 - **RTO objetivo:** 60 minutos para recuperar PostgreSQL y volver a servir tráfico con una release conocida.
 
 Son objetivos operativos, no un SLA. Deben recalibrarse con el primer restore drill medido.
@@ -19,7 +19,7 @@ La retención local por defecto es de 14 backups diarios.
 
 El backup programado debe residir fuera del ciclo de vida de las releases. La ubicación recomendada es `/opt/fartura/backups`, o un volumen/disco independiente.
 
-Para automatizarlo en el VPS:
+Para programar las copias con systemd:
 
 1. Ajustar `User`/`Group` y rutas en [el servicio](../ops/systemd/fartura-backup.service). Crear el directorio de copias con los permisos necesarios y verificar que el usuario puede acceder al motor Docker y a las herramientas verificadas.
 2. Instalar el servicio y [el temporizador](../ops/systemd/fartura-backup.timer) en `/etc/systemd/system/`. El temporizador está configurado a las 03:15 UTC con retraso aleatorio de hasta 15 minutos.
@@ -27,7 +27,7 @@ Para automatizarlo en el VPS:
 4. Habilitar el timer con `systemctl enable --now fartura-backup.timer`.
 5. Verificar `systemctl list-timers fartura-backup.timer`.
 
-La copia fuera del VPS es opt-in para no activar un destino no configurado. El servicio `backup-cli` usa la imagen fijada `amazon/aws-cli:2.44.9@sha256:3bf049eeb7a834034d466c5b3ccd7e7bd77a59ccbb6b47d1ddae058296bd01f1`, disponible solo mediante el perfil Compose `backup`. Cuando se activa, el script sube el dump y el sidecar SHA-256 a un bucket privado distinto del bucket de imágenes, descarga temporalmente el objeto y calcula su SHA-256 sobre los bytes recuperados; compara checksum y tamaño con el original antes de purgar backups locales antiguos. Esta verificación de ida y vuelta genera tráfico de salida/entrada adicional aproximadamente del tamaño del dump, por lo que debe tenerse en cuenta en almacenamiento de gran volumen.
+La copia remota es opt-in para no activar un destino no configurado. El servicio `backup-cli` usa la imagen fijada `amazon/aws-cli:2.44.9@sha256:3bf049eeb7a834034d466c5b3ccd7e7bd77a59ccbb6b47d1ddae058296bd01f1`, disponible solo mediante el perfil Compose `backup`. Cuando se activa, el script sube el dump y el sidecar SHA-256 a un bucket privado distinto del bucket de imágenes, descarga temporalmente el objeto y calcula su SHA-256 sobre los bytes recuperados; compara checksum y tamaño con el original antes de purgar backups locales antiguos. Esta verificación de ida y vuelta genera tráfico de salida/entrada adicional aproximadamente del tamaño del dump, por lo que debe tenerse en cuenta en almacenamiento de gran volumen.
 
 ### Configuración de copia remota
 
@@ -57,7 +57,7 @@ Ejemplo:
 sh ops/restore-drill.sh /opt/fartura/backups/daily/fartura-20261009T020000Z.dump
 ```
 
-Sustituye el nombre de ejemplo por el de una copia de prueba existente. La imagen debe estar disponible localmente (por ejemplo mediante `make up` en desarrollo o después de un despliegue verificado). No se descargan imágenes alternativas ni se admite una referencia antigua.
+Sustituye el nombre de ejemplo por el de una copia de prueba existente. La imagen debe estar disponible localmente (por ejemplo mediante `make up` en desarrollo). No se descargan imágenes alternativas ni se admite una referencia antigua.
 
 El restore drill debe ejecutarse al menos mensualmente y después de cambios importantes de esquema.
 
@@ -67,7 +67,7 @@ Cuando la copia remota esté habilitada, `ops/restore-remote-backup.sh` descarga
 sh ./ops/restore-remote-backup.sh fartura-20261009T020000Z.dump
 ```
 
-El nombre debe coincidir exactamente con un backup existente bajo el prefijo configurado. El archivo se descarga a un directorio temporal con permisos restringidos y se elimina al terminar; si quieres conservar evidencia, copia el resultado del drill y su registro operativo fuera de ese directorio. Esta herramienta confirma la integridad por checksum y la restauración del esquema en PostgreSQL efímero, pero no prueba por sí sola una restauración completa de producción con DNS, secretos, media y tráfico real.
+El nombre debe coincidir exactamente con un backup existente bajo el prefijo configurado. El archivo se descarga a un directorio temporal con permisos restringidos y se elimina al terminar; si quieres conservar evidencia, copia el resultado del drill y su registro operativo fuera de ese directorio. Esta herramienta confirma la integridad por checksum y la restauración del esquema en PostgreSQL efímero, pero no prueba por sí sola una recuperación completa de la aplicación con DNS, secretos, imágenes y tráfico.
 
 ## Incidente
 
@@ -75,8 +75,8 @@ Ante corrupción o pérdida de PostgreSQL:
 
 1. Detener el tráfico de escritura.
 2. Elegir el backup válido más reciente anterior al incidente.
-3. Ejecutar el restore drill sobre una copia antes de tocar la instancia de producción.
-4. Restaurar el backup en PostgreSQL de producción o en una instancia de reemplazo.
+3. Ejecutar el restore drill sobre una copia antes de tocar la instancia afectada.
+4. Restaurar el backup en la instancia PostgreSQL afectada o en una instancia de reemplazo.
 5. Arrancar la release compatible con el esquema restaurado.
 6. Ejecutar `/health/ready` y una comprobación funcional de la aplicación.
 7. Registrar hora de inicio, backup usado, hora de recuperación y resultado para medir el RTO real.
