@@ -27,9 +27,9 @@ Guarda el token y la configuración del webhook fuera de Git. Si se omite el tok
 
 ## Comprobaciones
 
-Con el temporizador de systemd activo, el monitor comprueba HTTPS, métricas, estado HTTP, PostgreSQL, Redis, las colas `async` y `failed`, respuestas 5xx, el worker, el disco y la antigüedad de la última copia de PostgreSQL.
+Con el temporizador de systemd activo, el monitor comprueba HTTPS, métricas, estado HTTP, PostgreSQL, Redis, las colas `async` y `failed`, respuestas 5xx, el worker, el disco y la antigüedad de la última copia local verificada y, si está habilitada, la de la última copia remota verificada. Cuando termina una ejecución de backup, el monitor también comprueba que la última copia local verificada tenga su copia remota correspondiente.
 
-Los errores también quedan en stderr de systemd: journalctl -u fartura-monitor.service.
+El monitor termina con un código distinto de cero cuando detecta una incidencia y registra el motivo en `journalctl -u fartura-monitor.service`. El webhook debe devolver HTTP 2xx. Si falla la entrega de una alerta de errores HTTP 5xx, el monitor conserva el contador anterior para volver a intentar avisar en la siguiente ejecución mientras el contador siga por encima de esa lectura.
 
 ## Métricas y logs externos
 
@@ -72,7 +72,7 @@ sh ops/verify-observability.sh
 
 También admite `FARTURA_BASE_URL=https://staging.example.com`. La verificación comprueba liveness, readiness, acceso autenticado a `/metrics`, disponibilidad de métricas de colas y HTTP, estado de PostgreSQL/Redis y formato de los contadores. Nunca interpreta una métrica ausente como un cero sano. El token debe proporcionarse por el entorno y no se debe copiar a tickets ni a logs.
 
-El contrato del snapshot se prueba localmente con `sh tests/Ops/observability-metrics.test.sh`; esos tests no necesitan red ni credenciales.
+Las pruebas locales `sh tests/Ops/observability-metrics.test.sh` y `sh tests/Ops/production-monitor.test.sh` cubren el contrato de métricas, la entrega fallida y la antigüedad independiente de las copias con respuestas simuladas. Se ejecutan sin red ni credenciales.
 
 Después del smoke check, confirma en staging estos casos operativos en un entorno de pruebas controlado: llegada de `X-Request-Id` a los logs; alerta y recuperación al detener/reiniciar un worker; alerta si Redis o una familia de métricas no está disponible; preservación del último contador HTTP 5xx válido ante una lectura malformada; y ausencia de destinatarios, tokens, cuerpos de correo o mensajes arbitrarios de excepción en logs/alertas. No provoques fallos deliberados contra usuarios o servicios de producción.
 

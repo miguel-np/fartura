@@ -7,6 +7,7 @@ Requires=docker.service
 Type=oneshot
 User=fartura
 Group=fartura
+EnvironmentFile=-/opt/fartura/.env
 ExecStart=/bin/sh /opt/fartura/current/ops/backup.sh
 NoNewPrivileges=true
 PrivateTmp=true

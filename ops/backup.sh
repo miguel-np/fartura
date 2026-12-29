@@ -9,6 +9,8 @@ PROJECT="fartura"
 RUNTIME_ROOT="$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)"
 # shellcheck source=ops/runtime-images.sh
 . "$RUNTIME_ROOT/ops/runtime-images.sh"
+# shellcheck source=ops/backup-settings.sh
+. "$RUNTIME_ROOT/ops/backup-settings.sh"
 TIMESTAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 BACKUP_FILE="$BACKUP_DIR/daily/fartura-$TIMESTAMP.dump"
 BACKUP_NAME="$(basename "$BACKUP_FILE")"
@@ -16,10 +18,12 @@ BACKUP_NAME="$(basename "$BACKUP_FILE")"
 VERIFY_DIR=""
 REPORT_DIR=""
 DUMP_TMP=""
+STATUS_TMP=""
 cleanup_verify() {
   [ -z "$VERIFY_DIR" ] || [ ! -d "$VERIFY_DIR" ] || rm -rf "$VERIFY_DIR"
   [ -z "$REPORT_DIR" ] || rm -rf "$REPORT_DIR"
   [ -z "$DUMP_TMP" ] || rm -f "$DUMP_TMP"
+  [ -z "$STATUS_TMP" ] || rm -f "$STATUS_TMP"
 }
 trap cleanup_verify EXIT
 trap 'exit 130' INT
@@ -42,13 +46,6 @@ case "$BACKUP_DIR" in
 esac
 BACKUP_NAME="$(basename "$BACKUP_FILE")"
 mkdir -p "$BACKUP_DIR/daily"
-
-# Read only the explicitly named .env values needed by this host-side script.
-# Do not source/eval .env: it contains secrets and may contain shell metacharacters.
-read_env_value() {
-  key="$1"
-  sed -n "s/^$key=//p" "$CURRENT/.env" | tail -n 1 | tr -d '\r'
-}
 
 cd "$CURRENT"
 REPORT_DIR="$(mktemp -d "$BACKUP_DIR/.scan.XXXXXX")"
@@ -92,15 +89,24 @@ docker run --rm --pull never --network none \
   "$POSTGRES_ID" \
   pg_restore --list /restore.dump >/dev/null
 
-REMOTE_ENABLED="$(read_env_value FARTURA_BACKUP_REMOTE_ENABLED)"
+# Publish the successful backup name only after the corresponding checks pass.
+record_verified_backup() {
+  STATUS_TMP="$(mktemp "$BACKUP_DIR/.verified.XXXXXX")"
+  printf '%s\n' "$BACKUP_NAME" > "$STATUS_TMP"
+  mv -fT "$STATUS_TMP" "$BACKUP_DIR/$1"
+  STATUS_TMP=''
+}
+
+record_verified_backup last-local-verified
+REMOTE_ENABLED="$(backup_read_setting FARTURA_BACKUP_REMOTE_ENABLED)"
 case "$REMOTE_ENABLED" in
   true|1)
-    REMOTE_BUCKET="$(read_env_value FARTURA_BACKUP_S3_BUCKET)"
-    REMOTE_ENDPOINT="$(read_env_value FARTURA_BACKUP_S3_ENDPOINT)"
-    REMOTE_PREFIX="$(read_env_value FARTURA_BACKUP_S3_PREFIX)"
-    REMOTE_ACCESS_KEY="$(read_env_value FARTURA_BACKUP_S3_ACCESS_KEY_ID)"
-    REMOTE_SECRET_KEY="$(read_env_value FARTURA_BACKUP_S3_SECRET_ACCESS_KEY)"
-    MEDIA_BUCKET="$(read_env_value AWS_S3_BUCKET)"
+    REMOTE_BUCKET="$(backup_read_setting FARTURA_BACKUP_S3_BUCKET)"
+    REMOTE_ENDPOINT="$(backup_read_setting FARTURA_BACKUP_S3_ENDPOINT)"
+    REMOTE_PREFIX="$(backup_read_setting FARTURA_BACKUP_S3_PREFIX)"
+    REMOTE_ACCESS_KEY="$(backup_read_setting FARTURA_BACKUP_S3_ACCESS_KEY_ID)"
+    REMOTE_SECRET_KEY="$(backup_read_setting FARTURA_BACKUP_S3_SECRET_ACCESS_KEY)"
+    MEDIA_BUCKET="$(backup_read_setting AWS_S3_BUCKET)"
 
     [ -n "$REMOTE_BUCKET" ] || { echo "Remote backup enabled but FARTURA_BACKUP_S3_BUCKET is missing." >&2; exit 1; }
     [ -n "$REMOTE_ENDPOINT" ] || { echo "Remote backup enabled but FARTURA_BACKUP_S3_ENDPOINT is missing." >&2; exit 1; }
@@ -167,6 +173,7 @@ case "$REMOTE_ENABLED" in
     }
     rm -rf "$VERIFY_DIR"
     VERIFY_DIR=""
+    record_verified_backup last-remote-verified
     echo "Remote backup uploaded and verified: s3://$REMOTE_BUCKET/$REMOTE_KEY ($REMOTE_SIZE bytes)."
     ;;
   false|0|"")

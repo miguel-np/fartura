@@ -1,5 +1,7 @@
 # Validación operativa de imágenes
 
+La prueba funcional de portada usa una subida real en el entorno de test, procesa el mensaje con el manejador de variantes y comprueba la lectura HTTP antes y después de publicar la receta. Usa almacenamiento local de pruebas. Para validar la cola y R2, ejecuta las comprobaciones siguientes con el worker activo y un bucket de prueba privado.
+
 ## Alcance
 
 La subida escribe el original en almacenamiento de objetos, guarda `media_asset` y despacha `GenerateImageVariantsMessage`. El worker produce `thumb`, `medium` y `large` WebP y cambia el asset a `ready`; las excepciones llevan el asset a `failed`. El adaptador S3 compatible usa SHA-256 al subir y no establece ACL pública en la petición. La lectura acepta bytes o un flujo PSR-7 legible y devuelve sus bytes completos; una respuesta sin cuerpo válido o un fallo de lectura se trata como error, no como un objeto vacío. Esto es distinto de demostrar que R2 está configurado de forma privada en el entorno de prueba.

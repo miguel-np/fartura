@@ -142,6 +142,9 @@ test.describe.serial('critical browser flows', () => {
     editorEditPath = await row.getByRole('link', { name: 'Editar' }).getAttribute('href');
     expect(editorEditPath).toMatch(/^\/es\/editor\/recetas\/[^/]+\/editar$/);
     await row.getByRole('link', { name: 'Editar' }).click();
+    await expect(page.getByRole('textbox', { name: 'Título', exact: true })).toHaveValue(recipeTitle);
+    await expect(page.locator('input[name="ingredients[0][reference]"]')).toHaveValue('harina');
+    await expect(page.locator('textarea[name="steps[0][instruction]"]')).toHaveValue('Mezclar los ingredientes.');
 
     recipeTitle = `${recipeTitle} Editada`;
     await page.getByRole('textbox', { name: 'Título', exact: true }).fill(recipeTitle);
