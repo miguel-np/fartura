@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Review\Application;
 
 use App\Review\Application\Query\CollectionReadRepository;
+use App\Review\Application\Query\FavoriteRecipeReadRepository;
 use App\Review\Application\Query\RecipeReviewReadRepository;
 use App\Shared\Application\ModerationOverviewReader;
 use DateTimeImmutable;
@@ -35,6 +36,7 @@ final class CommunityService implements ModerationOverviewReader
     public function __construct(
         private readonly Connection $connection,
         private readonly CollectionReadRepository $collectionReads,
+        private readonly FavoriteRecipeReadRepository $favoriteReads,
         private readonly RecipeReviewReadRepository $reviewReads,
     ) {}
 
@@ -168,58 +170,10 @@ final class CommunityService implements ModerationOverviewReader
         return $this->reviewReads->findForReviewer($this->userId($userEmail), $recipeId);
     }
 
-    /**
-     * @return list<array{id: string, recipe_id: string, slug: string, title: string, rating: int, body: ?string, status: string, created_at: string}>
-     */
+    /** @return list<array{id: string, recipe_id: string, slug: string, title: string, content_locale: string, rating: int, body: ?string, status: string, created_at: string}> */
     public function listUserReviews(string $userEmail, string $locale): array
     {
-        /** @var list<array{id: string, recipe_id: string, slug: string, title: string, rating: int, body: ?string, status: string, created_at: string}> */
-        return $this->connection->fetchAllAssociative(
-            <<<'SQL'
-            WITH localized AS (
-                SELECT
-                    r.id AS recipe_id,
-                    s.slug,
-                    l.title,
-                    ROW_NUMBER() OVER (
-                        PARTITION BY r.id
-                        ORDER BY CASE WHEN l.locale = :locale THEN 0 ELSE 1 END, l.locale ASC
-                    ) AS locale_rank
-                FROM recipe r
-                INNER JOIN recipe_localized_slug s
-                    ON s.recipe_id = r.id
-                   AND s.is_current = TRUE
-                   AND s.is_public = TRUE
-                INNER JOIN recipe_localization l
-                    ON l.recipe_id = s.recipe_id
-                   AND l.locale = s.locale
-                   AND l.slug = s.slug
-                   AND l.is_published = TRUE
-                INNER JOIN recipe_version v
-                    ON v.id = l.version_id
-                   AND v.status = 'published'
-                WHERE r.deleted_at IS NULL
-                  AND NOT EXISTS (
-                    SELECT 1 FROM content_moderation cm
-                    WHERE cm.target_type = 'recipe'
-                      AND cm.target_id = r.id
-                      AND cm.visibility = 'hidden'
-                )
-            )
-            SELECT rv.id, rv.recipe_id, localized.slug, localized.title,
-                   rv.rating, rv.body, rv.status, rv.created_at
-            FROM recipe_review rv
-            INNER JOIN localized
-                ON localized.recipe_id = rv.recipe_id
-               AND localized.locale_rank = 1
-            WHERE rv.user_id = :user
-            ORDER BY rv.created_at DESC
-            SQL,
-            [
-                'user' => $this->userId($userEmail),
-                'locale' => $locale,
-            ],
-        );
+        return $this->reviewReads->listForReviewer($this->userId($userEmail), $locale);
     }
 
     public function updateReview(string $userEmail, string $reviewId, string $recipeId, int $rating, ?string $body): void
@@ -333,7 +287,7 @@ final class CommunityService implements ModerationOverviewReader
         return $this->collectionReads->listForOwner($this->userId($userEmail));
     }
 
-    /** @return array{id: string, name: string, created_at: string, items: list<array{recipe_id: string, slug: string, title: string}>}|null */
+    /** @return array{id: string, name: string, created_at: string, items: list<array{recipe_id: string, slug: string, title: string, content_locale: string}>}|null */
     public function getCollectionForUser(string $userEmail, string $collectionId, string $locale): ?array
     {
         return $this->collectionReads->findForOwner($this->userId($userEmail), $collectionId, $locale);
@@ -345,57 +299,10 @@ final class CommunityService implements ModerationOverviewReader
         return $this->listCollections($userEmail);
     }
 
-    /** @return list<array{recipe_id: string, slug: string, title: string}> */
+    /** @return list<array{recipe_id: string, slug: string, title: string, content_locale: string}> */
     public function listFavoriteRecipes(string $userEmail, string $locale, string $query = ''): array
     {
-        /** @var list<array{recipe_id: string, slug: string, title: string}> */
-        return $this->connection->fetchAllAssociative(
-            <<<'SQL'
-            WITH localized AS (
-                SELECT
-                    r.id AS recipe_id,
-                    s.slug,
-                    l.title,
-                    ROW_NUMBER() OVER (
-                        PARTITION BY r.id
-                        ORDER BY CASE WHEN l.locale = :locale THEN 0 ELSE 1 END, l.locale ASC
-                    ) AS locale_rank
-                FROM recipe r
-                INNER JOIN recipe_favorite f ON f.recipe_id = r.id
-                INNER JOIN recipe_localized_slug s
-                    ON s.recipe_id = r.id
-                   AND s.is_current = TRUE
-                   AND s.is_public = TRUE
-                INNER JOIN recipe_localization l
-                    ON l.recipe_id = s.recipe_id
-                   AND l.locale = s.locale
-                   AND l.slug = s.slug
-                   AND l.is_published = TRUE
-                INNER JOIN recipe_version v
-                    ON v.id = l.version_id
-                   AND v.status = 'published'
-                WHERE f.user_id = :user
-                  AND r.deleted_at IS NULL
-                  AND NOT EXISTS (
-                      SELECT 1 FROM content_moderation cm
-                      WHERE cm.target_type = 'recipe'
-                        AND cm.target_id = r.id
-                        AND cm.visibility = 'hidden'
-                  )
-            )
-            SELECT recipe_id, slug, title
-            FROM localized
-            WHERE locale_rank = 1
-              AND (:query = '' OR title ILIKE :like_query)
-            ORDER BY title ASC
-            SQL,
-            [
-                'user' => $this->userId($userEmail),
-                'locale' => $locale,
-                'query' => $query,
-                'like_query' => '%' . $query . '%',
-            ],
-        );
+        return $this->favoriteReads->listForOwner($this->userId($userEmail), $locale, $query);
     }
 
     /**
