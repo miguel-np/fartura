@@ -15,6 +15,7 @@ use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Review\Application\CommunityService;
+use App\Review\Application\ModerationService;
 use App\Tests\Support\FunctionalWebTestCase;
 use App\User\Application\Security\TotpService;
 use App\User\Application\Security\TwoFactorSecretCipher;
@@ -58,7 +59,7 @@ final class PrivacyExportTest extends FunctionalWebTestCase
             $community->addRecipeToCollection($email, $id, $favorited);
             $collections[$user->id()] = $id;
             $reviews[$user->id()] = $community->addReview($email, $favorited, 4, 'Opinión propia de prueba.');
-            $reports[$user->id()] = $community->createReport($email, 'recipe', $favorited, 'other')['id'];
+            $reports[$user->id()] = static::getContainer()->get(ModerationService::class)->createReport($user->id(), 'recipe', $favorited, 'other')['id'];
             $assetId = Uuid::v7()->toRfc4122();
             $mediaIds[$user->id()] = $assetId;
             $media->save(MediaAsset::pending($assetId, $user->id(), 'recipes/original/' . $assetId . '.png', 'image/png', 8, 8, 32));

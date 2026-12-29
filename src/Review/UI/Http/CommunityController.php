@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Review\UI\Http;
 
 use App\Review\Application\CommunityService;
+use App\Review\Application\ModerationService;
 use App\Review\UI\Http\Request\CollectionCreateRequest;
 use App\Review\UI\Http\Request\ReportCreateRequest;
 use App\Review\UI\Http\Request\ReportResolveRequest;
@@ -32,6 +33,7 @@ final class CommunityController
 {
     public function __construct(
         private readonly CommunityService $community,
+        private readonly ModerationService $moderation,
         #[Target('community_mutation')]
         private readonly RateLimiterFactoryInterface $communityLimiter,
         #[Autowire(service: 'monolog.logger.audit')]
@@ -101,8 +103,8 @@ final class CommunityController
         $this->consumeLimit($request, $user);
         $this->assertUuid($payload->targetId, 'Report target id');
 
-        $result = $this->community->createReport(
-            $user->getUserIdentifier(),
+        $result = $this->moderation->createReport(
+            $user->getUserId(),
             $payload->targetType,
             $payload->targetId,
             $payload->reason,
@@ -134,7 +136,7 @@ final class CommunityController
     ): JsonResponse {
         $this->assertUuid($reviewId, 'Review id');
         $this->consumeLimit($request, $user);
-        $this->community->moderateReview($reviewId, $payload->status);
+        $this->moderation->moderateReview($reviewId, $payload->status);
 
         $this->auditLogger->notice('community.review.moderated', ['admin_id' => $user->getUserId(), 'review_id' => $reviewId, 'status' => $payload->status]);
 
@@ -154,7 +156,7 @@ final class CommunityController
     ): JsonResponse {
         $this->assertUuid($reportId, 'Report id');
         $this->consumeLimit($request, $user);
-        $this->community->resolveReport($user->getUserIdentifier(), $reportId, $payload->status);
+        $this->moderation->resolveReport($user->getUserId(), $reportId, $payload->status);
 
         $this->auditLogger->notice('community.report.resolved', [
             'admin_id' => $user->getUserId(),
