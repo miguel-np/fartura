@@ -19,6 +19,7 @@ parameters:
         - src/Recipe/UI/Http/PublicRecipeCoverController.php
         - src/Review/Application/Query
         - src/Review/Infrastructure/Persistence/Doctrine
+        - src/Review/UI/Http/ModerationUiController.php
         - src/Search
         - src/Shared/Infrastructure/Persistence/Doctrine
         - src/Shared/Infrastructure/Session

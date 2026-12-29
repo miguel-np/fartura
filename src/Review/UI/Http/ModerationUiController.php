@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Review\UI\Http;
 
 use App\Review\Application\CommunityService;
+use App\Review\Application\Query\ModerationReadRepository;
 use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,6 +20,7 @@ final class ModerationUiController extends AbstractController
 {
     public function __construct(
         private readonly CommunityService $community,
+        private readonly ModerationReadRepository $moderationReads,
     ) {}
 
     #[Route(path: ['es' => '/es/admin/opiniones', 'gl' => '/gl/admin/opinions'], name: 'admin_review_queue', methods: ['GET'])]
@@ -26,30 +28,11 @@ final class ModerationUiController extends AbstractController
     {
         $query = trim((string) $request->query->get('q', ''));
         $rating = (int) $request->query->get('rating', 0);
-        $allReviews = $this->community->pendingReviews();
-
-        $reviews = array_values(array_filter($allReviews, static function (array $review) use ($query, $rating): bool {
-            if ($rating >= 1 && $rating <= 5 && (int) $review['rating'] !== $rating) {
-                return false;
-            }
-
-            if ('' === $query) {
-                return true;
-            }
-
-            $haystack = mb_strtolower(implode(' ', [
-                (string) ($review['title'] ?? ''),
-                (string) ($review['slug'] ?? ''),
-                (string) $review['author_email'],
-                (string) ($review['body'] ?? ''),
-            ]));
-
-            return str_contains($haystack, mb_strtolower($query));
-        }));
+        $reviews = $this->moderationReads->pendingReviews($query, $rating >= 1 && $rating <= 5 ? $rating : null);
 
         return $this->render('admin/review_queue.html.twig', [
             'reviews' => $reviews,
-            'total_reviews' => count($allReviews),
+            'total_reviews' => $this->moderationReads->moderationOverview()['pending_reviews_count'],
             'query' => $query,
             'rating' => $rating,
         ]);
@@ -88,30 +71,11 @@ final class ModerationUiController extends AbstractController
             $status = '';
         }
 
-        $allReports = $this->community->reports();
-
-        $reports = array_values(array_filter($allReports, static function (array $report) use ($query, $status): bool {
-            if ('' !== $status && $report['status'] !== $status) {
-                return false;
-            }
-
-            if ('' === $query) {
-                return true;
-            }
-
-            $haystack = mb_strtolower(implode(' ', [
-                (string) $report['target_type'],
-                (string) $report['target_id'],
-                (string) $report['reason'],
-                (string) $report['reporter_email'],
-            ]));
-
-            return str_contains($haystack, mb_strtolower($query));
-        }));
+        $reports = $this->moderationReads->reports($query, '' === $status ? null : $status);
 
         return $this->render('admin/report_queue.html.twig', [
             'reports' => $reports,
-            'total_reports' => count($allReports),
+            'total_reports' => $this->moderationReads->totalReports(),
             'query' => $query,
             'status' => $status,
         ]);

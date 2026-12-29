@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\User;
 
-use App\Review\Application\CommunityService;
 use App\Tests\Support\FunctionalWebTestCase;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Uid\Uuid;
 
 final class AdminBackofficeUiTest extends FunctionalWebTestCase
@@ -26,13 +26,9 @@ final class AdminBackofficeUiTest extends FunctionalWebTestCase
         self::assertSelectorExists('.backoffice__stats');
         $statValues = $crawler->filter('.backoffice__stat-value');
         self::assertCount(3, $statValues);
-        $community = static::getContainer()->get(CommunityService::class);
-        $openReports = array_filter(
-            $community->reports(),
-            static fn(array $report): bool => in_array($report['status'], ['reported', 'reviewing'], true),
-        );
-        self::assertSame((string) count($community->pendingReviews()), $statValues->eq(0)->text());
-        self::assertSame((string) count($openReports), $statValues->eq(1)->text());
+        $connection = static::getContainer()->get(Connection::class);
+        self::assertSame((string) $connection->fetchOne("SELECT COUNT(*) FROM recipe_review WHERE status = 'pending'"), $statValues->eq(0)->text());
+        self::assertSame((string) $connection->fetchOne("SELECT COUNT(*) FROM content_report WHERE status IN ('reported', 'reviewing')"), $statValues->eq(1)->text());
         self::assertAnySelectorTextContains('.backoffice__card', 'Gestión editorial');
     }
 
@@ -95,6 +91,58 @@ final class AdminBackofficeUiTest extends FunctionalWebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.backoffice__table', 'Spam');
         self::assertSelectorTextContains('.backoffice__result-count', '1');
+    }
+
+    #[DataProvider('moderationSurfaces')]
+    public function testModerationCountsAndFiltersAreNotLimitedToTheFirstHundred(string $surface): void
+    {
+        $client = static::createClient();
+        $marker = 'queue-volume-' . bin2hex(random_bytes(5));
+        $admin = $this->createUser($marker . '-admin@example.test', ['ROLE_ADMIN']);
+        $reviewer = $this->createUser($marker . '-reporter@example.test');
+        $connection = static::getContainer()->get(Connection::class);
+        $pendingBefore = (int) $connection->fetchOne("SELECT COUNT(*) FROM recipe_review WHERE status = 'pending'");
+        $openBefore = (int) $connection->fetchOne("SELECT COUNT(*) FROM content_report WHERE status IN ('reported', 'reviewing')");
+        $lastRecipe = '';
+        try {
+            for ($i = 0; $i <= 100; ++$i) {
+                $recipe = Uuid::v7()->toRfc4122();
+                $lastRecipe = $recipe;
+                $title = $i === 100 ? $marker . '-last' : $marker . '-older';
+                $created = $i === 100 ? '2026-01-01 00:00:00' : '2020-01-01 00:00:00';
+                $connection->insert('recipe', ['id' => $recipe, 'slug' => $marker . '-' . $i, 'author_id' => $reviewer->id()]);
+                $connection->insert('recipe_version', ['id' => Uuid::v7()->toRfc4122(), 'recipe_id' => $recipe, 'version_number' => 1, 'status' => 'published', 'title' => $title]);
+                $connection->insert('recipe_review', ['id' => Uuid::v7()->toRfc4122(), 'user_id' => $reviewer->id(), 'recipe_id' => $recipe, 'rating' => 5, 'body' => $title, 'status' => 'pending', 'created_at' => $created]);
+                $connection->insert('content_report', ['id' => Uuid::v7()->toRfc4122(), 'reporter_id' => $reviewer->id(), 'target_type' => 'recipe', 'target_id' => $recipe, 'reason' => 'spam', 'status' => 'reported', 'created_at' => $created]);
+            }
+            $this->loginVerifiedAdmin($client, $admin);
+            if ('dashboard' === $surface) {
+                $crawler = $client->request('GET', '/es/admin');
+                self::assertResponseIsSuccessful();
+                $stats = $crawler->filter('.backoffice__stat-value');
+                self::assertSame((string) ($pendingBefore + 101), $stats->eq(0)->text());
+                self::assertSame((string) ($openBefore + 101), $stats->eq(1)->text());
+            } elseif ('reviews' === $surface) {
+                $client->request('GET', '/es/admin/opiniones?q=' . $marker . '-last&rating=5');
+                self::assertResponseIsSuccessful();
+                self::assertSelectorTextContains('.backoffice__table', $marker . '-last');
+            } else {
+                $client->request('GET', '/es/admin/denuncias?status=reported&q=' . $lastRecipe);
+                self::assertResponseIsSuccessful();
+                self::assertSelectorTextContains('.backoffice__table', $lastRecipe);
+            }
+        } finally {
+            $connection->delete('content_report', ['reporter_id' => $reviewer->id()]);
+            $connection->delete('recipe', ['author_id' => $reviewer->id()]);
+        }
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function moderationSurfaces(): iterable
+    {
+        foreach (['dashboard', 'reviews', 'reports'] as $surface) {
+            yield $surface => [$surface];
+        }
     }
 
     private function createUser(string $email, array $roles = []): UserRecord

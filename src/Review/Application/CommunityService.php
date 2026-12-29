@@ -7,14 +7,13 @@ namespace App\Review\Application;
 use App\Review\Application\Query\CollectionReadRepository;
 use App\Review\Application\Query\FavoriteRecipeReadRepository;
 use App\Review\Application\Query\RecipeReviewReadRepository;
-use App\Shared\Application\ModerationOverviewReader;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use RuntimeException;
 use Symfony\Component\Uid\Uuid;
 
-final class CommunityService implements ModerationOverviewReader
+final class CommunityService
 {
     public const array REPORT_REASONS = [
         'spam',
@@ -355,37 +354,6 @@ final class CommunityService implements ModerationOverviewReader
         return ['created' => true, 'id' => $id];
     }
 
-    /** @return list<array{id: string, target_type: string, target_id: string, reason: string, status: string, reporter_email: string, created_at: string, resolved_by: ?string, resolved_at: ?string}> */
-    public function reports(int $limit = 100): array
-    {
-        $limit = max(1, min($limit, 500));
-
-        $sql = <<<SQL
-            SELECT
-                cr.id,
-                cr.target_type,
-                cr.target_id,
-                cr.reason,
-                cr.status,
-                reporter.email AS reporter_email,
-                cr.created_at,
-                resolver.email AS resolved_by,
-                cr.resolved_at
-            FROM content_report cr
-            INNER JOIN app_user reporter ON reporter.id = cr.reporter_id
-            LEFT JOIN app_user resolver ON resolver.id = cr.resolved_by
-            ORDER BY CASE cr.status
-                WHEN 'reported' THEN 0
-                WHEN 'reviewing' THEN 1
-                ELSE 2
-            END, cr.created_at ASC
-            LIMIT {$limit}
-            SQL;
-
-        /** @var list<array{id: string, target_type: string, target_id: string, reason: string, status: string, reporter_email: string, created_at: string, resolved_by: ?string, resolved_at: ?string}> */
-        return $this->connection->fetchAllAssociative($sql);
-    }
-
     public function resolveReport(string $adminEmail, string $reportId, string $status): void
     {
         if (!in_array($status, ['reviewing', 'resolved', 'rejected'], true)) {
@@ -490,36 +458,6 @@ final class CommunityService implements ModerationOverviewReader
                 'target_type' => $targetType,
                 'target_id' => $targetId,
             ],
-        );
-    }
-
-    public function moderationOverview(): array
-    {
-        $pendingReviews = $this->pendingReviews();
-        $openReports = array_filter(
-            $this->reports(),
-            static fn(array $report): bool => in_array($report['status'], ['reported', 'reviewing'], true),
-        );
-
-        return [
-            'pending_reviews_count' => count($pendingReviews),
-            'open_reports_count' => count($openReports),
-        ];
-    }
-
-    /** @return list<array{id: string, rating: int, body: ?string, created_at: string, author_email: string, slug: ?string, title: ?string}> */
-    public function pendingReviews(): array
-    {
-        /** @var list<array{id: string, rating: int, body: ?string, created_at: string, author_email: string, slug: ?string, title: ?string}> */
-        return $this->connection->fetchAllAssociative(
-            "SELECT rv.id, rv.rating, rv.body, rv.created_at, u.email AS author_email, r.slug, v.title
-             FROM recipe_review rv
-             INNER JOIN app_user u ON u.id = rv.user_id
-             LEFT JOIN recipe r ON r.id = rv.recipe_id
-             LEFT JOIN recipe_version v ON v.recipe_id = r.id AND v.status = 'published'
-             WHERE rv.status = 'pending'
-             ORDER BY rv.created_at ASC
-             LIMIT 100",
         );
     }
 
