@@ -27,7 +27,14 @@ final readonly class RecipeLocalizationFactory
             throw new InvalidArgumentException('Recipe locale must be es or gl.');
         }
 
-        $input = RecipeTranslationInput::fromArray($payload);
+        return $this->fromInput($recipe, $version, $locale, RecipeTranslationInput::fromArray($payload));
+    }
+
+    public function fromInput(Recipe $recipe, RecipeVersion $version, string $locale, RecipeTranslationInput $input): RecipeLocalization
+    {
+        if (!in_array($locale, ['es', 'gl'], true)) {
+            throw new InvalidArgumentException('Recipe locale must be es or gl.');
+        }
         $title = $input->title;
 
         $existingLocalization = $this->localizations->findForVersionAndLocale(

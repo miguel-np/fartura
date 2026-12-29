@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Recipe\UI\Http;
 
 use App\Recipe\Application\Query\EditorialRecipeListQuery;
-use App\Recipe\Application\RecipeLocalizationFactory;
-use App\Recipe\Application\RecipeSlugGenerator;
-use App\Recipe\Application\RecipeVersionFactory;
+use App\Recipe\Application\RecipeDraftInput;
+use App\Recipe\Application\RecipeEditorialActor;
+use App\Recipe\Application\RecipeEditorialService;
+use App\Recipe\Application\RecipeTranslationInput;
 use App\Recipe\Domain\Exception\RecipeSlugConflict;
 use App\Recipe\Domain\Exception\RecipeVersionConflict;
 use App\Recipe\Domain\Model\Recipe;
@@ -29,7 +30,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use Symfony\Component\Uid\Uuid;
 
 #[IsGranted('ROLE_USER')]
 final class EditorialUiController extends AbstractController
@@ -37,9 +37,7 @@ final class EditorialUiController extends AbstractController
     public function __construct(
         private readonly RecipeRepository $recipes,
         private readonly RecipeLocalizationRepository $localizations,
-        private readonly RecipeVersionFactory $versionFactory,
-        private readonly RecipeLocalizationFactory $localizationFactory,
-        private readonly RecipeSlugGenerator $slugGenerator,
+        private readonly RecipeEditorialService $editorial,
         private readonly EditorialRecipeListQuery $editorialRecipeList,
         private readonly AuthorEngagementReader $authorEngagementReport,
         private readonly RecipeDraftFormNormalizer $draftForm,
@@ -120,21 +118,7 @@ final class EditorialUiController extends AbstractController
         }
 
         try {
-            $initialVersion = $this->versionFactory->draftVersion($payload);
-            $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
-            $recipe = Recipe::create(
-                $recipeId,
-                $this->slugGenerator->generate($initialVersion->title(), 'es', $recipeId),
-                $user->getUserId(),
-                $initialVersion,
-            );
-
-            if ($publishImmediately) {
-                $recipe->publishVersion($initialVersion->versionNumber());
-                $this->recipes->publish($recipe, $initialVersion->versionNumber(), 'es');
-            } else {
-                $this->recipes->save($recipe);
-            }
+            $this->editorial->create($this->editorialActor($user), RecipeDraftInput::fromArray($payload), $publishImmediately);
         } catch (RecipeSlugConflict) {
             return $this->render('editorial/new.html.twig', ['errors' => ['editorial.slug_conflict'], 'old' => $payload], new Response('', 409));
         } catch (InvalidArgumentException) {
@@ -162,7 +146,7 @@ final class EditorialUiController extends AbstractController
             throw $this->createNotFoundException('editorial.edit_not_found');
         }
 
-        if ($recipe->authorId() !== $user->getUserId() && !$this->isGranted('ROLE_EDITOR')) {
+        if (!$this->editorialActor($user)->canManage($recipe)) {
             throw $this->createAccessDeniedException('editorial.edit_forbidden');
         }
 
@@ -231,9 +215,7 @@ final class EditorialUiController extends AbstractController
         }
 
         try {
-            $newVersion = $this->versionFactory->draftVersion($payload, $latest->versionNumber() + 1);
-            $recipe->addVersion($newVersion);
-            $this->recipes->saveNewVersion($recipe, $latest->versionNumber(), $publishImmediately ? 'es' : null);
+            $this->editorial->appendVersion($this->editorialActor($user), $recipe, $latest->versionNumber(), RecipeDraftInput::fromArray($payload), $publishImmediately);
         } catch (RecipeVersionConflict $exception) {
             return $this->render('editorial/new.html.twig', [
                 'errors' => [],
@@ -317,7 +299,7 @@ final class EditorialUiController extends AbstractController
             throw $this->createNotFoundException('editorial.edit_not_found');
         }
 
-        if ($recipe->authorId() !== $user->getUserId() && !$this->isGranted('ROLE_EDITOR')) {
+        if (!$this->editorialActor($user)->canManage($recipe)) {
             throw $this->createAccessDeniedException('editorial.edit_forbidden');
         }
 
@@ -331,8 +313,7 @@ final class EditorialUiController extends AbstractController
         $latest = $versions[count($versions) - 1];
 
         try {
-            $recipe->publishVersion($latest->versionNumber());
-            $this->recipes->publish($recipe, $latest->versionNumber(), 'es');
+            $this->editorial->publishPrimary($this->editorialActor($user), $recipe, $latest->versionNumber());
         } catch (InvalidArgumentException) {
             $this->addFlash('error', 'editorial.recipe_not_ready');
 
@@ -376,7 +357,7 @@ final class EditorialUiController extends AbstractController
                 if (!$normalized['valid']) {
                     throw new InvalidArgumentException('Malformed translation form.');
                 }
-                $this->localizations->save($this->localizationFactory->create($recipe, $version, $locale, $payload));
+                $this->editorial->saveTranslation($this->editorialActor($user), $recipe, $version->versionNumber(), $locale, RecipeTranslationInput::fromArray($payload));
             } catch (RecipeSlugConflict) {
                 return $this->render('editorial/translation.html.twig', [
                     'recipe_id' => $id,
@@ -433,12 +414,7 @@ final class EditorialUiController extends AbstractController
         }
 
         try {
-            if (RecipeStatus::Draft === $version->status()) {
-                $recipe->publishVersion($version->versionNumber());
-            } elseif (RecipeStatus::Published !== $version->status()) {
-                throw new InvalidArgumentException('Only the current recipe version can be published.');
-            }
-            $this->recipes->publish($recipe, $version->versionNumber(), $locale);
+            $this->editorial->publishTranslation($this->editorialActor($user), $recipe, $version->versionNumber(), $locale);
         } catch (InvalidArgumentException) {
             $this->addFlash('error', 'editorial.translation_not_ready');
 
@@ -454,6 +430,11 @@ final class EditorialUiController extends AbstractController
         return $this->redirectToRoute('editorial_recipe_translation', ['id' => $id, 'locale' => $locale], 303);
     }
 
+    private function editorialActor(PublicProfileUserInterface $user): RecipeEditorialActor
+    {
+        return new RecipeEditorialActor($user->getUserId(), $this->isGranted('ROLE_EDITOR'));
+    }
+
     /** @return array{?Recipe, ?RecipeVersion} */
     private function manageableLatestVersion(string $id, PublicProfileUserInterface $user): array
     {
@@ -462,7 +443,7 @@ final class EditorialUiController extends AbstractController
         } catch (InvalidArgumentException) {
             return [null, null];
         }
-        if (null === $recipe || ($recipe->authorId() !== $user->getUserId() && !$this->isGranted('ROLE_EDITOR'))) {
+        if (null === $recipe || (!$this->editorialActor($user)->canManage($recipe))) {
             return [null, null];
         }
         $versions = $recipe->versions();

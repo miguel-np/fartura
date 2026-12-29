@@ -35,3 +35,9 @@ Las URLs públicas canónicas y sus enlaces alternativos siguen siendo específi
 ## Integridad y lectura
 
 Las relaciones críticas con usuarios se refuerzan con claves foráneas en PostgreSQL. Una clave foránea compuesta exige que la localización pertenezca a la misma receta que su versión y otra que una portada opcional pertenezca al autor de la receta. Eliminar una versión conserva el borrado en cascada de sus localizaciones; eliminar un medio retira únicamente la portada, sin modificar la autoría. La migración de estas restricciones aborta si detecta asociaciones incompatibles, sin corregirlas ni eliminarlas automáticamente. Las consultas de listados públicos deben usar proyecciones ligeras y paginadas; la reconstitución completa del agregado queda reservada a los casos de uso que la necesitan.
+
+## Mutaciones editoriales compartidas
+
+Los controladores HTML y JSON delegan creación del borrador, nueva versión, publicación principal, guardado y publicación de traducciones en `RecipeEditorialService`. Reciben `RecipeDraftInput` y `RecipeTranslationInput` tipados; el actor editorial representa la identidad autenticada y la capacidad de gestionar el catálogo resuelta por el adaptador HTTP. El servicio verifica que el actor sea propietario o editor del catálogo antes de mutar una receta existente. La eliminación continúa reservada al propietario.
+
+El servicio comprueba la revisión esperada y delega la persistencia a los repositorios transaccionales: no reproduce SQL ni decide respuestas HTTP. Los adaptadores conservan CSRF, permisos de ruta, validación de formularios, requisitos de perfil y errores localizados existentes, además de la presentación y preservación de datos ante conflictos. No se altera la política de autorización ni de perfil de una ruta para uniformar su respuesta. Las fábricas conservan sus entradas anteriores y delegan a los contratos tipados.
