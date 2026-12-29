@@ -34,6 +34,9 @@ services:
     arguments:
       $appSecret: '%kernel.secret%'
 
+  App\Privacy\Application\Query\AccountExportReader:
+    alias: App\Privacy\Infrastructure\Persistence\Doctrine\DoctrineAccountExportReader
+
   App\Review\Application\Query\CollectionReadRepository:
     alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrineCollectionReadRepository
 

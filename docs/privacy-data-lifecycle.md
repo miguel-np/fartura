@@ -24,7 +24,7 @@ La limpieza de tokens temporales y denuncias resueltas se ejecuta mediante `php 
 
 Desde una sesión autenticada, `GET /es/cuenta/privacidad/exportar` o `GET /gl/conta/privacidade/exportar` descarga la información de la cuenta en JSON.
 
-La exportación incluye identidad, recetas propias, favoritos, colecciones, opiniones, denuncias realizadas y metadatos de imágenes. No incluye hashes de contraseña, secretos 2FA, identificadores de sesión ni tokens temporales.
+La exportación incluye identidad, recetas propias, favoritos, colecciones, opiniones, denuncias realizadas y metadatos de imágenes. No incluye hashes de contraseña, secretos 2FA, identificadores de sesión ni tokens temporales. La lectura de datos está separada del cierre de cuenta: el caso de uso recibe exclusivamente los campos exportables de la identidad autenticada y su adaptador PostgreSQL agrupa las relaciones por propietario. No se envían credenciales ni se realizan modificaciones durante la exportación.
 
 La analítica de producto no contiene contenido libre ni datos de contacto; sus eventos se desvinculan del UUID de cuenta al cerrarla; la correlación pseudónima de sesión sigue su política de retención.
 
