@@ -42,6 +42,8 @@ if (!mediaPath.startsWith('/media/') || mediaPath.startsWith('//') || mediaPath.
 }
 
 export const options = {
+  // Each VU logs in once and reuses its own session on subsequent iterations.
+  noCookiesReset: true,
   scenarios: {
     authenticated_read: {
       executor: 'ramping-vus',
@@ -95,13 +97,13 @@ export default function (data) {
     });
   }
 
-  const favorites = http.get(data.baseUrl + favoritesPath, { tags: { flow: 'favorites' } });
+  const favorites = http.get(data.baseUrl + favoritesPath, { tags: { flow: 'favorites' }, redirects: 0 });
   check(favorites, {
     'favorites responds as the authenticated screen': (r) =>
       r.status === 200 && (r.body || '').toLowerCase().includes('favoritos'),
   });
 
-  const collections = http.get(data.baseUrl + collectionsPath, { tags: { flow: 'collections' } });
+  const collections = http.get(data.baseUrl + collectionsPath, { tags: { flow: 'collections' }, redirects: 0 });
   check(collections, {
     'collections responds as the authenticated screen': (r) =>
       r.status === 200 && (r.body || '').toLowerCase().includes(locale === 'gl' ? 'coleccións' : 'colecciones'),
