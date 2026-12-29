@@ -11,6 +11,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 #[ORM\Table(name: 'recipe_version')]
 #[ORM\UniqueConstraint(name: 'uniq_recipe_version_number', columns: ['recipe_id', 'version_number'])]
+#[ORM\UniqueConstraint(name: 'uniq_recipe_version_identity_owner', columns: ['id', 'recipe_id'])]
 final class RecipeVersionRecord
 {
     #[ORM\ManyToOne(targetEntity: RecipeRecord::class, inversedBy: 'versions')]

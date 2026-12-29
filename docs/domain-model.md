@@ -30,8 +30,8 @@ El modelo prepara español y gallego mediante traducciones separadas del conteni
 
 El locale de la interfaz no restringe el catálogo público. Las consultas de homepage y búsqueda seleccionan como máximo una traducción publicada por receta, priorizando el locale de interfaz cuando existe y recurriendo a cualquier otro idioma publicado cuando no existe. La receta conserva su idioma de contenido y este se muestra en la interfaz.
 
-Las URLs públicas canónicas y sus enlaces alternativos siguen siendo específicas del idioma de contenido; una consulta desde otra interfaz puede conservar el idioma de UI sin duplicar la receta ni cambiar su canonical.
+Las URLs públicas canónicas y sus enlaces alternativos siguen siendo específicas del idioma de contenido; una consulta desde otra interfaz puede conservar el idioma de UI sin duplicar la receta ni cambiar su canonical. La vista pública exige una correspondencia exacta de ingredientes y pasos con la versión publicada; si los datos localizados no coinciden, no se renderiza una receta parcial. La presentación y los datos estructurados se construyen a partir de una vista localizada tipada.
 
 ## Integridad y lectura
 
-Las relaciones críticas con usuarios se refuerzan con claves foráneas en PostgreSQL. Las consultas de listados públicos deben usar proyecciones ligeras y paginadas; la reconstitución completa del agregado queda reservada a los casos de uso que la necesitan.
+Las relaciones críticas con usuarios se refuerzan con claves foráneas en PostgreSQL. Una clave foránea compuesta exige que la localización pertenezca a la misma receta que su versión y otra que una portada opcional pertenezca al autor de la receta. Eliminar una versión conserva el borrado en cascada de sus localizaciones; eliminar un medio retira únicamente la portada, sin modificar la autoría. La migración de estas restricciones aborta si detecta asociaciones incompatibles, sin corregirlas ni eliminarlas automáticamente. Las consultas de listados públicos deben usar proyecciones ligeras y paginadas; la reconstitución completa del agregado queda reservada a los casos de uso que la necesitan.

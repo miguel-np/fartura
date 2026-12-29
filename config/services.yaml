@@ -27,6 +27,9 @@ services:
     alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrinePublicAuthorRecipesQuery
   App\Shared\Security\AccountActivityLock:
     alias: App\User\Infrastructure\Persistence\Doctrine\DoctrineAccountActivityLock
+
+  App\Shared\Security\ActiveAccountIdentity:
+    alias: App\User\Infrastructure\Persistence\Doctrine\DoctrineActiveAccountIdentity
   App\Shared\Security\AccountAnonymizer:
     alias: App\User\Infrastructure\Persistence\Doctrine\DoctrineAccountAnonymizer
   App\Shared\Security\PublicUserProfileReader:
@@ -35,6 +38,9 @@ services:
     alias: App\Discovery\Application\Ranking\DeterministicRankingPolicy
   App\Search\Application\Port\SearchEngine:
     alias: App\Search\Infrastructure\Persistence\PostgresRecipeSearch
+
+  App\Analytics\Application\Query\AuthorEngagementReadRepository:
+    alias: App\Analytics\Infrastructure\Persistence\Doctrine\DoctrineAuthorEngagementReadRepository
 
   App\Analytics\Application\ProductAnalytics:
     arguments:
@@ -60,6 +66,12 @@ services:
 
   App\Review\Application\Query\RecipeReviewReadRepository:
     alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrineRecipeReviewReadRepository
+  App\Review\Application\Query\ModerationReadRepository:
+    alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrineModerationReadRepository
+  App\Review\Application\Port\ModerationWriteRepository:
+    alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrineModerationWriteRepository
+  App\Shared\Application\ModerationOverviewReader:
+    alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrineModerationReadRepository
 
   App\Shared\Security\PublicRecipeReadAccess:
     alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrinePublicRecipeReadAccess

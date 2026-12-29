@@ -21,6 +21,24 @@ use Symfony\Component\Uid\Uuid;
 
 final class CommunityUiTest extends FunctionalWebTestCase
 {
+    public function testFavoriteReturnCannotEscapeTheApplicationOrigin(): void
+    {
+        $client = static::createClient();
+        $user = $this->givenUser();
+        [$recipeId, $slug] = $this->givenPublishedRecipe($user);
+        $client->loginUser($user);
+        $crawler = $client->request('GET', '/es/recetas/' . $slug);
+        $form = $crawler->selectButton('☆ Guardar en favoritos')->form();
+        $form['_return']->setValue('/\outside.example.test');
+        $client->submit($form);
+        self::assertResponseRedirects('/', 303);
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        self::assertSame(1, (int) $connection->fetchOne(
+            'SELECT COUNT(*) FROM recipe_favorite WHERE user_id = :user AND recipe_id = :recipe',
+            ['user' => $user->id(), 'recipe' => $recipeId],
+        ));
+    }
+
     public function testReviewCreationRejectsWhitespaceOnlyComment(): void
     {
         $client = static::createClient();
@@ -256,8 +274,8 @@ final class CommunityUiTest extends FunctionalWebTestCase
         ]);
 
         $community = static::getContainer()->get(CommunityService::class);
-        $collectionId = $community->createCollection($user->getUserIdentifier(), 'Recetas después');
-        $community->addRecipeToCollection($user->getUserIdentifier(), $collectionId, $recipeId);
+        $collectionId = $community->createCollection($user->getUserId(), 'Recetas después');
+        $community->addRecipeToCollection($user->getUserId(), $collectionId, $recipeId);
 
         $recipes = static::getContainer()->get(RecipeRepository::class);
         self::assertTrue($recipes->softDelete(RecipeId::fromString($recipeId), $user->id()));
@@ -270,10 +288,10 @@ final class CommunityUiTest extends FunctionalWebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('Opinión de una receta posteriormente retirada.', (string) $client->getResponse()->getContent());
 
-        $collection = $community->getCollectionForUser($user->getUserIdentifier(), $collectionId, 'es');
+        $collection = $community->getCollectionForUser($user->getUserId(), $collectionId, 'es');
         self::assertNotNull($collection);
         self::assertSame([], $collection['items']);
-        $collections = $community->listCollections($user->getUserIdentifier());
+        $collections = $community->listCollections($user->getUserId());
         $visibleCollection = array_values(array_filter(
             $collections,
             static fn(array $item): bool => $item['id'] === $collectionId,
@@ -291,24 +309,24 @@ final class CommunityUiTest extends FunctionalWebTestCase
         $user = $this->givenUser();
         $otherUser = $this->givenUser();
         [$recipeId, $slug] = $this->givenPublishedRecipe($user);
-        $email = $user->getUserIdentifier();
+        $actorId = $user->getUserId();
         $client->loginUser($user);
 
         $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
         $community = static::getContainer()->get(CommunityService::class);
-        $collectionId = $community->createCollection($email, 'Recetas visibles');
-        $emptyId = $community->createCollection($email, 'Colección vacía');
-        $community->addRecipeToCollection($email, $collectionId, $recipeId);
+        $collectionId = $community->createCollection($actorId, 'Recetas visibles');
+        $emptyId = $community->createCollection($actorId, 'Colección vacía');
+        $community->addRecipeToCollection($actorId, $collectionId, $recipeId);
 
-        $assertCounts = static function (int $expected) use ($community, $email, $collectionId, $emptyId): void {
-            $collections = array_column($community->listCollections($email), null, 'id');
+        $assertCounts = static function (int $expected) use ($community, $actorId, $collectionId, $emptyId): void {
+            $collections = array_column($community->listCollections($actorId), null, 'id');
             self::assertArrayHasKey($collectionId, $collections);
             self::assertArrayHasKey($emptyId, $collections);
             self::assertSame($expected, $collections[$collectionId]['item_count']);
             self::assertSame(0, $collections[$emptyId]['item_count']);
 
             foreach (['es', 'gl'] as $locale) {
-                $detail = $community->getCollectionForUser($email, $collectionId, $locale);
+                $detail = $community->getCollectionForUser($actorId, $collectionId, $locale);
                 self::assertNotNull($detail);
                 self::assertCount($expected, $detail['items']);
             }
@@ -362,7 +380,7 @@ final class CommunityUiTest extends FunctionalWebTestCase
         $assertCounts(1);
         $connection->executeStatement("UPDATE recipe_localization SET is_published = FALSE WHERE recipe_id = :recipe AND locale = 'es'", ['recipe' => $recipeId]);
         $assertCounts(1);
-        $fallback = $community->getCollectionForUser($email, $collectionId, 'es');
+        $fallback = $community->getCollectionForUser($actorId, $collectionId, 'es');
         self::assertNotNull($fallback);
         self::assertSame($slug . '-gl', $fallback['items'][0]['slug']);
 
@@ -371,8 +389,8 @@ final class CommunityUiTest extends FunctionalWebTestCase
         $connection->executeStatement('UPDATE recipe SET deleted_at = NULL WHERE id = :recipe', ['recipe' => $recipeId]);
         $assertCounts(1);
         self::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM recipe_collection_item WHERE collection_id = :collection AND recipe_id = :recipe', ['collection' => $collectionId, 'recipe' => $recipeId]));
-        self::assertSame([], $community->listCollections($otherUser->getUserIdentifier()));
-        self::assertNull($community->getCollectionForUser($otherUser->getUserIdentifier(), $collectionId, 'es'));
+        self::assertSame([], $community->listCollections($otherUser->getUserId()));
+        self::assertNull($community->getCollectionForUser($otherUser->getUserId(), $collectionId, 'es'));
     }
 
     public function testPublicCommunityFragmentsRequireAVisiblePublishedRecipe(): void
@@ -383,7 +401,7 @@ final class CommunityUiTest extends FunctionalWebTestCase
         [$recipeId] = $this->givenPublishedRecipe($author);
         $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
         $community = static::getContainer()->get(CommunityService::class);
-        $community->addReview($reviewer->getUserIdentifier(), $recipeId, 5, 'Opinión visible de prueba.');
+        $community->addReview($reviewer->getUserId(), $recipeId, 5, 'Opinión visible de prueba.');
 
         $reviews = '/es/recetas/' . $recipeId . '/opiniones';
         $favorite = '/es/recetas/' . $recipeId . '/favorito';
@@ -405,7 +423,7 @@ final class CommunityUiTest extends FunctionalWebTestCase
         self::assertResponseStatusCodeSame(404);
         self::assertSame([], $community->approvedReviewsForRecipe($recipeId));
         self::assertSame(['count' => 0, 'average' => null], $community->reviewSummary($recipeId));
-        self::assertSame([], $community->myReviewsForRecipe($reviewer->getUserIdentifier(), $recipeId));
+        self::assertSame([], $community->myReviewsForRecipe($reviewer->getUserId(), $recipeId));
 
         $client->loginUser($reviewer);
         $client->request('GET', '/gl/receitas/' . $recipeId . '/opinions');
@@ -464,12 +482,12 @@ final class CommunityUiTest extends FunctionalWebTestCase
         $connection->executeStatement("UPDATE recipe_localization SET is_published = FALSE WHERE recipe_id = :recipe AND locale = 'es'", ['recipe' => $galicianId]);
 
         $community = static::getContainer()->get(CommunityService::class);
-        $email = $user->getUserIdentifier();
-        $collectionId = $community->createCollection($email, 'Recetas en dos idiomas');
+        $actorId = $user->getUserId();
+        $collectionId = $community->createCollection($actorId, 'Recetas en dos idiomas');
         foreach ([$spanishId, $galicianId] as $recipeId) {
-            self::assertTrue($community->toggleFavorite($email, $recipeId));
-            $community->addRecipeToCollection($email, $collectionId, $recipeId);
-            $community->addReview($email, $recipeId, 5, 'Opinión de prueba.');
+            self::assertTrue($community->toggleFavorite($actorId, $recipeId));
+            $community->addRecipeToCollection($actorId, $collectionId, $recipeId);
+            $community->addReview($actorId, $recipeId, 5, 'Opinión de prueba.');
         }
         $client->loginUser($user);
 
@@ -488,7 +506,7 @@ final class CommunityUiTest extends FunctionalWebTestCase
                 self::assertResponseIsSuccessful();
                 self::assertSelectorTextSame('h1', $title);
             }
-            $favorites = $community->listFavoriteRecipes($email, $interface, $title);
+            $favorites = $community->listFavoriteRecipes($actorId, $interface, $title);
             self::assertCount(1, $favorites);
             self::assertSame($recipeId, $favorites[0]['recipe_id']);
             self::assertSame($content, $favorites[0]['content_locale']);
