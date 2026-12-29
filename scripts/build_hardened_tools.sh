@@ -68,7 +68,7 @@ build() {
 }
 
 build actionlint https://github.com/rhysd/actionlint.git v1.7.12 914e7df21a07ef503a81201c76d2b11c789d3fca \
-  fadbacdde5214c42bbba9216a55d4ac3bda7a2470be07181f99bba736a9604f1 90b3cc642143849df43b782740243510721f92cc986114313eeacf5c8ce30e5a \
+  0dc7bfb18109a85d88dffae47f795d9f43703df98766210292e5c89469ac3035 ea0505500c2788b7a98c03f33cf9bf70f758f399f0c539afb669ea956033fc76 \
   ./cmd/actionlint
 build gitleaks https://github.com/gitleaks/gitleaks.git v8.30.1 83d9cd684c87d95d656c1458ef04895a7f1cbd8e \
   085f78a6d4ff190802bf436fd81477eb367b0affdd83c4ea1cc15fb2d3812050 4ca05f56dd11831ad29cb3ddb8c79a0fab1fef8bbd1b848e2ab9404a236f44e8 \
