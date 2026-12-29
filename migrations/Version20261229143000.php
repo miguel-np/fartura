@@ -27,7 +27,7 @@ final class Version20261229143000 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
-        $this->addSql('CREATE TABLE discovery_cache_revision (slot SMALLINT PRIMARY KEY, revision UUID NOT NULL)');
+        $this->addSql('CREATE TABLE discovery_cache_revision (slot SMALLINT PRIMARY KEY CHECK (slot BETWEEN 0 AND 63), revision UUID NOT NULL)');
         $this->addSql('INSERT INTO discovery_cache_revision SELECT n, gen_random_uuid() FROM generate_series(0, 63) n');
         $this->addSql(<<<'SQL'
             CREATE FUNCTION invalidate_discovery_cache() RETURNS trigger LANGUAGE plpgsql AS $$

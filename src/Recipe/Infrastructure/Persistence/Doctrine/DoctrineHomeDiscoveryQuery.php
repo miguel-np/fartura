@@ -136,8 +136,16 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery
 
         // Writers update one slot per backend to avoid a single global write lock.
         $revision = $this->connection->fetchOne(
-            "SELECT string_agg(revision::text, ',' ORDER BY slot) FROM discovery_cache_revision",
+            <<<'SQL'
+                SELECT CASE
+                    WHEN COUNT(*) = 64 AND MIN(slot) = 0 AND MAX(slot) = 63
+                    THEN string_agg(revision::text, ',' ORDER BY slot)
+                    ELSE NULL
+                END
+                FROM discovery_cache_revision
+                SQL,
         );
+        // An incomplete revision inventory cannot establish freshness. Bypass shared cache.
         if (!is_string($revision)) {
             return $build();
         }
