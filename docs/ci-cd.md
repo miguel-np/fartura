@@ -24,6 +24,8 @@ El workflow **CI** permite verificar manualmente el HEAD de `main` mediante **Ru
 
 ## Imágenes y herramientas verificadas
 
+Los trabajos que usan Docker instalan Docker Engine 29.10.2 desde el repositorio APT firmado de Docker para Ubuntu. Antes de construir o iniciar contenedores, comprueban que el daemon activo ejecuta esa versión. La [versión fijada](../.github/actions/setup-docker/action.yml) incorpora las correcciones de seguridad de Docker Engine publicadas hasta la [versión 29.8.2](https://docs.docker.com/engine/release-notes/29/#2982) que motivaron este cambio.
+
 La imagen de aplicación se construye a partir de [Dockerfile](../Dockerfile) y `composer.lock`. Se aplican las actualizaciones de paquetes de la distribución Alpine fijada antes de instalar las dependencias de compilación de PHP. El override [compose.ci.yaml](../compose.ci.yaml) solo cambia los puertos publicados a loopback temporal; la configuración real de producción se valida por separado. CI comprueba Caddy desde su contenedor y desde el puerto HTTP del runner.
 
 Las recetas en `docker/hardened` se usan en desarrollo, CI y producción; `tools/hardened` contiene las fuentes de bloqueo y los manifiestos de los ejecutables aprobados. Los dos trabajos nativos verifican arquitectura y SHA-256 antes de ejecutar herramientas y repiten escaneos y pruebas de comportamiento incluso con caché. Los trabajos dependientes comprueban commit, ejecución, intento, arquitectura y hashes del artefacto. Un reintento parcial de otro intento no puede reutilizar un artefacto anterior; reejecuta el workflow completo cuando sea necesario.
