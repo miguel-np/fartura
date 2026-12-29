@@ -23,11 +23,13 @@ runtime_image_id() {
 runtime_scan() {
   # The scanner is bound to the policy, not caller-provided image overrides.
   APP_IMAGE="${FARTURA_IMAGE:-fartura:local}" \
+    FARTURA_TOOLCHAIN_HOME="${FARTURA_TOOLCHAIN_HOME:-${FARTURA_ROOT:-/opt/fartura}/toolchains}" \
     sh "$RUNTIME_ROOT/scripts/scan_hardened_images.sh" "$@"
 }
 
 runtime_compose() {
-  docker compose --project-name "$PROJECT" --project-directory "$RELEASE" -f "$RELEASE/compose.prod.yaml" "$@"
+  FARTURA_TOOLCHAIN_HOME="${FARTURA_TOOLCHAIN_HOME:-${FARTURA_ROOT:-/opt/fartura}/toolchains}" \
+    sh "$RUNTIME_ROOT/scripts/run_hardened_tool.sh" docker-compose --project-name "$PROJECT" --project-directory "$RELEASE" -f "$RELEASE/compose.prod.yaml" "$@"
 }
 
 runtime_verify_compose() {

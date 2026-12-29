@@ -101,7 +101,7 @@ jobs:
 
       - name: Analyze shell scripts with ShellCheck
         run: |
-          "$RUNNER_TEMP/shellcheck-v0.12.0/shellcheck" ops/*.sh docker/*.sh tests/Ops/*.sh scripts/scan_hardened_images.sh scripts/build_hardened_tools.sh scripts/prove_hardened_tools.sh
+          "$RUNNER_TEMP/shellcheck-v0.12.0/shellcheck" ops/*.sh docker/*.sh tests/Ops/*.sh scripts/scan_hardened_images.sh scripts/build_hardened_tools.sh scripts/prove_hardened_tools.sh scripts/hardened_toolchain_location.sh scripts/resolve_hardened_tool.sh scripts/run_hardened_tool.sh scripts/install_hardened_tools.sh scripts/verify_hardened_tools_fresh.sh
 
       - name: Validate observability shell contracts
         run: |

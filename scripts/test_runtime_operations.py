@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import tempfile
 import unittest
 
@@ -16,6 +17,14 @@ class RuntimeOperationsTest(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.bin = self.root / "bin"
         self.bin.mkdir()
+        # Isolated synthetic operations tree: only the Compose execution seam
+        # is replaced, while the actual backup, rollback and scanner code remains.
+        self.fixture = self.root / "fixture"
+        shutil.copytree(ROOT / "ops", self.fixture / "ops")
+        shutil.copytree(ROOT / "scripts", self.fixture / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(ROOT / "tools" / "hardened" / "approved", self.fixture / "tools" / "hardened" / "approved")
+        (self.fixture / "scripts" / "run_hardened_tool.sh").write_text(
+            '#!/bin/sh\ntest "$1" = docker-compose || exit 99\nshift\nexec docker compose "$@"\n')
         self.log = self.root / "docker.log"
         self.env = dict(os.environ, PATH=f"{self.bin}:{os.environ['PATH']}",
                         FARTURA_ROOT=str(self.root), DOCKER_LOG=str(self.log))
@@ -24,6 +33,9 @@ class RuntimeOperationsTest(unittest.TestCase):
         self.active = self.root / "releases" / ("b" * 40)
         self.active.mkdir()
         (self.legacy / ".env").write_text("FARTURA_DOMAIN=fixture.invalid\n")
+        (self.legacy / "scripts").mkdir()
+        (self.legacy / "scripts" / "resolve_hardened_tool.sh").touch()
+        shutil.copytree(ROOT / "tools" / "hardened" / "approved", self.legacy / "tools" / "hardened" / "approved")
         (self.root / "previous").symlink_to(self.legacy)
         (self.root / "current").symlink_to(self.active)
         self.command("git", """#!/bin/sh
@@ -53,13 +65,23 @@ esac
             for name in ("app", "worker", "web", "database", "redis", "backup-cli")
         }}))
         self.env["MOCK_CONFIG"] = str(config)
-        result = subprocess.run(["sh", str(ROOT / "ops/rollback.sh")],
+        result = subprocess.run(["sh", str(self.fixture / "ops/rollback.sh")],
                                 env=self.env, cwd=ROOT, capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Runtime image policy rejected", result.stderr)
         self.assertEqual((self.root / "current").resolve(), self.active)
         self.assertEqual(len(self.log.read_text().splitlines()), 1)
         self.assertIn("config --format json", self.log.read_text())
+
+    def test_rollback_refuses_older_toolchain_policy(self):
+        for path in (self.legacy / "tools" / "hardened" / "approved").glob("*.sha256"):
+            path.write_text("obsolete policy")
+        result = subprocess.run(["sh", str(self.fixture / "ops/rollback.sh")],
+                                env=self.env, cwd=ROOT, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("different toolchain policy", result.stderr)
+        self.assertEqual((self.root / "current").resolve(), self.active)
+        self.assertFalse(self.log.exists())
 
     def test_backup_preserves_dump_when_scan_cannot_complete(self):
         (self.active / ".env").write_text("FARTURA_DOMAIN=fixture.invalid\n")
@@ -89,7 +111,7 @@ case "$*" in
   *) exit 98 ;;
 esac
 """)
-        result = subprocess.run(["sh", str(ROOT / "ops/backup.sh")],
+        result = subprocess.run(["sh", str(self.fixture / "ops/backup.sh")],
                                 env=self.env, cwd=ROOT, capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         backups = list((self.root / "backups/daily").glob("*.dump"))
@@ -99,7 +121,7 @@ esac
         self.assertNotIn("run --rm", self.log.read_text())
         self.assertNotIn("up -d", self.log.read_text())
 
-    def test_ci_scanner_never_falls_back_to_upstream(self):
+    def test_scanner_never_falls_back_to_upstream(self):
         marker = self.root / "curl.log"
         self.env.update(GITHUB_ACTIONS="true", HARDENED_REPORT_DIR=str(self.root / "reports"),
                         CURL_LOG=str(marker))
@@ -123,8 +145,8 @@ case "$1 $2" in
 esac
 """)
         result = subprocess.run(["sh", "-c",
-                                 '. "$1"; PROJECT=fartura; RELEASE="$2"; runtime_verify_running database "$RUNTIME_POSTGRES"',
-                                 "test", str(ROOT / "ops/runtime-images.sh"), str(self.active)],
+                                 'RUNTIME_ROOT="$3"; . "$1"; PROJECT=fartura; RELEASE="$2"; runtime_verify_running database "$RUNTIME_POSTGRES"',
+                                 "test", str(self.fixture / "ops/runtime-images.sh"), str(self.active), str(self.fixture)],
                                 env=self.env, cwd=ROOT, capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Service image does not match", result.stderr)

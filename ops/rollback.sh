@@ -19,6 +19,15 @@ case "$sha" in *[!0-9a-f]*|'') exit 1 ;; esac
 [ -z "$(git -C "$RELEASE" status --porcelain --untracked-files=all)" ] || exit 1
 # Use the policy shipped with this script, not a legacy target's policy.
 RUNTIME_ROOT="$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)"
+# A rollback must also keep subsequent scheduled operations on the verified policy.
+[ -f "$RELEASE/scripts/resolve_hardened_tool.sh" ] || {
+  echo 'Previous release predates the verified toolchain policy.' >&2; exit 1;
+}
+for arch in amd64 arm64; do
+  cmp -s "$RUNTIME_ROOT/tools/hardened/approved/$arch.sha256" "$RELEASE/tools/hardened/approved/$arch.sha256" || {
+    echo 'Previous release uses a different toolchain policy; prepare a verified recovery release instead.' >&2; exit 1;
+  }
+done
 # shellcheck source=ops/runtime-images.sh
 . "$RUNTIME_ROOT/ops/runtime-images.sh"
 FARTURA_IMAGE="fartura:$sha"

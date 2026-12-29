@@ -58,6 +58,10 @@ jobs:
             echo "The requested release predates the hardened runtime policy." >&2
             exit 2
           fi
+          if ! git cat-file -e "$COMMIT_SHA:scripts/resolve_hardened_tool.sh"; then
+            echo "The requested release predates the verified toolchain policy." >&2
+            exit 2
+          fi
           printf 'sha=%s\n' "$COMMIT_SHA" >> "$GITHUB_OUTPUT"
 
   deploy:
