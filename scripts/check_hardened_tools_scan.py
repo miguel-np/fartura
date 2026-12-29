@@ -9,6 +9,13 @@ MACHINE = {"amd64": 62, "arm64": 183}
 EXPECTED = {
     "actionlint": {
         "github.com/rhysd/actionlint": "v1.7.12",
+        "github.com/bmatcuk/doublestar/v4": "v4.10.9",
+        "github.com/mattn/go-colorable": "v0.1.16",
+        "github.com/mattn/go-isatty": "v0.0.24",
+        "github.com/mattn/go-runewidth": "v0.0.34",
+        "github.com/mattn/go-shellwords": "v1.0.18",
+        "go.yaml.in/yaml/v4": "v4.0.0-rc.3",
+        "golang.org/x/sync": "v0.25.0",
         "golang.org/x/sys": "v0.51.0",
     },
     "gitleaks": {
