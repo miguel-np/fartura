@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from check_hardened_tools_scan import EXPECTED, PREFIX, compare_positive, verify
+from check_hardened_tools_scan import EXPECTED, PREFIX, verify_positive, verify
 
 
 def tool_report():
@@ -55,20 +55,28 @@ class ToolchainInventoryTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify(self.report, self.directory, "amd64")
 
-    def test_positive_fixture_requires_identical_nonempty_findings(self):
+    def test_positive_fixture_requires_known_vulnerable_package_and_finding(self):
         fixture = tool_report()
         fixture["Results"] = [fixture["Results"][-1]]
+        fixture["Results"][0]["Packages"] = [
+            {"Name": "stdlib", "Version": "v1.27.4"},
+            {"Name": "golang.org/x/net", "Version": "v0.62.0"},
+        ]
         with self.assertRaises(ValueError):
-            compare_positive(fixture, fixture)
+            verify_positive(fixture)
         fixture["Results"][0]["Vulnerabilities"] = [{
-            "VulnerabilityID": "CVE-fixture", "PkgName": "stdlib",
+            "VulnerabilityID": "CVE-2026-97044", "PkgName": "stdlib",
             "InstalledVersion": "v1.27.4", "Severity": "HIGH",
         }]
-        compare_positive(fixture, fixture)
+        verify_positive(fixture)
         altered = copy.deepcopy(fixture)
         altered["Results"][0]["Vulnerabilities"][0]["Severity"] = "LOW"
         with self.assertRaises(ValueError):
-            compare_positive(fixture, altered)
+            verify_positive(altered)
+        altered = copy.deepcopy(fixture)
+        altered["Results"][0]["Packages"][0]["Version"] = "v1.27.5"
+        with self.assertRaises(ValueError):
+            verify_positive(altered)
 
 
 if __name__ == "__main__":
