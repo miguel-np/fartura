@@ -16,7 +16,7 @@ final class ImageVariantGeneratorTest extends TestCase
         ob_start();
         imagejpeg($image, null, 90);
         $contents = ob_get_clean();
-        imagedestroy($image);
+        unset($image);
 
         self::assertIsString($contents);
 

@@ -22,7 +22,7 @@ final class ImageUploadServiceTest extends TestCase
         ob_start();
         imagepng($image);
         $contents = ob_get_clean();
-        imagedestroy($image);
+        unset($image);
 
         self::assertIsString($contents);
 
@@ -125,7 +125,7 @@ final class ImageUploadServiceTest extends TestCase
         ob_start();
         imagepng($image);
         $contents = ob_get_clean();
-        imagedestroy($image);
+        unset($image);
 
         self::assertIsString($contents);
 
