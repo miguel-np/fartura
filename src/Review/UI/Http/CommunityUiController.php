@@ -9,6 +9,7 @@ use App\Review\Application\ModerationService;
 use App\Shared\Application\PersonalSpaceService;
 use App\Shared\Application\ProductEventRecorder;
 use App\Shared\Security\IdentifiableUserInterface;
+use App\Shared\Security\LocalReturnPath;
 use App\Shared\Security\PublicRecipeReadAccess;
 use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
@@ -368,8 +369,6 @@ final class CommunityUiController extends AbstractController
 
     private function safeReturnUrl(mixed $return): string
     {
-        $return = is_string($return) ? $return : '';
-
-        return str_starts_with($return, '/') && !str_starts_with($return, '//') ? $return : '/';
+        return LocalReturnPath::sanitize($return);
     }
 }

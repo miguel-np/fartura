@@ -21,6 +21,24 @@ use Symfony\Component\Uid\Uuid;
 
 final class CommunityUiTest extends FunctionalWebTestCase
 {
+    public function testFavoriteReturnCannotEscapeTheApplicationOrigin(): void
+    {
+        $client = static::createClient();
+        $user = $this->givenUser();
+        [$recipeId, $slug] = $this->givenPublishedRecipe($user);
+        $client->loginUser($user);
+        $crawler = $client->request('GET', '/es/recetas/' . $slug);
+        $form = $crawler->selectButton('☆ Guardar en favoritos')->form();
+        $form['_return']->setValue('/\outside.example.test');
+        $client->submit($form);
+        self::assertResponseRedirects('/', 303);
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        self::assertSame(1, (int) $connection->fetchOne(
+            'SELECT COUNT(*) FROM recipe_favorite WHERE user_id = :user AND recipe_id = :recipe',
+            ['user' => $user->id(), 'recipe' => $recipeId],
+        ));
+    }
+
     public function testReviewCreationRejectsWhitespaceOnlyComment(): void
     {
         $client = static::createClient();
