@@ -10,6 +10,7 @@ use App\Media\Application\ImageVariantGenerator;
 use App\Media\Application\Port\MediaAssetRepository;
 use App\Media\Application\Port\ObjectStorage;
 use App\Media\Domain\Model\MediaAsset;
+use App\Shared\Security\AccountActivityLock;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -44,7 +45,7 @@ final class GenerateImageVariantsHandlerTest extends TestCase
         $storage->expects(self::once())->method('get')->with('recipes/original/asset.webp')->willReturn($contents);
         $storage->expects(self::exactly(3))->method('putPrivate');
 
-        (new GenerateImageVariantsHandler($repository, $storage, new ImageVariantGenerator()))->__invoke(
+        (new GenerateImageVariantsHandler($repository, $storage, new ImageVariantGenerator(), $this->activeLock()))->__invoke(
             new GenerateImageVariantsMessage($asset->id()),
         );
 
@@ -95,7 +96,7 @@ final class GenerateImageVariantsHandlerTest extends TestCase
                 },
             );
 
-        $handler = new GenerateImageVariantsHandler($repository, $storage, new ImageVariantGenerator());
+        $handler = new GenerateImageVariantsHandler($repository, $storage, new ImageVariantGenerator(), $this->activeLock());
 
         try {
             $handler->__invoke(new GenerateImageVariantsMessage($asset->id()));
@@ -155,10 +156,37 @@ final class GenerateImageVariantsHandlerTest extends TestCase
         $storage->expects(self::never())->method('get');
         $storage->expects(self::never())->method('putPrivate');
 
-        (new GenerateImageVariantsHandler($repository, $storage, new ImageVariantGenerator()))->__invoke(
+        (new GenerateImageVariantsHandler($repository, $storage, new ImageVariantGenerator(), $this->activeLock()))->__invoke(
             new GenerateImageVariantsMessage($asset->id()),
         );
 
         self::assertSame('ready', $asset->status()->value);
     }
+
+    public function testClosedAccountCannotRegenerateMediaFromAStaleMessage(): void
+    {
+        $asset = MediaAsset::pending('aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa', 'bbbbbbbb-bbbb-7bbb-8bbb-bbbbbbbbbbbb', 'recipes/original/asset.webp', 'image/webp', 8, 8, 32);
+        $storage = $this->createMock(ObjectStorage::class);
+        $storage->expects(self::never())->method('get');
+        $storage->expects(self::never())->method('putPrivate');
+        $repository = $this->createMock(MediaAssetRepository::class);
+        $repository->method('get')->willReturn($asset);
+        $repository->expects(self::never())->method('save');
+        $accounts = $this->createStub(AccountActivityLock::class);
+        $accounts->method('whileActive')->willReturn(null);
+
+        (new GenerateImageVariantsHandler($repository, $storage, new ImageVariantGenerator(), $accounts))->__invoke(new GenerateImageVariantsMessage($asset->id()));
+
+        self::assertSame('pending', $asset->status()->value);
+    }
+
+
+    private function activeLock(): AccountActivityLock
+    {
+        $accounts = $this->createStub(AccountActivityLock::class);
+        $accounts->method('whileActive')->willReturnCallback(static fn(string $id, callable $work): mixed => $work());
+
+        return $accounts;
+    }
+
 }

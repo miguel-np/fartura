@@ -25,6 +25,10 @@ services:
     alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrinePublicRecipeCoverQuery
   App\Recipe\Application\Query\PublicAuthorRecipesQuery:
     alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrinePublicAuthorRecipesQuery
+  App\Shared\Security\AccountActivityLock:
+    alias: App\User\Infrastructure\Persistence\Doctrine\DoctrineAccountActivityLock
+  App\Shared\Security\AccountAnonymizer:
+    alias: App\User\Infrastructure\Persistence\Doctrine\DoctrineAccountAnonymizer
   App\Shared\Security\PublicUserProfileReader:
     alias: App\User\Infrastructure\Persistence\Doctrine\DoctrinePublicUserProfileReader
   App\Discovery\Application\Ranking\RankingPolicy:
@@ -35,6 +39,15 @@ services:
   App\Analytics\Application\ProductAnalytics:
     arguments:
       $appSecret: '%kernel.secret%'
+
+  App\Privacy\Application\Closure\AccountClosureCleanupDispatcher:
+    alias: App\Privacy\Infrastructure\Messenger\MessengerAccountClosureCleanupDispatcher
+  App\Privacy\Application\Closure\AccountClosureRepository:
+    alias: App\Privacy\Infrastructure\Persistence\Doctrine\DoctrineAccountClosureRepository
+  App\Privacy\Application\Closure\AccountClosureCleanupStore:
+    alias: App\Privacy\Infrastructure\Persistence\Doctrine\DoctrineAccountClosureCleanupStore
+  App\Privacy\Application\Closure\AccountSessionRevoker:
+    alias: App\Privacy\Infrastructure\Session\RegistryAccountSessionRevoker
 
   App\Privacy\Application\Query\AccountExportReader:
     alias: App\Privacy\Infrastructure\Persistence\Doctrine\DoctrineAccountExportReader
@@ -71,6 +84,8 @@ services:
           version: 'latest',
           region: '%env(AWS_REGION)%',
           endpoint: '%env(AWS_ENDPOINT_URL)%',
+          retries: 2,
+          http: { connect_timeout: 5, timeout: 30 },
         }
   Aws\S3\S3ClientInterface:
     alias: Aws\S3\S3Client

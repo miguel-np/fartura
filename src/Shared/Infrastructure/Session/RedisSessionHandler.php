@@ -26,7 +26,14 @@ final class RedisSessionHandler implements \SessionHandlerInterface
     {
         $value = $this->redis->get($this->key($id));
 
-        return false === $value ? '' : $value;
+        if (false === $value) {
+            return '';
+        }
+        if (!is_string($value)) {
+            throw new \RuntimeException('Invalid session storage response.');
+        }
+
+        return $value;
     }
 
     public function write(string $id, string $data): bool
