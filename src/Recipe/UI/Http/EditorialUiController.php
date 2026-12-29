@@ -18,6 +18,7 @@ use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use App\Recipe\Domain\Repository\RecipeRepository;
+use App\Recipe\UI\Http\Request\RecipeDraftFormNormalizer;
 use App\Shared\Application\AuthorEngagementReader;
 use App\Shared\Security\PublicProfileUserInterface;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
@@ -41,6 +42,7 @@ final class EditorialUiController extends AbstractController
         private readonly RecipeSlugGenerator $slugGenerator,
         private readonly EditorialRecipeListQuery $editorialRecipeList,
         private readonly AuthorEngagementReader $authorEngagementReport,
+        private readonly RecipeDraftFormNormalizer $draftForm,
     ) {}
 
     #[Route(path: ['es' => '/es/editor/recetas', 'gl' => '/gl/editor/receitas'], name: 'editorial_recipe_list', methods: ['GET'])]
@@ -102,7 +104,11 @@ final class EditorialUiController extends AbstractController
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
 
-        $payload = $this->normalizePayload($request->request->all());
+        $normalized = $this->draftForm->normalize($request->request->all());
+        $payload = $normalized['payload'];
+        if (!$normalized['valid']) {
+            return $this->render('editorial/new.html.twig', ['errors' => ['editorial.invalid_recipe'], 'old' => $payload], new Response('', 422));
+        }
         $publishImmediately = 'publish' === (string) $request->request->get('intent');
 
         if ($publishImmediately && ([] === $payload['ingredients'] || [] === $payload['steps'])) {
@@ -182,7 +188,8 @@ final class EditorialUiController extends AbstractController
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
 
-        $payload = $this->normalizePayload($request->request->all());
+        $normalized = $this->draftForm->normalize($request->request->all());
+        $payload = $normalized['payload'];
         $payload['slug'] = $recipe->slug()->value();
         $publishImmediately = 'publish' === (string) $request->request->get('intent');
 
@@ -198,6 +205,17 @@ final class EditorialUiController extends AbstractController
                 'form_action' => $this->generateUrl('editorial_recipe_edit', ['id' => $id]),
                 'form_token_id' => 'editorial_recipe_edit_' . $id,
             ], new Response('', 409));
+        }
+
+        if (!$normalized['valid']) {
+            return $this->render('editorial/new.html.twig', [
+                'errors' => ['editorial.invalid_recipe'],
+                'old' => $payload,
+                'edit_mode' => true,
+                'form_action' => $this->generateUrl('editorial_recipe_edit', ['id' => $id]),
+                'form_token_id' => 'editorial_recipe_edit_' . $id,
+                'expected_version' => $latest->versionNumber(),
+            ], new Response('', 422));
         }
 
         if ($publishImmediately && ([] === $payload['ingredients'] || [] === $payload['steps'])) {
@@ -535,65 +553,6 @@ final class EditorialUiController extends AbstractController
                 'temperatureCelsius' => $step->temperatureCelsius() ?? '',
             ], $version->steps()),
         ];
-    }
-
-    /**
-     * @param array<string, mixed> $input
-     *
-     * @return array<string, mixed>
-     */
-    private function normalizePayload(array $input): array
-    {
-        $payload = [
-            'title' => trim((string) ($input['title'] ?? '')),
-            'slug' => trim((string) ($input['slug'] ?? '')),
-            'ingredients' => [],
-            'steps' => [],
-        ];
-
-        foreach (['description', 'difficulty'] as $field) {
-            $value = trim((string) ($input[$field] ?? ''));
-            if ('' !== $value) {
-                $payload[$field] = $value;
-            }
-        }
-
-        foreach (['prepMinutes', 'cookMinutes', 'servings'] as $field) {
-            $value = trim((string) ($input[$field] ?? ''));
-            if ('' !== $value) {
-                $payload[$field] = (int) $value;
-            }
-        }
-
-        $ingredients = is_array($input['ingredients'] ?? null) ? $input['ingredients'] : [];
-        foreach ($ingredients as $ingredient) {
-            if (!is_array($ingredient) || '' === trim((string) ($ingredient['reference'] ?? ''))) {
-                continue;
-            }
-
-            $payload['ingredients'][] = [
-                'reference' => trim((string) $ingredient['reference']),
-                'quantity' => trim((string) ($ingredient['quantity'] ?? '')),
-                'unit' => trim((string) ($ingredient['unit'] ?? 'unidad')) ?: 'unidad',
-                'preparation' => trim((string) ($ingredient['preparation'] ?? '')),
-                'optional' => !empty($ingredient['optional']),
-            ];
-        }
-
-        $steps = is_array($input['steps'] ?? null) ? $input['steps'] : [];
-        foreach ($steps as $step) {
-            if (!is_array($step) || '' === trim((string) ($step['instruction'] ?? ''))) {
-                continue;
-            }
-
-            $payload['steps'][] = [
-                'instruction' => trim((string) $step['instruction']),
-                'durationSeconds' => trim((string) ($step['durationSeconds'] ?? '')),
-                'temperatureCelsius' => trim((string) ($step['temperatureCelsius'] ?? '')),
-            ];
-        }
-
-        return $payload;
     }
 
     /**

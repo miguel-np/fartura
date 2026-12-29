@@ -98,6 +98,55 @@ final class EditorialUiTest extends FunctionalWebTestCase
         self::assertSame('draft', $status);
     }
 
+    public function testMalformedNumericFormInputIsRejectedWithoutSilentlyCreatingADraft(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->givenUser());
+        $crawler = $client->request('GET', '/es/editor/recetas/nueva');
+        $token = $crawler->filter('input[name="_token"]')->attr('value');
+        self::assertNotNull($token);
+        $title = 'Número inválido ' . bin2hex(random_bytes(6));
+        $client->request('POST', '/es/editor/recetas/nueva', [
+            '_token' => $token,
+            'intent' => 'draft',
+            'title' => $title,
+            'prepMinutes' => 'no es un número',
+            'description' => 'Descripción válida conservable.',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
+        self::assertStringContainsString('Descripción válida conservable.', (string) $client->getResponse()->getContent());
+        self::assertSame(0, (int) static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM recipe_version WHERE title = :title',
+            ['title' => $title],
+        ));
+    }
+
+    public function testMalformedNestedFormInputIsRejectedRatherThanCoerced(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->givenUser());
+        $crawler = $client->request('GET', '/es/editor/recetas/nueva');
+        $token = $crawler->filter('input[name="_token"]')->attr('value');
+        self::assertNotNull($token);
+        $title = 'Ingrediente inválido ' . bin2hex(random_bytes(6));
+        $client->request('POST', '/es/editor/recetas/nueva', [
+            '_token' => $token,
+            'intent' => 'draft',
+            'title' => $title,
+            'ingredients' => [['reference' => ['unexpected'], 'quantity' => '20', 'unit' => 'g']],
+            'steps' => [['instruction' => 'Preparar.']],
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
+        self::assertSame(0, (int) static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM recipe_version WHERE title = :title',
+            ['title' => $title],
+        ));
+    }
+
     public function testDuplicateRecipeTitlesReceiveDistinctAutomaticSlugs(): void
     {
         $client = static::createClient();
