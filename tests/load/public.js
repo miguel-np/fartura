@@ -7,6 +7,8 @@ if (!originMatch) throw new Error('BASE_URL must be an HTTP(S) origin without a 
 const hostname = originMatch[1].replace(/^\[|\]$/g, '').toLowerCase();
 const targetEnv = (__ENV.LOAD_TARGET_ENV || (['localhost', '127.0.0.1', '::1'].includes(hostname) ? 'local' : '')).toLowerCase();
 const peakVUs = Number(__ENV.LOAD_VUS || 10);
+const thinkSeconds = Number(__ENV.LOAD_THINK_SECONDS || 1);
+const holdSeconds = Number(__ENV.LOAD_HOLD_SECONDS || 60);
 const recipePath = (__ENV.LOAD_TEST_RECIPE_PATH || '').trim();
 
 if (!['local', 'development', 'staging', 'production'].includes(targetEnv)) {
@@ -21,18 +23,26 @@ if (targetEnv === 'production' && __ENV.CONFIRM_PRODUCTION_LOAD !== 'YES') {
 if (!Number.isInteger(peakVUs) || peakVUs < 1 || peakVUs > 50) {
   throw new Error('LOAD_VUS must be an integer between 1 and 50 for this conservative baseline.');
 }
-if (!recipePath.startsWith('/') || recipePath.startsWith('//') || recipePath.includes('://')) {
-  throw new Error('Set LOAD_TEST_RECIPE_PATH to a known public recipe path, starting with one slash.');
+if (!Number.isInteger(thinkSeconds) || thinkSeconds < 1 || thinkSeconds > 60) {
+  throw new Error('LOAD_THINK_SECONDS must be an integer between 1 and 60.');
+}
+if (!Number.isInteger(holdSeconds) || holdSeconds < 60 || holdSeconds > 1800) {
+  throw new Error('LOAD_HOLD_SECONDS must be an integer between 60 and 1800.');
+}
+if (!/^\/(?:es\/recetas|gl\/receitas)\/[^/?#%\\]+$/.test(recipePath)) {
+  throw new Error('Set LOAD_TEST_RECIPE_PATH to a published test recipe in /es/recetas/{slug} or /gl/receitas/{slug}.');
 }
 
 export const options = {
+  maxRedirects: 0,
   scenarios: {
     public_browse: {
       executor: 'ramping-vus',
       startVUs: 1,
       stages: [
         { duration: '30s', target: Math.max(1, Math.ceil(peakVUs / 2)) },
-        { duration: '60s', target: peakVUs },
+        { duration: '30s', target: peakVUs },
+        { duration: `${holdSeconds}s`, target: peakVUs },
         { duration: '30s', target: 0 },
       ],
       gracefulRampDown: '15s',
@@ -56,7 +66,7 @@ function assertHttp(response, flow, expectedContentType) {
     [flow + ': expected content type']: (r) => (r.headers['Content-Type'] || '').toLowerCase().includes(expectedContentType),
   });
   if (!passed) {
-    console.error(JSON.stringify({ flow, status: response.status, url: response.url }));
+    console.error(JSON.stringify({ flow, status: response.status }));
   }
 }
 
@@ -100,5 +110,5 @@ export default function (data) {
     'text/html',
   );
 
-  sleep(1);
+  sleep(thinkSeconds);
 }

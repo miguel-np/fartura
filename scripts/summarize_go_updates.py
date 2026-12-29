@@ -7,7 +7,7 @@ from pathlib import Path
 
 from check_go_osv import check as check_osv
 
-LOCKS = ("caddy", "postgres", "actionlint", "compose", "gitleaks", "trivy")
+LOCKS = ("caddy", "postgres", "actionlint", "compose", "gitleaks", "trivy", "k6")
 
 
 def modules(text):

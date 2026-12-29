@@ -16,7 +16,7 @@ trap 'rm -rf "$WORK"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 mkdir -p "$WORK/rootfs/usr/local/bin"
-for tool in actionlint gitleaks docker-compose trivy; do
+for tool in actionlint gitleaks docker-compose trivy k6; do
   cp "$TOOLS/$tool" "$WORK/rootfs/usr/local/bin/$tool"
 done
 verify "$WORK/rootfs/usr/local/bin"

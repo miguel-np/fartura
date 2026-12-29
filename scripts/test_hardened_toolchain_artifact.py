@@ -81,6 +81,14 @@ class ArtifactTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_tool(self.source, self.expected, "amd64", "docker-compose")
 
+    def test_k6_is_a_required_verified_native_artifact(self):
+        expected = pinned_digests(self.pinned)
+        self.assertIn("k6", expected)
+        verify_tool(self.source, expected, "amd64", "k6")
+        (self.source / "k6").unlink()
+        with self.assertRaises(OSError):
+            verify(self.source, expected, "amd64")
+
     def test_pinned_manifest_must_be_exact(self):
         with self.pinned.open("a") as out:
             out.write(f"{self.expected['trivy']}  trivy\n")

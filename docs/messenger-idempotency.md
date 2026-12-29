@@ -91,3 +91,5 @@ php bin/console media:recover-pending --older-than=15 --limit=100
 El comando reclama cargas según la antigüedad del último intento, admite hasta 500 elementos por ejecución y actualiza la marca temporal al reclamarlos. Conserva el original y el registro de la imagen para que el worker pueda regenerar las variantes con sus rutas existentes.
 
 El índice de `media_asset` por estado, fecha del último intento e identificador permite recuperar los pendientes más antiguos en el orden de reclamación. La migración que sustituye el índice anterior bloquea escrituras sobre esa tabla mientras PostgreSQL construye el nuevo índice. Tenlo en cuenta al programar el despliegue si el volumen de imágenes es alto.
+
+El transporte asíncrono usa avisos de PostgreSQL y comprueba la cola cada diez segundos cuando está vacía. Esta comprobación recupera mensajes pendientes si el worker no recibió el aviso durante una reconexión.

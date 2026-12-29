@@ -11,7 +11,7 @@ Cada VU del escenario autenticado requiere una cuenta de prueba propia. Usa rece
 
 ## Requisitos
 
-Instala k6 desde el repositorio oficial del sistema operativo. La aplicación objetivo tiene que estar en ejecución y lista, con fixtures y credenciales de carga. No uses URLs con tokens, datos personales ni secretos dentro de las rutas.
+En Linux, `make tools` prepara el k6 nativo de fuentes y dependencias bloqueadas, con verificación de SHA-256, Trivy y OSV. Usa el comando `sh scripts/run_hardened_tool.sh k6` para ejecutar ese binario aprobado. La aplicación objetivo tiene que estar en ejecución y lista, con fixtures y credenciales de carga. No uses URLs con tokens, datos personales ni secretos dentro de las rutas.
 
 ## Carga de lectura pública
 
@@ -21,11 +21,12 @@ Para desarrollo local, sustituye el slug por una receta publicada del entorno lo
 export BASE_URL=http://127.0.0.1:8000
 export LOAD_TARGET_ENV=local
 export LOAD_TEST_RECIPE_PATH='/es/recetas/<slug-publicado-de-prueba>'
-export LOAD_VUS=5
-k6 run --summary-export=load-public-summary.json tests/load/public.js
+export LOAD_VUS=2
+export LOAD_THINK_SECONDS=6
+sh scripts/run_hardened_tool.sh k6 run --no-usage-report --summary-export=load-public-summary.json tests/load/public.js
 ```
 
-La suite aborta si `/health/ready` no responde 200. La carga pública parte de 1 VU, sube aproximadamente hasta la mitad del pico en 30 segundos, alcanza el pico durante los 60 segundos siguientes y baja a cero en 30 segundos. El máximo permitido por el script es 50 VU para evitar incrementos accidentales excesivos.
+La suite aborta si `/health/ready` no responde 200. La carga pública parte de 1 VU, sube aproximadamente hasta la mitad del pico en 30 segundos, alcanza el pico en otros 30 segundos y lo mantiene durante 60 segundos antes de bajar a cero. El máximo permitido por el script es 50 VU para evitar incrementos accidentales excesivos.
 
 ## Carga autenticada de solo lectura
 
@@ -39,7 +40,7 @@ export LOAD_TEST_PASSWORD='<contraseña-del-entorno-de-test>'
 export LOAD_TEST_RECIPE_PATH='/es/recetas/<slug-publicado-de-prueba>'
 export LOAD_TEST_MEDIA_PATH='/media/recipes/<id-prueba>/cover/thumb.webp'
 export LOAD_VUS=3
-k6 run --summary-export=load-authenticated-summary.json tests/load/authenticated-read.js
+sh scripts/run_hardened_tool.sh k6 run --no-usage-report --summary-export=load-authenticated-summary.json tests/load/authenticated-read.js
 ```
 
 Configura valores solo en el terminal/secret store del entorno, nunca en el repositorio ni en informes. Usa al menos tantos usuarios como VU configurados, porque cada VU mantiene una sesión propia.
@@ -87,3 +88,13 @@ En las mediciones de búsqueda y autocompletado incluye términos específicos, 
 ## Preservación de calidad del descubrimiento
 
 La optimización del ranking no debe asumir que todas las versiones publicadas conservan ingredientes y pasos: los registros históricos o inconsistentes siguen siendo representables en PostgreSQL. Una prueba de integración verifica las señales de calidad reales. La comparación de consultas sobre 50.000 recetas sintéticas y 90.000 versiones (incluidos estados históricos, localizaciones y registros incompletos) descartó una simplificación que alteraba el conjunto de candidatos. Se mantiene la consulta de referencia porque las alternativas equivalentes no demostraron una mejora de rendimiento consistente y una de ellas degradaba el plan con memoria limitada. El índice de recuperación de medios se evalúa por separado.
+
+## Carga de CI sobre la imagen de producción
+
+El trabajo de producción de GitHub Actions carga 10.000 recetas sintéticas en su base descartable. Ejecuta las rutas públicas por Caddy y PHP-FPM con Redis, PostgreSQL y el worker de Messenger activos. Usa dos usuarios virtuales y una pausa de seis segundos por vuelta para respetar el límite de búsqueda desde una IP. Exige respuestas directas de las rutas y aplica los presupuestos p95 y p99 de la suite.
+
+El job ejecuta el binario nativo k6 del artefacto verificado de ese intento (sin imagen k6 externa ni contenedor con red del host); utiliza entorno limpio, desactiva telemetría y no hereda variables del runner. La prueba apunta exclusivamente al origen loopback de la pila descartable.
+
+El artefacto `production-load` guarda el resumen k6 y muestras fechadas de CPU y memoria, conexiones de PostgreSQL, memoria de Redis y profundidad de las colas. En las ejecuciones semanales y manuales se amplía la fase de carga a cinco minutos. Después se reinician Redis, PostgreSQL y el worker uno a uno en el entorno descartable. Tras cada reinicio se comprueba readiness y se envía un mensaje al worker cuyo resultado se lee desde Redis.
+
+En la suite pública se puede ajustar la pausa con `LOAD_THINK_SECONDS` y la duración de la fase de carga con `LOAD_HOLD_SECONDS`. La duración admite entre 60 y 1.800 segundos. Ajusta la pausa y el número de usuarios virtuales a las cuotas por IP del entorno. Evalúa el tráfico representativo y los fallos durante saturación por separado en staging.
