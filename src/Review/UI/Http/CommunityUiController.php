@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Review\UI\Http;
 
 use App\Review\Application\CommunityService;
+use App\Review\Application\ModerationService;
 use App\Shared\Application\PersonalSpaceService;
 use App\Shared\Application\ProductEventRecorder;
 use App\Shared\Security\IdentifiableUserInterface;
@@ -23,6 +24,7 @@ final class CommunityUiController extends AbstractController
 {
     public function __construct(
         private readonly CommunityService $community,
+        private readonly ModerationService $moderation,
         private readonly PublicRecipeReadAccess $recipeReadAccess,
         private readonly PersonalSpaceService $personalSpace,
         private readonly ProductEventRecorder $analytics,
@@ -219,15 +221,15 @@ final class CommunityUiController extends AbstractController
 
     #[Route(path: ['es' => '/es/denunciar/{targetType}/{targetId}', 'gl' => '/gl/denunciar/{targetType}/{targetId}'], name: 'community_report', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
-    public function report(string $targetType, string $targetId, Request $request, #[CurrentUser] UserInterface $user): Response
+    public function report(string $targetType, string $targetId, Request $request, #[CurrentUser] IdentifiableUserInterface $user): Response
     {
         if (!$this->isCsrfTokenValid('report_' . $targetType . '_' . $targetId, (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
 
         try {
-            $result = $this->community->createReport(
-                $user->getUserIdentifier(),
+            $result = $this->moderation->createReport(
+                $user->getUserId(),
                 $targetType,
                 $targetId,
                 (string) $request->request->get('reason', ''),

@@ -62,6 +62,8 @@ services:
     alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrineRecipeReviewReadRepository
   App\Review\Application\Query\ModerationReadRepository:
     alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrineModerationReadRepository
+  App\Review\Application\Port\ModerationWriteRepository:
+    alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrineModerationWriteRepository
   App\Shared\Application\ModerationOverviewReader:
     alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrineModerationReadRepository
 

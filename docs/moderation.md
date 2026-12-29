@@ -20,6 +20,8 @@ El flujo pasa de `reported` a `reviewing`, `resolved` o `rejected`.
 
 La resolución `resolved` aplica la política global de ocultación. La resolución `rejected` cierra la denuncia. Los estados de visibilidad global y de la opinión se gestionan por separado.
 
+Las decisiones sobre denuncias del mismo objetivo se serializan dentro de una transacción. Rechazar una denuncia no vuelve a mostrar un objetivo si queda otra denuncia resuelta; en ese caso se mantiene el motivo y el moderador de la ocultación efectiva. Al rechazar la última denuncia resuelta se restablece la visibilidad según la política existente. El estado de la denuncia, la visibilidad y su historial se registran de forma atómica.
+
 Las denuncias conservan denunciante, objetivo, motivo, estado, personal moderador, marcas de tiempo y decisión de visibilidad.
 
 ## Superficies

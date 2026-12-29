@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Review\UI\Http;
 
-use App\Review\Application\CommunityService;
+use App\Review\Application\ModerationService;
 use App\Review\Application\Query\ModerationReadRepository;
+use App\Shared\Security\IdentifiableUserInterface;
 use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -19,7 +19,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class ModerationUiController extends AbstractController
 {
     public function __construct(
-        private readonly CommunityService $community,
+        private readonly ModerationService $moderation,
         private readonly ModerationReadRepository $moderationReads,
     ) {}
 
@@ -48,7 +48,7 @@ final class ModerationUiController extends AbstractController
         $status = (string) $request->request->get('status');
 
         try {
-            $this->community->moderateReview($reviewId, $status);
+            $this->moderation->moderateReview($reviewId, $status);
         } catch (InvalidArgumentException) {
             $this->addFlash('error', 'admin.moderation_status_invalid');
 
@@ -82,7 +82,7 @@ final class ModerationUiController extends AbstractController
     }
 
     #[Route(path: ['es' => '/es/admin/denuncias/{reportId}/resolver', 'gl' => '/gl/admin/denuncias/{reportId}/resolver'], name: 'admin_report_resolve', methods: ['POST'])]
-    public function resolveReport(string $reportId, Request $request, #[CurrentUser] UserInterface $user): Response
+    public function resolveReport(string $reportId, Request $request, #[CurrentUser] IdentifiableUserInterface $user): Response
     {
         if (!$this->isCsrfTokenValid('moderate_report_' . $reportId, (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
@@ -91,7 +91,7 @@ final class ModerationUiController extends AbstractController
         $status = (string) $request->request->get('status');
 
         try {
-            $this->community->resolveReport($user->getUserIdentifier(), $reportId, $status);
+            $this->moderation->resolveReport($user->getUserId(), $reportId, $status);
         } catch (InvalidArgumentException) {
             $this->addFlash('error', 'moderation.report.failed');
 

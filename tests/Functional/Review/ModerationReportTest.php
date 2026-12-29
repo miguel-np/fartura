@@ -12,6 +12,8 @@ use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Review\Application\CommunityService;
+use App\Review\Application\ModerationService;
+use App\Shared\Security\PublicContentVisibility;
 use App\Tests\Support\FunctionalWebTestCase;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\DBAL\Connection;
@@ -109,9 +111,11 @@ final class ModerationReportTest extends FunctionalWebTestCase
         ]);
 
         $community = static::getContainer()->get(CommunityService::class);
-        $reportResult = $community->createReport($reporter->getUserIdentifier(), 'review', $reviewId, 'spam');
+        $moderation = static::getContainer()->get(ModerationService::class);
+        $visibility = static::getContainer()->get(PublicContentVisibility::class);
+        $reportResult = $moderation->createReport($reporter->id(), 'review', $reviewId, 'spam');
         $reportId = $reportResult['id'];
-        self::assertTrue($community->isPubliclyVisible('review', $reviewId));
+        self::assertTrue($visibility->isVisible('review', $reviewId));
         self::assertCount(1, $community->approvedReviewsForRecipe($recipeId));
 
         $client->loginUser($reporter);
@@ -154,7 +158,7 @@ final class ModerationReportTest extends FunctionalWebTestCase
         );
         self::assertResponseStatusCodeSame(200);
 
-        self::assertFalse($community->isPubliclyVisible('review', $reviewId));
+        self::assertFalse($visibility->isVisible('review', $reviewId));
         self::assertCount(0, $community->approvedReviewsForRecipe($recipeId));
 
         $secondReviewId = Uuid::v7()->toRfc4122();
@@ -167,8 +171,8 @@ final class ModerationReportTest extends FunctionalWebTestCase
             'status' => 'approved',
             'created_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
         ]);
-        $secondReportResult = $community->createReport(
-            $reporter->getUserIdentifier(),
+        $secondReportResult = $moderation->createReport(
+            $reporter->id(),
             'review',
             $secondReviewId,
             'other',
@@ -186,7 +190,7 @@ final class ModerationReportTest extends FunctionalWebTestCase
         );
         self::assertResponseStatusCodeSame(200);
 
-        self::assertTrue($community->isPubliclyVisible('review', $secondReviewId));
+        self::assertTrue($visibility->isVisible('review', $secondReviewId));
         self::assertCount(1, $community->approvedReviewsForRecipe($recipeId));
     }
 

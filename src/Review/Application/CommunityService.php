@@ -15,23 +15,6 @@ use Symfony\Component\Uid\Uuid;
 
 final class CommunityService
 {
-    public const array REPORT_REASONS = [
-        'spam',
-        'abuse',
-        'offensive',
-        'impersonation',
-        'illegal',
-        'advertising',
-        'other',
-    ];
-
-    public const array REPORTABLE_TARGET_TYPES = [
-        'recipe',
-        'review',
-        'user',
-        'media',
-    ];
-
     public function __construct(
         private readonly Connection $connection,
         private readonly CollectionReadRepository $collectionReads,
@@ -259,15 +242,6 @@ final class CommunityService
         }
     }
 
-    public function moderateReview(string $reviewId, string $status): void
-    {
-        if (!in_array($status, ['approved', 'rejected'], true)) {
-            throw new InvalidArgumentException('Unsupported moderation status.');
-        }
-
-        $this->connection->update('recipe_review', ['status' => $status], ['id' => $reviewId]);
-    }
-
     /** @return array{count: int, average: ?float} */
     public function reviewSummary(string $recipeId): array
     {
@@ -302,163 +276,6 @@ final class CommunityService
     public function listFavoriteRecipes(string $userEmail, string $locale, string $query = ''): array
     {
         return $this->favoriteReads->listForOwner($this->userId($userEmail), $locale, $query);
-    }
-
-    /**
-     * @return array{created: bool, id: string}
-     */
-    public function createReport(string $userEmail, string $targetType, string $targetId, string $reason): array
-    {
-        if (!in_array($targetType, self::REPORTABLE_TARGET_TYPES, true)) {
-            throw new InvalidArgumentException('Unsupported report target type.');
-        }
-        if (!Uuid::isValid($targetId)) {
-            throw new InvalidArgumentException('Report target id must be a valid UUID.');
-        }
-        if (!in_array($reason, self::REPORT_REASONS, true)) {
-            throw new InvalidArgumentException('Unsupported report reason.');
-        }
-
-        $userId = $this->userId($userEmail);
-        $id = Uuid::v7()->toRfc4122();
-        $created = 1 === $this->connection->executeStatement(
-            "INSERT INTO content_report (
-                id, reporter_id, target_type, target_id, reason, status, created_at
-             ) VALUES (
-                :id, :reporter_id, :target_type, :target_id, :reason, 'reported', CURRENT_TIMESTAMP
-             )
-             ON CONFLICT (reporter_id, target_type, target_id) DO NOTHING",
-            [
-                'id' => $id,
-                'reporter_id' => $userId,
-                'target_type' => $targetType,
-                'target_id' => $targetId,
-                'reason' => $reason,
-            ],
-        );
-
-        if (!$created) {
-            $existingId = $this->connection->fetchOne(
-                'SELECT id FROM content_report
-                 WHERE reporter_id = :reporter_id AND target_type = :target_type AND target_id = :target_id',
-                [
-                    'reporter_id' => $userId,
-                    'target_type' => $targetType,
-                    'target_id' => $targetId,
-                ],
-            );
-
-            return ['created' => false, 'id' => is_string($existingId) ? $existingId : $id];
-        }
-
-        return ['created' => true, 'id' => $id];
-    }
-
-    public function resolveReport(string $adminEmail, string $reportId, string $status): void
-    {
-        if (!in_array($status, ['reviewing', 'resolved', 'rejected'], true)) {
-            throw new InvalidArgumentException('Unsupported report status.');
-        }
-        if (!Uuid::isValid($reportId)) {
-            throw new InvalidArgumentException('Report id must be a valid UUID.');
-        }
-
-        $adminId = $this->userId($adminEmail);
-        $this->connection->beginTransaction();
-
-        try {
-            $report = $this->connection->fetchAssociative(
-                'SELECT target_type, target_id, reason
-                 FROM content_report
-                 WHERE id = :id
-                 FOR UPDATE',
-                ['id' => $reportId],
-            );
-
-            if (false === $report) {
-                throw new InvalidArgumentException('Report not found.');
-            }
-
-            if ('reviewing' === $status) {
-                $this->connection->update(
-                    'content_report',
-                    [
-                        'status' => 'reviewing',
-                        'resolved_by' => $adminId,
-                        'resolution_note' => 'Report is being reviewed.',
-                        'resolved_at' => null,
-                    ],
-                    ['id' => $reportId],
-                );
-            } else {
-                $resolvedReports = (int) $this->connection->fetchOne(
-                    "SELECT COUNT(*)
-                     FROM content_report
-                     WHERE target_type = :target_type
-                       AND target_id = :target_id
-                       AND status = 'resolved'
-                       AND id <> :report_id",
-                    [
-                        'target_type' => $report['target_type'],
-                        'target_id' => $report['target_id'],
-                        'report_id' => $reportId,
-                    ],
-                );
-                $visibility = 'resolved' === $status || $resolvedReports > 0 ? 'hidden' : 'visible';
-                $this->connection->executeStatement(
-                    "INSERT INTO content_moderation (
-                        target_type, target_id, visibility, reason, moderated_by, updated_at
-                     ) VALUES (
-                        :target_type, :target_id, :visibility, :reason, :moderated_by, CURRENT_TIMESTAMP
-                     )
-                     ON CONFLICT (target_type, target_id) DO UPDATE SET
-                        visibility = EXCLUDED.visibility,
-                        reason = EXCLUDED.reason,
-                        moderated_by = EXCLUDED.moderated_by,
-                        updated_at = EXCLUDED.updated_at",
-                    [
-                        'target_type' => $report['target_type'],
-                        'target_id' => $report['target_id'],
-                        'visibility' => $visibility,
-                        'reason' => $report['reason'],
-                        'moderated_by' => $adminId,
-                    ],
-                );
-                $this->connection->update(
-                    'content_report',
-                    [
-                        'status' => $status,
-                        'resolved_by' => $adminId,
-                        'resolution_note' => 'resolved' === $status
-                            ? 'Global moderation hid the reported content.'
-                            : 'Report rejected; content remains publicly visible.',
-                        'resolved_at' => (new DateTimeImmutable())->format('Y-m-d H:i:s'),
-                    ],
-                    ['id' => $reportId],
-                );
-            }
-
-            $this->connection->commit();
-        } catch (\Throwable $exception) {
-            $this->connection->rollBack();
-
-            throw $exception;
-        }
-    }
-
-    public function isPubliclyVisible(string $targetType, string $targetId): bool
-    {
-        return false === $this->connection->fetchOne(
-            "SELECT 1
-             FROM content_moderation
-             WHERE target_type = :target_type
-               AND target_id = :target_id
-               AND visibility = 'hidden'",
-            [
-                'target_type' => $targetType,
-                'target_id' => $targetId,
-            ],
-        );
     }
 
     private function userId(string $email): string
