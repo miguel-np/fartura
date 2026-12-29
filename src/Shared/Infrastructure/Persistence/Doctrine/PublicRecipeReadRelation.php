@@ -33,6 +33,13 @@ final class PublicRecipeReadRelation
         )
         SQL;
 
+    public const string PREFERRED_LOCALE_RANK = <<<'SQL'
+        ROW_NUMBER() OVER (
+            PARTITION BY r.id
+            ORDER BY CASE WHEN l.locale = :locale THEN 0 ELSE 1 END, l.locale ASC
+        ) AS locale_rank
+        SQL;
+
     public const string RECIPE_IDS = 'SELECT r.id ' . self::FROM . ' WHERE ' . self::VISIBLE;
 
     private function __construct() {}

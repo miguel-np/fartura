@@ -13,7 +13,7 @@
         {% set review_status = review.status|default('pending') %}
         <article class="review profile-review-card">
           <div class="profile-review-card__topline"><span class="profile-review-status profile-review-status--{{ review_status }}">{{ ('profile.review_status.' ~ review_status)|trans }}</span><time datetime="{{ review.created_at|date('c') }}">{{ review.created_at|date('d/m/Y') }}</time></div>
-          <h2><a href="{{ path('recipe_public', {slug: review.slug}) }}">{{ review.title }}</a></h2>
+          <h2><a href="{{ path('recipe_public', review.content_locale != app.request.locale ? {slug: review.slug, content_locale: review.content_locale} : {slug: review.slug}) }}">{{ review.title }}</a></h2>
           <p class="rating" aria-label="{{ 'community.rating_aria'|trans({'%rating%': review.rating}) }}">{% for i in 1..5 %}{{ i <= review.rating ? '★' : '☆' }}{% endfor %}</p>
           {% if review.body %}<p>{{ review.body }}</p>{% endif %}
         </article>

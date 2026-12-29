@@ -41,6 +41,34 @@ final readonly class DoctrineRecipeReviewReadRepository implements RecipeReviewR
         );
     }
 
+    public function listForReviewer(string $userId, string $locale): array
+    {
+        $sql = 'WITH localized AS (
+                SELECT r.id AS recipe_id, s.slug, l.title, l.locale AS content_locale,
+                    ' . PublicRecipeReadRelation::PREFERRED_LOCALE_RANK . ' ' . PublicRecipeReadRelation::FROM . '
+                WHERE ' . PublicRecipeReadRelation::VISIBLE . '
+                  AND EXISTS (SELECT 1 FROM recipe_review owned WHERE owned.user_id = :user AND owned.recipe_id = r.id)
+            )
+            SELECT rv.id, rv.recipe_id, localized.slug, localized.title, localized.content_locale,
+                   rv.rating, rv.body, rv.status, rv.created_at
+            FROM recipe_review rv
+            INNER JOIN localized ON localized.recipe_id = rv.recipe_id AND localized.locale_rank = 1
+            WHERE rv.user_id = :user
+            ORDER BY rv.created_at DESC';
+
+        return array_map(
+            static fn(array $row): array => [
+                ...self::reviewFields($row),
+                'recipe_id' => ReadRow::string($row, 'recipe_id'),
+                'slug' => ReadRow::string($row, 'slug'),
+                'title' => ReadRow::string($row, 'title'),
+                'content_locale' => ReadRow::string($row, 'content_locale'),
+                'status' => ReadRow::string($row, 'status'),
+            ],
+            $this->connection->fetchAllAssociative($sql, ['user' => $userId, 'locale' => $locale]),
+        );
+    }
+
     public function summary(string $recipeId): array
     {
         $row = $this->connection->fetchAssociative(

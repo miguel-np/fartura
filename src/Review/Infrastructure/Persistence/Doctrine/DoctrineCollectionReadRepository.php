@@ -53,14 +53,11 @@ final readonly class DoctrineCollectionReadRepository implements CollectionReadR
         }
 
         $sql = 'WITH localized AS (
-                SELECT r.id AS recipe_id, s.slug, l.title,
-                    ROW_NUMBER() OVER (
-                        PARTITION BY r.id
-                        ORDER BY CASE WHEN l.locale = :locale THEN 0 ELSE 1 END, l.locale ASC
-                    ) AS locale_rank ' . self::VISIBLE_RECIPE_RELATION . '
+                SELECT r.id AS recipe_id, s.slug, l.title, l.locale AS content_locale,
+                    ' . PublicRecipeReadRelation::PREFERRED_LOCALE_RANK . ' ' . self::VISIBLE_RECIPE_RELATION . '
                   AND i.collection_id = :collection
             )
-            SELECT recipe_id, slug, title
+            SELECT recipe_id, slug, title, content_locale
             FROM localized
             WHERE locale_rank = 1
             ORDER BY title ASC';
@@ -70,6 +67,7 @@ final readonly class DoctrineCollectionReadRepository implements CollectionReadR
                 'recipe_id' => ReadRow::string($row, 'recipe_id'),
                 'slug' => ReadRow::string($row, 'slug'),
                 'title' => ReadRow::string($row, 'title'),
+                'content_locale' => ReadRow::string($row, 'content_locale'),
             ],
             $this->connection->fetchAllAssociative($sql, ['collection' => $collectionId, 'locale' => $locale]),
         );

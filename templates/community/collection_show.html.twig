@@ -36,7 +36,7 @@
         {% for recipe in collection.items %}
           {{ include('components/_recipe_card.html.twig', {
             title: recipe.title,
-            url: path('recipe_public', {slug: recipe.slug, from: app.request.requestUri}),
+            url: path('recipe_public', recipe.content_locale != app.request.locale ? {slug: recipe.slug, content_locale: recipe.content_locale, from: app.request.requestUri} : {slug: recipe.slug, from: app.request.requestUri}),
             description: null,
             meta: [],
             analytics_recipe_id: recipe.recipe_id,

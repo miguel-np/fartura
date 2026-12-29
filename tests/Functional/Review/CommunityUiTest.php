@@ -7,9 +7,11 @@ namespace App\Tests\Functional\Review;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\RecipeIngredient;
+use App\Recipe\Domain\Model\RecipeLocalization;
 use App\Recipe\Domain\Model\RecipeStep;
 use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
+use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Review\Application\CommunityService;
 use App\Tests\Support\FunctionalWebTestCase;
@@ -440,6 +442,60 @@ final class CommunityUiTest extends FunctionalWebTestCase
         self::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM recipe_review WHERE recipe_id = :recipe', ['recipe' => $recipeId]));
     }
 
+    public function testPersonalRecipeLinksPreserveSelectedContentLocaleAcrossSlugCollisions(): void
+    {
+        $client = static::createClient();
+        $user = $this->givenUser();
+        [$spanishId, $sharedSlug] = $this->givenPublishedRecipe($user, 'Receta castellana única');
+        [$galicianId] = $this->givenPublishedRecipe($user, 'Receta auxiliar');
+        $localizations = static::getContainer()->get(RecipeLocalizationRepository::class);
+        $localizations->save(new RecipeLocalization(
+            RecipeId::fromString($galicianId),
+            1,
+            'gl',
+            Slug::fromString($sharedSlug),
+            'Receita galega única',
+            null,
+            [['position' => 1, 'reference' => 'ingrediente', 'preparation' => null]],
+            [['position' => 1, 'instruction' => 'Cociñar.']],
+        ));
+        $localizations->publish(RecipeId::fromString($galicianId), 1, 'gl');
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->executeStatement("UPDATE recipe_localization SET is_published = FALSE WHERE recipe_id = :recipe AND locale = 'es'", ['recipe' => $galicianId]);
+
+        $community = static::getContainer()->get(CommunityService::class);
+        $email = $user->getUserIdentifier();
+        $collectionId = $community->createCollection($email, 'Recetas en dos idiomas');
+        foreach ([$spanishId, $galicianId] as $recipeId) {
+            self::assertTrue($community->toggleFavorite($email, $recipeId));
+            $community->addRecipeToCollection($email, $collectionId, $recipeId);
+            $community->addReview($email, $recipeId, 5, 'Opinión de prueba.');
+        }
+        $client->loginUser($user);
+
+        $scenarios = [
+            ['es', 'gl', 'Receita galega única', $galicianId, ['/es/favoritos', '/es/colecciones/' . $collectionId, '/es/perfil/opiniones']],
+            ['gl', 'es', 'Receta castellana única', $spanishId, ['/gl/favoritos', '/gl/coleccions/' . $collectionId, '/gl/perfil/opinions']],
+        ];
+        foreach ($scenarios as [$interface, $content, $title, $recipeId, $paths]) {
+            foreach ($paths as $path) {
+                $crawler = $client->request('GET', $path);
+                self::assertResponseIsSuccessful();
+                $link = $crawler->selectLink($title)->link();
+                parse_str((string) parse_url($link->getUri(), PHP_URL_QUERY), $params);
+                self::assertSame($content, $params['content_locale'] ?? null, $path);
+                $client->click($link);
+                self::assertResponseIsSuccessful();
+                self::assertSelectorTextSame('h1', $title);
+            }
+            $favorites = $community->listFavoriteRecipes($email, $interface, $title);
+            self::assertCount(1, $favorites);
+            self::assertSame($recipeId, $favorites[0]['recipe_id']);
+            self::assertSame($content, $favorites[0]['content_locale']);
+        }
+        self::assertSame(2, (int) $connection->fetchOne('SELECT COUNT(*) FROM recipe_collection_item WHERE collection_id = :collection', ['collection' => $collectionId]));
+    }
+
     private function givenUser(): UserRecord
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
@@ -458,13 +514,13 @@ final class CommunityUiTest extends FunctionalWebTestCase
     }
 
     /** @return array{string, string} */
-    private function givenPublishedRecipe(UserRecord $user): array
+    private function givenPublishedRecipe(UserRecord $user, string $title = 'Receta comunitaria'): array
     {
         $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
 
         $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
         $slug = 'community-' . str_replace('-', '', $recipeId->value());
-        $version = RecipeVersion::draft(1, 'Receta comunitaria');
+        $version = RecipeVersion::draft(1, $title);
         $version->addIngredient(new RecipeIngredient('ingrediente', '1', 'ud', null, 1, false));
         $version->addStep(new RecipeStep(1, 'Cocinar.'));
         $recipe = Recipe::create($recipeId, Slug::fromString($slug), $user->id(), $version);
