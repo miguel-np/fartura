@@ -13,7 +13,20 @@ case "$(uname -m)" in
   *) echo 'Unsupported native toolchain architecture.' >&2; exit 2 ;;
 esac
 WORK="$(mktemp -d)"
-trap 'rm -rf "$WORK"' EXIT
+cleanup() {
+  status=$?
+  cleanup_status=0
+  # Go makes downloaded module directories read-only. Re-enable write
+  # permission only on directories in this build's private module cache;
+  # find does not follow symlinks and no host Go cache is touched.
+  if [ -d "$WORK/gopath/pkg/mod" ]; then
+    find "$WORK/gopath/pkg/mod" -type d -exec chmod u+w {} + || cleanup_status=$?
+  fi
+  rm -rf "$WORK" || cleanup_status=$?
+  [ "$status" -eq 0 ] || exit "$status"
+  exit "$cleanup_status"
+}
+trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 mkdir -p "$WORK/bin" "$WORK/tmp" "$WORK/home"
