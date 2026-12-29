@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Review\Application;
 
+use App\Review\Application\Query\CollectionReadRepository;
 use App\Shared\Application\ModerationOverviewReader;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
@@ -32,6 +33,7 @@ final class CommunityService implements ModerationOverviewReader
 
     public function __construct(
         private readonly Connection $connection,
+        private readonly CollectionReadRepository $collectionReads,
     ) {}
 
     public function isFavorite(string $userEmail, string $recipeId): bool
@@ -379,84 +381,13 @@ final class CommunityService implements ModerationOverviewReader
     /** @return list<array{id: string, name: string, created_at: string, item_count: int}> */
     public function listCollections(string $userEmail): array
     {
-        /** @var list<array{id: string, name: string, created_at: string, item_count: int}> */
-        return $this->connection->fetchAllAssociative(
-            'SELECT c.id, c.name, c.created_at, COUNT(r.id) AS item_count
-             FROM recipe_collection c
-             LEFT JOIN recipe_collection_item i ON i.collection_id = c.id
-             LEFT JOIN recipe r ON r.id = i.recipe_id AND r.deleted_at IS NULL
-             WHERE c.user_id = :user
-             GROUP BY c.id, c.name, c.created_at
-             ORDER BY c.created_at DESC',
-            ['user' => $this->userId($userEmail)],
-        );
+        return $this->collectionReads->listForOwner($this->userId($userEmail));
     }
 
-    /**
-     * @return array{id: string, name: string, created_at: string, items: list<array{recipe_id: string, slug: string, title: string}>}|null
-     */
+    /** @return array{id: string, name: string, created_at: string, items: list<array{recipe_id: string, slug: string, title: string}>}|null */
     public function getCollectionForUser(string $userEmail, string $collectionId, string $locale): ?array
     {
-        $collection = $this->connection->fetchAssociative(
-            'SELECT id, name, created_at
-             FROM recipe_collection
-             WHERE id = :collection AND user_id = :user',
-            ['collection' => $collectionId, 'user' => $this->userId($userEmail)],
-        );
-
-        if (false === $collection) {
-            return null;
-        }
-
-        /** @var list<array{recipe_id: string, slug: string, title: string}> $items */
-        $items = $this->connection->fetchAllAssociative(
-            <<<'SQL'
-            WITH localized AS (
-                SELECT
-                    r.id AS recipe_id,
-                    s.slug,
-                    l.title,
-                    ROW_NUMBER() OVER (
-                        PARTITION BY r.id
-                        ORDER BY CASE WHEN l.locale = :locale THEN 0 ELSE 1 END, l.locale ASC
-                    ) AS locale_rank
-                FROM recipe r
-                INNER JOIN recipe_collection_item i ON i.recipe_id = r.id
-                INNER JOIN recipe_localized_slug s
-                    ON s.recipe_id = r.id
-                   AND s.is_current = TRUE
-                   AND s.is_public = TRUE
-                INNER JOIN recipe_localization l
-                    ON l.recipe_id = s.recipe_id
-                   AND l.locale = s.locale
-                   AND l.slug = s.slug
-                   AND l.is_published = TRUE
-                INNER JOIN recipe_version v
-                    ON v.id = l.version_id
-                   AND v.status = 'published'
-                WHERE i.collection_id = :collection
-                  AND r.deleted_at IS NULL
-                  AND NOT EXISTS (
-                      SELECT 1 FROM content_moderation cm
-                      WHERE cm.target_type = 'recipe'
-                        AND cm.target_id = r.id
-                        AND cm.visibility = 'hidden'
-                  )
-            )
-            SELECT recipe_id, slug, title
-            FROM localized
-            WHERE locale_rank = 1
-            ORDER BY title ASC
-            SQL,
-            ['collection' => $collectionId, 'locale' => $locale],
-        );
-
-        return [
-            'id' => (string) $collection['id'],
-            'name' => (string) $collection['name'],
-            'created_at' => (string) $collection['created_at'],
-            'items' => $items,
-        ];
+        return $this->collectionReads->findForOwner($this->userId($userEmail), $collectionId, $locale);
     }
 
     /** @return list<array{id: string, name: string, created_at: string, item_count: int}> */
