@@ -8,6 +8,8 @@ use App\Discovery\Application\Ranking\RankingCandidate;
 use App\Discovery\Application\Ranking\RankingPolicy;
 use App\Discovery\Application\Ranking\RankingProfile;
 use App\Search\Application\Port\SearchEngine;
+use App\Shared\Infrastructure\Persistence\Doctrine\PublicRecipeReadRelation;
+use App\Shared\Infrastructure\Persistence\Doctrine\ReadRow;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use InvalidArgumentException;
@@ -32,21 +34,11 @@ final class PostgresRecipeSearch implements SearchEngine
 
         $limit = max(1, min($limit, 50));
 
-        /** @var list<array{
-         *     recipe_id: string,
-         *     slug: string,
-         *     title: string,
-         *     description: string|null,
-         *     locale: string,
-         *     text_relevance: float|int|string,
-         *     locale_match: float|int|string,
-         *     quality_score: float|int|string,
-         *     popularity_score: float|int|string,
-         *     favorites_score: float|int|string,
-         *     freshness_score: float|int|string|null
-         * }> $rows */
+        $publicRelation = PublicRecipeReadRelation::FROM;
+        $publicVisibility = PublicRecipeReadRelation::VISIBLE;
+
         $rows = $this->connection->fetchAllAssociative(
-            <<<'SQL'
+            <<<SQL
             WITH review_stats AS (
                 SELECT
                     recipe_id,
@@ -122,17 +114,7 @@ final class PostgresRecipeSearch implements SearchEngine
                             )
                         )
                     END AS freshness_score
-                FROM recipe_localized_slug s
-                INNER JOIN recipe r
-                    ON r.id = s.recipe_id
-                   AND r.deleted_at IS NULL
-                INNER JOIN recipe_localization l
-                    ON l.recipe_id = s.recipe_id
-                   AND l.locale = s.locale
-                   AND l.slug = s.slug
-                INNER JOIN recipe_version v
-                    ON v.id = l.version_id
-                   AND v.status = 'published'
+                $publicRelation
                 LEFT JOIN review_stats rs
                     ON rs.recipe_id = l.recipe_id
                 LEFT JOIN favorite_stats fs
@@ -141,16 +123,7 @@ final class PostgresRecipeSearch implements SearchEngine
                     ON ic.version_id = v.id
                 LEFT JOIN step_counts sc
                     ON sc.version_id = v.id
-                WHERE s.is_current = TRUE
-                  AND s.is_public = TRUE
-                  AND l.is_published = TRUE
-                  AND NOT EXISTS (
-                      SELECT 1
-                      FROM content_moderation cm
-                      WHERE cm.target_type = 'recipe'
-                        AND cm.target_id = l.recipe_id
-                        AND cm.visibility = 'hidden'
-                  )
+                WHERE $publicVisibility
                   AND (
                       position(lower(:query) in lower(l.title)) > 0
                       OR position(lower(:query) in lower(COALESCE(l.description, ''))) > 0
@@ -201,15 +174,15 @@ final class PostgresRecipeSearch implements SearchEngine
 
         $candidates = array_map(
             static fn(array $row): RankingCandidate => new RankingCandidate(
-                id: (string) $row['recipe_id'],
-                tieBreaker: (string) $row['title'],
+                id: ReadRow::string($row, 'recipe_id'),
+                tieBreaker: ReadRow::string($row, 'title'),
                 signals: [
-                    'text_relevance' => (float) $row['text_relevance'],
-                    'locale_match' => (float) $row['locale_match'],
-                    'quality' => (float) $row['quality_score'],
-                    'popularity' => (float) $row['popularity_score'],
-                    'favorites' => (float) $row['favorites_score'],
-                    'freshness' => null === $row['freshness_score'] ? null : (float) $row['freshness_score'],
+                    'text_relevance' => ReadRow::float($row, 'text_relevance'),
+                    'locale_match' => ReadRow::float($row, 'locale_match'),
+                    'quality' => ReadRow::float($row, 'quality_score'),
+                    'popularity' => ReadRow::float($row, 'popularity_score'),
+                    'favorites' => ReadRow::float($row, 'favorites_score'),
+                    'freshness' => ReadRow::nullableFloat($row, 'freshness_score'),
                     'interaction' => null,
                 ],
             ),
@@ -220,12 +193,12 @@ final class PostgresRecipeSearch implements SearchEngine
         $byId = [];
 
         foreach ($rows as $row) {
-            $byId[(string) $row['recipe_id']] = [
-                'recipe_id' => (string) $row['recipe_id'],
-                'slug' => (string) $row['slug'],
-                'title' => (string) $row['title'],
-                'description' => null === $row['description'] ? null : (string) $row['description'],
-                'locale' => (string) $row['locale'],
+            $byId[ReadRow::string($row, 'recipe_id')] = [
+                'recipe_id' => ReadRow::string($row, 'recipe_id'),
+                'slug' => ReadRow::string($row, 'slug'),
+                'title' => ReadRow::string($row, 'title'),
+                'description' => ReadRow::nullableString($row, 'description'),
+                'locale' => ReadRow::string($row, 'locale'),
             ];
         }
 
