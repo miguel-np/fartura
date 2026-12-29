@@ -150,7 +150,24 @@ check_backup() {
 check_backup local
 if [ -r "$CURRENT/.env" ]; then
   case "$(backup_read_setting FARTURA_BACKUP_REMOTE_ENABLED)" in
-    true|1) check_backup remote ;;
+    true|1)
+      check_backup remote
+      # Keep the freshness check active during uploads. Compare the latest results only
+      # after the backup job releases its lock, so in-progress transfers do not alert.
+      if [ -r "$ROOT/.backup.lock" ]; then
+        (
+          flock -s -n -E 75 8 || exit "$?"
+          local_backup="$(cat "$BACKUP_DIR/last-local-verified" 2>/dev/null)" || exit 0
+          remote_backup="$(cat "$BACKUP_DIR/last-remote-verified" 2>/dev/null)" || exit 0
+          [ "$local_backup" = "$remote_backup" ]
+        ) 8< "$ROOT/.backup.lock" || {
+          comparison_status=$?
+          if [ "$comparison_status" -ne 75 ]; then
+            report "The latest verified local PostgreSQL backup has no verified remote copy."
+          fi
+        }
+      fi
+      ;;
     false|0|"") ;;
     *) report "FARTURA_BACKUP_REMOTE_ENABLED must be true, false, 1, or 0." ;;
   esac

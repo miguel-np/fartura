@@ -8,6 +8,7 @@ trap 'rm -rf "$fixture"' EXIT
 mkdir -p "$fixture/bin" "$fixture/scripts" "$fixture/ops" "$fixture/backups/daily"
 cp "$ROOT/ops/monitor-production.sh" "$ROOT/ops/backup-settings.sh" "$fixture/ops/"
 ln -s "$fixture" "$fixture/current"
+: > "$fixture/.backup.lock"
 printf '%s\n' 'echo worker' > "$fixture/scripts/run_hardened_tool.sh"
 
 cat > "$fixture/bin/curl" <<'STUB'
@@ -64,6 +65,12 @@ cp "$dump.sha256" "$fixture/backups/daily/$remote_dump.sha256"
 touch -d '28 hours ago' "$fixture/backups/daily/$remote_dump"
 printf '%s\n' "$remote_dump" > "$fixture/backups/last-remote-verified"
 check_failure 'Latest verified remote PostgreSQL backup has an invalid or stale timestamp'
+touch "$fixture/backups/daily/$remote_dump"
+check_failure 'The latest verified local PostgreSQL backup has no verified remote copy.'
+(
+  flock -x 8
+  sh "$fixture/ops/monitor-production.sh" >/dev/null
+) 8< "$fixture/.backup.lock"
 printf '%s\n' "$dump_name" > "$fixture/backups/last-remote-verified"
 sh "$fixture/ops/monitor-production.sh" >/dev/null
 

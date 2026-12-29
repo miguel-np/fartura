@@ -27,7 +27,7 @@ Guarda el token y la configuración del webhook fuera de Git. Si se omite el tok
 
 ## Comprobaciones
 
-Con el temporizador de systemd activo, el monitor comprueba HTTPS, métricas, estado HTTP, PostgreSQL, Redis, las colas `async` y `failed`, respuestas 5xx, el worker, el disco y la antigüedad de la última copia local verificada y, si está habilitada, la de la última copia remota verificada. Un dump local reciente por sí solo no acredita una copia remota.
+Con el temporizador de systemd activo, el monitor comprueba HTTPS, métricas, estado HTTP, PostgreSQL, Redis, las colas `async` y `failed`, respuestas 5xx, el worker, el disco y la antigüedad de la última copia local verificada y, si está habilitada, la de la última copia remota verificada. Cuando termina una ejecución de backup, el monitor también comprueba que la última copia local verificada tenga su copia remota correspondiente.
 
 El monitor termina con un código distinto de cero cuando detecta una incidencia y registra el motivo en `journalctl -u fartura-monitor.service`. El webhook debe devolver HTTP 2xx. Si falla la entrega de una alerta de errores HTTP 5xx, el monitor conserva el contador anterior para volver a intentar avisar en la siguiente ejecución mientras el contador siga por encima de esa lectura.
 
