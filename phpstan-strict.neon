@@ -5,6 +5,9 @@ parameters:
     level: 10
     paths!:
         - src/Kernel.php
+        - src/Analytics/Application/AuthorEngagementReport.php
+        - src/Analytics/Application/Query
+        - src/Analytics/Infrastructure/Persistence/Doctrine
         - src/Audit
         - src/Collection
         - src/Discovery
@@ -15,6 +18,7 @@ parameters:
         - src/Recipe/Application/Query
         - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrineHomeDiscoveryQuery.php
         - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrinePublicRecipeCoverQuery.php
+        - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrinePublicAuthorRecipesQuery.php
         - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrinePublicRecipeReadAccess.php
         - src/Recipe/UI/Http/PublicRecipeCoverController.php
         - src/Review

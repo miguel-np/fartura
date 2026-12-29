@@ -39,6 +39,9 @@ services:
   App\Search\Application\Port\SearchEngine:
     alias: App\Search\Infrastructure\Persistence\PostgresRecipeSearch
 
+  App\Analytics\Application\Query\AuthorEngagementReadRepository:
+    alias: App\Analytics\Infrastructure\Persistence\Doctrine\DoctrineAuthorEngagementReadRepository
+
   App\Analytics\Application\ProductAnalytics:
     arguments:
       $appSecret: '%kernel.secret%'
