@@ -54,3 +54,7 @@ El formulario de borradores normaliza los valores HTML antes de construir el con
 - Las consultas de listado no deben reconstituir agregados completos sin necesidad.
 - Las identidades entre agregados usan identificadores estables, no emails.
 - Deptrac verifica los límites entre módulos mediante `deptrac.yaml` y la independencia del dominio mediante [deptrac-domain.yaml](../deptrac-domain.yaml). El dominio puede utilizar PHP y sus modelos de negocio, pero no depende de la capa de aplicación, infraestructura, UI ni bibliotecas externas. `composer architecture` y `make deptrac` ejecutan ambos controles. Las restricciones adicionales de aplicación, infraestructura y UI deben incorporarse a medida que se desacoplan los casos de uso; el control de dominio no sustituye al de módulos.
+
+## Frontera de aplicación
+
+Además de la dependencia entre módulos y la independencia del dominio, `composer architecture` aplica una comprobación incremental (`deptrac-application.yaml`): la capa de aplicación de Recipe, Review, Analytics, Discovery, Collection, Search y Privacy no puede importar adaptadores UI o Infrastructure del proyecto. Los adaptadores llaman a la aplicación y las interfaces se mantienen en el lado consumidor. La comprobación no introduce un baseline ni excepciones en los módulos cubiertos; las bibliotecas externas se siguen evaluando por separado del límite entre capas. User todavía contiene dependencias explícitas de la persistencia que requieren una migración propia antes de ampliar el alcance.

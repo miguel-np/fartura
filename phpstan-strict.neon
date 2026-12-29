@@ -17,6 +17,10 @@ parameters:
         - src/Privacy
         - src/Recipe/Application/Query
         - src/Recipe/Application/RecipeDraftInput.php
+        - src/Recipe/Application/RecipeEditorialActor.php
+        - src/Recipe/Application/RecipeEditorialAccessDenied.php
+        - src/Recipe/Application/RecipeEditorialVersionNotCurrent.php
+        - src/Recipe/Application/RecipeEditorialService.php
         - src/Recipe/Application/RecipeLocalizationFactory.php
         - src/Recipe/Application/RecipeTranslationInput.php
         - src/Recipe/Application/RecipeVersionFactory.php

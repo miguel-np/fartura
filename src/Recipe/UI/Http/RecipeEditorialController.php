@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Recipe\UI\Http;
 
-use App\Recipe\Application\RecipeLocalizationFactory;
-use App\Recipe\Application\RecipeSlugGenerator;
-use App\Recipe\Application\RecipeVersionFactory;
+use App\Recipe\Application\RecipeDraftInput;
+use App\Recipe\Application\RecipeEditorialActor;
+use App\Recipe\Application\RecipeEditorialService;
+use App\Recipe\Application\RecipeEditorialVersionNotCurrent;
+use App\Recipe\Application\RecipeTranslationInput;
 use App\Recipe\Domain\Exception\RecipeSlugConflict;
 use App\Recipe\Domain\Exception\RecipeVersionConflict;
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
-use App\Recipe\Domain\Model\RecipeStatus;
-use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Recipe\UI\Http\Request\RecipeCreateRequest;
 use App\Shared\Security\PublicProfileUserInterface;
@@ -33,17 +33,13 @@ use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use Symfony\Component\Uid\Uuid;
 
 #[IsGranted('ROLE_EDITOR')]
 final class RecipeEditorialController
 {
     public function __construct(
         private readonly RecipeRepository $recipes,
-        private readonly RecipeLocalizationRepository $localizations,
-        private readonly RecipeVersionFactory $versionFactory,
-        private readonly RecipeLocalizationFactory $localizationFactory,
-        private readonly RecipeSlugGenerator $slugGenerator,
+        private readonly RecipeEditorialService $editorial,
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
         private readonly ApiErrorLocalizer $apiErrorLocalizer,
     ) {}
@@ -60,25 +56,18 @@ final class RecipeEditorialController
             throw new AccessDeniedHttpException('Invalid CSRF token.');
         }
 
-        $recipeId = RecipeId::fromString(Uuid::v7()->toRfc4122());
-
         try {
-            $recipe = Recipe::create(
-                $recipeId,
-                $this->slugGenerator->generate($payload->title, 'es', $recipeId),
-                $user->getUserId(),
-                $this->versionFactory->draftVersion([
-                    'title' => $payload->title,
-                    'description' => $payload->description,
-                    'prepMinutes' => $payload->prepMinutes,
-                    'cookMinutes' => $payload->cookMinutes,
-                    'servings' => $payload->servings,
-                    'difficulty' => $payload->difficulty,
-                    'ingredients' => $payload->ingredients,
-                    'steps' => $payload->steps,
-                ]),
-            );
-            $this->recipes->save($recipe);
+            $input = RecipeDraftInput::fromArray([
+                'title' => $payload->title,
+                'description' => $payload->description,
+                'prepMinutes' => $payload->prepMinutes,
+                'cookMinutes' => $payload->cookMinutes,
+                'servings' => $payload->servings,
+                'difficulty' => $payload->difficulty,
+                'ingredients' => $payload->ingredients,
+                'steps' => $payload->steps,
+            ]);
+            $recipe = $this->editorial->create($this->editorialActor($user), $input);
         } catch (RecipeSlugConflict|UniqueConstraintViolationException) {
             throw new ConflictHttpException('A unique recipe slug could not be reserved. Retry the request.');
         } catch (InvalidArgumentException) {
@@ -93,6 +82,8 @@ final class RecipeEditorialController
         string $id,
         string $locale,
         Request $request,
+        #[CurrentUser]
+        PublicProfileUserInterface $user,
     ): JsonResponse {
         if (!$this->isValidCsrfToken($request, 'editor_recipe_translation_save')) {
             return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(403, 'forbidden', $this->apiErrorLocalizer->translate($request, 'api_error.forbidden')), $request);
@@ -107,8 +98,7 @@ final class RecipeEditorialController
 
         $latest = $versions[count($versions) - 1];
         try {
-            $translation = $this->localizationFactory->create($recipe, $latest, $locale, $request->toArray());
-            $this->localizations->save($translation);
+            $this->editorial->saveTranslation($this->editorialActor($user), $recipe, $latest->versionNumber(), $locale, RecipeTranslationInput::fromArray($request->toArray()));
         } catch (RecipeSlugConflict) {
             return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.recipe_slug_conflict')), $request);
         } catch (InvalidArgumentException $exception) {
@@ -141,8 +131,7 @@ final class RecipeEditorialController
         $latest = $versions[count($versions) - 1];
 
         try {
-            $recipe->publishVersion($latest->versionNumber());
-            $this->recipes->publish($recipe, $latest->versionNumber(), 'es');
+            $this->editorial->publishPrimary($this->editorialActor($user), $recipe, $latest->versionNumber());
         } catch (InvalidArgumentException $exception) {
             return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.recipe_unpublishable')), $request);
         } catch (RecipeVersionConflict|UniqueConstraintViolationException) {
@@ -177,13 +166,9 @@ final class RecipeEditorialController
 
         $latest = $versions[count($versions) - 1];
         try {
-            if (RecipeStatus::Draft === $latest->status()) {
-                $recipe->publishVersion($latest->versionNumber());
-            } elseif (RecipeStatus::Published !== $latest->status()) {
-                return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.current_version_only')), $request);
-            }
-
-            $this->recipes->publish($recipe, $latest->versionNumber(), $locale);
+            $this->editorial->publishTranslation($this->editorialActor($user), $recipe, $latest->versionNumber(), $locale);
+        } catch (RecipeEditorialVersionNotCurrent) {
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.current_version_only')), $request);
         } catch (InvalidArgumentException $exception) {
             return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.recipe_unpublishable')), $request);
         } catch (RecipeVersionConflict|UniqueConstraintViolationException) {
@@ -191,6 +176,12 @@ final class RecipeEditorialController
         }
 
         return new JsonResponse(['id' => $id, 'status' => 'published', 'locale' => $locale]);
+    }
+
+    private function editorialActor(PublicProfileUserInterface $user): RecipeEditorialActor
+    {
+        // The entire API controller is restricted to ROLE_EDITOR.
+        return new RecipeEditorialActor($user->getUserId(), true);
     }
 
     private function accessibleRecipe(string $id): Recipe

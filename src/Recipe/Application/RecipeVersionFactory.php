@@ -15,7 +15,11 @@ final class RecipeVersionFactory
      */
     public function draftVersion(array $payload, int $versionNumber = 1): RecipeVersion
     {
-        $input = RecipeDraftInput::fromArray($payload);
+        return $this->fromInput(RecipeDraftInput::fromArray($payload), $versionNumber);
+    }
+
+    public function fromInput(RecipeDraftInput $input, int $versionNumber = 1): RecipeVersion
+    {
         $version = RecipeVersion::draft(
             $versionNumber,
             $input->title,
