@@ -26,4 +26,4 @@ Las denuncias conservan denunciante, objetivo, motivo, estado, personal moderado
 
 Las fichas y las opiniones permiten denunciar desde la interfaz. La API ofrece [operaciones para registrar y resolver denuncias](api-contracts.md#community).
 
-El listado administrativo requiere `ROLE_ADMIN` y está disponible en `/es/admin/denuncias` y `/gl/admin/denuncias`.
+El listado administrativo requiere `ROLE_ADMIN` y está disponible en `/es/admin/denuncias` y `/gl/admin/denuncias`. Los recuentos del panel abarcan todas las opiniones pendientes y denuncias abiertas. Las colas muestran hasta 100 resultados en orden estable y aplican la búsqueda, valoración y estado antes del límite; su contador total representa todos los registros disponibles en la cola, no solo el primer bloque.

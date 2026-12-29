@@ -60,6 +60,10 @@ services:
 
   App\Review\Application\Query\RecipeReviewReadRepository:
     alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrineRecipeReviewReadRepository
+  App\Review\Application\Query\ModerationReadRepository:
+    alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrineModerationReadRepository
+  App\Shared\Application\ModerationOverviewReader:
+    alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrineModerationReadRepository
 
   App\Shared\Security\PublicRecipeReadAccess:
     alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrinePublicRecipeReadAccess
