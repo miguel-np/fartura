@@ -151,3 +151,37 @@ test('public performance budgets cover home, search and recipe', async ({ page, 
   }
   test.info().attach('performance-metrics.json', { body: JSON.stringify(measurements, null, 2), contentType: 'application/json' });
 });
+
+test('public HTTP routes meet their warm response budgets', async ({ request }, testInfo) => {
+  const routes = [
+    { path: '/es', budget: 1000 },
+    { path: '/es/recetas/tortilla-e2e', budget: 1000 },
+    { path: '/es/buscar?q=tortilla', budget: 1200 },
+    { path: '/es/buscar/autocomplete?q=tortilla', budget: 500 },
+  ];
+  const measurements = [];
+  for (const { path, budget } of routes) {
+    const samples = [];
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const start = performance.now();
+      const response = await request.get(path, { maxRedirects: 0 });
+      const elapsed = performance.now() - start;
+      expect(response.status(), path).toBe(200);
+      if (path.includes('autocomplete')) {
+        const payload = await response.json();
+        expect(payload.results.length).toBeGreaterThan(0);
+      } else {
+        expect(response.headers()['content-type']).toContain('text/html');
+      }
+      await response.dispose();
+      if (attempt > 0) samples.push(elapsed);
+    }
+    const median = [...samples].sort((a, b) => a - b)[2];
+    measurements.push({ path, samples, median, budget });
+    expect.soft(median, path).toBeLessThan(budget);
+  }
+  await testInfo.attach('http-latencies.json', {
+    body: JSON.stringify(measurements, null, 2),
+    contentType: 'application/json',
+  });
+});
