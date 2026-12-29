@@ -1,106 +1,53 @@
 # Fartura
 
-Plataforma profesional de recetas, gastronomía y cocina.
+Fartura es una plataforma de recetas y gastronomía en español y gallego. Permite descubrir recetas, consultar perfiles públicos de autor, cocinar paso a paso, guardar favoritos y organizarlos en colecciones. El espacio editorial permite crear, traducir, editar y publicar recetas versionadas, y consultar métricas privadas de actividad.
 
-Fartura es un monolito modular Symfony orientado a seguridad, SEO, accesibilidad, rendimiento y evolución controlada del dominio.
+## Arranque local
 
-## Estado actual
+Requiere PHP 8.5.14, Composer 2.11.4, Make y Docker Engine en Linux AMD64 o ARM64. Las herramientas de contenedores y sus escáneres se preparan en el propio proyecto; no hay que instalar un Compose global. Consulta los [requisitos de desarrollo](docs/development.md#requisitos).
 
-La base funcional del MVP, el runtime compartido, el hardening inicial, el pipeline CI/CD y la preparación del despliegue por release están implementados en main.
+Desde la raíz del repositorio:
 
-La validación operativa que todavía depende de infraestructura real se mantiene explícitamente separada del código:
+```bash
+make env
+php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'
+```
 
-- **#87** valida el primer despliegue real en producción.
-- **#89** completa la copia remota de backups y la recuperación ante pérdida del VPS.
-- **#92** verifica de extremo a extremo el storage/media de producción y la coherencia operativa.
+Guarda el valor generado como `APP_SECRET` en `.env.local` sin sobrescribir una clave local existente. Completa la configuración según la [guía de desarrollo](docs/development.md#arranque) y ejecuta:
 
-La evolución de producto actual se concentra en discovery y analítica, recomendaciones, resiliencia de Messenger, capacidad y la nueva experiencia premium de navegación y receta.
-
-## Stack
-
-- Symfony 7.4 LTS / PHP 8.5.14
-- PostgreSQL 17.12 y Redis 7.4.12 (imágenes endurecidas)
-- Caddy 2.11.9 y AWS CLI 2.44.9 (copias remotas opcionales)
-- Symfony Messenger con transporte Doctrine
-- Twig + progressive enhancement; Symfony UX/Stimulus cuando una interacción lo justifique
-- Object storage S3-compatible; producción preparada para Cloudflare R2
-- PHPUnit, PHPStan, PHP-CS-Fixer, Deptrac y Playwright
-- Docker Compose
-- GitHub Actions
-
-## Módulos
-
-Recipe, Ingredient, Taxonomy, User, Editorial, Media, Search, Review, Collection, ShoppingList, Seo, Audit y Shared.
-
-## Arranque
-
-Para una instalación local reproducible:
-
-~~~
+```bash
 make setup
-~~~
+make about
+php -S 127.0.0.1:8000 -t public public/index.php
+```
 
-Para comprobar manualmente una instalación ya preparada:
+Abre <http://127.0.0.1:8000/es>. Los servicios PostgreSQL y Redis se ejecutan en contenedores; PHP se ejecuta en el host. Para enviar correo o procesar imágenes, configura los servicios necesarios y arranca `make worker` en otra terminal. No se requieren credenciales reales para explorar las vistas públicas ni para ejecutar las comprobaciones aisladas.
 
-~~~
-php bin/console about
-vendor/bin/phpunit
-~~~
+## Arquitectura
 
-La configuración local parte de .env.example. Los secretos y credenciales reales deben permanecer fuera de Git.
+Monolito modular con Symfony 7.4 LTS, PostgreSQL 17.12 y Redis 7.4.12. La interfaz utiliza Twig, AssetMapper y Stimulus para la mejora progresiva. Messenger procesa tareas asíncronas sobre PostgreSQL; el almacenamiento de imágenes es compatible con S3.
 
-## Calidad
+| Área | Módulos |
+| --- | --- |
+| Catálogo y publicación | `Recipe`, `Ingredient`, `Taxonomy`, `Editorial`, `Media` |
+| Descubrimiento | `Search`, `Discovery`, `Seo`, `Analytics` |
+| Cuenta y comunidad | `User`, `Review`, `Collection`, `ShoppingList`, `Privacy` |
+| Infraestructura transversal | `Audit`, `Shared` |
 
-El quality gate recomendado es:
+La estructura de dependencias entre módulos se define en [Deptrac](deptrac.yaml). `ShoppingList` es un límite de módulo reservado para evolución futura, no una función de listas de la compra disponible. La [política de versiones](docs/development.md#política-de-versiones) establece las referencias verificadas y el criterio de actualización.
 
-~~~
-make ci
-~~~
+## Calidad y estado del proyecto
 
-También puedes ejecutar los controles individualmente:
+`make ci` ejecuta los controles locales de PHP y base de datos. El [CI de GitHub](docs/ci-cd.md) exige además controles frontend, de arquitectura, seguridad, restauración aislada, pruebas de navegador y verificación de imágenes. Los cambios se integran únicamente cuando el control obligatorio `quality` pasa.
 
-~~~
-composer validate --strict
-composer audit
-vendor/bin/php-cs-fixer fix --dry-run --diff
-vendor/bin/phpstan analyse
-vendor/bin/phpunit
-vendor/bin/deptrac analyse --config-file=deptrac.yaml
-~~~
-
-Consulta AGENTS.md y CONTRIBUTING.md antes de modificar el proyecto.
+El repositorio dispone de procedimientos de despliegue, recuperación, y observabilidad; su preparación no acredita que exista un entorno de producción operativo. El [roadmap](docs/roadmap.md) describe la evolución del producto y separa las tareas pendientes de validación real.
 
 ## Documentación
 
-- [Guía para agentes](AGENTS.md)
-- [Contribución](CONTRIBUTING.md)
 - [Índice de documentación](docs/README.md)
-- [Arquitectura](docs/architecture.md)
-- [Desarrollo](docs/development.md)
-- [Calidad y testing](docs/quality.md)
-- [CI/CD](docs/ci-cd.md)
-- [Operaciones](docs/operations.md)
-- [Seguridad](docs/security.md)
-- [Privacidad y ciclo de vida](docs/privacy-data-lifecycle.md)
-- [Roadmap](docs/roadmap.md)
-- [Contratos HTTP](docs/api-contracts.md)
-
-## Producción
-
-El runtime productivo usa Docker Compose en un VPS:
-
-- Caddy termina HTTPS y es el único servicio publicado a Internet.
-- PHP-FPM y el worker de Messenger son procesos separados.
-- PostgreSQL y Redis permanecen en la red interna.
-- /health/live sirve para liveness y /health/ready para readiness.
-- Los releases se identifican por commit SHA.
-- Las migraciones son explícitas y se toma un dump de emergencia antes de ejecutarlas.
-- El rollback de aplicación no revierte el esquema PostgreSQL ni puede arrancar imágenes antiguas no verificadas.
-
-El procedimiento operativo real está en docs/operations.md y docs/recovery.md; los scripts viven en ops/.
-
-El pipeline CI/CD valida el artefacto productivo, el stack completo y los smoke tests antes de que un commit pueda seguir el flujo de despliegue. El pipeline no implica que exista ya un despliegue real: esa comprobación pertenece a #87.
-
-Las pruebas de navegador y accesibilidad están documentadas en docs/frontend-testing.md.
-
-La autenticación incluye verificación de correo, recuperación de contraseña, revocación de sesiones y 2FA para cuentas administrativas. La entrega de correo se configura mediante variables externas y no se versionan credenciales.
+- [Desarrollo y comandos](docs/development.md)
+- [Arquitectura y contratos HTTP](docs/architecture.md)
+- [Seguridad y privacidad](docs/security.md)
+- [Integración continua](docs/ci-cd.md) y [operaciones](docs/operations.md)
+- [Contribuir](CONTRIBUTING.md) y [reglas para agentes](AGENTS.md)
+- [Reporte responsable de vulnerabilidades](.github/SECURITY.md)

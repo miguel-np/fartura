@@ -2,7 +2,10 @@
 
 ## Requisitos
 
-PHP 8.5.14, Composer 2.11.4, Docker Engine en Linux AMD64 o ARM64, Python 3, Git, curl, flock y las utilidades de verificación SHA-256. Compose y Trivy se preparan en el directorio privado del proyecto con `make tools`, sin instalar binarios globales; la primera compilación requiere conexión a las fuentes fijadas y espacio suficiente. Los servicios locales utilizan PostgreSQL 17.12 y Redis 7.4.12 con las imágenes endurecidas del proyecto. Composer resuelve el fichero de bloqueo con PHP 8.5.14. Los componentes del framework Symfony se mantienen en la rama 7.4 LTS; las dependencias con versiones independientes conservan sus propios ciclos de actualización.
+- PHP 8.5.14 y Composer 2.11.4. Las extensiones necesarias se declaran en `composer.json`; incluye `gd`, `intl`, `mbstring`, `pdo_pgsql`, `redis` y `sodium`. Comprueba la instalación con `composer check-platform-reqs`. Para la cobertura local utiliza Xdebug compatible.
+- Node.js 26.15.1 LTS y npm 12.2.3 para las herramientas frontend; las versiones se fijan en `.node-version` y `package.json`.
+- Make, Docker Engine en Linux AMD64 o ARM64, Python 3, Git, curl, flock y utilidades de verificación SHA-256. Compose y Trivy se preparan en el directorio privado del proyecto con `make tools`, sin instalar binarios globales. La primera compilación requiere conexión a las fuentes fijadas y espacio suficiente.
+- PostgreSQL 17.12 y Redis 7.4.12 se ejecutan en las imágenes endurecidas del proyecto. Symfony se mantiene en 7.4 LTS.
 
 ## Política de versiones
 
@@ -16,18 +19,30 @@ PHP 8.5.14, Composer 2.11.4, Docker Engine en Linux AMD64 o ARM64, Python 3, Git
 | Compose, actionlint, Gitleaks y Trivy | `scripts/build_hardened_tools.sh`, `tools/hardened/*/go.mod`, `go.sum` y manifiestos nativos aprobados. |
 | GitHub Actions y ShellCheck | SHA de cada acción y checksum de ShellCheck en los workflows. |
 
+Versiones de referencia para desarrollo y CI: PHP 8.5.14, Composer 2.11.4, Symfony 7.4 LTS, PostgreSQL 17.12, Redis 7.4.12, Caddy 2.11.9, Node.js 26.15.1 LTS, npm 12.2.3 y Playwright 1.66.1. Las herramientas de infraestructura fijadas incluyen AWS CLI 2.44.9, Go 1.27.5, Compose 5.8.1, actionlint 1.7.12, Gitleaks 8.30.1, Trivy 0.77.0 y ShellCheck 0.12.0. Las fuentes y bloqueos prevalecen sobre este resumen y deben actualizarse juntos.
+
 Preferir versiones estables recientes o LTS que mantengan compatibilidad y cobertura. Los cambios de rama mayor de PostgreSQL o Redis requieren un ensayo aislado de compatibilidad y recuperación; la disponibilidad de una versión nueva por sí sola no justifica migrar datos. La versión de PHP también debe tener soporte estable de las extensiones necesarias, incluido Xdebug para cobertura. En la revisión del 29 de diciembre de 2026 se conserva PHP 8.5.14 porque la versión estable de Xdebug 3.5.3 todavía no admite PHP 8.6; actualizar al siguiente runtime solo cuando la extensión sea estable y pase el CI completo. Las auditorías de dependencias y las compilaciones de imágenes comprueban vulnerabilidades conocidas con información actualizada, no garantizan la ausencia absoluta de vulnerabilidades futuras. El sistema operativo y Docker Engine del VPS son responsabilidades externas que se verifican en el servidor real.
 
 ## Arranque
 
+Desde la raíz del repositorio, crea la configuración local únicamente si no existe:
+
 ```bash
-cp .env.example .env.local
-composer install
-make up
-php bin/console about
+make env
+php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'
 ```
 
-`make up` verifica o prepara primero las herramientas fijadas. El arranque compila las imágenes locales fijadas en el repositorio, verifica todas las severidades con una base de vulnerabilidades actualizada y arranca los servicios sin reconstruir ni descargar imágenes alternativas. Los volúmenes de datos conservan los mismos nombres y rutas.
+Guarda el valor aleatorio como `APP_SECRET` en `.env.local`. Si ya tienes una instalación, conserva su clave; consulta [el procedimiento de correo cifrado](messenger-idempotency.md#correo-transaccional-asíncrono) antes de rotarla. No incluyas secretos en Git. Configura los valores `AWS_*` para usar la subida de imágenes y el transporte de correo si necesitas entregar mensajes.
+
+```bash
+make setup
+make about
+php -S 127.0.0.1:8000 -t public public/index.php
+```
+
+Visita <http://127.0.0.1:8000/es>. El objetivo `make setup` prepara las dependencias, las herramientas fijadas, los servicios y la base de datos. `make up` construye y escanea las imágenes locales antes de arrancarlas; no descarga imágenes alternativas ni cambia los volúmenes de datos. Para procesar imágenes y correo encolado, ejecuta `make worker` en otra terminal.
+
+Para las comprobaciones frontend, desde la raíz ejecuta `npm ci`. Consulta [pruebas de navegador](frontend-testing.md) para preparar una base de datos aislada y Chromium.
 
 ## Make
 
@@ -36,9 +51,8 @@ El `Makefile` de la raíz autodocumenta todos los comandos del proyecto (`make h
 - `make setup`: instalación completa del entorno (env, dependencias, Docker, base de datos y migraciones).
 - `make up` / `make down` / `make logs S=database`: ciclo de vida de los servicios de desarrollo.
 - `make test`, `make test-unit`, `make test-integration`, `make test-functional`: suites de PHPUnit.
-- `make qa`: quality gate sin tests; `make ci`: replica el pipeline de CI en local.
+- `make qa`: quality gate sin tests; `make ci`: ejecuta los controles de PHP y base de datos en local (CI añade los restantes).
 - `make console CMD="debug:router"`: acceso directo a `bin/console`.
-- `make deploy SHA=<commit-sha>` y `make rollback`: operaciones de release del VPS.
 
 ## Checks
 
@@ -53,7 +67,7 @@ vendor/bin/deptrac analyse --config-file=deptrac.yaml
 
 ## Migraciones
 
-Todo cambio de schema se expresa mediante migraciones y se prueba desde una base limpia.
+Todo cambio de esquema se expresa mediante migraciones. Revisa las migraciones generadas y prueba tanto una base limpia como una actualización desde el esquema anterior cuando proceda. Usa una base desechable para comprobaciones que escriban datos.
 
 ## PR
 

@@ -1,123 +1,44 @@
-# Fartura UX Architecture
+# Guías de experiencia de usuario
 
-This document defines the experience rules for discovery, recipes, community and the personal area, and is the reference for subsequent product work.
+## Recorridos principales
 
-## Product flow
+Desde la portada, la persona usuaria puede buscar o descubrir una receta, abrirla y actuar sobre ella antes de seguir explorando. Desde su perfil puede volver directamente a favoritos, colecciones y recetas propias. Cada enlace debe llevar al destino de la tarea con el menor número de pasos posible.
 
-The primary loop is:
+## Navegación y búsqueda
 
-**Home → search or discovery → recipe → action → continue discovering**
+La [navegación](navigation.md) prioriza el catálogo público y los destinos personales. Los estados activos usan `aria-current` y los controles conservan el foco visible en escritorio y móvil.
 
-Authenticated users additionally have a direct loop:
+Los formularios de búsqueda de cabecera y portada admiten envío nativo. A partir de dos caracteres, el autocompletado presenta como máximo seis sugerencias. Debe permitir elegir por teclado o puntero, enviar la consulta completa con Intro cuando no haya una opción activa y cerrar el desplegable con Escape o al pulsar fuera. Usa la semántica `combobox` y `listbox` y comunica la opción activa.
 
-**Profile → favorites / collections / own recipes → recipe**
+## Portada
 
-The interface should not create intermediate screens when the destination can be reached directly.
+Prioriza la búsqueda y el descubrimiento de recetas publicadas. Facilita volver al catálogo, guardar una receta o gestionar una colección. Cada sección presenta contenido público o un estado vacío con una acción pertinente. Consulta la [composición de portada](home-experience.md).
 
-## Navigation
+## Ficha de receta
 
-The global navigation exposes the public catalogue first and the user's personal space second.
+La cabecera identifica la receta, la autoría, la duración, las raciones y la dificultad. Agrupa las acciones de guardar, compartir y volver al origen. Cuando el perfil público de la persona autora está disponible, la ficha permite abrirlo y consultar sus recetas publicadas.
 
-- **Recetas** is the public discovery entry point.
-- **Favoritos**, **Colecciones** and **Mi perfil** are authenticated personal-space destinations.
-- **Mis recetas** is shown to editorial users.
-- Administration is secondary to the public discovery flow.
-- Search is present in the header and is also promoted on the homepage.
+Ingredientes y preparación son el contenido principal. Las opiniones permanecen en la ficha. Las recetas relacionadas ofrecen una continuación del recorrido.
 
-Navigation states use `aria-current`, visible focus and the same semantic controls on desktop and mobile.
+## Espacio personal
 
-## Search
+El perfil reúne los accesos a la actividad y a la configuración de identidad. Favoritos y colecciones ofrecen enlaces directos a las fichas y al catálogo.
 
-Search is a cross-product action, not a separate page that users must discover first.
+## Modo cocina
 
-The global and homepage search forms:
+El modo cocina se activa desde la ficha y conserva su URL canónica.
 
-- submit normally to the existing search route;
-- request JSON suggestions while the user types at least two characters;
-- show at most six suggestions;
-- let the user select with pointer or keyboard;
-- send Enter to the full result page when no suggestion is selected;
-- close on Escape or outside click;
-- expose combobox/listbox semantics and active-option state.
+- Mantén visibles los ingredientes y los pasos en móvil y escritorio.
+- Permite completar pasos con teclado y comunicar su estado y el progreso mediante una región de estado.
+- Reduce los controles a los que se usan durante la preparación y respeta `prefers-reduced-motion`.
+- Devuelve a la persona usuaria al contexto de la ficha al salir.
 
-The existing server-side search contract remains the source of truth.
+## Estados y accesibilidad
 
-## Homepage
+Define [estados de interacción](frontend-interaction-states.md) de carga, vacío, error, éxito, espera y acciones deshabilitadas. Conserva el foco visible, la jerarquía de encabezados y los nombres accesibles de los controles.
 
-The homepage is a discovery surface, not an institutional landing page.
+Mantén objetivos táctiles de al menos 44 CSS px según el patrón. La navegación y la búsqueda deben poder usarse sin hover y en los anchos de la [matriz visual](visual-regression-matrix.md).
 
-Its hierarchy is:
+## Rendimiento
 
-1. Search prominently.
-2. Published recipe discovery.
-3. Clear next actions: search again, save recipes or manage personal collections.
-4. A direct route back into the catalogue.
-
-Sections must always contain real public content or a useful empty state.
-
-## Recipe page
-
-The recipe is the action centre.
-
-The header answers:
-
-- What is this?
-- Who created it?
-- How long does it take?
-- How many servings does it produce?
-- How difficult is it?
-- What can I do now?
-
-Primary actions are grouped together: save, share and return to discovery.
-
-The body prioritises ingredients and preparation. Reviews remain part of the recipe context rather than becoming a separate navigation destination.
-
-The page always ends with another discovery action so consuming one recipe does not become a dead end.
-
-## Personal space
-
-The profile is a hub, not just an edit form.
-
-Identity editing remains simple and separate from activity navigation. Existing capabilities are exposed from the profile without inventing unsupported account operations.
-
-Favorites and collections provide direct return paths into the discovery loop.
-
-## Cooking mode
-
-The recipe can enter a focused cooking mode without changing the canonical recipe URL or server-side data.
-
-- The current recipe remains the source of truth.
-- Primary controls collapse to the minimum required for cooking.
-- Ingredients and steps stay readable on mobile and desktop.
-- Steps are keyboard-operable and expose their completion state.
-- Progress is communicated with a live status region.
-- The mode respects reduced-motion preferences.
-- Leaving cooking mode returns to the same recipe context.
-
-## UI states
-
-Reusable patterns must define:
-
-- loading;
-- empty;
-- error;
-- success;
-- disabled / forbidden;
-- keyboard focus;
-- active navigation.
-
-A screen without useful content must explain why and provide a next action whenever one exists.
-
-## Responsive and accessibility rules
-
-- Touch targets remain at least 44px high.
-- Search and navigation remain usable without hover.
-- Visible focus is preserved.
-- Heading hierarchy remains valid.
-- Search controls use explicit labels and autocomplete semantics.
-- Reduced motion is respected.
-- Layouts must not introduce horizontal overflow at the tested mobile, tablet and desktop widths.
-
-## Performance
-
-The redesign is server-rendered and keeps the existing backend read models and SEO routes. Autocomplete is progressive enhancement over the current JSON search response; the application remains usable when JavaScript is unavailable.
+Renderiza el contenido principal en el servidor. Usa JavaScript para mejorar interacciones como el autocompletado, conservando el acceso al catálogo y la búsqueda mediante formularios y enlaces.

@@ -1,28 +1,19 @@
 # Calidad
 
-## Quality gates
+## Controles locales
 
-Cada PR de código debe pasar según corresponda:
-1. composer validate
-2. composer audit
-3. PHP-CS-Fixer
-4. PHPStan
-5. lint Symfony/YAML/Twig/container
-6. PHPUnit
-7. Deptrac para cambios arquitectónicos
-8. Migraciones y validación Doctrine cuando existen cambios de schema
-9. Las pruebas de integridad deben cubrir las restricciones PostgreSQL que protegen invariantes bajo concurrencia.
+Ejecuta `make ci` desde la raíz para validar Composer y sus dependencias, migrar la base de datos local, comprobar el mapeo Doctrine, ejecutar los linters de Symfony, PHP-CS-Fixer, PHPStan, PHPUnit y Deptrac. `make qa` ejecuta los controles estáticos sin PHPUnit ni migraciones.
 
-## Testing
+Para cambios frontend, instala las herramientas fijadas con `npm ci` y ejecuta `npm run lint:js`, `npm run lint:css`, `npm run check:css-contracts`, `npm run test:ci-contracts` y las [pruebas de navegador](frontend-testing.md) correspondientes. El modo CI rechaza suites vacías, omisiones, avisos y resultados inestables. El [flujo de GitHub Actions](ci-cd.md) incluye controles adicionales para navegador, restauración y la imagen de producción.
 
-Unit para dominio.
+## Suites PHP
 
-Integration para persistencia, Messenger, Redis y adaptadores.
+| Suite | Cobertura |
+| --- | --- |
+| `unit` | Invariantes de dominio y lógica aislada. |
+| `integration` | Persistencia, Messenger, Redis y adaptadores. |
+| `functional` | HTTP, autenticación, autorización y flujos críticos. |
 
-Functional para HTTP, autenticación, autorización y flujos críticos.
+Las restricciones críticas de recetas y comunidad se prueban contra PostgreSQL. Revisa las migraciones desde una base limpia y desde el esquema anterior cuando el cambio pueda afectar datos existentes. Usa una base aislada para escribir datos de prueba.
 
-Las restricciones críticas de Recipe y comunidad se prueban contra PostgreSQL real en CI; no se sustituyen por SQLite cuando la propiedad depende del motor.
-
-## Principios
-
-Automatizar fallos repetibles, no esconder errores y no introducir deuda silenciosa.
+En una PR de documentación, comprueba los enlaces, los comandos y las afirmaciones que cambien, y registra las comprobaciones realizadas en la descripción.

@@ -46,12 +46,7 @@ El worker se mantiene mediante:
 php bin/console messenger:consume async --keepalive --time-limit=3600 --memory-limit=256M
 ```
 
-Los errores transitorios siguen la estrategia configurada (5 reintentos con backoff) y después van a `failed`. Inspección y replay:
-
-```bash
-php bin/console messenger:failed:show
-php bin/console messenger:failed:retry --force
-```
+Los errores recuperables siguen la estrategia configurada de cinco reintentos con espera creciente. Agotados los reintentos, el mensaje pasa a `failed`. Sigue el procedimiento de recuperación para revisar y reintentar un mensaje concreto.
 
 El replay conserva la clave de idempotencia cifrada del mensaje. La idempotencia limita duplicados de procesamiento, pero no puede garantizar entrega exactly-once con un proveedor externo ante una caída ocurrida después de que el proveedor acepte el correo y antes de persistir `completed`.
 
@@ -63,10 +58,10 @@ Para revisar jobs fallidos:
 php bin/console messenger:failed:show
 ```
 
-Para reintentarlos:
+Después de corregir la causa, sustituye `123` por el ID del mensaje que quieres reintentar.
 
 ```bash
-php bin/console messenger:failed:retry --force
+php bin/console messenger:failed:retry 123
 ```
 
 El replay no borra el registro de `messenger_idempotency`. Una operación `failed` vuelve a `processing`, incrementa `attempts` y conserva el mismo `correlation_id`, lo que permite seguir la historia de todos los intentos.
@@ -87,4 +82,10 @@ FROM messenger_idempotency
 ORDER BY updated_at DESC;
 ```
 
-No se debe borrar manualmente una fila `completed` para forzar un reprocesado salvo que el efecto externo esté diseñado para soportarlo. Para una operación realmente nueva se debe generar una nueva clave de negocio.
+Para reencolar cargas de imágenes que siguen en `pending` tras un fallo de publicación en la cola, ejecuta:
+
+```bash
+php bin/console media:recover-pending --older-than=15 --limit=100
+```
+
+El comando reclama cargas según la antigüedad del último intento, admite hasta 500 elementos por ejecución y actualiza la marca temporal al reclamarlos. Conserva el original y el registro de la imagen para que el worker pueda regenerar las variantes con sus rutas existentes.

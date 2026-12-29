@@ -41,6 +41,6 @@ Ejecutar con `npm run check:css-contracts`. El contrato no sustituye Stylelint, 
 4. Implementar estados de foco, deshabilitado, pendiente, error y `prefers-reduced-motion` cuando proceda.
 5. No alterar la cascada sin pruebas y capturas antes/después a 320, 375, 768, 1280 y 1440 CSS px.
 
-## Alcance de esta migración
+## Revisión visual
 
-La carga CSS se ha acotado por ruta, pero no se ha reescrito la cascada histórica ni se afirma que la especificidad global haya disminuido. Las capturas reales y su revisión siguen pendientes para validar la apariencia tras el cambio.
+La comprobación de contratos valida el orden y las referencias CSS. Revisa la cascada y la apariencia de las vistas afectadas con la [matriz visual](visual-regression-matrix.md).

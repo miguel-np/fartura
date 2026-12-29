@@ -2,12 +2,12 @@
 
 ## Flujo de trabajo
 
-1. Crear o localizar una Issue que describa el cambio.
+1. Localizar la incidencia relacionada. Para cambios funcionales, crea una si aún no existe.
 2. Actualizar main local y crear una rama de trabajo con un nombre descriptivo.
 3. Mantener el alcance acotado y evitar cambios funcionales no relacionados.
 4. Implementar y actualizar tests y documentación afectados.
-5. Ejecutar el quality gate local.
-6. Abrir una PR que vincule la Issue con Closes #N o Fixes #N.
+5. Ejecutar los controles locales que correspondan al cambio.
+6. Abrir una PR con la [plantilla del repositorio](.github/PULL_REQUEST_TEMPLATE.md) y vincular la incidencia cuando corresponda.
 7. Esperar a que el check obligatorio quality termine en verde antes de fusionar.
 
 Convenciones de ramas recomendadas:
@@ -40,43 +40,15 @@ Toda PR debe explicar, como mínimo:
 - impacto en SEO, accesibilidad o rendimiento cuando proceda;
 - documentación actualizada.
 
-La descripción debe enlazar la Issue relacionada:
+Cuando la PR resuelve una incidencia, vincúlala con una palabra clave de cierre:
 
     Closes #123
 
 La plantilla de PR del repositorio sirve como lista de comprobación mínima.
 
-## Quality gate
+## Verificación
 
-El comando recomendado para validar una contribución es:
-
-    make ci
-
-Cuando un cambio solo afecta documentación o configuración no ejecutable, deben ejecutarse al menos los checks que puedan verse afectados y validarse los enlaces, rutas y ejemplos modificados.
-
-## Recuperación de imágenes
-
-La generación de variantes se ejecuta en el transporte asíncrono de Messenger. Si una carga permanece pendiente porque no se pudo publicar su mensaje, el comando siguiente reclama y reencola cargas pendientes cuyo último intento supera el umbral indicado:
-
-    php bin/console media:recover-pending --older-than=15 --limit=100
-
-El comando limita cada ejecución a 500 elementos como máximo y actualiza la marca temporal al reclamar cada carga para evitar reencolarla en ejecuciones consecutivas. Repite la ejecución tras resolver un fallo de transporte. Para mensajes que ya terminaron en el transporte de fallos, inspecciona primero el motivo y utiliza los comandos de Messenger:
-
-    php bin/console messenger:failed:show
-    php bin/console messenger:failed:retry
-
-No elimines el registro ni el original manualmente para resolver un procesamiento atascado: la generación usa rutas deterministas y puede reintentarse sin crear variantes con nombres nuevos.
-
-## Main
-
-La rama main está protegida:
-
-- los cambios entran mediante pull request;
-- el check requerido es quality;
-- no se permiten force-push ni borrado de main;
-- la protección también se aplica a administradores según la política vigente del repositorio.
-
-Las aprobaciones de revisores y Code Owners no son requisitos globales actualmente. Si cambia el modelo de mantenimiento, esta política debe revisarse.
+Consulta [calidad y pruebas](docs/quality.md) para ejecutar los controles de PHP y de navegador. En cambios de documentación, verifica los enlaces, las rutas y los ejemplos modificados. Antes de fusionar, comprueba el resultado de `quality` en la PR. Las reglas de integración se describen en la [guía de CI/CD](docs/ci-cd.md).
 
 ## Seguridad
 

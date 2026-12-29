@@ -1,82 +1,49 @@
-# CI/CD
+# Integración continua (CI)
 
-## Quality barrier
+## Controles obligatorios
 
-CI runs on pull requests, pushes to `main`, manual dispatch and a weekly security recheck. Repository checks run in parallel with both native toolchain jobs. Jobs that use the toolchain wait for both architectures and verify the binaries for that workflow attempt. The required `quality` check reports success only when every job succeeds, including both native hardened-image and toolchain proof builds.
+El [workflow CI](../.github/workflows/ci.yml) se ejecuta en cada PR, cada push a `main`, por ejecución manual y semanalmente (lunes, 05:15 UTC). Las comprobaciones del repositorio se ejecutan en paralelo con las verificaciones de herramientas nativas. Los trabajos que usan esas herramientas comprueban los binarios del intento exacto. El control obligatorio `quality` solo es satisfactorio cuando todos los trabajos han finalizado correctamente.
 
-| Job | Checks |
+| Trabajo de GitHub Actions | Controles |
 | --- | --- |
-| Repository checks | ESLint and Stylelint with zero warnings, CSS contracts, JavaScript contract tests, Python tests for CI and operations scripts, locked npm dependency audit and independent OSV checks for Composer/npm locks, ShellCheck 0.12.0, shell syntax and observability scripts, and the legacy domain guard. |
-| PHP quality and database tests | Composer lockfile validation and audit, clean dependency installation, locally built and freshly scanned PostgreSQL/Redis images, Symfony linting, Doctrine mapping, fresh migrations, a legacy schema upgrade, a PostgreSQL backup and restore drill, PHP syntax, PHP-CS-Fixer, PHPStan level 8, PHPUnit (all issues fail the check) with coverage and JUnit reports, and Deptrac. |
-| Browser tests | Locked npm install and audit, freshly scanned hardened PostgreSQL, Redis and Caddy images, dedicated users and a published recipe fixture, compiled AssetMapper resources and one Playwright run of the full suite. Skips, expected failures, flaky cases and empty suites cannot pass CI. |
-| Production image and smoke test | Production Compose validation, actual service image builds and scans before use, application image build, Trivy 0.77 OS and library audit blocking every severity (including vulnerabilities without a fix), with exact image identity and package inventory verification, full stack startup, checks through Caddy for `/health/ready` and the homepage, and a shared runtime probe. |
-| Hardened service images | Native AMD64 and ARM64 builds of pinned Caddy, PostgreSQL and Redis recipes, and pinned AWS CLI image; fresh all-severity vulnerability scans check actual image identities and inventories. Isolated PostgreSQL privilege-drop/backup/restore, Redis authentication/persistence, and Caddy config/TLS/proxy/compression proofs. |
-| Hardened CI toolchain | Native AMD64 and ARM64 builds of Compose, actionlint, Gitleaks and Trivy from pinned upstream source and dependency locks with Go 1.27.5. Pinned native binary SHA-256 verification, a fresh full-severity inventory scan and independent OSV check of actual linked Go modules, a known-vulnerable binary fixture that is scanned but never executed, GitHub Actions workflow linting with actionlint and ShellCheck, full Git history scanning with Gitleaks, positive detection tests, and an isolated PostgreSQL/Redis Compose smoke test. |
+| Repository checks | ESLint y Stylelint sin avisos, contratos de CSS y JavaScript, pruebas de scripts de CI y operaciones, auditorías de npm y OSV de los bloqueos Composer/npm, ShellCheck, sintaxis shell, observabilidad y reglas de dominio. |
+| PHP quality and database tests | Composer estricto y auditoría, instalación bloqueada, PostgreSQL/Redis aislados y escaneados, lint de Symfony/PHP, mapeo Doctrine, migración limpia y desde esquema histórico, restauración aislada, PHP-CS-Fixer, PHPStan nivel 8, PHPUnit con cobertura y Deptrac. |
+| Browser tests | Dependencias npm bloqueadas, PostgreSQL/Redis/Caddy escaneados, usuarios y recetas sintéticos, AssetMapper preparado y suite Playwright completa. Una suite vacía, una prueba omitida, un fallo esperado o un caso inestable no se considera aprobado. |
+| Production image and smoke test | Validación de Compose, construcción y escaneo de las imágenes antes de su uso, Trivy para sistema y bibliotecas en todas las severidades (incluidas las vulnerabilidades sin parche), identidad de imagen, inventarios, arranque del stack, portada, `/health/ready` y sonda de runtime compartido. |
+| Hardened service images (amd64/arm64) | Compilación nativa de Caddy, PostgreSQL y Redis fijados, AWS CLI fijado, escaneos actualizados e identidad exacta; validación de privilegios, restauración, autenticación, persistencia, TLS, proxy y compresión. |
+| Hardened CI toolchain (amd64/arm64) | Compilación nativa de Compose, actionlint, Gitleaks y Trivy desde fuentes y dependencias bloqueadas con Go 1.27.5. SHA-256, arquitectura, inventario, OSV independiente, control positivo no ejecutado lint de workflows con actionlint y ShellCheck, escaneo Gitleaks sobre el historial Git completo, pruebas de detección y verificación del stack PostgreSQL/Redis. |
+| quality | Confirmación agregada de los ocho trabajos anteriores. |
 
-PHP publishes coverage and JUnit reports. Failed browser and production runs publish diagnostics when artifact storage is available and retain them for seven days. The production job also prints service status and recent logs. Artifact upload errors appear as warnings alongside the primary job failure.
+Los informes JUnit y de cobertura se publican como artefactos. En fallos de navegador o del stack de producción se conservan diagnósticos durante siete días cuando el almacenamiento de artefactos está disponible. Los fallos al subir diagnósticos no ocultan el problema principal.
 
-Node 26 LTS is pinned by `.node-version` and npm by `packageManager` in `package.json`; use these exact versions and install the locked tools with `npm ci`. Run `npm run lint:js`, `npm run lint:css`, and `npm run test:ci-contracts` locally. JavaScript complexity, nesting and function-length budgets bound new code; the broader limit for serial browser fixtures accommodates their existing multi-step journeys. The PHP line-coverage gate requires at least 71.5% of executable statements on the full suite (measured 72.05%); review and raise the threshold as coverage improves. Deptrac enforces module dependencies; SOLID and Clean Code design decisions also require code review, not just numerical metrics.
+Node.js y npm se fijan en `.node-version` y `package.json`; instalar herramientas con `npm ci`. Los controles locales relevantes son `npm run lint:js`, `npm run lint:css`, `npm run test:ci-contracts` y `npm run check:css-contracts`. Los límites de complejidad, anidamiento y longitud de funciones JavaScript se ajustan al alcance de los componentes y los recorridos E2E existentes. PHP exige al menos un 71,5 % de cobertura de líneas ejecutables de la suite completa, y Deptrac verifica las dependencias entre módulos. SOLID y Clean Code también requieren revisión cualitativa; una métrica no los certifica por sí sola.
 
-The public performance suite measures cold CSS/JS requests through the dedicated Caddy compression proxy used in CI (`E2E_PERFORMANCE_BASE_URL`), reproducing production compression. The original 20 KiB app CSS and 12 KiB script transfer budgets remain, with an additional 24 KiB total CSS transfer bound and a non-growth check on uncompressed `app.css`. For an equivalent local performance test, run `tests/E2E/Caddyfile.performance` with Caddy alongside the PHP development server.
+Las comprobaciones de rendimiento en navegador reproducen la compresión de producción mediante el proxy Caddy dedicado (`E2E_PERFORMANCE_BASE_URL`), con límites de transferencia de 20 KiB para CSS principal, 12 KiB para scripts y 24 KiB para CSS total, además de un límite de crecimiento de `app.css` sin comprimir. Consulta [pruebas frontend](frontend-testing.md) para interpretar las métricas y preparar una base aislada con `APP_ENV=test` y `php tests/E2E/prepare.php`.
 
-For local browser tests, run `php tests/E2E/prepare.php` with `APP_ENV=test` and an isolated, migrated database.
+El workflow **CI** permite verificar manualmente el HEAD de `main` mediante **Run workflow**. Comprueba el SHA exacto y el resultado de `quality`.
 
-Use the **CI** workflow's **Run workflow** control on `main` to verify its current HEAD on demand. Check the run's commit SHA and the result of `quality` when recording release evidence.
+## Imágenes y herramientas verificadas
 
-The CI production stack uses `compose.ci.yaml` only in GitHub Actions to bind temporary loopback ports. The real production Compose configuration is validated separately; the isolated override changes only the published ports. CI checks the Caddy readiness and homepage both from inside its container and through the published runner HTTP port.
+La imagen de aplicación se construye a partir de [Dockerfile](../Dockerfile) y `composer.lock`. Se aplican las actualizaciones de paquetes de la distribución Alpine fijada antes de instalar las dependencias de compilación de PHP. El override [compose.ci.yaml](../compose.ci.yaml) solo cambia los puertos publicados a loopback temporal; la configuración real de producción se valida por separado. CI comprueba Caddy desde su contenedor y desde el puerto HTTP del runner.
 
-The production image is built from `Dockerfile` using the committed `composer.lock`, the same build entry point used by the VPS release procedure. The build applies package updates from the base image's Alpine release before installing PHP build dependencies.
+Las recetas en `docker/hardened` se usan en desarrollo, CI y producción; `tools/hardened` contiene las fuentes de bloqueo y los manifiestos de los ejecutables aprobados. Los dos trabajos nativos verifican arquitectura y SHA-256 antes de ejecutar herramientas y repiten escaneos y pruebas de comportamiento incluso con caché. Los trabajos dependientes comprueban commit, ejecución, intento, arquitectura y hashes del artefacto. Un reintento parcial de otro intento no puede reutilizar un artefacto anterior; reejecuta el workflow completo cuando sea necesario.
 
-The hardened service recipes in `docker/hardened` are used in development, CI and production Compose. The auxiliary toolchain recipes in `tools/hardened` supply the patched executables used by CI. Independent validation established the approved binary digests; the workflow verifies these digests and the native architecture before execution. Both native toolchain jobs perform fresh scans and behavior checks regardless of a cache hit. Dependent jobs import a same-attempt artifact, verifying its commit, run, attempt, architecture and exact binary digests. The original vulnerable scanner is only a positive fixture and is no longer executed by CI. OSV is queried independently for the actual linked Go module versions of all scanned tools and images; any advisory or incomplete query blocks verification. The original vulnerable fixture must produce a positive OSV result as well as a positive Trivy result. A partial retry from another attempt cannot reuse an old tool artifact; rerun the entire workflow when necessary. Local and VPS scripts also use the project-approved Compose and Trivy binaries; they never fall back to a globally installed or upstream vulnerable executable. `make tools` prepares the local bundle; before switching a release, `ops/deploy.sh` verifies or builds the matching bundle under the VPS project directory. Cached bundles are keyed by the exact approved manifest and must pass checksum and native architecture verification. Tool preparation checks a freshly downloaded Trivy database and independent OSV results before accepting the installed bundle. Read-only operations use the individually verified selected binary, so an unavailable scanner cannot silently bypass a scan or prevent preservation of a dump already produced. Missing or modified binaries fail closed. Docker Engine and the host OS remain externally maintained; their security status must be checked on the actual host, not inferred from repository scans. ShellCheck remains independently checksum-verified; lack of a Go package inventory is not evidence that its dependencies are vulnerability-free. The service image recipes pin source and base digests, lock Go dependencies, and require zero detected vulnerability records across all severities. PostgreSQL remains on the supported 17 release line and Redis on the 7.4 extended-support release line (security maintenance through December 2029), preserving existing data formats. Each runner’s own service image is scanned before startup, independently of the two native proof jobs. A future major database upgrade requires an isolated compatibility and recovery proof before changing runtime references. Repository integration does not deploy to a VPS.
+Trivy comprueba inventarios reales en todas las severidades; OSV consulta independientemente los módulos Go enlazados en los ejecutables e imágenes escaneados. Un aviso o una consulta incompleta bloquean la verificación. El escáner vulnerable original sirve únicamente como control positivo de detección de Trivy y OSV; nunca se ejecuta.
 
-## Main branch protection
+`make tools` instala las herramientas verificadas en un directorio privado del proyecto. Las cachés se identifican por el manifiesto exacto, con comprobación nativa y de SHA-256; la aceptación requiere base de vulnerabilidades actualizada y comprobación OSV. Los scripts de operaciones no recurren a un Compose o Trivy global sin verificar. Una operación de lectura puede usar individualmente el binario verificado que necesita; la imposibilidad de escanear no autoriza eludir controles ni eliminar un dump conservado.
 
-The `main` branch is protected by repository rules. The current policy requires:
+La política de versiones y compatibilidad vive en [desarrollo](development.md#política-de-versiones). PostgreSQL 17 y Redis 7.4 conservan sus formatos de datos y siguen bajo soporte; una actualización mayor exige validar compatibilidad y recuperación en un entorno aislado. Docker Engine y el sistema operativo real se mantienen por separado; los escaneos del repositorio no acreditan el estado del host. ShellCheck tiene checksum fijado, pero no se presenta la ausencia de inventario Go como prueba de seguridad de sus dependencias.
 
-- all changes to enter through a pull request;
-- the `quality` GitHub Actions status check to pass before merging;
-- no bypass of the configured protection rules, including for administrators;
-- force-pushes to `main` are disabled;
-- deletion of `main` is disabled.
+## Protección de main
 
-Pull-request approvals and Code Owners are not required by the current policy. This is intentional for the current maintainer workflow. The protection policy should be reviewed if the project adds additional maintainers or contributors.
+- Integración exclusivamente mediante PR.
+- El control GitHub Actions `quality` debe pasar.
+- No se permite eludir las reglas configuradas, incluidos administradores; tampoco force-push ni eliminación de `main`.
 
-## Production deployment
+Las reglas de aprobación y Code Owners se gestionan en GitHub. Revisar la política si se amplía el equipo. La revisión de código nunca se sustituye por el resultado de un analizador.
 
-.github/workflows/deploy-production.yml is a manual deployment gate.
+## Mantenimiento continuo
 
-The workflow:
+Dependabot revisa Composer, npm, GitHub Actions, bases de imágenes fijadas y la imagen remota de copias. Las etiquetas locales de Compose no son imágenes de registro. El [inventario Go](../.github/workflows/go-lock-inventory.yml) se ejecuta semanalmente (lunes, 06:45 UTC), manualmente o en PRs que cambien las rutas configuradas. Revisa los seis grafos de dependencias de fuentes externas mediante `go list -m -u`, sin editar los bloqueos ni ejecutar `go mod tidy` sobre directorios sin código fuente.
 
-1. can only run when selected from main;
-2. accepts an exact 40-character commit SHA;
-3. checks out the full history of current `main` and verifies that the supplied SHA identifies a commit in that history;
-4. verifies an exact successful post-merge CI run for that commit and checks that its latest main CI execution has every required job green;
-5. targets the GitHub production environment;
-6. connects to the VPS with an SSH key and pinned known-hosts file;
-7. executes ops/deploy.sh <sha> on the server.
-
-The deployment workflow does not contain application secrets. The VPS remains the source of runtime configuration through /opt/fartura/.env.
-
-### Required deployment secrets
-
-The production environment must provide:
-
-- PRODUCTION_SSH_HOST;
-- PRODUCTION_SSH_USER;
-- PRODUCTION_SSH_PRIVATE_KEY;
-- PRODUCTION_SSH_KNOWN_HOSTS;
-- optional PRODUCTION_ROOT when the server does not use /opt/fartura.
-
-For a protected production environment, configure the appropriate GitHub environment approval rules before enabling use. The workflow itself requires the selected commit to be in main with a complete successful CI execution. It does not replace the production environment approval policy or the fresh runtime image scans on the server.
-
-## Rollback
-
-ops/deploy.sh switches current only after preparing the release and preserving a pre-release database backup when an existing installation is present. If startup fails after the switch, the failure trap reports the error and retains the backup; it does not automatically start older images. Follow the recovery procedure before deciding whether to roll back.
-
-ops/rollback.sh is the explicit manual rollback path. The rollback rejects legacy or vulnerable images and releases that would re-enable an older toolchain policy, and never downloads or rebuilds an unverified image. If the previous release has a different toolchain policy, prepare a verified recovery release and follow the recovery guide rather than bypassing the gate. Neither workflow nor script automatically rolls PostgreSQL backwards; schema recovery must use the tested backup/restore procedure documented in docs/recovery.md.
-
-## Scope
-
-The CI/CD work validates the release artifact and the release procedure. It does not claim that a real VPS deployment has occurred; that requires the production environment, SSH secrets, DNS and server to be configured.
-
-Dependabot monitors Composer, npm, GitHub Actions, pinned Docker bases and the remote backup CLI image. The separate weekly Go lock inventory checks the six checked-in external-source dependency graphs with `go list -m -u`, without `go mod tidy` or modifying the snapshots. A source-free Dependabot update can remove all requirements; reject such updates and resolve the intended change in the actual pinned upstream source instead. The inventory includes unlinked/test-only modules, so newer versions are candidates for compatibility review rather than evidence of runtime vulnerabilities. It also queries OSV for the resolved source graph and records the graph advisories separately; actual linked binary advisories remain blocking in the required CI and release scans. Locally built Compose service tags are not registry images and are excluded from Compose version discovery. A Go lock update must be reviewed together with the corresponding Dockerfile SHA-256 lock checks and expected binary inventory; a database major upgrade requires explicit compatibility and recovery evidence. The full vulnerability and runtime controls remain mandatory for these updates.
+Los avisos de grafos resueltos se registran aparte de las dependencias realmente enlazadas; las actualizaciones disponibles son candidatas a una revisión de compatibilidad. Un aviso de un módulo no utilizado o de pruebas upstream no demuestra exposición del ejecutable. En cambio, un aviso en un módulo enlazado bloquea el CI. Los cambios de bloqueos Go requieren comprobar también los SHA-256 de los Dockerfiles y los inventarios esperados de binarios. No se eliminan requisitos para simular una actualización ni se relajan controles para integrar una dependencia.

@@ -10,6 +10,7 @@ La política no forma parte del dominio de recetas. Se mantiene en el módulo Di
 
 La disponibilidad no es una señal de ranking. Antes de puntuar una receta se exige:
 
+- receta sin borrado lógico (`deleted_at IS NULL`);
 - slug actual y público;
 - localización publicada;
 - versión publicada;
