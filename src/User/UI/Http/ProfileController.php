@@ -48,7 +48,7 @@ final class ProfileController extends AbstractController
         return $this->render('profile/edit.html.twig', [
             'public_name' => $displayName,
             'error' => $error,
-            'summary' => $this->personalSpace->summary($user->getUserIdentifier()),
+            'summary' => $this->personalSpace->summary($user->getUserId()),
         ], new Response('', null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 }

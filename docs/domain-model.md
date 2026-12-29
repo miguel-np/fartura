@@ -10,7 +10,7 @@ La autoría se identifica por el UUID estable de `User`. Los emails no forman pa
 
 El enum `RecipeStatus` define `draft`, `review`, `scheduled`, `published` y `archived`. El flujo editorial documentado cubre el borrador y la publicación.
 
-Una receta solo puede tener una versión `published` a la vez. Esta invariancia se protege tanto en el dominio como en PostgreSQL mediante un índice único parcial.
+Una receta solo puede tener una versión `published` a la vez. Esta invariancia se protege tanto en el dominio como en PostgreSQL mediante un índice único parcial. Guardar y publicar una nueva versión en una única acción editorial comparte una transacción: si la publicación falla, tampoco se persiste el nuevo borrador. La publicación y el guardado comprueban las versiones almacenadas bajo un bloqueo de la receta, y un agregado desactualizado no puede descartar historial confirmado. La portada de una receta existente se modifica mediante una operación específica, con comprobación del autor y del medio listo bajo bloqueo, sin reescribir versiones. Una publicación no restaura una portada anterior.
 
 ## RecipeIngredient
 
@@ -26,12 +26,18 @@ Catálogo canónico con sinónimos, alérgenos, nutrientes y unidades compatible
 
 ## Localización
 
-El modelo prepara español y gallego mediante traducciones separadas del contenido canónico.
+El modelo prepara español y gallego mediante traducciones separadas del contenido canónico. La entrada de traducciones usa texto tipado y listas ordenadas que coinciden con todos los ingredientes y pasos de la versión; las solicitudes inválidas no se convierten silenciosamente en texto ni persisten traducciones parciales. El formulario devuelve los campos válidos en sus posiciones originales para permitir su corrección.
 
 El locale de la interfaz no restringe el catálogo público. Las consultas de homepage y búsqueda seleccionan como máximo una traducción publicada por receta, priorizando el locale de interfaz cuando existe y recurriendo a cualquier otro idioma publicado cuando no existe. La receta conserva su idioma de contenido y este se muestra en la interfaz.
 
-Las URLs públicas canónicas y sus enlaces alternativos siguen siendo específicas del idioma de contenido; una consulta desde otra interfaz puede conservar el idioma de UI sin duplicar la receta ni cambiar su canonical.
+Las URLs públicas canónicas y sus enlaces alternativos siguen siendo específicas del idioma de contenido; una consulta desde otra interfaz puede conservar el idioma de UI sin duplicar la receta ni cambiar su canonical. La vista pública exige una correspondencia exacta de ingredientes y pasos con la versión publicada; si los datos localizados no coinciden, no se renderiza una receta parcial. La presentación y los datos estructurados se construyen a partir de una vista localizada tipada.
 
 ## Integridad y lectura
 
-Las relaciones críticas con usuarios se refuerzan con claves foráneas en PostgreSQL. Las consultas de listados públicos deben usar proyecciones ligeras y paginadas; la reconstitución completa del agregado queda reservada a los casos de uso que la necesitan.
+Las relaciones críticas con usuarios se refuerzan con claves foráneas en PostgreSQL. Una clave foránea compuesta exige que la localización pertenezca a la misma receta que su versión y otra que una portada opcional pertenezca al autor de la receta. Eliminar una versión conserva el borrado en cascada de sus localizaciones; eliminar un medio retira únicamente la portada, sin modificar la autoría. La migración de estas restricciones aborta si detecta asociaciones incompatibles, sin corregirlas ni eliminarlas automáticamente. Las consultas de listados públicos deben usar proyecciones ligeras y paginadas; la reconstitución completa del agregado queda reservada a los casos de uso que la necesitan.
+
+## Mutaciones editoriales compartidas
+
+Los controladores HTML y JSON delegan creación del borrador, nueva versión, publicación principal, guardado y publicación de traducciones en `RecipeEditorialService`. Reciben `RecipeDraftInput` y `RecipeTranslationInput` tipados; el actor editorial representa la identidad autenticada y la capacidad de gestionar el catálogo resuelta por el adaptador HTTP. El servicio verifica que el actor sea propietario o editor del catálogo antes de mutar una receta existente. La eliminación continúa reservada al propietario.
+
+El servicio comprueba la revisión esperada y delega la persistencia a los repositorios transaccionales: no reproduce SQL ni decide respuestas HTTP. Los adaptadores conservan CSRF, permisos de ruta, validación de formularios, requisitos de perfil y errores localizados existentes, además de la presentación y preservación de datos ante conflictos. No se altera la política de autorización ni de perfil de una ruta para uniformar su respuesta. Las fábricas conservan sus entradas anteriores y delegan a los contratos tipados.

@@ -13,11 +13,14 @@ interface RecipeRepository
 
     /**
      * Persist a new version only if the stored latest version is the expected one.
-     * The operation must be atomic with respect to other editorial writes.
+     * If a publication locale is provided, saving and publication must commit together.
      */
-    public function saveNewVersion(Recipe $recipe, int $expectedLatestVersion): void;
+    public function saveNewVersion(Recipe $recipe, int $expectedLatestVersion, ?string $publishLocale = null): void;
 
     public function publish(Recipe $recipe, int $versionNumber, string $locale): void;
+
+    /** Change only the optional cover of an active recipe owned by the author. */
+    public function updateCoverMedia(RecipeId $id, string $authorId, ?string $mediaAssetId): bool;
 
     public function softDelete(RecipeId $id, string $authorId): bool;
 

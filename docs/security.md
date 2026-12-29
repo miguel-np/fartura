@@ -7,7 +7,7 @@ Fartura aplica defensa en profundidad, mínimo privilegio, validación server-si
 - Usuarios persistidos en PostgreSQL.
 - Email normalizado a minúsculas y único.
 - Password hashing mediante Symfony PasswordHasher.
-- Sesiones HTTP almacenadas en Redis con TTL y cookies HttpOnly/SameSite.
+- Sesiones HTTP almacenadas en Redis con TTL y cookies HttpOnly/SameSite. La revocación individual y la persistencia se coordinan atómicamente en Redis. El identificador revocado deja de ser válido; las escrituras tardías no restauran sesiones eliminadas o caducadas. La marca de revocación dura lo mismo que la sesión y un identificador nuevo sigue el flujo normal de autenticación.
 - Cada sesión autenticada queda vinculada a una versión por usuario; cambiar la contraseña, desactivar la cuenta o cambiar 2FA incrementa esa versión y revoca las sesiones existentes.
 - Login con CSRF.
 - Login throttling: máximo 5 intentos por ventana de 15 minutos.
@@ -26,7 +26,7 @@ Fartura aplica defensa en profundidad, mínimo privilegio, validación server-si
 - Mutaciones de comunidad protegidas con CSRF explícito y rate limiting.
 - Registro protegido con rate limiting por IP.
 - Acciones de comunidad y moderación sensibles se emiten al canal de auditoría estructurado.
-- 2FA TOTP obligatorio para cuentas administrativas, con secreto cifrado en reposo y códigos de recuperación de un solo uso. Una sesión autenticada que requiere configurar o verificar el segundo factor solo puede completar el reto correspondiente o cerrar sesión; las solicitudes a la API se rechazan con 403. La configuración administrativa y la ordinaria comparten comprobación de contraseña, CSRF y límite de intentos.
+- 2FA TOTP obligatorio para cuentas administrativas, con secreto cifrado en reposo y códigos de recuperación de un solo uso. Una sesión autenticada que requiere configurar o verificar el segundo factor solo puede completar el reto correspondiente o cerrar sesión; las solicitudes a la API se rechazan con 403. La configuración administrativa y la ordinaria comparten comprobación de contraseña, CSRF y límite de intentos. La configuración, desactivación y consumo de códigos de recuperación comprueban la cuenta y su versión bajo el bloqueo transaccional de PostgreSQL. Cambiar el segundo factor invalida los tokens de seguridad pendientes; la limpieza de otras sesiones se realiza después de confirmar el cambio.
 
 ## Protección global contra abuso
 
@@ -77,3 +77,7 @@ El [CI](ci-cd.md) verifica las dependencias Composer/npm, los binarios Go enlaza
 ## Validación operativa
 
 Las comprobaciones de seguridad de una instalación real (incluidos HTTPS, configuración de secretos, aislamiento de servicios y acceso al almacenamiento privado) se realizan en un entorno autorizado. El resultado del CI no certifica por sí solo la seguridad de producción. Comunica vulnerabilidades mediante el [procedimiento responsable](../.github/SECURITY.md).
+
+## Identidad estable de comunidad y espacio personal
+
+Las lecturas y escrituras personales reciben el UUID de la cuenta autenticada, no su correo mutable. El puerto de identidad activa comprueba ese UUID contra PostgreSQL; un correo reasignado no puede cambiar el propietario de una operación ya autenticada. Se conservan las comprobaciones de sesión, autorización, CSRF y las restricciones de cierre de cuenta.

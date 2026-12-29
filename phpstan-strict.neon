@@ -5,6 +5,9 @@ parameters:
     level: 10
     paths!:
         - src/Kernel.php
+        - src/Analytics/Application/AuthorEngagementReport.php
+        - src/Analytics/Application/Query
+        - src/Analytics/Infrastructure/Persistence/Doctrine
         - src/Audit
         - src/Collection
         - src/Discovery
@@ -13,12 +16,28 @@ parameters:
         - src/Media
         - src/Privacy
         - src/Recipe/Application/Query
+        - src/Recipe/Application/RecipeDraftInput.php
+        - src/Recipe/Application/RecipeEditorialActor.php
+        - src/Recipe/Application/RecipeEditorialAccessDenied.php
+        - src/Recipe/Application/RecipeEditorialVersionNotCurrent.php
+        - src/Recipe/Application/RecipeEditorialService.php
+        - src/Recipe/Application/RecipeLocalizationFactory.php
+        - src/Recipe/Application/RecipeTranslationInput.php
+        - src/Recipe/Application/RecipeVersionFactory.php
+        - src/Recipe/UI/Http/Request/RecipeDraftFormNormalizer.php
+        - src/Recipe/UI/Http/Request/RecipeTranslationFormNormalizer.php
+        - src/Recipe/UI/Http/EditorialUiController.php
+        - src/Recipe/UI/Http/RecipeEditorialController.php
         - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrineHomeDiscoveryQuery.php
+        - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrineRecipeLocalizationRepository.php
+        - src/Recipe/Infrastructure/Persistence/Doctrine/RecipeLocalizationReadMapper.php
         - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrinePublicRecipeCoverQuery.php
+        - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrinePublicAuthorRecipesQuery.php
         - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrinePublicRecipeReadAccess.php
         - src/Recipe/UI/Http/PublicRecipeCoverController.php
-        - src/Review/Application/Query
-        - src/Review/Infrastructure/Persistence/Doctrine
+        - src/Recipe/UI/Http/PublicRecipeController.php
+        - src/Recipe/UI/Http/View
+        - src/Review
         - src/Search
         - src/Shared/Infrastructure/Persistence/Doctrine
         - src/Shared/Infrastructure/Session

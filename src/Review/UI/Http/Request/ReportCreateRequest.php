@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace App\Review\UI\Http\Request;
 
+use App\Review\Domain\ModerationPolicy;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class ReportCreateRequest
 {
     public function __construct(
-        #[Assert\Choice(choices: ['recipe', 'review', 'user', 'media'])]
+        #[Assert\Choice(choices: ModerationPolicy::REPORT_TARGET_TYPES)]
         public string $targetType = '',
         #[Assert\Uuid]
         public string $targetId = '',
-        #[Assert\Choice(choices: ['spam', 'abuse', 'offensive', 'impersonation', 'illegal', 'advertising', 'other'])]
+        #[Assert\Choice(choices: ModerationPolicy::REPORT_REASONS)]
         public string $reason = '',
     ) {}
 }

@@ -15,6 +15,7 @@ use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Review\Application\CommunityService;
+use App\Review\Application\ModerationService;
 use App\Tests\Support\FunctionalWebTestCase;
 use App\User\Application\Security\TotpService;
 use App\User\Application\Security\TwoFactorSecretCipher;
@@ -52,13 +53,13 @@ final class PrivacyExportTest extends FunctionalWebTestCase
         $reports = [];
         $mediaIds = [];
         foreach ([[$owner, $ownerRecipe, $otherRecipe], [$other, $otherRecipe, $ownerRecipe]] as [$user, $recipe, $favorited]) {
-            $email = $user->getUserIdentifier();
-            self::assertTrue($community->toggleFavorite($email, $favorited));
-            $id = $community->createCollection($email, 'Colección ' . $user->id());
-            $community->addRecipeToCollection($email, $id, $favorited);
+            $actorId = $user->getUserId();
+            self::assertTrue($community->toggleFavorite($actorId, $favorited));
+            $id = $community->createCollection($actorId, 'Colección ' . $user->id());
+            $community->addRecipeToCollection($actorId, $id, $favorited);
             $collections[$user->id()] = $id;
-            $reviews[$user->id()] = $community->addReview($email, $favorited, 4, 'Opinión propia de prueba.');
-            $reports[$user->id()] = $community->createReport($email, 'recipe', $favorited, 'other')['id'];
+            $reviews[$user->id()] = $community->addReview($actorId, $favorited, 4, 'Opinión propia de prueba.');
+            $reports[$user->id()] = static::getContainer()->get(ModerationService::class)->createReport($user->id(), 'recipe', $favorited, 'other')['id'];
             $assetId = Uuid::v7()->toRfc4122();
             $mediaIds[$user->id()] = $assetId;
             $media->save(MediaAsset::pending($assetId, $user->id(), 'recipes/original/' . $assetId . '.png', 'image/png', 8, 8, 32));
@@ -66,9 +67,9 @@ final class PrivacyExportTest extends FunctionalWebTestCase
 
         self::assertSame(9, $this->countExportQueries($owner->id()));
 
-        $emptyCollectionId = $community->createCollection($owner->email(), 'Colección vacía');
-        $secondCollectionId = $community->createCollection($owner->email(), 'Otra colección');
-        $community->addRecipeToCollection($owner->email(), $secondCollectionId, $ownerRecipe);
+        $emptyCollectionId = $community->createCollection($owner->getUserId(), 'Colección vacía');
+        $secondCollectionId = $community->createCollection($owner->getUserId(), 'Otra colección');
+        $community->addRecipeToCollection($owner->getUserId(), $secondCollectionId, $ownerRecipe);
 
         self::assertSame(9, $this->countExportQueries($owner->id()));
 

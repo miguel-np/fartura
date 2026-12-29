@@ -1,0 +1,26 @@
+deptrac:
+  paths:
+    - ./src
+  layers:
+    # Scoped modules whose application code already avoids project adapters.
+    - name: ScopedApplication
+      collectors:
+        - type: classLike
+          value: '^App\\(Recipe|Review|Analytics|Discovery|Collection|Search|Privacy)\\Application\\.*'
+    - name: Adapters
+      collectors:
+        - type: classLike
+          value: '^App\\[^\\]+\\(Infrastructure|UI)\\.*'
+    - name: OtherProject
+      collectors:
+        - type: classLike
+          value: '^App\\(?!(Recipe|Review|Analytics|Discovery|Collection|Search|Privacy)\\Application\\|[^\\]+\\(Infrastructure|UI)\\).*'
+    - name: ExternalLibraries
+      collectors:
+        - type: classLike
+          value: '^(?!App\\)[^\\]+\\.*'
+  ruleset:
+    ScopedApplication: [OtherProject, ExternalLibraries]
+    Adapters: [ScopedApplication, OtherProject, ExternalLibraries]
+    OtherProject: [ScopedApplication, Adapters, ExternalLibraries]
+    ExternalLibraries: []

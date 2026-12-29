@@ -12,6 +12,7 @@ use App\Recipe\Domain\Model\RecipeStep;
 use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class RecipeTest extends TestCase
@@ -58,9 +59,18 @@ final class RecipeTest extends TestCase
         self::assertSame(RecipeStatus::Published, $second->status());
     }
 
-    public function testCannotPublishIncompleteVersion(): void
+    #[TestWith([false, false])]
+    #[TestWith([true, false])]
+    #[TestWith([false, true])]
+    public function testCannotPublishIncompleteVersion(bool $hasIngredients, bool $hasSteps): void
     {
         $version = RecipeVersion::draft(1, 'Tortilla');
+        if ($hasIngredients) {
+            $version->addIngredient(new RecipeIngredient('potato', '500', 'g', null, 1, false));
+        }
+        if ($hasSteps) {
+            $version->addStep(new RecipeStep(1, 'Cocer las patatas.'));
+        }
 
         $this->expectException(InvalidArgumentException::class);
 

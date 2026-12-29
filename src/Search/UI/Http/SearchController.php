@@ -6,12 +6,12 @@ namespace App\Search\UI\Http;
 
 use App\Search\Application\Port\SearchEngine;
 use App\Shared\Application\PersonalSpaceService;
+use App\Shared\Security\IdentifiableUserInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\User\UserInterface;
 
 final class SearchController extends AbstractController
 {
@@ -57,12 +57,12 @@ final class SearchController extends AbstractController
     private function favoriteIds(array $results): array
     {
         $user = $this->getUser();
-        if (!$user instanceof UserInterface || [] === $results) {
+        if (!$user instanceof IdentifiableUserInterface || [] === $results) {
             return [];
         }
 
         return $this->personalSpace->favoriteRecipeIds(
-            $user->getUserIdentifier(),
+            $user->getUserId(),
             array_values(array_unique(array_map(
                 static fn(array $result): string => $result['recipe_id'],
                 $results,
