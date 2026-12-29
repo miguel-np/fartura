@@ -2,7 +2,7 @@
 
 ## Requisitos
 
-PHP 8.3+ (parche de seguridad actualizado), Composer 2, Docker Engine y Compose, Python 3, curl y las utilidades de verificación SHA-256. Los servicios locales utilizan PostgreSQL 17.12 y Redis 7.4.12 con las imágenes endurecidas del proyecto. Composer resuelve el fichero de bloqueo con PHP 8.3.38 para mantener la compatibilidad con el entorno actual.
+PHP 8.5.14, Composer 2.11.4, Docker Engine y Compose, Python 3, curl y las utilidades de verificación SHA-256. Los servicios locales utilizan PostgreSQL 17.12 y Redis 7.4.12 con las imágenes endurecidas del proyecto. Composer resuelve el fichero de bloqueo con PHP 8.5.14. Los componentes del framework Symfony se mantienen en la rama 7.4 LTS; las dependencias con versiones independientes conservan sus propios ciclos de actualización.
 
 ## Arranque
 

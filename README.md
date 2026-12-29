@@ -18,7 +18,7 @@ La evolución de producto actual se concentra en discovery y analítica, recomen
 
 ## Stack
 
-- Symfony 7.4 LTS / PHP 8.3+
+- Symfony 7.4 LTS / PHP 8.5.14
 - PostgreSQL 17.12 y Redis 7.4.12 (imágenes endurecidas)
 - Caddy 2.11.9 y AWS CLI 2.44.9 (copias remotas opcionales)
 - Symfony Messenger con transporte Doctrine
