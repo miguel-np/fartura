@@ -174,6 +174,27 @@ final class ApiContractTest extends FunctionalWebTestCase
         );
     }
 
+    public function testRecipeApiRejectsInvalidQuantityWithLocalizedValidationResponse(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $client->loginUser($this->givenUser(['ROLE_EDITOR']));
+        $title = 'Cantidad inválida API ' . bin2hex(random_bytes(6));
+        $client->request(
+            'POST',
+            '/api/editor/recipes',
+            server: ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $this->csrfToken($client, 'editor_recipe_create')],
+            content: json_encode(['title' => $title, 'ingredients' => [['reference' => 'harina', 'quantity' => 'no-numérico']]], JSON_THROW_ON_ERROR),
+        );
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('validation_failed', $this->jsonResponse($client)['error']['code']);
+        self::assertSame(0, (int) static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM recipe_version WHERE title = :title',
+            ['title' => $title],
+        ));
+    }
+
     private function csrfToken(\Symfony\Bundle\FrameworkBundle\KernelBrowser $client, string $id): string
     {
         $token = bin2hex(random_bytes(32));

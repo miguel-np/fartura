@@ -16,6 +16,9 @@ parameters:
         - src/Media
         - src/Privacy
         - src/Recipe/Application/Query
+        - src/Recipe/Application/RecipeDraftInput.php
+        - src/Recipe/Application/RecipeVersionFactory.php
+        - src/Recipe/UI/Http/Request/RecipeDraftFormNormalizer.php
         - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrineHomeDiscoveryQuery.php
         - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrineRecipeLocalizationRepository.php
         - src/Recipe/Infrastructure/Persistence/Doctrine/RecipeLocalizationReadMapper.php

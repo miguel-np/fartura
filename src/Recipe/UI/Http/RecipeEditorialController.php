@@ -80,6 +80,8 @@ final class RecipeEditorialController
             $this->recipes->save($recipe);
         } catch (RecipeSlugConflict|UniqueConstraintViolationException) {
             throw new ConflictHttpException('A unique recipe slug could not be reserved. Retry the request.');
+        } catch (InvalidArgumentException) {
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(422, 'validation_failed', $this->apiErrorLocalizer->translate($request, 'api_error.validation_failed')), $request);
         }
 
         return new JsonResponse(['id' => $recipe->id()->value(), 'slug' => $recipe->slug()->value(), 'status' => 'draft'], 201);
