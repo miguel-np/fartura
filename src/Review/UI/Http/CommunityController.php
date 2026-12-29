@@ -46,7 +46,7 @@ final class CommunityController
     {
         $this->assertUuid($recipeId, 'Recipe id');
         $this->consumeLimit($request, $user);
-        $favorite = $this->community->toggleFavorite($user->getUserIdentifier(), $recipeId);
+        $favorite = $this->community->toggleFavorite($user->getUserId(), $recipeId);
         $this->auditLogger->notice('community.favorite.toggled', ['user_id' => $user->getUserId(), 'recipe_id' => $recipeId, 'favorite' => $favorite]);
 
         return new JsonResponse(['favorite' => $favorite]);
@@ -62,7 +62,7 @@ final class CommunityController
         IdentifiableUserInterface $user,
     ): JsonResponse {
         $this->consumeLimit($request, $user);
-        $id = $this->community->createCollection($user->getUserIdentifier(), $payload->name);
+        $id = $this->community->createCollection($user->getUserId(), $payload->name);
         $this->auditLogger->notice('community.collection.created', ['user_id' => $user->getUserId(), 'collection_id' => $id]);
 
         return new JsonResponse(['id' => $id], 201);
@@ -81,7 +81,7 @@ final class CommunityController
         $this->assertUuid($recipeId, 'Recipe id');
         $this->consumeLimit($request, $user);
         $id = $this->community->addReview(
-            $user->getUserIdentifier(),
+            $user->getUserId(),
             $recipeId,
             $payload->rating ?? 0,
             $payload->body,

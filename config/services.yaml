@@ -27,6 +27,9 @@ services:
     alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrinePublicAuthorRecipesQuery
   App\Shared\Security\AccountActivityLock:
     alias: App\User\Infrastructure\Persistence\Doctrine\DoctrineAccountActivityLock
+
+  App\Shared\Security\ActiveAccountIdentity:
+    alias: App\User\Infrastructure\Persistence\Doctrine\DoctrineActiveAccountIdentity
   App\Shared\Security\AccountAnonymizer:
     alias: App\User\Infrastructure\Persistence\Doctrine\DoctrineAccountAnonymizer
   App\Shared\Security\PublicUserProfileReader:

@@ -77,3 +77,7 @@ El [CI](ci-cd.md) verifica las dependencias Composer/npm, los binarios Go enlaza
 ## Validación operativa
 
 Las comprobaciones de seguridad de una instalación real (incluidos HTTPS, configuración de secretos, aislamiento de servicios y acceso al almacenamiento privado) se realizan en un entorno autorizado. El resultado del CI no certifica por sí solo la seguridad de producción. Comunica vulnerabilidades mediante el [procedimiento responsable](../.github/SECURITY.md).
+
+## Identidad estable de comunidad y espacio personal
+
+Las lecturas y escrituras personales reciben el UUID de la cuenta autenticada, no su correo mutable. El puerto de identidad activa comprueba ese UUID contra PostgreSQL; un correo reasignado no puede cambiar el propietario de una operación ya autenticada. Se conservan las comprobaciones de sesión, autorización, CSRF y las restricciones de cierre de cuenta.
