@@ -6,6 +6,7 @@ namespace App\Recipe\Domain\Repository;
 
 use App\Recipe\Domain\Model\Recipe;
 use App\Recipe\Domain\Model\RecipeId;
+use App\Recipe\Domain\Model\RecipeLocalization;
 
 interface RecipeRepository
 {
@@ -16,6 +17,9 @@ interface RecipeRepository
      * If a publication locale is provided, saving and publication must commit together.
      */
     public function saveNewVersion(Recipe $recipe, int $expectedLatestVersion, ?string $publishLocale = null): void;
+
+    /** Save the localization of the current stored version and optionally publish it atomically. */
+    public function saveTranslation(Recipe $recipe, RecipeLocalization $translation, bool $publishImmediately = false): void;
 
     public function publish(Recipe $recipe, int $versionNumber, string $locale): void;
 

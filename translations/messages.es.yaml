@@ -191,11 +191,15 @@ editorial:
   translation_title: 'Traducción al %language%'
   save_translation: Guardar traducción
   publish_translation: Publicar traducción
+  save_and_publish_translation: Guardar y publicar traducción
+  translation_source_changed: La receta ha cambiado mientras traducías. Hemos conservado tus textos sin guardarlos. Abre la versión actual y compáralos antes de continuar.
+  translation_form_expired: El formulario de publicación ha cambiado. Abre la traducción, revisa el contenido y vuelve a publicarla.
+  open_profile: Abrir mi perfil en otra pestaña
   translation_saved: Traducción guardada como borrador.
   translation_published: Traducción publicada correctamente.
   recipe_published: "Receta publicada correctamente."
   published_translation_readonly: Esta traducción ya está publicada. Para cambiarla, crea una nueva versión de la receta.
-  translation_invalid: Completa el título, el slug, los ingredientes y los pasos de la traducción.
+  translation_invalid: Completa el título, los ingredientes y los pasos de la traducción.
   translation_not_ready: Revisa la traducción y asegúrate de que la versión de la receta esté lista antes de publicar.
   slug_conflict: Ese slug ya se utiliza en este idioma. Prueba con otro.
   invalid_recipe: Revisa el título, los ingredientes y los pasos antes de guardar.

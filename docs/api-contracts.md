@@ -75,7 +75,7 @@ Request fields:
 
 - Requires `ROLE_EDITOR`. The locale is `es` or `gl`.
 - Saves a draft translation of the latest version. Supply a non-blank `title`, an optional `description`, an `ingredients` list with a translated `reference` and optional `preparation` for each ingredient, and a `steps` list with an `instruction` for each step. Preserve the order and item counts of the source version.
-- Returns `201` with `id`, `locale` and `status: "draft"`.
+- Returns `201` with `id`, `locale` and `status: "draft"`. If another revision changes the current source version during persistence, returns `409` without applying the translation to that obsolete version.
 
 `POST /api/editor/recipes/{id}/translations/{locale}/publish`
 

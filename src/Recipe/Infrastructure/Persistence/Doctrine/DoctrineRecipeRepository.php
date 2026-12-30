@@ -155,6 +155,29 @@ final class DoctrineRecipeRepository implements RecipeRepository
         });
     }
 
+    public function saveTranslation(Recipe $recipe, RecipeLocalization $translation, bool $publishImmediately = false): void
+    {
+        if ($recipe->id()->value() !== $translation->recipeId()->value()) {
+            throw new \InvalidArgumentException('Translation belongs to another recipe.');
+        }
+
+        $this->entityManager->getConnection()->transactional(function () use ($recipe, $translation, $publishImmediately): void {
+            $storedVersions = $this->lockStoredVersions($recipe->id());
+            $storedLatest = null === $storedVersions ? 0 : ($storedVersions[count($storedVersions) - 1] ?? 0);
+            if ($storedLatest !== $translation->versionNumber()) {
+                throw new RecipeVersionConflict($storedLatest);
+            }
+            if (false === $this->entityManager->getConnection()->fetchOne('SELECT id FROM recipe WHERE id = :id AND deleted_at IS NULL', ['id' => $recipe->id()->value()])) {
+                throw new RecipeVersionConflict($storedLatest);
+            }
+
+            $this->localizations->save($translation);
+            if ($publishImmediately) {
+                $this->publish($recipe, $translation->versionNumber(), $translation->locale());
+            }
+        });
+    }
+
     public function publish(Recipe $recipe, int $versionNumber, string $locale): void
     {
         $this->entityManager->getConnection()->transactional(function () use ($recipe, $versionNumber, $locale): void {
