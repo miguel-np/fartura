@@ -30,9 +30,10 @@ final readonly class DoctrineRecipeReviewReadRepository implements RecipeReviewR
             static fn(array $row): array => [
                 ...self::reviewFields($row),
                 'status' => ReadRow::string($row, 'status'),
+                'is_public' => ReadRow::boolean($row, 'is_public'),
             ],
             $this->connection->fetchAllAssociative(
-                'SELECT rv.id, rv.rating, rv.body, rv.status, rv.created_at
+                'SELECT rv.id, rv.rating, rv.body, rv.status, rv.created_at, (' . self::VISIBLE_REVIEW . ') AS is_public
                  FROM recipe_review rv
                  WHERE rv.user_id = :user AND rv.recipe_id = :recipe AND ' . self::VISIBLE_RECIPE . '
                  ORDER BY rv.created_at DESC',
@@ -50,7 +51,7 @@ final readonly class DoctrineRecipeReviewReadRepository implements RecipeReviewR
                   AND EXISTS (SELECT 1 FROM recipe_review owned WHERE owned.user_id = :user AND owned.recipe_id = r.id)
             )
             SELECT rv.id, rv.recipe_id, localized.slug, localized.title, localized.content_locale,
-                   rv.rating, rv.body, rv.status, rv.created_at
+                   rv.rating, rv.body, rv.status, rv.created_at, (' . self::VISIBLE_REVIEW . ') AS is_public
             FROM recipe_review rv
             INNER JOIN localized ON localized.recipe_id = rv.recipe_id AND localized.locale_rank = 1
             WHERE rv.user_id = :user
@@ -64,6 +65,7 @@ final readonly class DoctrineRecipeReviewReadRepository implements RecipeReviewR
                 'title' => ReadRow::string($row, 'title'),
                 'content_locale' => ReadRow::string($row, 'content_locale'),
                 'status' => ReadRow::string($row, 'status'),
+                'is_public' => ReadRow::boolean($row, 'is_public'),
             ],
             $this->connection->fetchAllAssociative($sql, ['user' => $userId, 'locale' => $locale]),
         );

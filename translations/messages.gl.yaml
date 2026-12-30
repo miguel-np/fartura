@@ -341,6 +341,7 @@ community:
   review_status:
     published: Publicada
     approved: Publicada
+    hidden: Oculta
     rejected: Rexeidada
     pending: Pendente herdada
   collection: Colección

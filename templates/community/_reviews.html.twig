@@ -37,12 +37,13 @@
       </div>
 
       {% for review in my_reviews %}
-        {% set review_is_public = review.status in ['published', 'approved'] %}
+        {% set review_is_public = review.is_public %}
+        {% set review_display_status = not review_is_public and review.status in ['published', 'approved'] ? 'hidden' : review.status %}
         <article class="review review-own">
           <header class="review-header">
             <div>
               <span class="badge {{ review_is_public ? 'badge-published' : 'badge-review-hidden' }}">
-                {{ ('community.review_status.' ~ review.status)|trans }}
+                {{ ('community.review_status.' ~ review_display_status)|trans }}
               </span>
               <p class="review-visibility">
                 {{ review_is_public ? 'community.review_visibility_public'|trans : 'community.review_visibility_hidden'|trans }}

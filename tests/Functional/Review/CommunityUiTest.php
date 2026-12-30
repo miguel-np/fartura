@@ -14,6 +14,7 @@ use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Review\Application\CommunityService;
+use App\Review\Application\ModerationService;
 use App\Tests\Support\FunctionalWebTestCase;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
@@ -593,7 +594,62 @@ final class CommunityUiTest extends FunctionalWebTestCase
         self::assertSame(2, (int) $connection->fetchOne('SELECT COUNT(*) FROM recipe_collection_item WHERE collection_id = :collection', ['collection' => $collectionId]));
     }
 
-    private function givenUser(): UserRecord
+    public function testGloballyHiddenOpinionRetainsOwnerTextButReportsEffectiveVisibility(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $author = $this->givenUser();
+        $reviewer = $this->givenUser();
+        $other = $this->givenUser();
+        [$recipeId] = $this->givenPublishedRecipe($author);
+        $community = static::getContainer()->get(CommunityService::class);
+        $reviewId = $community->addReview($reviewer->getUserId(), $recipeId, 5, 'Opinión sintética para visibilidad efectiva.');
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+
+        $client->loginUser($reviewer);
+        $client->request('GET', '/es/recetas/' . $recipeId . '/opiniones');
+        self::assertSelectorTextContains('.review-own .review-visibility', 'Visible para la comunidad');
+        $moderator = $this->givenUser(['ROLE_ADMIN']);
+        $moderation = static::getContainer()->get(ModerationService::class);
+        $firstReport = $moderation->createReport($author->getUserId(), 'review', $reviewId, 'spam')['id'];
+        $secondReport = $moderation->createReport($other->getUserId(), 'review', $reviewId, 'other')['id'];
+        $moderation->resolveReport($moderator->getUserId(), $firstReport, 'resolved');
+        $moderation->resolveReport($moderator->getUserId(), $secondReport, 'resolved');
+        $moderation->resolveReport($moderator->getUserId(), $firstReport, 'rejected');
+        // Rejecting one report must not reveal content that remains globally hidden by the other.
+        $client->restart();
+        $client->request('GET', '/es/recetas/' . $recipeId . '/opiniones');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.review-own');
+        self::assertStringNotContainsString('Opinión sintética para visibilidad efectiva.', (string) $client->getResponse()->getContent());
+        $client->loginUser($reviewer);
+
+        foreach ([
+            ['es', '/es/recetas/' . $recipeId . '/opiniones', '/es/perfil/opiniones', 'Retirada de la vista pública'],
+            ['gl', '/gl/receitas/' . $recipeId . '/opinions', '/gl/perfil/opinions', 'Retirada da vista pública'],
+        ] as [$locale, $fragment, $profile, $hiddenMessage]) {
+            $client->request('GET', $fragment);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('.review-own .review-visibility', $hiddenMessage);
+            self::assertStringContainsString('Opinión sintética para visibilidad efectiva.', (string) $client->getResponse()->getContent());
+            $client->request('GET', $profile);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('.profile-review-card .profile-review-status', $hiddenMessage);
+            self::assertSame('published', $connection->fetchOne('SELECT status FROM recipe_review WHERE id = :review', ['review' => $reviewId]));
+            self::assertCount(0, $community->approvedReviewsForRecipe($recipeId));
+            self::assertSame([], $community->listUserReviews($other->getUserId(), $locale));
+        }
+
+        $moderation->resolveReport($moderator->getUserId(), $secondReport, 'rejected');
+        $client->request('GET', '/es/recetas/' . $recipeId . '/opiniones');
+        self::assertSelectorTextContains('.review-own .review-visibility', 'Visible para la comunidad');
+        $client->request('GET', '/es/perfil/opiniones');
+        self::assertSelectorTextContains('.profile-review-card .profile-review-status', 'Publicada');
+        self::assertCount(1, $community->approvedReviewsForRecipe($recipeId));
+    }
+
+    /** @param list<string> $roles */
+    private function givenUser(array $roles = []): UserRecord
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
 
@@ -601,6 +657,7 @@ final class CommunityUiTest extends FunctionalWebTestCase
             Uuid::v7()->toRfc4122(),
             'community-' . bin2hex(random_bytes(4)) . '@example.test',
             'placeholder',
+            $roles,
         );
         $user->changePasswordHash(password_hash('correct-password', PASSWORD_BCRYPT));
 
