@@ -370,7 +370,9 @@ jobs:
       - name: Run the Playwright suite
         id: playwright
         run: |
-          php -S 127.0.0.1:8000 -t public public/index.php > "$RUNNER_TEMP/fartura-e2e.log" 2>&1 &
+          # PHP's web SAPI must import the declared environment into $_ENV/$_SERVER for Symfony Runtime.
+          APP_ENV=test APP_DEBUG=0 php -d variables_order=EGPCS -r "exit((\$_ENV['APP_ENV'] ?? null) === 'test' && (\$_ENV['APP_DEBUG'] ?? null) === '0' ? 0 : 1);"
+          APP_ENV=test APP_DEBUG=0 php -d variables_order=EGPCS -S 127.0.0.1:8000 -t public public/index.php > "$RUNNER_TEMP/fartura-e2e.log" 2>&1 &
           server_pid=$!
           proxy_name="fartura-perf-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           trap 'docker rm -f "$proxy_name" >/dev/null 2>&1 || true; kill "$server_pid" 2>/dev/null || true' EXIT
@@ -389,6 +391,17 @@ jobs:
         with:
           name: ux-explore-evidence
           path: test-results/**/explore-*.png
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload cross-surface visual evidence
+        if: ${{ success() && steps.playwright.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ux-surface-evidence
+          path: |
+            test-results/**/ux-surface-*.png
+            test-results/**/ux-surface-*-geometry.json
           if-no-files-found: error
           retention-days: 7
 
@@ -526,6 +539,22 @@ jobs:
           [[ "$endpoint" =~ ^127\.0\.0\.1:[0-9]+$ ]]
           curl --noproxy '*' --fail --silent --show-error --max-time 10 --header 'Host: localhost' "http://$endpoint/health/ready" >/dev/null
           curl --noproxy '*' --fail --silent --show-error --max-time 10 --header 'Host: localhost' "http://$endpoint/" >/dev/null
+
+          # An isolated immutable production image must render a public 404 without debugging details.
+          error_body="$(mktemp "$RUNNER_TEMP/public-404.XXXXXX")"
+          trap 'rm -f "$error_body"' EXIT
+          error_status="$(curl --noproxy '*' --silent --show-error --max-time 10 --header 'Host: localhost' \
+            --output "$error_body" --write-out '%{http_code}' "http://$endpoint/es/recetas/fartura-ci-missing-9c41a3")"
+          test "$error_status" = 404
+          grep -Fq 'id="main-content"' "$error_body"
+          grep -Fq 'name="robots" content="noindex,nofollow"' "$error_body"
+          if grep -Fq 'Symfony Exception' "$error_body"; then
+            echo 'Production 404 exposed the Symfony debug renderer.' >&2
+            exit 1
+          fi
+          echo 'Isolated production 404 rendered the Fartura shell without the Symfony debug renderer.'
+          rm -f "$error_body"
+
           running_services="$("$FARTURA_TOOLCHAIN_DIR/docker-compose" ps --status running --services)"
           grep -Fxq app <<< "$running_services"
           grep -Fxq worker <<< "$running_services"
