@@ -13,7 +13,6 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
@@ -46,7 +45,10 @@ final class RegistrationController extends AbstractController
         if ($request->isMethod('POST')) {
             $limit = $this->registrationLimiter->create($request->getClientIp() ?? 'unknown')->consume(1);
             if (!$limit->isAccepted()) {
-                throw new TooManyRequestsHttpException(max(1, $limit->getRetryAfter()->getTimestamp() - time()), 'Too many requests. Try again later.');
+                $response = $this->renderRegistrationForm($email, $publicName, 'auth_flow.rate_limited', Response::HTTP_TOO_MANY_REQUESTS);
+                $response->headers->set('Retry-After', (string) max(1, $limit->getRetryAfter()->getTimestamp() - time()));
+
+                return $response;
             }
 
             $token = new CsrfToken('registration', (string) $request->request->get('_token'));

@@ -65,9 +65,15 @@ final class PasswordRecoveryController extends AbstractController
             }
 
             $normalizedEmail = mb_strtolower($email);
-            $user = filter_var($normalizedEmail, FILTER_VALIDATE_EMAIL)
-                ? $this->entityManager->getRepository(UserRecord::class)->findOneBy(['email' => $normalizedEmail])
-                : null;
+            if (false === filter_var($normalizedEmail, FILTER_VALIDATE_EMAIL)) {
+                return $this->render(
+                    'security/password_reset_request.html.twig',
+                    ['email' => $email, 'message' => 'registration.valid_email', 'message_type' => 'error'],
+                    new Response('', Response::HTTP_UNPROCESSABLE_ENTITY),
+                );
+            }
+
+            $user = $this->entityManager->getRepository(UserRecord::class)->findOneBy(['email' => $normalizedEmail]);
 
             $token = $user instanceof UserRecord && $user->isActive() && $user->isEmailVerified()
                 ? $this->tokenService->tryIssue($user, UserSecurityTokenType::PasswordReset, new DateInterval('PT1H'))
@@ -135,7 +141,7 @@ final class PasswordRecoveryController extends AbstractController
                         'error' => 'auth_flow.rate_limited',
                         'two_factor_required' => $user->isTwoFactorEnabled(),
                     ],
-                    new Response('', Response::HTTP_TOO_MANY_REQUESTS),
+                    $this->rateLimitedResponse($limit->getRetryAfter()->getTimestamp() - time()),
                 );
             }
 
@@ -147,7 +153,7 @@ final class PasswordRecoveryController extends AbstractController
                     'security/password_reset.html.twig',
                     [
                         'token' => $token,
-                        'error' => 'auth_flow.password_policy_invalid',
+                        'error' => mb_strlen($password) < 12 ? 'registration.password_minimum' : 'auth_flow.password_confirmation_mismatch',
                         'two_factor_required' => $user->isTwoFactorEnabled(),
                     ],
                     new Response('', Response::HTTP_UNPROCESSABLE_ENTITY),
@@ -191,6 +197,8 @@ final class PasswordRecoveryController extends AbstractController
                 'user_id' => $consumedUser->getUserId(),
                 'two_factor_verified' => $consumedUser->isTwoFactorEnabled(),
             ]);
+
+            $this->addFlash('success', 'auth_flow.password_reset_success');
 
             return $this->redirectToRoute('app_login', [], 303);
         }
