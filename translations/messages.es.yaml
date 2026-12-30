@@ -379,6 +379,7 @@ community:
   collection_list_intro: Entra en una colección para recorrer sus recetas y seguir cocinando desde el mismo contexto.
   collection_recipe_one: 1 receta
   collection_recipe_count: '%count% recetas'
+  collection_items_label: Recetas en colecciones
   view_collection: Ver colección
   back_to_favorites: Volver a favoritos
   back_to_collections: Volver a colecciones

@@ -267,7 +267,7 @@ test.describe.serial('critical browser flows', () => {
     await assertFavoritePersists(page, recipePath);
 
     await page.locator('nav.site-nav').getByRole('link', { name: 'Colecciones', exact: true }).click();
-    await page.getByLabel('Nueva colección').fill(collectionName);
+    await page.getByRole('textbox', { name: 'Nueva colección', exact: true }).fill(collectionName);
     const collectionResponse = page.waitForResponse((response) =>
       response.request().method() === 'POST' && response.url().includes('/colecciones')
     );

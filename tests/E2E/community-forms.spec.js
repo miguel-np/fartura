@@ -20,7 +20,7 @@ test('favorites, collections and own opinions preserve their state through creat
 
     const collectionName = 'Colección prueba ' + randomUUID();
     await page.goto('/es/colecciones');
-    await page.getByLabel('Nueva colección').fill(collectionName);
+    await page.getByRole('textbox', { name: 'Nueva colección', exact: true }).fill(collectionName);
     const collectionCreate = timing.start('collection-create', page);
     await page.getByRole('button', { name: 'Crear colección' }).click();
     const link = page.getByRole('link', { name: collectionName, exact: true });

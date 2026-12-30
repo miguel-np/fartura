@@ -17,26 +17,9 @@
       <h1 id="collections-title">{{ 'community.my_collections'|trans }}</h1>
       <p class="page-intro">{{ 'community.collections_intro'|trans }}</p>
     </div>
-    <div class="form-actions">
-      <a class="button button-secondary" href="{{ path('community_favorites') }}">{{ 'profile.favorites'|trans }}</a>
-      <a class="button button-secondary" href="{{ path('home') }}">{{ 'community.explore_recipes'|trans }}</a>
-    </div>
   </div>
 
-  <div class="personal-summary-grid">
-    <article class="personal-summary-card">
-      <span class="section-kicker">{{ 'profile.collections'|trans }}</span>
-      <strong>{{ collections|length }}</strong>
-      <span>{{ 'community.collections_summary'|trans }}</span>
-    </article>
-    <article class="personal-summary-card">
-      <span class="section-kicker">{{ 'community.collection'|trans }}</span>
-      <strong>{{ total_collection_items }}</strong>
-      <span>{{ 'community.collection_items_summary'|trans }}</span>
-    </article>
-  </div>
-
-  <section class="form-card">
+  <section class="form-card" aria-labelledby="new-collection-title">
     <div class="section-header section-header--compact">
       <div>
         <span class="section-kicker">{{ 'community.collections_kicker'|trans }}</span>
@@ -54,10 +37,26 @@
     </form>
   </section>
 
+  <div class="form-actions collection-shortcuts">
+    <a class="button button-secondary" href="{{ path('community_favorites') }}">{{ 'profile.favorites'|trans }}</a>
+    <a class="button button-secondary" href="{{ path('search_recipes') }}">{{ 'community.explore_recipes'|trans }}</a>
+  </div>
+
+  <dl class="collection-summary">
+    <div>
+      <dt>{{ 'profile.collections'|trans }}</dt>
+      <dd>{{ collections|length }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'community.collection_items_label'|trans }}</dt>
+      <dd>{{ total_collection_items }}</dd>
+    </div>
+  </dl>
+
   {% if collections is empty %}
     {{ include('components/_empty_state.html.twig', {
       message: 'community.collections_empty'|trans,
-      link_url: path('home'),
+      link_url: path('search_recipes'),
       link_label: 'community.explore_recipes'|trans
     }) }}
   {% else %}

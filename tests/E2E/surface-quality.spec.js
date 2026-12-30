@@ -117,7 +117,7 @@ test.describe('cross-surface quality evidence', () => {
     }
     await page.goto('/es/colecciones');
     const collectionName = 'Colección auditoría ' + Date.now();
-    await page.getByLabel('Nueva colección').fill(collectionName);
+    await page.getByRole('textbox', { name: 'Nueva colección', exact: true }).fill(collectionName);
     await page.getByRole('button', { name: 'Crear colección' }).click();
     const collection = page.getByRole('link', { name: collectionName, exact: true });
     await expect(collection).toBeVisible();
