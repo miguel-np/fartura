@@ -123,6 +123,28 @@ final class EditorialUiTest extends FunctionalWebTestCase
         ));
     }
 
+    public function testHtmlQuantitySupportsLocalDecimalAndRejectsAmbiguousInputWithoutWriting(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->givenEditor());
+        $path = '/es/editor/recetas/nueva';
+        $crawler = $client->request('GET', $path);
+        $token = $crawler->filter('input[name="_token"]')->attr('value');
+        self::assertNotNull($token);
+        $title = 'Cantidad local ' . bin2hex(random_bytes(6));
+        $form = ['_token' => $token, 'intent' => 'draft', 'title' => $title, 'ingredients' => [['reference' => 'harina', 'quantity' => '1.2,3', 'unit' => 'kg']], 'steps' => [['instruction' => 'Mezclar.']]];
+        $client->request('POST', $path, $form);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorExists('input[name="ingredients[0][quantity]"][aria-invalid="true"]');
+        self::assertSelectorExists('input[name="ingredients[0][quantity]"][value="1.2,3"]');
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM recipe_version WHERE title = :title', ['title' => $title]));
+        $form['ingredients'][0]['quantity'] = '1,5';
+        $client->request('POST', $path, $form);
+        self::assertResponseRedirects('/es/editor/recetas', 303);
+        self::assertSame('1.500', $connection->fetchOne('SELECT i.quantity FROM recipe_ingredient i JOIN recipe_version v ON v.id = i.version_id WHERE v.title = :title', ['title' => $title]));
+    }
+
     public function testMalformedNestedFormInputIsRejectedRatherThanCoerced(): void
     {
         $client = static::createClient();

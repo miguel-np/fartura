@@ -4,19 +4,22 @@ declare(strict_types=1);
 
 namespace App\Recipe\UI\Http\Request;
 
+use App\Recipe\Domain\Model\RecipeIngredient;
+
 final class RecipeDraftFormNormalizer
 {
     /**
      * @param array<string, mixed> $input
-     * @return array{payload: array<string, mixed>, valid: bool}
+     * @return array{payload: array<string, mixed>, valid: bool, quantityErrors: list<int>}
      */
     public function normalize(array $input): array
     {
         $valid = true;
+        $quantityErrors = [];
         $payload = [
             'title' => $this->text($input, 'title', $valid),
             'slug' => $this->text($input, 'slug', $valid),
-            'ingredients' => $this->ingredients($input, $valid),
+            'ingredients' => $this->ingredients($input, $valid, $quantityErrors),
             'steps' => $this->steps($input, $valid),
         ];
         foreach (['description', 'difficulty'] as $field) {
@@ -32,14 +35,15 @@ final class RecipeDraftFormNormalizer
             }
         }
 
-        return ['payload' => $payload, 'valid' => $valid];
+        return ['payload' => $payload, 'valid' => $valid, 'quantityErrors' => $quantityErrors];
     }
 
     /**
      * @param array<string, mixed> $input
+     * @param list<int> $quantityErrors
      * @return list<array<string, string|bool>>
      */
-    private function ingredients(array $input, bool &$valid): array
+    private function ingredients(array $input, bool &$valid, array &$quantityErrors): array
     {
         $result = [];
         foreach ($this->rows($input, 'ingredients', $valid) as $ingredient) {
@@ -53,6 +57,15 @@ final class RecipeDraftFormNormalizer
                     continue;
                 }
                 $valid = false;
+            }
+            if ('' !== $quantity) {
+                $canonical = str_replace(',', '.', $quantity);
+                if (RecipeIngredient::isValidQuantity($canonical)) {
+                    $quantity = $canonical;
+                } else {
+                    $valid = false;
+                    $quantityErrors[] = count($result);
+                }
             }
             $result[] = compact('reference', 'quantity', 'unit', 'preparation', 'optional');
         }
