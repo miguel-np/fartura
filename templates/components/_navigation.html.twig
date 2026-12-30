@@ -1,4 +1,5 @@
 {% set current_route = app.request.attributes.get('_route') %}
+{% set auth_entry = current_route in ['app_login', 'app_register'] %}
 {% set can_publish = is_granted('RECIPE_PUBLISHER') %}
 {% set editorial_active = current_route starts with 'editorial_recipe_' %}
 {% set recipes_active = current_route in ['home', 'search_recipes', 'recipe_public'] %}
@@ -64,7 +65,7 @@
       </div>
     </div>
 
-    {% if current_route not in ['home', 'search_recipes'] %}
+    {% if not auth_entry and current_route not in ['home', 'search_recipes'] %}
     <div class="nav-search-wrap">
       <form class="nav-search js-recipe-search" action="{{ path('search_recipes') }}" method="get" role="search" aria-label="{{ 'search.heading'|trans }}" data-recipe-url-template="{{ path('recipe_public', {slug: '__SLUG__'}) }}" data-autocomplete-url="{{ path('search_autocomplete') }}" data-empty-label="{{ 'search.autocomplete_empty'|trans }}" data-error-label="{{ 'search.autocomplete_error'|trans }}" data-loading-label="{{ 'search.autocomplete_loading'|trans }}">
         <label class="visually-hidden" for="nav-search-q">{{ 'search.label'|trans }}</label>
@@ -78,8 +79,8 @@
     {% endif %}
     <ul class="nav-links nav-primary-links" aria-label="{{ 'nav.catalog'|trans }}">
       <li>
-        <a class="nav-link{% if recipes_active %} is-active{% endif %}" href="{{ path('home') }}"{% if recipes_active %} aria-current="page"{% endif %}>
-          {{ 'nav.recipes'|trans }}
+        <a class="nav-link{% if recipes_active %} is-active{% endif %}" href="{{ path(auth_entry ? 'search_recipes' : 'home') }}"{% if recipes_active %} aria-current="page"{% endif %}>
+          {{ (auth_entry ? 'nav.explore' : 'nav.recipes')|trans }}
         </a>
       </li>
       <li>
