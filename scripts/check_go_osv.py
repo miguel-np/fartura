@@ -10,6 +10,10 @@ import urllib.error
 import urllib.request
 
 API = "https://api.osv.dev/v1/querybatch"
+RETRY_ID = "GHSA-fjhj-hvgg-j937"
+TRACE_MODULE = "go.opentelemetry.io/otel/exporters/otlp/otlptrace"
+REVIEWED_URL = ("https://raw.githubusercontent.com/github/advisory-database/main/"
+                f"advisories/github-reviewed/2026/12/{RETRY_ID}/{RETRY_ID}.json")
 BATCH_SIZE = 100
 MAX_RESPONSE = 4 * 1024 * 1024
 
@@ -42,10 +46,14 @@ def inventory(data, required):
 def query_batch(queries):
     request = urllib.request.Request(API, data=json.dumps({"queries": queries}).encode(),
                                      headers={"Content-Type": "application/json", "User-Agent": "Fartura-Go-OSV-check"})
+    return read_json(request)
+
+
+def read_json(request):
     for attempt in range(3):
         try:
             with urllib.request.urlopen(request, timeout=30) as response:
-                if response.geturl() != API:
+                if response.geturl() != request.full_url:
                     raise ValueError("Unexpected OSV API redirect")
                 raw = response.read(MAX_RESPONSE + 1)
             if len(raw) > MAX_RESPONSE:
@@ -90,6 +98,37 @@ def check(linked, fetch=query_batch):
             "source": API, "moduleVersions": len(queries), "findings": findings}
 
 
+def confirms_historical_range(record):
+    """Match only the reviewed historical module entry, including its upper bound."""
+    if record["id"] != RETRY_ID or "CVE-2026-162186" not in record["aliases"]:
+        return False
+    matches = [item for item in record["affected"] if item["package"]["name"] == TRACE_MODULE]
+    if len(matches) != 1 or matches[0]["package"]["ecosystem"] != "Go":
+        return False
+    entry = matches[0]
+    return (entry.get("database_specific", {}).get("last_known_affected_version_range") == "< 1.3.0"
+            and entry.get("ranges") in [
+                [{"type": kind, "events": [{"introduced": "1.0.0-RC1"}]}]
+                for kind in ("ECOSYSTEM", "SEMVER")
+            ]
+            and not entry.get("versions"))
+
+
+def blocking_findings(result, read=read_json):
+    """Preserve raw OSV findings and record the evidence for non-applicability."""
+    blocking = []
+    result["outOfRange"] = []
+    for finding in result["findings"]:
+        # Retry handling moved to separate exporters. Their own findings always block.
+        if (finding["advisory"], finding["module"], finding["version"]) == (RETRY_ID, TRACE_MODULE, "v1.48.0"):
+            sources = [f"https://api.osv.dev/v1/vulns/{RETRY_ID}", REVIEWED_URL]
+            if all(confirms_historical_range(read(urllib.request.Request(url))) for url in sources):
+                result["outOfRange"].append({**finding, "affectedRange": "< 1.3.0", "sources": sources})
+                continue
+        blocking.append(finding)
+    return blocking
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)
@@ -99,10 +138,13 @@ def main():
     try:
         linked = inventory(json.loads(args.report.read_text(encoding="utf-8")), args.required)
         result = check(linked)
+        blocking = blocking_findings(result)
         args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         print(f"OSV: {result['moduleVersions']} Go module versions; {len(result['findings'])} advisory records.")
-        if result["findings"]:
-            for finding in result["findings"]:
+        for finding in result["outOfRange"]:
+            print(f"{finding['module']} {finding['version']}: {finding['advisory']} outside {finding['affectedRange']}")
+        if blocking:
+            for finding in blocking:
                 print(f"{finding['module']} {finding['version']}: {finding['advisory']}")
             parser.exit(1, "Known Go advisories detected by OSV.\n")
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
