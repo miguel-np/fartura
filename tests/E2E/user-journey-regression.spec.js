@@ -58,6 +58,35 @@ test('explore without typing opens a public recipe and returns to discovery', as
   }
 });
 
+test('mobile autocomplete leaves every suggestion reachable and preserves the query', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/es/buscar');
+  await page.locator('.recipe-card__title a').first().click();
+  const input = page.locator('#nav-search-q');
+  const navigation = page.locator('.mobile-nav');
+  await expect(navigation).toBeVisible();
+  const slug = new URL(page.url()).pathname.split('/').pop();
+  const titles = ['Tarta', 'Lasaña', 'Flan', 'Helado', 'Ensalada', 'Filloas'];
+  await page.route('**/buscar/autocomplete*', (route) => route.fulfill({
+    json: { results: titles.map(title => ({ title, slug })) },
+  }));
+  await input.fill('La');
+  const options = page.locator('#nav-search-suggestions [role="option"]');
+  await expect(options.first()).toHaveText('Lasaña');
+  await expect(navigation).toBeHidden();
+  await input.press('Escape');
+  await input.blur();
+  await expect(navigation).toBeVisible();
+
+  await page.setViewportSize({ width: 375, height: 440 });
+  await input.fill('la');
+  await expect(options).toHaveCount(6);
+  await expect(navigation).toBeHidden();
+  await options.last().click();
+  await page.getByRole('link', { name: 'Volver a resultados' }).click();
+  await expect(page.locator('#search-q')).toHaveValue('la');
+});
+
 test('invalid sign-in explains the error without revealing account existence', async ({ page }, testInfo) => {
   await page.setExtraHTTPHeaders({ 'X-Forwarded-For': `198.51.100.${30 + testInfo.retry}` });
   await page.goto('/es/acceder');

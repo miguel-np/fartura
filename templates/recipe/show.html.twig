@@ -31,12 +31,18 @@
 
 {% block body %}
 {% set context_url = app.request.query.get('from') %}
-{% set back_url = path('home') %}
+{% set back_url = path('search_recipes') %}
 {% set back_label = 'recipe.back_to_discovery'|trans %}
 {% if context_url == '/es' or context_url starts with '/es/' or context_url == '/gl' or context_url starts with '/gl/' %}
   {% set back_url = context_url %}
-  {% if context_url starts with '/es/buscar?' or context_url starts with '/gl/procurar?' %}
+  {% if context_url == path('search_recipes') %}
+    {% set back_label = 'recipe.back_to_discovery'|trans %}
+  {% elseif context_url == path('home') %}
+    {% set back_label = 'nav.breadcrumb_home'|trans %}
+  {% elseif context_url starts with '/es/buscar?' or context_url starts with '/gl/procurar?' %}
     {% set back_label = 'recipe.back_to_results'|trans %}
+  {% else %}
+    {% set back_label = 'recipe.back_to_origin'|trans %}
   {% endif %}
 {% endif %}
 
@@ -62,6 +68,7 @@
       </figure>
     {% endif %}
     <div class="recipe-header__content">
+      <a class="recipe-return button-ghost" href="{{ back_url }}"><span aria-hidden="true">←</span> {{ back_label }}</a>
       <p class="recipe-print-source">Fartura · {{ canonical }}</p>
       <div class="recipe-header__eyebrow">{{ 'recipe.recipe'|trans }} · {{ ('locale.' ~ recipe_locale)|trans }}</div>
       <h1 itemprop="name">{{ recipe.title }}</h1>
@@ -87,12 +94,18 @@
         <div class="recipe-actions__primary">
           {{ render(path('community_favorite_button', {recipeId: recipe_id, return: app.request.requestUri})) }}
           <button type="button" class="button button-secondary" data-share-recipe data-share-url="{{ canonical }}" data-share-title="{{ recipe.title|e('html_attr') }}" data-share-copied-label="{{ 'recipe.share_copied'|trans }}" data-share-shared-label="{{ 'recipe.share_shared'|trans }}" data-share-error-label="{{ 'recipe.share_error'|trans }}"
-            data-analytics-recipe-id="{{ recipe_id }}" data-analytics-locale="{{ app.request.locale }}">{{ 'recipe.share'|trans }}</button>
+            data-analytics-recipe-id="{{ recipe_id }}" data-analytics-locale="{{ app.request.locale }}">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M5 11v9h14v-9"/></svg>
+            {{ 'recipe.share'|trans }}
+          </button>
           <p class="recipe-action-status visually-hidden" data-share-status role="status" aria-live="polite" hidden></p>
-          <button type="button" class="button" data-cooking-mode-open>{{ 'recipe.start_cooking'|trans }}</button>
+          <button type="button" class="button" data-cooking-mode-open>
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17v-4a5 5 0 1 1 2-10 5 5 0 0 1 8 0 5 5 0 1 1 2 10v8H6v-4h12"/></svg>
+            {{ 'recipe.start_cooking'|trans }}
+          </button>
         </div>
-        <div class="recipe-actions__secondary">
-          {% if app.user %}
+        {% if app.user %}
+          <div class="recipe-actions__secondary">
             <details><summary>{{ 'report.submit'|trans({}, 'moderation') }}</summary>
             <form class="inline-form" method="post" action="{{ path('community_report', {targetType: 'recipe', targetId: recipe_id}) }}">
               <input type="hidden" name="_token" value="{{ csrf_token('report_recipe_' ~ recipe_id) }}">
@@ -110,9 +123,8 @@
               </select>
               <button type="submit" class="button button-ghost">{{ 'report.submit'|trans({}, 'moderation') }}</button>
             </form></details>
-          {% endif %}
-          <a class="button button-ghost" href="{{ back_url|default(path('home')) }}">{{ back_label|default('recipe.back_to_discovery'|trans) }}</a>
-        </div>
+          </div>
+        {% endif %}
       </div>
     </div>
   </header>

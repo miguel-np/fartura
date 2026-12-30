@@ -33,6 +33,11 @@
     link.className = 'search-suggestion';
     link.id = 'search-option-' + input.id + '-' + index;
     link.href = template.replace('__SLUG__', encodeURIComponent(result.slug));
+    const resultsUrl = new URL(input.form.action);
+    resultsUrl.searchParams.set('q', input.value.trim());
+    const recipeUrl = new URL(link.href);
+    recipeUrl.searchParams.set('from', resultsUrl.pathname + resultsUrl.search);
+    link.href = recipeUrl.href;
     link.setAttribute('role', 'option');
     link.setAttribute('aria-selected', 'false');
     link.dataset.searchOptionIndex = String(index);
@@ -41,7 +46,15 @@
     link.dataset.analyticsSurface = 'search';
     link.dataset.analyticsLocale = input.closest('form')?.dataset.analyticsLocale || document.documentElement.lang || 'es';
     link.dataset.analyticsRank = String(index + 1);
-    link.textContent = result.title;
+    const query = input.value.trim();
+    const start = result.title.toLowerCase().indexOf(query.toLowerCase());
+    if (start < 0) {
+      link.textContent = result.title;
+    } else {
+      const match = document.createElement('mark');
+      match.textContent = result.title.slice(start, start + query.length);
+      link.append(result.title.slice(0, start), match, result.title.slice(start + query.length));
+    }
     return link;
   };
 
@@ -81,6 +94,9 @@
         return;
       }
 
+      const query = input.value.trim().toLowerCase();
+      const startsWithQuery = (result) => typeof result?.title === 'string' && result.title.toLowerCase().startsWith(query);
+      visible.sort((a, b) => Number(startsWithQuery(b)) - Number(startsWithQuery(a)));
       visible.forEach((result, index) => {
         const link = createSuggestion(result, index, input, template);
         if (link) listbox.appendChild(link);
@@ -171,6 +187,9 @@
     });
 
     form.addEventListener('submit', dismiss);
+    form.addEventListener('focusout', (event) => {
+      if (event.relatedTarget && !form.contains(event.relatedTarget)) dismiss();
+    });
     document.addEventListener('click', (event) => {
       if (!form.contains(event.target)) dismiss();
     });

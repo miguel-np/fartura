@@ -218,6 +218,52 @@ pre {
 }
 
 @media (max-width: 640px) {
+  html {
+    scroll-padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  }
+
+  body:has(.js-recipe-search input[type="search"]:focus, .js-recipe-search [aria-expanded="true"]) .mobile-nav {
+    display: none;
+  }
+
+  .nav-search {
+    flex-wrap: wrap;
+    border-radius: 1.65rem;
+  }
+
+  .nav-search .search-suggestions,
+  .search-panel .search-suggestions {
+    position: static;
+    flex: 0 0 100%;
+    max-height: 34dvh;
+  }
+
+  .recipe-breadcrumbs {
+    display: none;
+  }
+
+  .recipe-header .recipe-actions > * {
+    flex: none;
+    width: 100%;
+  }
+
+  .recipe-header .recipe-meta--facts {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  }
+
+  .recipe-meta--facts li {
+    padding: .55rem .65rem;
+    min-height: 3.75rem;
+  }
+
+  .recipe-overview__links a {
+    flex: 1 1 auto;
+    min-height: 44px;
+    gap: .4rem;
+    padding: .6rem .75rem;
+    font-size: .9rem;
+  }
+
   /* Keep each destination readable and touchable; only the bar may scroll at very narrow widths. */
   .mobile-nav {
     grid-template-columns: repeat(5, minmax(min-content, 1fr));
@@ -272,8 +318,7 @@ pre {
     grid-column: 1 / -1;
   }
 
-  .form-actions > *,
-  .recipe-actions > * {
+  .form-actions > * {
     flex: 1 1 12rem;
   }
 
@@ -310,6 +355,7 @@ pre {
 }
 
 @media (min-width: 13.0625rem) and (max-width: 300px) and (min-height: 30.0625rem) {
+  html { scroll-padding-bottom: calc(9rem + env(safe-area-inset-bottom)); }
   body {
     padding-bottom: calc(8.5rem + env(safe-area-inset-bottom));
   }
