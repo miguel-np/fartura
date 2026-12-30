@@ -17,19 +17,21 @@ final class FarturaUserChecker implements UserCheckerInterface
 
     public function checkPreAuth(UserInterface $user): void
     {
-        if ($user instanceof UserRecord && !$user->isActive()) {
-            throw new CustomUserMessageAccountStatusException('Account is disabled.');
-        }
-
-        if ($user instanceof UserRecord && !$user->isEmailVerified()) {
-            throw new CustomUserMessageAccountStatusException('Email is not verified.');
-        }
+        // Do not reveal account status before the authenticator verifies credentials.
     }
 
     public function checkPostAuth(UserInterface $user): void
     {
         if (!$user instanceof UserRecord) {
             return;
+        }
+
+        if (!$user->isActive()) {
+            throw new CustomUserMessageAccountStatusException('Account is disabled.');
+        }
+
+        if (!$user->isEmailVerified()) {
+            throw new CustomUserMessageAccountStatusException('Email is not verified.');
         }
 
         $request = $this->requestStack->getCurrentRequest();
