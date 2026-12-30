@@ -194,7 +194,7 @@
         </div>
       </form>
     {% else %}
-      <p><a class="button button-secondary" href="{{ path('app_login') }}">{{ 'community.login_to_review'|trans }}</a></p>
+      <p><a class="button button-secondary" href="{{ path('app_login', {return: return ~ '#community-reviews'}) }}">{{ 'community.login_to_review'|trans }}</a></p>
     {% endif %}
   </div>
 </section>

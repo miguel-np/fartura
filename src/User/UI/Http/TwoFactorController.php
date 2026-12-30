@@ -163,6 +163,11 @@ final class TwoFactorController extends AbstractController
                 'recovery_code' => $usedRecoveryCode,
             ]);
 
+            $target = $request->getSession()->remove('_fartura_2fa_return');
+            if (!$adminRoute && is_string($target)) {
+                return new RedirectResponse($target);
+            }
+
             return $adminRoute ? new RedirectResponse('/admin') : $this->redirectToRoute('home');
         }
 

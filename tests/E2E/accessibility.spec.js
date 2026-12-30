@@ -97,9 +97,13 @@ test.describe('critical SSR accessibility and responsive checks', () => {
 
     await page.goto('/es', { waitUntil: 'networkidle' });
     await expect(page.locator('nav.site-nav').getByRole('link', { name: 'Recetas', exact: true })).toHaveAttribute('aria-current', 'page');
-    await expect(page.locator('nav.site-nav').getByRole('link', { name: 'Colecciones', exact: true })).toHaveAttribute('href', /acceder|login/);
+    const collections = page.locator('nav.site-nav').getByRole('link', { name: 'Colecciones', exact: true });
+    await expect(collections).toHaveAttribute('href', '/es/colecciones');
     await expect(page.locator('main').getByRole('search')).toBeVisible();
     await expect(page.locator('nav.site-nav').getByRole('link', { name: 'Acceder', exact: true })).toBeVisible();
+    await collections.click();
+    await expect(page).toHaveURL(/\/es\/acceder$/);
+    await expect(page.locator('main form.auth-form')).toBeVisible();
 
     await context.close();
   });
