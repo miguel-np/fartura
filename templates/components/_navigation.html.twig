@@ -7,7 +7,7 @@
 {% set profile_active = current_route in ['profile_edit', 'profile_reviews'] %}
 {% set home_active = current_route == 'home' %}
 {% set explore_active = current_route in ['search_recipes', 'recipe_public'] %}
-{% set locale_equivalent_routes = ['home', 'search_recipes', 'community_favorites', 'community_collections', 'community_collection_show', 'community_reviews', 'profile_edit', 'profile_reviews'] %}
+{% set locale_equivalent_routes = ['home', 'search_recipes', 'community_favorites', 'community_collections', 'community_collection_show', 'community_reviews', 'profile_edit', 'profile_reviews', 'app_login', 'app_register', 'app_password_reset_request', 'app_email_verification_request', 'account_security', 'account_privacy', 'account_2fa_setup', 'account_2fa_verify'] %}
 {% set locale_change_route = current_route in locale_equivalent_routes ? current_route : 'home' %}
 {% set locale_change_params = locale_change_route == current_route ? app.request.attributes.get('_route_params')|default({}) : {} %}
 {% if locale_change_route == 'search_recipes' and app.request.query.get('q') is not empty %}
@@ -49,6 +49,8 @@
           {% endif %}
         </div>
 
+        {# Token URLs are deliberately excluded rather than copying the secret into locale links. #}
+        {% if current_route not in ['app_password_reset', 'app_email_verify'] %}
         <details class="nav-language">
           <summary class="nav-language__trigger" aria-label="{{ 'nav.language'|trans }}: {{ app.request.locale == 'gl' ? 'Galego' : 'Español' }}">
             <span lang="{{ app.request.locale }}">{{ app.request.locale == 'gl' ? 'Galego' : 'Español' }}</span>
@@ -58,6 +60,7 @@
             <a lang="gl" hreflang="gl" href="{{ path(locale_change_route, locale_change_params|merge({_locale: 'gl'})) }}"{% if app.request.locale == 'gl' %} aria-current="true"{% endif %}>Galego</a>
           </div>
         </details>
+        {% endif %}
       </div>
     </div>
 

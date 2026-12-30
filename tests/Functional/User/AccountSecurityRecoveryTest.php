@@ -67,6 +67,55 @@ final class AccountSecurityRecoveryTest extends FunctionalWebTestCase
         self::assertResponseStatusCodeSame(410);
     }
 
+    public function testGalicianVerificationAndRecoveryLinksKeepTheirLocaleAndRemainSingleUse(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $mailer = static::getContainer()->get(Mailer::class);
+        self::assertInstanceOf(InMemoryMailer::class, $mailer);
+        $mailer->reset();
+        $email = 'locale-gl-' . bin2hex(random_bytes(5)) . '@example.test';
+        $form = $client->request('GET', '/gl/rexistro')->selectButton('Crear conta')->form(['email' => $email, 'password' => 'previous-password-123']);
+        $client->submit($form);
+        self::assertResponseIsSuccessful();
+        preg_match('~(/gl/verificar-correo/[a-f0-9]{64})~', $mailer->lastMessage()['body'], $verify);
+        self::assertArrayHasKey(1, $verify);
+        $verifyPath = $verify[1];
+        $client->request('GET', $verifyPath);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('html[lang="gl"]');
+        self::assertSelectorTextSame('h1', 'Correo verificado');
+        self::assertSelectorNotExists('.nav-language__options');
+        self::assertSame('no-referrer', $client->getResponse()->headers->get('Referrer-Policy'));
+        self::assertStringContainsString('no-store', (string) $client->getResponse()->headers->get('Cache-Control'));
+        self::assertSelectorExists('a[href="/gl/entrar"]');
+        $client->request('GET', $verifyPath);
+        self::assertResponseStatusCodeSame(410);
+        self::assertSelectorExists('html[lang="gl"]');
+        self::assertSelectorExists('a[href="/gl/verificar-correo"]');
+
+        $form = $client->request('GET', '/gl/recuperar-contrasinal')->selectButton('Enviar ligazón')->form(['email' => $email]);
+        $client->submit($form);
+        self::assertResponseIsSuccessful();
+        preg_match('~(/gl/recuperar-contrasinal/[a-f0-9]{64})~', $mailer->lastMessage()['body'], $reset);
+        self::assertArrayHasKey(1, $reset);
+        $resetPath = $reset[1];
+        $crawler = $client->request('GET', $resetPath);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('html[lang="gl"]');
+        self::assertSelectorNotExists('.nav-language__options');
+        self::assertSame('no-referrer', $client->getResponse()->headers->get('Referrer-Policy'));
+        self::assertStringContainsString('no-store', (string) $client->getResponse()->headers->get('Cache-Control'));
+        $form = $crawler->selectButton('Cambiar o contrasinal')->form(['password' => 'new-password-123', 'password_confirmation' => 'new-password-123']);
+        $client->submit($form);
+        self::assertResponseRedirects('/gl/entrar', 303);
+        $client->followRedirect();
+        self::assertSelectorTextContains('.flash-success', 'O teu contrasinal actualizouse.');
+        $client->request('GET', $resetPath);
+        self::assertResponseStatusCodeSame(410);
+        self::assertSelectorExists('a[href="/gl/recuperar-contrasinal"]');
+    }
+
     public function testMailDeliveryFailuresDoNotChangePublicAccountResponses(): void
     {
         $client = static::createClient();

@@ -26,6 +26,10 @@ Portada y resultados tienen un único buscador en el contenido principal. Las de
 
 Las pruebas E2E validan esta navegación con una vista explícita de 375 px de ancho, además de los recorridos de escritorio.
 
+## Acceso, registro y recuperación de cuenta en ES/GL
+
+Los enlaces de acceso, registro y peticiones públicas de recuperación/verificación conservan el idioma y llevan al formulario equivalente. Las URLs tradicionales en castellano `/recuperar-contrasena` y `/verificar-email` se mantienen compatibles; sus variantes gallegas son `/gl/recuperar-contrasinal` y `/gl/verificar-correo`. Los enlaces de un solo uso conservan el idioma en que se solicitaron. El selector de idioma no se renderiza en URLs con credenciales temporales para no copiarlas a un destino alternativo; la recuperación de un enlace caducado requiere una nueva solicitud. Las respuestas de token siguen sin caché ni referencia.
+
 ## Reglas para futuras vistas
 
 Una nueva entrada principal debe representar una acción frecuente y tener un destino funcional. Las herramientas administrativas o de mantenimiento deben permanecer secundarias.

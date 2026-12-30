@@ -22,11 +22,12 @@ final class SecurityHeadersSubscriber implements EventSubscriberInterface
         $response = $event->getResponse();
         $request = $event->getRequest();
         $sensitiveTwoFactorSetup = in_array($request->attributes->get('_route'), ['account_2fa_setup', 'app_admin_2fa_setup'], true);
+        $tokenBearing = in_array($request->attributes->get('_route'), ['app_password_reset', 'app_email_verify'], true);
 
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set(
             'Referrer-Policy',
-            $sensitiveTwoFactorSetup || in_array($request->attributes->get('_route'), ['app_password_reset', 'app_email_verify'], true)
+            $sensitiveTwoFactorSetup || $tokenBearing
                 ? 'no-referrer'
                 : 'strict-origin-when-cross-origin',
         );
@@ -39,8 +40,8 @@ final class SecurityHeadersSubscriber implements EventSubscriberInterface
         }
         $response->headers->set('Content-Security-Policy', $policy);
 
-        // Setup GET and POST (including one-time recovery codes) contain authentication secrets.
-        if ($sensitiveTwoFactorSetup) {
+        // Token routes and setup GET/POST (including recovery codes) contain authentication secrets.
+        if ($sensitiveTwoFactorSetup || $tokenBearing) {
             $response->headers->set('Cache-Control', 'private, no-store');
         }
 

@@ -30,7 +30,7 @@ final class EmailVerificationController extends AbstractController
         private readonly TranslatorInterface $translator,
     ) {}
 
-    #[Route('/verificar-email/{token}', name: 'app_email_verify', requirements: ['token' => '[a-f0-9]{64}'], methods: ['GET'])]
+    #[Route(path: ['es' => '/verificar-email/{token}', 'gl' => '/gl/verificar-correo/{token}'], name: 'app_email_verify', requirements: ['token' => '[a-f0-9]{64}'], methods: ['GET'])]
     public function verify(string $token): Response
     {
         $user = $this->tokenService->consume(
@@ -52,7 +52,7 @@ final class EmailVerificationController extends AbstractController
         return $this->render('security/email_verified.html.twig', ['email' => $user->email()]);
     }
 
-    #[Route('/verificar-email', name: 'app_email_verification_request', methods: ['GET', 'POST'])]
+    #[Route(path: ['es' => '/verificar-email', 'gl' => '/gl/verificar-correo'], name: 'app_email_verification_request', methods: ['GET', 'POST'])]
     public function request(Request $request): Response
     {
         $email = trim((string) $request->request->get('email'));
