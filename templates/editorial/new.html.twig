@@ -45,12 +45,13 @@
     <div class="backoffice__form-card">
       <section class="backoffice__form-section">
         <h2>{{ 'editorial.basic_information'|trans }}</h2>
-        <p><label for="recipe-title">{{ 'editorial.title'|trans }}<input id="recipe-title" name="title" value="{{ old.title ?? '' }}" maxlength="180" required autofocus></label><span class="hint">{{ 'editorial.slug_auto_help'|trans }}</span></p>
+        <p><label for="recipe-title">{{ 'editorial.title'|trans }}<input id="recipe-title" name="title" value="{{ old.title ?? '' }}" maxlength="180" required{% if quantity_errors|default([]) is empty %} autofocus{% endif %}></label><span class="hint">{{ 'editorial.slug_auto_help'|trans }}</span></p>
       </section>
 
       <fieldset class="backoffice__form-section">
         <legend>{{ 'recipe.ingredients'|trans }}</legend>
         <p class="hint">{{ 'editorial.ingredients_help'|trans }}</p>
+        <p id="ingredient-quantity-help" class="hint">{{ 'editorial.quantity_help'|trans }}</p>
         <div data-dynamic-list="ingredients">
           {% set old_ingredients = old.ingredients ?? [] %}
           {% set ingredient_count = old_ingredients is empty ? 1 : old_ingredients|length %}
@@ -58,7 +59,11 @@
             {% set ingredient = old_ingredients[i] ?? {} %}
             <div class="dynamic-row ingredient-row" data-dynamic-row>
               <p><label>{{ 'editorial.ingredient'|trans }}<input name="ingredients[{{ i }}][reference]" value="{{ ingredient.reference ?? '' }}"></label></p>
-              <p><label>{{ 'editorial.quantity'|trans }}<input name="ingredients[{{ i }}][quantity]" value="{{ ingredient.quantity ?? '' }}" inputmode="decimal"></label></p>
+              <p>
+                {% set quantity_invalid = i in quantity_errors|default([]) %}
+                <label>{{ 'editorial.quantity'|trans }}<input name="ingredients[{{ i }}][quantity]" value="{{ ingredient.quantity ?? '' }}" inputmode="decimal" aria-describedby="ingredient-quantity-help{% if quantity_invalid %} ingredient-quantity-error-{{ i }}{% endif %}"{% if quantity_invalid %} aria-invalid="true" data-dynamic-error-id="ingredient-quantity-error-{{ i }}"{% if i == quantity_errors|first %} autofocus{% endif %}{% endif %}></label>
+                {% if quantity_invalid %}<span id="ingredient-quantity-error-{{ i }}" class="field-error" data-dynamic-row-error>{{ 'editorial.quantity_invalid'|trans }}</span>{% endif %}
+              </p>
               <p><label>{{ 'editorial.unit'|trans }}<input name="ingredients[{{ i }}][unit]" value="{{ ingredient.unit ?? '' }}" placeholder="{{ 'editorial.unit_placeholder'|trans }}"></label></p>
               <p><label>{{ 'recipe.preparation'|trans }}<input name="ingredients[{{ i }}][preparation]" value="{{ ingredient.preparation ?? '' }}" placeholder="{{ 'editorial.preparation_placeholder'|trans }}"></label></p>
               <div class="dynamic-row__tools">

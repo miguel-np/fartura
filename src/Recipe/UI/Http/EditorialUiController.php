@@ -104,7 +104,11 @@ final class EditorialUiController extends AbstractController
         $normalized = $this->draftForm->normalize($request->request->all());
         $payload = $normalized['payload'];
         if (!$normalized['valid']) {
-            return $this->render('editorial/new.html.twig', ['errors' => ['editorial.invalid_recipe'], 'old' => $payload], new Response('', 422));
+            return $this->render('editorial/new.html.twig', [
+                'errors' => ['editorial.invalid_recipe'],
+                'quantity_errors' => $normalized['quantityErrors'],
+                'old' => $payload,
+            ], new Response('', 422));
         }
         $publishImmediately = 'publish' === (string) $request->request->get('intent');
 
@@ -193,6 +197,7 @@ final class EditorialUiController extends AbstractController
         if (!$normalized['valid']) {
             return $this->render('editorial/new.html.twig', [
                 'errors' => ['editorial.invalid_recipe'],
+                'quantity_errors' => $normalized['quantityErrors'],
                 'old' => $payload,
                 'edit_mode' => true,
                 'form_action' => $this->generateUrl('editorial_recipe_edit', ['id' => $id]),

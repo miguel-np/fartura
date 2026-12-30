@@ -20,10 +20,8 @@ final readonly class RecipeIngredient
             throw new InvalidArgumentException('Ingredient reference cannot be empty.');
         }
 
-        if (null !== $quantity) {
-            if (!preg_match('/^(?:0|[1-9]\d{0,8})(?:\.\d{1,3})?$/', $quantity) || (float) $quantity < 0) {
-                throw new InvalidArgumentException('Ingredient quantity must be a non-negative decimal with up to 3 decimals.');
-            }
+        if (null !== $quantity && !self::isValidQuantity($quantity)) {
+            throw new InvalidArgumentException('Ingredient quantity must be a non-negative decimal with up to 3 decimals.');
         }
 
         if ('' === trim($unit)) {
@@ -33,6 +31,11 @@ final readonly class RecipeIngredient
         if ($position < 1) {
             throw new InvalidArgumentException('Ingredient position must be positive.');
         }
+    }
+
+    public static function isValidQuantity(string $quantity): bool
+    {
+        return 1 === preg_match('/^(?:0|[1-9]\d{0,8})(?:\.\d{1,3})?$/', $quantity) && (float) $quantity >= 0;
     }
 
     public function ingredientReference(): string

@@ -175,6 +175,8 @@ editorial:
   save_and_publish: Guardar cambios y publicar
   optional_details: Más detalles (opcional)
   ingredients_help: Añade un ingrediente por fila. La cantidad, unidad y preparación son opcionales.
+  quantity_help: "Usa coma o punto para decimales (ej.: 1,5 o 1.5), sin separadores de miles."
+  quantity_invalid: "Introduce un número no negativo de hasta 9 cifras enteras y 3 decimales."
   steps_help: Describe cada paso en orden. Puedes completar otros datos más adelante.
   remove_ingredient: Eliminar ingrediente
   remove_step: Eliminar paso

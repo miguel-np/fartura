@@ -26,6 +26,7 @@ export default class extends Controller {
             }
         });
 
+        this.clearRowErrors(clone);
         list.appendChild(clone);
         this.reindexRows(list);
 
@@ -52,6 +53,7 @@ export default class extends Controller {
                     field.value = '';
                 }
             });
+            this.clearRowErrors(row);
             const firstField = row.querySelector('input:not([type="checkbox"]), textarea, select');
             if (firstField) {
                 firstField.focus();
@@ -63,6 +65,22 @@ export default class extends Controller {
         row.remove();
         next?.querySelector('input, textarea, select')?.focus();
         this.reindexRows(list);
+    }
+
+    clearRowErrors(row) {
+        row.querySelectorAll('[data-dynamic-row-error]').forEach((error) => error.remove());
+        row.querySelectorAll('[data-dynamic-error-id]').forEach((field) => {
+            const errorId = field.dataset.dynamicErrorId;
+            const description = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== errorId).join(' ');
+            if (description) {
+                field.setAttribute('aria-describedby', description);
+            } else {
+                field.removeAttribute('aria-describedby');
+            }
+            field.removeAttribute('aria-invalid');
+            field.removeAttribute('autofocus');
+            delete field.dataset.dynamicErrorId;
+        });
     }
 
     reindexRows(list) {
