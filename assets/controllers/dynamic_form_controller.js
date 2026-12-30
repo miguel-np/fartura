@@ -59,7 +59,9 @@ export default class extends Controller {
             return;
         }
 
+        const next = row.nextElementSibling || row.previousElementSibling;
         row.remove();
+        next?.querySelector('input, textarea, select')?.focus();
         this.reindexRows(list);
     }
 

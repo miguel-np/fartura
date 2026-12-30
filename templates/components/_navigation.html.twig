@@ -59,8 +59,9 @@
       </div>
     </div>
 
+    {% if current_route not in ['home', 'search_recipes'] %}
     <div class="nav-search-wrap">
-      <form class="nav-search js-recipe-search" action="{{ path('search_recipes') }}" method="get" role="search" data-recipe-url-template="{{ path('recipe_public', {slug: '__SLUG__'}) }}" data-autocomplete-url="{{ path('search_autocomplete') }}" data-empty-label="{{ 'search.autocomplete_empty'|trans }}" data-error-label="{{ 'search.autocomplete_error'|trans }}" data-loading-label="{{ 'search.autocomplete_loading'|trans }}">
+      <form class="nav-search js-recipe-search" action="{{ path('search_recipes') }}" method="get" role="search" aria-label="{{ 'search.heading'|trans }}" data-recipe-url-template="{{ path('recipe_public', {slug: '__SLUG__'}) }}" data-autocomplete-url="{{ path('search_autocomplete') }}" data-empty-label="{{ 'search.autocomplete_empty'|trans }}" data-error-label="{{ 'search.autocomplete_error'|trans }}" data-loading-label="{{ 'search.autocomplete_loading'|trans }}">
         <label class="visually-hidden" for="nav-search-q">{{ 'search.label'|trans }}</label>
         <input id="nav-search-q" type="search" name="q" value="{{ app.request.query.get('q', '') }}" placeholder="{{ 'search.placeholder_short'|trans }}" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="nav-search-suggestions" aria-expanded="false">
         <button type="submit">{{ 'search.submit'|trans }}</button>
@@ -69,6 +70,7 @@
       </form>
     </div>
 
+    {% endif %}
     <ul class="nav-links nav-primary-links" aria-label="{{ 'nav.catalog'|trans }}">
       <li>
         <a class="nav-link{% if recipes_active %} is-active{% endif %}" href="{{ path('home') }}"{% if recipes_active %} aria-current="page"{% endif %}>

@@ -39,6 +39,12 @@
     let controller = null;
     let debounceTimer = null;
 
+    const dismiss = () => {
+      window.clearTimeout(debounceTimer);
+      controller?.abort();
+      closeSuggestions(input, listbox, status);
+    };
+
     const renderResults = (results) => {
       listbox.replaceChildren();
       activeIndex = -1;
@@ -48,7 +54,7 @@
       if (visible.length === 0) {
         setStatus(status, form.dataset.emptyLabel || 'Sin resultados', true);
         listbox.hidden = true;
-        setExpanded(input, true);
+        setExpanded(input, false);
         setBusy(input, listbox, false);
         return;
       }
@@ -81,9 +87,8 @@
     const load = async () => {
       const query = input.value.trim();
 
-      if (controller) controller.abort();
       if (query.length < MIN_QUERY_LENGTH) {
-        closeSuggestions(input, listbox, status);
+        dismiss();
         return;
       }
 
@@ -91,7 +96,7 @@
       setBusy(input, listbox, true);
       setStatus(status, form.dataset.loadingLabel || 'Cargando…', true);
       listbox.hidden = true;
-      setExpanded(input, true);
+      setExpanded(input, false);
 
       const url = new URL(autocompleteUrl, window.location.href);
       url.searchParams.set('q', query);
@@ -107,11 +112,8 @@
       } catch (error) {
         if (error && error.name === 'AbortError') return;
 
-        listbox.replaceChildren();
-        listbox.hidden = true;
+        closeSuggestions(input, listbox, status);
         setStatus(status, form.dataset.errorLabel || 'No se pudieron cargar las sugerencias.', true);
-        setExpanded(input, true);
-        setBusy(input, listbox, false);
       }
     };
 
@@ -136,7 +138,7 @@
     };
 
     input.addEventListener('input', () => {
-      window.clearTimeout(debounceTimer);
+      dismiss();
       debounceTimer = window.setTimeout(load, 180);
     });
 
@@ -152,13 +154,14 @@
         event.preventDefault();
         options[activeIndex].click();
       } else if (event.key === 'Escape') {
-        closeSuggestions(input, listbox, status);
+        event.preventDefault();
+        dismiss();
       }
     });
 
-    form.addEventListener('submit', () => closeSuggestions(input, listbox, status));
+    form.addEventListener('submit', dismiss);
     document.addEventListener('click', (event) => {
-      if (!form.contains(event.target)) closeSuggestions(input, listbox, status);
+      if (!form.contains(event.target)) dismiss();
     });
   };
 

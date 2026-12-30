@@ -134,11 +134,29 @@ test.describe.serial('critical browser flows', () => {
     await page.locator('input[name="ingredients[0][quantity]"]').fill('500');
     await page.locator('input[name="ingredients[0][unit]"]').fill('g');
     await page.locator('textarea[name="steps[0][instruction]"]').fill('Mezclar los ingredientes.');
+    for (const list of ['ingredients', 'steps']) {
+      const add = page.locator('[data-dynamic-add="' + list + '"]');
+      const rows = page.locator('[data-dynamic-list="' + list + '"] [data-dynamic-row]');
+      await add.click();
+      await add.click();
+      await expect(rows).toHaveCount(3);
+      await rows.nth(1).locator('[data-dynamic-remove]').press('Enter');
+      await expect(rows).toHaveCount(2);
+      await expect(rows.last().locator('input:not([type="hidden"]),textarea').first()).toBeFocused();
+    }
+    await page.locator('input[name="ingredients[1][reference]"]').fill('agua');
+    await page.locator('textarea[name="steps[1][instruction]"]').fill('Amasar.');
     await submitDraftWithFeedback(page);
     await page.waitForURL('**/editor/recetas');
 
     const row = page.getByRole('row').filter({ hasText: recipeTitle });
     await expect(row).toBeVisible();
+    const withdraw = row.locator('.withdraw summary');
+    await withdraw.click();
+    await expect(row.locator('.withdraw form')).toContainText(recipeTitle);
+    await page.keyboard.press('Escape');
+    await expect(withdraw).toBeFocused();
+    await expect(row.locator('.withdraw form')).toBeHidden();
     editorEditPath = await row.getByRole('link', { name: 'Editar' }).getAttribute('href');
     expect(editorEditPath).toMatch(/^\/es\/editor\/recetas\/[^/]+\/editar$/);
     await row.getByRole('link', { name: 'Editar' }).click();
@@ -146,6 +164,8 @@ test.describe.serial('critical browser flows', () => {
     await expect(page.locator('input[name="ingredients[0][reference]"]')).toHaveValue('harina');
     await expect(page.locator('textarea[name="steps[0][instruction]"]')).toHaveValue('Mezclar los ingredientes.');
 
+    await expect(page.locator('input[name="ingredients[1][reference]"]')).toHaveValue('agua');
+    await expect(page.locator('textarea[name="steps[1][instruction]"]')).toHaveValue('Amasar.');
     recipeTitle = `${recipeTitle} Editada`;
     await page.getByRole('textbox', { name: 'Título', exact: true }).fill(recipeTitle);
     await page.getByRole('button', { name: 'Guardar nueva versión' }).click();
@@ -218,7 +238,17 @@ test.describe.serial('critical browser flows', () => {
     await cookingStep.focus();
     await cookingStep.press('Enter');
     await expect(cookingStep).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('[data-cooking-progress]')).toContainText('1 de 1');
+    await expect(page.locator('[data-cooking-progress]')).toContainText('1 de 2');
+    const next = page.locator('[data-cooking-next]');
+    await next.click();
+    await expect(cookingStep).toHaveAttribute('aria-pressed', 'false');
+    await page.locator('[data-cooking-prev]').click();
+    await expect(cookingStep).toHaveAttribute('aria-pressed', 'true');
+    await next.click();
+    await next.click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(cookingToggle).toBeFocused();
+    await cookingToggle.click();
     await page.getByRole('button', { name: 'Salir del modo cocina' }).click();
     await expect(page.locator('body')).not.toHaveClass(/cooking-mode/);
 

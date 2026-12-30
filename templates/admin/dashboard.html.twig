@@ -28,25 +28,5 @@
     </article>
   </div>
 
-  <div class="backoffice__cards">
-    <article class="backoffice__card">
-      <p class="backoffice__eyebrow">{{ 'admin.moderation'|trans }}</p>
-      <h2>{{ 'admin.review_queue'|trans }}</h2>
-      <p>{{ 'admin.moderation_help'|trans }}</p>
-      <a class="button" href="{{ path('admin_review_queue') }}">{{ 'admin.open_review_queue'|trans }}</a>
-    </article>
-    <article class="backoffice__card">
-      <p class="backoffice__eyebrow">{{ 'admin.report_queue'|trans({}, 'moderation') }}</p>
-      <h2>{{ 'admin.reports'|trans({}, 'moderation') }}</h2>
-      <p>{{ 'admin.reports_help'|trans({}, 'moderation') }}</p>
-      <a class="button" href="{{ path('admin_report_queue') }}">{{ 'admin.open_report_queue'|trans({}, 'moderation') }}</a>
-    </article>
-    <article class="backoffice__card">
-      <p class="backoffice__eyebrow">{{ 'admin.editorial_area'|trans }}</p>
-      <h2>{{ 'recipe.recipes'|trans }}</h2>
-      <p>{{ 'editorial.editorial_help'|trans }}</p>
-      <a class="button" href="{{ path('editorial_recipe_list') }}">{{ 'admin.open_editorial'|trans }}</a>
-    </article>
-  </div>
 </section>
 {% endblock %}

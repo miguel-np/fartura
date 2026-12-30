@@ -110,13 +110,20 @@
   };
   let activeStep = readStoredStep();
 
+  const completed = new Set();
+  const mark = page.querySelector('[data-cooking-step]');
+  const renderMark = () => {
+    const done = completed.has(activeStep);
+    mark.setAttribute('aria-pressed', String(done));
+    mark.textContent = done ? '✓ ' + page.dataset.cookingUnmarkLabel : page.dataset.cookingMarkLabel;
+  };
+
   const renderStep = () => {
     if (!steps.length || !currentStep) return;
     activeStep = Math.min(Math.max(activeStep, 1), steps.length);
     const source = steps[activeStep - 1];
-    currentStep.replaceChildren(source.cloneNode(true));
-    currentStep.setAttribute('aria-pressed', 'false');
-    currentStep.classList.remove('is-complete');
+    currentStep.replaceChildren(source.querySelector('div').cloneNode(true));
+    renderMark();
     steps.forEach((step, index) => {
       step.classList.toggle('is-current', index + 1 === activeStep);
       step.setAttribute('aria-current', index + 1 === activeStep ? 'step' : 'false');
@@ -133,41 +140,35 @@
       modalProgressLabel.textContent = template.replace('%current%', activeStep).replace('%total%', steps.length);
     }
     if (prevButton) prevButton.disabled = activeStep === 1;
-    if (nextButton) nextButton.textContent = activeStep === steps.length ? '✓' : nextButton.dataset.nextLabel || '';
+    if (nextButton) nextButton.textContent = activeStep === steps.length ? nextButton.dataset.finishLabel : nextButton.dataset.nextLabel || '';
     persistStep(activeStep);
   };
 
   const openCookingMode = () => {
     if (!cookingMode) return;
-    cookingMode.hidden = false;
+    const ingredients = page.querySelector('[data-recipe-servings]');
+    cookingMode.querySelector('[data-cooking-ingredients]').replaceChildren(
+      ...Array.from(ingredients.children, (item) => item.cloneNode(true)),
+    );
+    cookingMode.showModal();
     document.body.classList.add('is-cooking', 'cooking-mode');
     trackCookingEvent('cooking_mode_started');
     renderStep();
     cookingMode.querySelector('[data-cooking-mode-close]')?.focus();
   };
 
-  const closeCookingMode = () => {
-    if (!cookingMode) return;
-    cookingMode.hidden = true;
+  cookingMode?.addEventListener('close', () => {
     document.body.classList.remove('is-cooking', 'cooking-mode');
     page.querySelector('[data-cooking-mode-open]')?.focus();
-  };
-
+  });
   page.querySelector('[data-cooking-mode-open]')?.addEventListener('click', openCookingMode);
-  page.querySelector('[data-cooking-mode-close]')?.addEventListener('click', closeCookingMode);
-  const toggleCurrentStep = () => {
-    if (!currentStep) return;
-    const pressed = currentStep.getAttribute('aria-pressed') === 'true';
-    currentStep.setAttribute('aria-pressed', String(!pressed));
-    currentStep.classList.toggle('is-complete', !pressed);
-    if (!pressed) trackCookingEvent('cooking_step_completed', activeStep);
-  };
-  currentStep?.addEventListener('click', toggleCurrentStep);
-  currentStep?.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      toggleCurrentStep();
+  page.querySelector('[data-cooking-mode-close]')?.addEventListener('click', () => cookingMode.close());
+  mark?.addEventListener('click', () => {
+    if (!completed.delete(activeStep)) {
+      completed.add(activeStep);
+      trackCookingEvent('cooking_step_completed', activeStep);
     }
+    renderMark();
   });
 
   prevButton?.addEventListener('click', () => {
@@ -175,14 +176,19 @@
     renderStep();
   });
   nextButton?.addEventListener('click', () => {
-    if (activeStep < steps.length) {
+    if (activeStep === steps.length) {
+      if (!completed.has(activeStep)) trackCookingEvent('cooking_step_completed', activeStep);
+      completed.clear();
+      activeStep = 1;
+      renderStep();
+      cookingMode.close();
+    } else {
       activeStep += 1;
       renderStep();
     }
   });
   document.addEventListener('keydown', (event) => {
-    if (!cookingMode || cookingMode.hidden) return;
-    if (event.key === 'Escape') closeCookingMode();
+    if (!cookingMode?.open) return;
     if (event.key === 'ArrowLeft') {
       activeStep -= 1;
       renderStep();
@@ -204,11 +210,13 @@
     let servings = baseServings;
     const updateServings = () => {
       servingsOutput.textContent = String(servings);
+      const yieldLabel = page.querySelector('[itemprop="recipeYield"]');
+      if (yieldLabel) yieldLabel.textContent = String(servings);
       quantities.forEach((quantity) => {
         const base = Number.parseFloat(quantity.dataset.ingredientQuantity || '');
         if (Number.isFinite(base)) {
           const scaled = (base * servings) / baseServings;
-          quantity.textContent = Number.isInteger(scaled) ? String(scaled) : scaled.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+          quantity.textContent = scaled.toLocaleString(analyticsLocale, { maximumFractionDigits: 3 });
         }
       });
       decreaseServings.disabled = servings <= 1;

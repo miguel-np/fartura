@@ -13,10 +13,10 @@
 
   <p class="backoffice__form-actions"><a class="button" href="{{ path('editorial_recipe_new') }}">{{ 'editorial.new_recipe'|trans }}</a></p>
 
-  <section class="backoffice__toolbar" aria-labelledby="author-engagement-title" data-author-engagement>
+  <details class="backoffice__toolbar" data-author-engagement>
+    <summary>{{ 'editorial.engagement_title'|trans }}</summary>
     <div class="backoffice__toolbar-header">
       <div>
-        <h2 id="author-engagement-title">{{ 'editorial.engagement_title'|trans }}</h2>
         <p class="backoffice__result-count">{{ 'editorial.engagement_intro'|trans({'%days%': engagement_days}) }}</p>
       </div>
       <p class="backoffice__result-count">{{ 'editorial.engagement_published_count'|trans({'%count%': author_engagement.summary.published_recipes}) }}</p>
@@ -63,7 +63,7 @@
         <p>{{ 'editorial.engagement_empty_text'|trans }}</p>
       </div>
     {% endif %}
-  </section>
+  </details>
 
   <section class="backoffice__toolbar" aria-labelledby="editorial-filters-title">
     <div class="backoffice__toolbar-header">
@@ -105,8 +105,8 @@
           <tbody>
           {% for recipe in recipes %}
             <tr>
-              <td>{{ recipe.title }}</td>
-              <td>
+              <td data-label="{{ 'editorial.title'|trans }}">{{ recipe.title }}</td>
+              <td data-label="{{ 'editorial.engagement_column'|trans({'%days%': engagement_days}) }}">
                 {% set recipe_impact = author_engagement.recipes[recipe.id]|default(null) %}
                 {% if recipe.author_id == app.user.userId and recipe_impact is not null %}
                   <div class="backoffice__actions" data-author-recipe-metrics>
@@ -117,24 +117,29 @@
                   <span aria-label="{{ 'editorial.engagement_no_data'|trans }}">—</span>
                 {% endif %}
               </td>
-              <td><code>{{ recipe.slug }}</code></td>
-              <td>{% if recipe.latest_status %}{{ ui.badge(('recipe_status.' ~ recipe.latest_status.value)|trans, recipe.latest_status.value) }}{% else %}—{% endif %}</td>
-              <td>
+              <td data-label="{{ 'editorial.slug'|trans }}"><code>{{ recipe.slug }}</code></td>
+              <td data-label="{{ 'editorial.status'|trans }}">{% if recipe.latest_status %}{{ ui.badge(('recipe_status.' ~ recipe.latest_status.value)|trans, recipe.latest_status.value) }}{% else %}—{% endif %}</td>
+              <td data-label="{{ 'editorial.translations'|trans }}">
                 <div class="backoffice__actions">
                   {% for locale in ['es', 'gl'] %}
                     <a class="button button-secondary button-small" href="{{ path('editorial_recipe_translation', {id: recipe.id, locale: locale}) }}">{{ ('locale.' ~ locale)|trans }}{% if recipe.translations[locale] %} ✓{% endif %}</a>
                   {% endfor %}
                 </div>
               </td>
-              <td>
+              <td data-label="{{ 'editorial.actions'|trans }}">
                 <div class="backoffice__actions">
                   {{ ui.action_link('editorial.edit'|trans, path('editorial_recipe_edit', {id: recipe.id}), 'secondary', 'small') }}
                   {% if recipe.spanish_slug %}{{ ui.action_link('editorial.view_public'|trans, path('recipe_public', {_locale: 'es', slug: recipe.spanish_slug}), 'secondary', 'small') }}{% endif %}
                   {% if recipe.author_id == app.user.userId %}
-                    <form method="post" action="{{ path('editorial_recipe_delete', {id: recipe.id}) }}" onsubmit="return confirm('{{ 'editorial.delete_confirm'|trans|e('js') }}')">
-                      <input type="hidden" name="_token" value="{{ csrf_token('editorial_recipe_delete_' ~ recipe.id) }}">
-                      {{ ui.button('editorial.delete'|trans, 'submit', 'secondary', 'small') }}
-                    </form>
+                    <details class="withdraw">
+                      <summary>{{ 'editorial.delete'|trans }}</summary>
+                      <form method="post" action="{{ path('editorial_recipe_delete', {id: recipe.id}) }}">
+                        <p><strong>{{ recipe.title }}</strong> · {{ 'editorial.delete_confirm'|trans }}</p>
+                        <input type="hidden" name="_token" value="{{ csrf_token('editorial_recipe_delete_' ~ recipe.id) }}">
+                        {{ ui.button('editorial.delete'|trans, 'submit', 'danger', 'small') }}
+                        <a href="{{ app.request.requestUri }}">{{ 'editorial.cancel_withdraw'|trans }}</a>
+                      </form>
+                    </details>
                   {% endif %}
                   {% if recipe.publishable %}
                     <form method="post" action="{{ path('editorial_recipe_publish', {id: recipe.id}) }}">

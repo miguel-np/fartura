@@ -7,5 +7,5 @@
     </button>
   </form>
 {% else %}
-  <p><a href="{{ path('app_login') }}">{{ 'community.login_to_favorite'|trans }}</a></p>
+  <p><a href="{{ path('app_login', {return: return}) }}">{{ 'community.login_to_favorite'|trans }}</a></p>
 {% endif %}

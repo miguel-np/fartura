@@ -32,7 +32,7 @@ final class SearchController extends AbstractController
         if (str_contains($request->headers->get('Accept', ''), 'application/json')) {
             return new JsonResponse([
                 'query' => $query,
-                'results' => $results,
+                'results' => $this->publicResults($results),
             ]);
         }
 
@@ -55,9 +55,21 @@ final class SearchController extends AbstractController
 
         return new JsonResponse([
             'query' => $query,
-            'results' => $this->search->search($query, $request->getLocale(), 6),
+            'results' => $this->publicResults($this->search->search($query, $request->getLocale(), 6)),
         ]);
     }
+    /**
+     * @param list<array<string, mixed>> $results
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function publicResults(array $results): array
+    {
+        $fields = array_flip(['recipe_id', 'slug', 'title', 'description', 'locale']);
+
+        return array_map(static fn(array $result): array => array_intersect_key($result, $fields), $results);
+    }
+
     /**
      * @param list<string> $recipeIds
      *

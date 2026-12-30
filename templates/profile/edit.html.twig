@@ -39,13 +39,11 @@
         <strong>{{ summary.reviews }}</strong>
         <span>{{ 'profile.stat_reviews'|trans }}</span>
       </a>
-      {% if is_granted('ROLE_EDITOR') %}
-        <a class="personal-summary-card" href="{{ path('editorial_recipe_list') }}">
-          <span class="section-kicker">{{ 'profile.my_recipes'|trans }}</span>
-          <strong>{{ summary.recipes }}</strong>
-          <span>{{ 'profile.stat_recipes'|trans }}</span>
-        </a>
-      {% endif %}
+      <a class="personal-summary-card" href="{{ path('editorial_recipe_list') }}">
+        <span class="section-kicker">{{ 'profile.my_recipes'|trans }}</span>
+        <strong>{{ summary.recipes }}</strong>
+        <span>{{ 'profile.stat_recipes'|trans }}</span>
+      </a>
     </div>
   </section>
 
@@ -65,20 +63,14 @@
         <div class="profile-action-grid">
           <a class="profile-action" href="{{ path('account_security') }}"><strong>{{ 'profile.security_action'|trans }}</strong><span>{{ 'profile.security_text'|trans }}</span></a>
           <a class="profile-action" href="{{ path('account_privacy') }}"><strong>{{ 'profile.privacy_action'|trans }}</strong><span>{{ 'profile.privacy_text'|trans }}</span></a>
-          <a class="profile-action profile-danger-action" href="{{ path('account_privacy') }}"><strong>{{ 'profile.close_account'|trans }}</strong><span>{{ 'profile.close_account_text'|trans }}</span></a>
+          <a class="profile-action profile-danger-action" href="{{ path('account_privacy') }}#delete-title"><strong>{{ 'profile.close_account'|trans }}</strong><span>{{ 'profile.close_account_text'|trans }}</span></a>
         </div>
       </section>
     </div>
-    <section class="profile-activity profile-column profile-column--shortcuts" aria-labelledby="profile-space-title">
-      <div class="section-header section-header--compact"><div><span class="section-kicker">{{ 'profile.activity_kicker'|trans }}</span><h2 id="profile-space-title">{{ 'profile.space_title'|trans }}</h2><p>{{ 'profile.space_intro'|trans }}</p></div></div>
-      <div class="profile-action-grid">
-        <a class="profile-action" href="{{ path('community_favorites') }}"><strong>{{ 'profile.favorites'|trans }}</strong><span>{{ 'profile.favorites_text'|trans }}</span></a>
-        <a class="profile-action" href="{{ path('community_collections') }}"><strong>{{ 'profile.collections'|trans }}</strong><span>{{ 'profile.collections_text'|trans }}</span></a>
-        <a class="profile-action" href="{{ path('profile_reviews') }}"><strong>{{ 'profile.my_reviews'|trans }}</strong><span>{{ 'profile.my_reviews_text'|trans }}</span></a>
-        {% if is_granted('ROLE_EDITOR') %}<a class="profile-action" href="{{ path('editorial_recipe_list') }}"><strong>{{ 'profile.my_recipes'|trans }}</strong><span>{{ 'profile.my_recipes_text'|trans }}</span></a>{% endif %}
-        <a class="profile-action" href="{{ path('home') }}"><strong>{{ 'profile.explore'|trans }}</strong><span>{{ 'profile.explore_text'|trans }}</span></a>
-      </div>
-    </section>
+    <div class="profile-action-grid">
+      <a class="profile-action" href="{{ path('search_recipes') }}">{{ 'profile.explore'|trans }}</a>
+      <a class="profile-action" href="{{ logout_path() }}">{{ 'nav.logout'|trans }}</a>
+    </div>
   </div>
 </section>
 {% endblock %}

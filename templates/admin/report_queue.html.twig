@@ -17,7 +17,7 @@
       <p class="backoffice__result-count">{{ 'admin.showing'|trans({'%count%': reports|length, '%total%': total_reports}) }}</p>
     </div>
     <form class="backoffice__filters" method="get">
-      <p><label for="report-search">{{ 'admin.search'|trans }}<input id="report-search" type="search" name="q" value="{{ query }}" placeholder="{{ 'admin.search_placeholder'|trans }}"></label></p>
+      <p><label for="report-search">{{ 'admin.search'|trans }}<input id="report-search" type="search" name="q" value="{{ query }}" placeholder="{{ 'admin.search_reports'|trans({}, 'moderation') }}"></label></p>
       <p><label for="report-status">{{ 'admin.status_filter'|trans }}<select id="report-status" name="status">
         <option value=""{% if not status %} selected{% endif %}>{{ 'admin.all_statuses'|trans }}</option>
         {% for value in ['reported', 'reviewing', 'resolved', 'rejected'] %}
@@ -51,29 +51,38 @@
           <tbody>
           {% for report in reports %}
             <tr>
-              <td><span class="badge badge-{{ report.target_type }}">{{ report.target_type|capitalize }}</span><br><code>{{ report.target_id }}</code></td>
-              <td>{{ ('reason.' ~ report.reason)|trans({}, 'moderation') }}</td>
-              <td>{{ report.reporter_email }}</td>
-              <td>{{ ui.badge(('status.' ~ report.status)|trans({}, 'moderation'), report.status) }}</td>
-              <td><time datetime="{{ report.created_at }}">{{ report.created_at|date('d/m/Y H:i') }}</time></td>
-              <td>
+              <td data-label="{{ 'admin.target'|trans({}, 'moderation') }}">
+                <strong>{{ ('report.' ~ report.target_type)|trans({}, 'moderation')|capitalize }}</strong><br>
+                {% if report.target_slug %}
+                  <a href="{{ path('recipe_public', {slug: report.target_slug, content_locale: report.target_locale}) }}">{{ report.target_title }}</a>
+                {% else %}
+                  {{ report.target_title ?: 'admin.unavailable'|trans({}, 'moderation') }}
+                {% endif %}
+                {% if report.review_body %}<p>{{ report.review_body }}</p>{% endif %}
+                <br><code>{{ report.target_id }}</code>
+              </td>
+              <td data-label="{{ 'admin.reason'|trans({}, 'moderation') }}">{{ ('reason.' ~ report.reason)|trans({}, 'moderation') }}</td>
+              <td data-label="{{ 'admin.reporter'|trans({}, 'moderation') }}">{{ report.reporter_email }}</td>
+              <td data-label="{{ 'admin.status'|trans({}, 'moderation') }}">{{ ui.badge(('status.' ~ report.status)|trans({}, 'moderation'), report.status) }}</td>
+              <td data-label="{{ 'admin.date'|trans }}"><time datetime="{{ report.created_at }}">{{ report.created_at|date('d/m/Y H:i') }}</time></td>
+              <td data-label="{{ 'editorial.actions'|trans }}">
                 <div class="backoffice__actions">
                 {% if report.status != 'reviewing' %}
-                  <form method="post" action="{{ path('admin_report_resolve', {reportId: report.id}) }}">
+                  <form method="post" action="{{ path('admin_report_resolve', {reportId: report.id, q: query ?: null, status: status ?: null}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('moderate_report_' ~ report.id) }}">
                     <input type="hidden" name="status" value="reviewing">
                     <button type="submit" class="button-small">{{ 'admin.mark_reviewing'|trans({}, 'moderation') }}</button>
                   </form>
                 {% endif %}
                 {% if report.status != 'resolved' %}
-                  <form method="post" action="{{ path('admin_report_resolve', {reportId: report.id}) }}">
+                  <form method="post" action="{{ path('admin_report_resolve', {reportId: report.id, q: query ?: null, status: status ?: null}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('moderate_report_' ~ report.id) }}">
                     <input type="hidden" name="status" value="resolved">
                     <button type="submit" class="button-danger button-small">{{ 'admin.resolve_hide'|trans({}, 'moderation') }}</button>
                   </form>
                 {% endif %}
                 {% if report.status != 'rejected' %}
-                  <form method="post" action="{{ path('admin_report_resolve', {reportId: report.id}) }}">
+                  <form method="post" action="{{ path('admin_report_resolve', {reportId: report.id, q: query ?: null, status: status ?: null}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('moderate_report_' ~ report.id) }}">
                     <input type="hidden" name="status" value="rejected">
                     <button type="submit" class="button-small">{{ 'admin.reject_keep_visible'|trans({}, 'moderation') }}</button>

@@ -6,7 +6,7 @@ La portada facilita encontrar una receta y explorar contenido publicado. Vincula
 ## Escritorio
 - La jerarquía del hero se limita a antetítulo, titular, introducción, búsqueda y acción principal.
 - El contenido se agrupa en un ancho legible y alinea la búsqueda y las acciones con el titular.
-- La imagen de fondo mantiene una capa que conserva la legibilidad y un color de respaldo.
+- El fondo claro conserva el contraste del texto introducido, del foco y de las sugerencias. El enlace a explorar queda en segundo plano.
 - Las secciones de recetas siguen siendo módulos independientes; cada vista adapta la composición a su tarea.
 
 ## Móvil

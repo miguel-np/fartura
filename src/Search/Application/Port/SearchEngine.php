@@ -17,7 +17,10 @@ interface SearchEngine
      *     slug: string,
      *     title: string,
      *     description: ?string,
-     *     locale: string
+     *     locale: string,
+     *     minutes: int,
+     *     servings: ?int,
+     *     cover_media_id: ?string
      * }>
      */
     public function search(string $query, string $locale = 'es', int $limit = 20): array;

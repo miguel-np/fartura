@@ -98,7 +98,7 @@ test.describe('critical SSR accessibility and responsive checks', () => {
     await page.goto('/es', { waitUntil: 'networkidle' });
     await expect(page.locator('nav.site-nav').getByRole('link', { name: 'Recetas', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('nav.site-nav').getByRole('link', { name: 'Colecciones', exact: true })).toHaveAttribute('href', /acceder|login/);
-    await expect(page.locator('nav.site-nav').getByRole('search')).toBeVisible();
+    await expect(page.locator('main').getByRole('search')).toBeVisible();
     await expect(page.locator('nav.site-nav').getByRole('link', { name: 'Acceder', exact: true })).toBeVisible();
 
     await context.close();
@@ -119,7 +119,7 @@ test.describe('critical SSR accessibility and responsive checks', () => {
     await expect(mobileNav.getByRole('link', { name: 'Perfil', exact: true })).toBeVisible();
     await expect(page.locator('.nav-primary-links')).toBeHidden();
     await expect(page.locator('.nav-account-actions')).toBeHidden();
-    await expect(page.locator('nav.site-nav').getByRole('search')).toBeVisible();
+    await expect(page.locator('main').getByRole('search')).toBeVisible();
 
     await context.close();
   });
@@ -165,8 +165,14 @@ test('autocomplete exposes loading state without mixing status into the listbox'
   await expect(status).toContainText(/Cargando/);
   await expect(form.locator('[role="listbox"] [role="status"]')).toHaveCount(0);
   await expect(input).toHaveAttribute('aria-busy', 'true');
-  await expect(input).toHaveAttribute('aria-expanded', 'true');
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
   await expect(status).toBeHidden();
+  await input.fill('ningunresultadoxyz');
+  await expect(status).toContainText(/No |Sin /);
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
+  await input.press('Escape');
+  await expect(status).toBeHidden();
+  await expect(input).toHaveValue('ningunresultadoxyz');
 });
 
 test('offline state is announced and cleared when connection returns', async ({ page }) => {

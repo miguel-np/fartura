@@ -56,8 +56,8 @@ final class HomeTest extends FunctionalWebTestCase
         $crawler = $client->request('GET', '/es');
 
         self::assertResponseIsSuccessful();
-        self::assertSame(2, $crawler->filterXPath('//form[contains(concat(" ", normalize-space(@class), " "), " js-recipe-search ")]')->count());
-        self::assertSame(1, $crawler->filterXPath('//input[@id="nav-search-q" and @role="combobox"]')->count());
+        self::assertSame(1, $crawler->filterXPath('//form[contains(concat(" ", normalize-space(@class), " "), " js-recipe-search ")]')->count());
+        self::assertSame(0, $crawler->filterXPath('//input[@id="nav-search-q" and @role="combobox"]')->count());
         self::assertSame(1, $crawler->filterXPath('//input[@id="home-search-q" and @role="combobox"]')->count());
         self::assertSame(1, $crawler->filterXPath('//nav[contains(concat(" ", normalize-space(@class), " "), " site-nav ")]//a[@href="/es" and @aria-current="page"]')->count());
         self::assertStringContainsString('Descubrimiento de recetas', (string) $client->getResponse()->getContent());

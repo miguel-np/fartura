@@ -113,7 +113,7 @@ test('public performance budgets cover home, search and recipe', async ({ page, 
     } finally {
       await publicContext.close();
     }
-    const allowedJs = ['/js/recipe-search.js', '/js/recipe-actions.js', '/js/recipe-cooking.js', '/js/product-analytics.js', '/js/visual-polish.js'];
+    const allowedJs = ['/js/recipe-search.js', '/js/recipe-actions.js', '/js/product-analytics.js', '/js/visual-polish.js'];
     const unexpectedJs = measurements[path].jsResources.filter(
       (resource) => !allowedJs.some((allowed) => resource.endsWith(allowed)),
     );
