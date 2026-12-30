@@ -39,7 +39,7 @@ final class PasswordRecoveryController extends AbstractController
         private readonly TranslatorInterface $translator,
     ) {}
 
-    #[Route('/recuperar-contrasena', name: 'app_password_reset_request', methods: ['GET', 'POST'])]
+    #[Route(path: ['es' => '/recuperar-contrasena', 'gl' => '/gl/recuperar-contrasinal'], name: 'app_password_reset_request', methods: ['GET', 'POST'])]
     public function request(Request $request): Response
     {
         $email = trim((string) $request->request->get('email'));
@@ -107,7 +107,7 @@ final class PasswordRecoveryController extends AbstractController
     }
 
     #[Route(
-        '/recuperar-contrasena/{token}',
+        path: ['es' => '/recuperar-contrasena/{token}', 'gl' => '/gl/recuperar-contrasinal/{token}'],
         name: 'app_password_reset',
         requirements: ['token' => '[a-f0-9]{64}'],
         methods: ['GET', 'POST'],

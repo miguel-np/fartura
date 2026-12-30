@@ -47,6 +47,10 @@ final class PublicAuthFormFeedbackTest extends FunctionalWebTestCase
         yield 'malformed recovery email' => ['/recuperar-contrasena', 'password-reset-email', 'correo-malformado'];
         yield 'missing verification email' => ['/verificar-email', 'verification-email', ''];
         yield 'malformed verification email' => ['/verificar-email', 'verification-email', 'correo-malformado'];
+        yield 'missing recovery email GL' => ['/gl/recuperar-contrasinal', 'password-reset-email', ''];
+        yield 'malformed recovery email GL' => ['/gl/recuperar-contrasinal', 'password-reset-email', 'correo-malformado'];
+        yield 'missing verification email GL' => ['/gl/verificar-correo', 'verification-email', ''];
+        yield 'malformed verification email GL' => ['/gl/verificar-correo', 'verification-email', 'correo-malformado'];
     }
 
     #[DataProvider('malformedRecoveryEmails')]
@@ -58,12 +62,13 @@ final class PublicAuthFormFeedbackTest extends FunctionalWebTestCase
         self::assertInstanceOf(InMemoryMailer::class, $mailer);
         $mailer->reset();
         $crawler = $client->request('GET', $path);
-        $form = $crawler->selectButton('Enviar enlace')->form();
+        $galician = str_starts_with($path, '/gl/');
+        $form = $crawler->selectButton($galician ? 'Enviar ligazón' : 'Enviar enlace')->form();
         $form->disableValidation();
         $client->submit($form, ['email' => $email]);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('form.auth-form [role="alert"]', 'Introduce una dirección de correo electrónico válida.');
+        self::assertSelectorTextContains('form.auth-form [role="alert"]', $galician ? 'Introduce un enderezo de correo electrónico válido.' : 'Introduce una dirección de correo electrónico válida.');
         self::assertSelectorExists(sprintf('#%s[aria-invalid="true"]', $id));
         self::assertSame($email, $client->getCrawler()->filter('#' . $id)->attr('value'));
         self::assertSame([], $mailer->messages());
