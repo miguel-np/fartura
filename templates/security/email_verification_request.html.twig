@@ -23,7 +23,7 @@
 
         <div class="auth-field">
           <label for="verification-email">{{ 'auth_flow.email'|trans }}</label>
-          <input id="verification-email" name="email" type="email" value="{{ email }}" autocomplete="email" required{% if message %} aria-describedby="email-verification-message"{% endif %}>
+          <input id="verification-email" name="email" type="email" value="{{ email }}" autocomplete="email" required{% if message == 'registration.valid_email' %} aria-invalid="true"{% endif %}{% if message %} aria-describedby="email-verification-message"{% endif %}>
         </div>
 
         <div class="auth-actions">

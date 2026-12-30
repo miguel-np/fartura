@@ -164,6 +164,8 @@ final class AccountSecurityRecoveryTest extends FunctionalWebTestCase
         $client->submit($resetForm);
 
         self::assertResponseRedirects('/es/acceder');
+        $client->followRedirect();
+        self::assertSelectorTextContains('.flash-success[role="status"]', 'Tu contraseña se ha actualizado.');
 
         $client->request('GET', '/recuperar-contrasena/' . $rawToken);
         self::assertResponseStatusCodeSame(410);
@@ -215,6 +217,46 @@ final class AccountSecurityRecoveryTest extends FunctionalWebTestCase
         self::assertResponseRedirects('/es/acceder');
         $client->request('GET', '/recuperar-contrasena/' . $token);
         self::assertResponseStatusCodeSame(410);
+    }
+
+    public function testPasswordResetFieldErrorsAndRateLimitRetainRecoveryFormWithoutSecrets(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $user = $this->createUser('reset-fields-' . bin2hex(random_bytes(4)) . '@example.test', 'old-password-123');
+        $secret = static::getContainer()->get(TotpService::class)->generateSecret();
+        $user->enableTwoFactor(static::getContainer()->get(TwoFactorSecretCipher::class)->encrypt($secret), []);
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+        $service = static::getContainer()->get(UserSecurityTokenService::class);
+        $token = $service->issue($user, UserSecurityTokenType::PasswordReset, new DateInterval('PT1H'));
+        $path = '/recuperar-contrasena/' . $token;
+
+        foreach ([
+            ['short', 'short', 'new-password'],
+            ['long-password-one', 'long-password-two', 'password-confirmation'],
+        ] as [$password, $confirmation, $field]) {
+            $form = $client->request('GET', $path)->selectButton('Cambiar contraseña')->form();
+            $form->disableValidation();
+            $client->submit($form, ['password' => $password, 'password_confirmation' => $confirmation, 'second_factor' => '000000']);
+            self::assertResponseStatusCodeSame(422);
+            self::assertSelectorExists('#' . $field . '[aria-invalid="true"][aria-describedby="password-reset-error"]');
+            self::assertCount(1, $client->getCrawler()->filter('form.auth-form [aria-invalid="true"]'));
+            foreach (['new-password', 'password-confirmation', 'second-factor'] as $id) {
+                self::assertNull($client->getCrawler()->filter('#' . $id)->attr('value'));
+            }
+        }
+
+        // The token remains unused and invalid submissions continue consuming the existing limiter.
+        for ($i = 0; $i < 4; ++$i) {
+            $form = $client->request('GET', $path)->selectButton('Cambiar contraseña')->form();
+            $form->disableValidation();
+            $client->submit($form, ['password' => 'short', 'password_confirmation' => 'short', 'second_factor' => '000000']);
+            self::assertResponseStatusCodeSame($i < 3 ? 422 : 429);
+        }
+        self::assertGreaterThan(0, (int) $client->getResponse()->headers->get('Retry-After'));
+        self::assertSelectorTextContains('#password-reset-error', 'espera');
+        self::assertSelectorNotExists('form.auth-form [aria-invalid="true"]');
+        self::assertNotNull($service->findUser(UserSecurityTokenType::PasswordReset, $token));
     }
 
     public function testTokenBearingRoutesDoNotSendReferrerInformation(): void

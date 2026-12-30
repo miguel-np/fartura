@@ -78,9 +78,15 @@ final class EmailVerificationController extends AbstractController
             }
 
             $normalizedEmail = mb_strtolower($email);
-            $user = filter_var($normalizedEmail, FILTER_VALIDATE_EMAIL)
-                ? $this->entityManager->getRepository(UserRecord::class)->findOneBy(['email' => $normalizedEmail])
-                : null;
+            if (false === filter_var($normalizedEmail, FILTER_VALIDATE_EMAIL)) {
+                return $this->render(
+                    'security/email_verification_request.html.twig',
+                    ['email' => $email, 'message' => 'registration.valid_email', 'message_type' => 'error'],
+                    new Response('', Response::HTTP_UNPROCESSABLE_ENTITY),
+                );
+            }
+
+            $user = $this->entityManager->getRepository(UserRecord::class)->findOneBy(['email' => $normalizedEmail]);
 
             $token = $user instanceof UserRecord && $user->isActive() && !$user->isEmailVerified()
                 ? $this->tokenService->tryIssue($user, UserSecurityTokenType::EmailVerification, new DateInterval('P1D'))
