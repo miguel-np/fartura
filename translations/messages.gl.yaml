@@ -392,8 +392,8 @@ registration:
   check_email_sent: Se é necesario realizar algunha acción nesta conta, recibirás instrucións en
   verify_before_access: Se a túa conta aínda precisa verificación, completa ese paso antes de acceder. Se xa está verificada, podes acceder directamente ou solicitar outra ligazón se é necesario.
   request_another_link: Solicitar outra ligazón
-  story_intro: "Un espazo propio para cociñar mellor, gardar o que che gusta e construír o teu receitario."
-  story_profile: "O teu perfil está separado das túas publicacións públicas."
+  story_intro: "Garda as receitas que che gustan, organiza as túas coleccións e comparte a túa opinión."
+  story_profile: "O teu correo non se amosa xunto ás túas opinións."
   story_verification: "A verificación do correo forma parte do acceso seguro."
   story_security: "Podes activar 2FA e xestionar as sesións máis adiante."
   space_kicker: "O teu espazo"
@@ -457,7 +457,7 @@ profile:
   explore_text: Volve ao catálogo público e descubre algo novo.
   title: O meu perfil
   public_name: Nome público
-  public_name_help: Este nome aparecerá como autoría das túas receitas. O teu correo non se amosará.
+  public_name_help: Este nome identifica as túas achegas, como as opinións. O teu correo non se amosará.
   display_name_required: Escolle un nome público de ata 80 caracteres.
   name_required_before_publish: Engade un nome público ao teu perfil para que apareza xunto ás túas receitas.
   save: Gardar cambios

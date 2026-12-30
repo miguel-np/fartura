@@ -19,7 +19,8 @@ test('locale switch preserves search context and mobile navigation stays labeled
   await expect(mobileNavigation.getByRole('link', { name: 'Explorar', exact: true })).toBeVisible();
   await expect(mobileNavigation.getByRole('link', { name: 'Favoritos', exact: true })).toBeVisible();
   await expect(mobileNavigation.getByRole('link', { name: 'Perfil', exact: true })).toBeVisible();
-  await expect(mobileNavigation.getByRole('link', { name: 'Crear', exact: true })).toBeVisible();
+  await expect(mobileNavigation.getByRole('link', { name: 'Coleccións', exact: true })).toBeVisible();
+  await expect(mobileNavigation.getByRole('link', { name: 'Crear', exact: true })).toHaveCount(0);
   await expect(mobileNavigation.locator('svg[aria-hidden="true"]')).toHaveCount(5);
 });
 
@@ -82,4 +83,31 @@ test('sign-in editorial copy follows the selected locale', async ({ page }) => {
   await expect(page.getByText('Tu cocina, tus colecciones y tus recetas guardadas, siempre a mano.')).toBeVisible();
   await expect(page.getByText('Introduce tus credenciales para continuar.')).toBeVisible();
   await expect(page.getByText('A túa cociña, as túas coleccións e as túas receitas gardadas, sempre a man.')).toHaveCount(0);
+});
+
+
+test('mobile navigation offers Create exclusively to the designated publisher', async ({ browser }) => {
+  const roles = [
+    { email: process.env.E2E_COMMUNITY_EMAIL || 'e2e-community@example.test', password: process.env.E2E_COMMUNITY_PASSWORD || 'E2eCommunity!123456', path: '/es/colecciones', label: 'Colecciones', absent: 'Crear' },
+    { email: process.env.E2E_EDITOR_EMAIL || 'e2e-editor@example.test', password: process.env.E2E_EDITOR_PASSWORD || 'E2eEditor!123456', path: '/es/editor/recetas/nueva', label: 'Crear', absent: 'Colecciones' },
+  ];
+  for (const role of roles) {
+    const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/es/acceder');
+      await page.getByLabel('Correo electrónico').fill(role.email);
+      await page.getByLabel('Contraseña', { exact: true }).fill(role.password);
+      await page.getByRole('button', { name: 'Acceder', exact: true }).click();
+      await expect(page).toHaveURL(/\/es\/?$/);
+      const response = await page.goto(role.path);
+      expect(response.status()).toBe(200);
+      const nav = page.locator('nav.mobile-nav');
+      await expect(nav.getByRole('link', { name: role.label, exact: true })).toHaveAttribute('aria-current', 'page');
+      await expect(nav.getByRole('link', { name: role.absent, exact: true })).toHaveCount(0);
+      await expect(nav.getByRole('link')).toHaveCount(5);
+    } finally {
+      await context.close();
+    }
+  }
 });

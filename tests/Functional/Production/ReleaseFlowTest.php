@@ -25,7 +25,7 @@ final class ReleaseFlowTest extends FunctionalWebTestCase
             Uuid::v7()->toRfc4122(),
             $email,
             'placeholder',
-            ['ROLE_ADMIN'],
+            ['ROLE_ADMIN', 'ROLE_EDITOR'],
         );
         $user->changePublicDisplayName('Editora de CI');
         $user->changePasswordHash(password_hash($password, PASSWORD_BCRYPT));
@@ -37,6 +37,7 @@ final class ReleaseFlowTest extends FunctionalWebTestCase
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $entityManager->persist($user);
         $entityManager->flush();
+        $this->designatePublisher($user);
 
         $crawler = $client->request('GET', '/es/acceder');
         $form = $crawler->selectButton('Acceder')->form([

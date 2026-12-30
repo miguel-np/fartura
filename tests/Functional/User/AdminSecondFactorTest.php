@@ -19,7 +19,8 @@ final class AdminSecondFactorTest extends FunctionalWebTestCase
     public function testAdminCannotBypassMandatorySecondFactor(bool $configured, string $challenge): void
     {
         $client = static::createClient();
-        $user = $this->createAdmin($configured);
+        $user = $this->createAdmin($configured, true);
+        $this->designatePublisher($user);
         $this->login($client, $user, $challenge);
 
         foreach (['/es/admin', '/gl/admin', '/es/perfil'] as $path) {
@@ -96,14 +97,14 @@ final class AdminSecondFactorTest extends FunctionalWebTestCase
         }
     }
 
-    private function createAdmin(bool $configured): UserRecord
+    private function createAdmin(bool $configured, bool $publisher = false): UserRecord
     {
         $manager = static::getContainer()->get(EntityManagerInterface::class);
         $user = new UserRecord(
             Uuid::v7()->toRfc4122(),
             'admin-challenge-' . bin2hex(random_bytes(5)) . '@example.test',
             password_hash('correct-password', PASSWORD_BCRYPT),
-            ['ROLE_ADMIN'],
+            $publisher ? ['ROLE_ADMIN', 'ROLE_EDITOR'] : ['ROLE_ADMIN'],
         );
         if ($configured) {
             $totp = static::getContainer()->get(TotpService::class);

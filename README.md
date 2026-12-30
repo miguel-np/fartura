@@ -1,6 +1,6 @@
 # Fartura
 
-Fartura es una plataforma de recetas y gastronomía en español y gallego. Permite descubrir recetas, consultar perfiles públicos de autor, cocinar paso a paso, guardar favoritos y organizarlos en colecciones. El espacio editorial permite crear, traducir, editar y publicar recetas versionadas, y consultar métricas privadas de actividad.
+Fartura es una plataforma de recetas y gastronomía en español y gallego. Permite descubrir recetas, consultar perfiles públicos de autor, cocinar paso a paso, guardar favoritos y organizarlos en colecciones. Una única cuenta autora designada puede crear, traducir, editar y publicar sus recetas versionadas, y consultar métricas privadas de actividad. Las demás cuentas participan en la comunidad sin permisos de escritura editorial.
 
 ## Arranque local
 

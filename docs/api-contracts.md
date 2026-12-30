@@ -51,9 +51,11 @@ Unexpected 5xx responses never expose exception classes, stack traces, SQL, file
 
 ### Editorial
 
+All editorial and editorial-media routes require the single publisher permission `RECIPE_PUBLISHER`: the signed-in account must have the explicitly assigned `ROLE_EDITOR` and its immutable ID must match `FARTURA_PUBLISHER_USER_ID`. Admin alone does not grant editorial access; missing or invalid configuration disables editorial actions. The publisher manages only recipes they own. Unauthorized authenticated users receive `403`; unauthenticated API requests receive `401`. Foreign recipes are not editable via these endpoints.
+
 `POST /api/editor/recipes`
 
-Requires `ROLE_EDITOR`. Returns `201` with `id`, `slug` and `status: "draft"`.
+Requires `RECIPE_PUBLISHER`. Returns `201` with `id`, `slug` and `status: "draft"`.
 
 Request fields:
 - `title`: required string, maximum 180 characters.
@@ -67,19 +69,19 @@ Request fields:
 
 `POST /api/editor/recipes/{id}/publish`
 
-- Requires `ROLE_EDITOR`, which grants editorial access across the catalogue, and a public display name on the signed-in account.
+- Requires `RECIPE_PUBLISHER`, ownership of the recipe, and a public display name on the signed-in account.
 - Publishes the latest recipe version in Spanish (`es`). Success is `200` with `id`, `status: "published"` and `locale`.
-- An invalid UUID returns `422`, a missing recipe returns `404`, and a publication conflict returns `409`.
+- An invalid UUID returns `422`, a missing or foreign recipe returns `404`, and a publication conflict returns `409`.
 
 `PUT /api/editor/recipes/{id}/translations/{locale}`
 
-- Requires `ROLE_EDITOR`. The locale is `es` or `gl`.
+- Requires `RECIPE_PUBLISHER` and ownership of the recipe. The locale is `es` or `gl`.
 - Saves a draft translation of the latest version. Supply a non-blank `title`, an optional `description`, an `ingredients` list with a translated `reference` and optional `preparation` for each ingredient, and a `steps` list with an `instruction` for each step. Preserve the order and item counts of the source version.
 - Returns `201` with `id`, `locale` and `status: "draft"`. If another revision changes the current source version during persistence, returns `409` without applying the translation to that obsolete version.
 
 `POST /api/editor/recipes/{id}/translations/{locale}/publish`
 
-- Requires `ROLE_EDITOR` and a public display name on the signed-in account.
+- Requires `RECIPE_PUBLISHER`, ownership of the recipe and a public display name on the signed-in account.
 - Publishes the requested translation on the latest version. Returns `200` with `id`, `locale` and `status: "published"`.
 
 ### Community

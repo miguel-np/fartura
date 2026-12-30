@@ -21,11 +21,13 @@
       <strong class="backoffice__stat-value">{{ open_reports_count }}</strong>
       <a class="backoffice__stat-link" href="{{ path('admin_report_queue') }}">{{ 'admin.open_report_queue'|trans({}, 'moderation') }}</a>
     </article>
+    {% if is_granted('RECIPE_PUBLISHER') %}
     <article class="backoffice__stat">
       <span class="backoffice__stat-label">{{ 'admin.editorial_area'|trans }}</span>
       <strong class="backoffice__stat-value" aria-hidden="true">↗</strong>
       <a class="backoffice__stat-link" href="{{ path('editorial_recipe_list') }}">{{ 'admin.open_editorial'|trans }}</a>
     </article>
+    {% endif %}
   </div>
 
 </section>

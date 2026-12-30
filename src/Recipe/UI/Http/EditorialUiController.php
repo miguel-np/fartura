@@ -22,6 +22,7 @@ use App\Recipe\UI\Http\Request\RecipeDraftFormNormalizer;
 use App\Recipe\UI\Http\Request\RecipeTranslationFormNormalizer;
 use App\Shared\Application\AuthorEngagementReader;
 use App\Shared\Security\PublicProfileUserInterface;
+use App\Shared\Security\RecipePublisherPolicy;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -31,7 +32,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[IsGranted('ROLE_USER')]
+#[IsGranted(RecipePublisherPolicy::ATTRIBUTE)]
 final class EditorialUiController extends AbstractController
 {
     public function __construct(
@@ -55,10 +56,7 @@ final class EditorialUiController extends AbstractController
             $status = '';
         }
 
-        $isGlobalCatalog = $this->isGranted('ROLE_EDITOR');
-        $allRecipes = $isGlobalCatalog
-            ? $this->editorialRecipeList->findAll()
-            : $this->editorialRecipeList->findByAuthor($user->getUserId());
+        $allRecipes = $this->editorialRecipeList->findByAuthor($user->getUserId());
         $periodEnd = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
         $authorEngagement = $this->authorEngagementReport->forAuthor(
             $user->getUserId(),
@@ -83,7 +81,7 @@ final class EditorialUiController extends AbstractController
         return $this->render('editorial/list.html.twig', [
             'recipes' => $recipes,
             'total_recipes' => count($allRecipes),
-            'list_title_key' => $isGlobalCatalog ? 'editorial.all_recipes' : 'editorial.my_recipes',
+            'list_title_key' => 'editorial.my_recipes',
             'query' => $query,
             'status' => $status,
             'author_engagement' => $authorEngagement,
@@ -432,7 +430,7 @@ final class EditorialUiController extends AbstractController
 
     private function editorialActor(PublicProfileUserInterface $user): RecipeEditorialActor
     {
-        return new RecipeEditorialActor($user->getUserId(), $this->isGranted('ROLE_EDITOR'));
+        return new RecipeEditorialActor($user->getUserId(), false);
     }
 
     /** @return array{?Recipe, ?RecipeVersion} */

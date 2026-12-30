@@ -82,6 +82,12 @@ foreach (['editor' => 'editor', 'author' => 'community', 'reviewer' => 'communit
     }
 }
 
+$publisherId = getenv('FARTURA_PUBLISHER_USER_ID') ?: throw new RuntimeException('FARTURA_PUBLISHER_USER_ID is required for the single browser publisher.');
+if (!Uuid::isValid($publisherId)) {
+    throw new RuntimeException('The browser publisher identity is not a valid UUID.');
+}
+$publisherId = Uuid::fromString($publisherId)->toRfc4122();
+
 $fixtureUserIds = [];
 foreach ($users as $role => $fixture) {
     $email = mb_strtolower($fixture['email']);
@@ -97,8 +103,11 @@ foreach ($users as $role => $fixture) {
         'two_factor_enabled' => $fixture['two_factor_enabled'] ? 1 : 0,
     ];
 
+    if ('editor' === $role && false !== $userId && $publisherId !== (string) $userId) {
+        throw new RuntimeException('The isolated editor fixture has a different identity. Reset its isolated database.');
+    }
     if (false === $userId) {
-        $userId = Uuid::v7()->toRfc4122();
+        $userId = 'editor' === $role ? $publisherId : Uuid::v7()->toRfc4122();
         $connection->insert('app_user', ['id' => $userId] + $user);
     } else {
         $connection->update('app_user', $user, ['id' => $userId]);

@@ -11,12 +11,12 @@ Usa esta matriz para decidir qué superficies, estados y anchos deben revisarse 
 | Ficha de receta | Anónimo o autenticado | Con y sin portada, texto largo, pasos extensos y estado de las acciones | Capturas de una receta publicada si hay datos de prueba. |
 | Favoritos y colecciones | Usuario autenticado | Vacío, resultados, filtro sin coincidencias, guardar y quitar | Capturas y geometría con una sesión de prueba, incluido el detalle de una colección creada desde el formulario. |
 | Perfil y cuenta | Anónimo o autenticado | Acceso incorrecto, formularios inválidos, recuperación, sesiones y 2FA | Capturas de autenticación, perfil, opiniones propias, privacidad, seguridad y configuración 2FA (secreto enmascarado). |
-| Editorial | Usuario verificado (propias), editor (catálogo) | Listado, filtros, alta, edición, traducción y validación | Capturas de listado, alta, edición y formulario de traducción; perfil público del autor a partir de una receta del fixture. Los recorridos y pruebas funcionales también comprueban publicación y límites de autoría. |
+| Editorial | Único autor designado (propias) | Listado, filtros, alta, edición, traducción y validación | Capturas de listado, alta, edición y formulario de traducción; perfil público del autor a partir de una receta del fixture. Los recorridos y pruebas funcionales también comprueban publicación y límites de autoría. |
 | Administración | Admin | Colas vacías y llenas, filtros, tablas anchas, éxito y fallo de moderación | Capturas del panel, colas de opiniones y denuncias y verificación 2FA con cuenta aislada. |
 | Errores HTTP | Anónimo | 404 y token inválido/expirado (410) | Capturas y geometría con el estado HTTP esperado. |
 | Navegación e idioma | Todos | Foco, ruta equivalente, retorno seguro y estado activo | `navigation-language.spec.js` verifica la navegación y el cambio de idioma. |
 | Opiniones | Anónimo, autor o moderador | Vacío, contenido largo, datos inválidos, moderación y denuncia | Pruebas funcionales y recorridos de navegador. |
-| Imágenes | Editor o admin | Ausente, pendiente, procesando, disponible y fallida | La validación del almacenamiento requiere el [procedimiento operativo de imágenes](media-production-validation.md). |
+| Imágenes | Único autor designado | Ausente, pendiente, procesando, disponible y fallida | La validación del almacenamiento requiere el [procedimiento operativo de imágenes](media-production-validation.md). |
 
 ## Revisión por captura
 

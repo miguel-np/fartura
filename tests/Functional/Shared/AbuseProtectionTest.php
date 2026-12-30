@@ -66,6 +66,7 @@ final class AbuseProtectionTest extends FunctionalWebTestCase
             ['ROLE_EDITOR'],
         );
 
+        $this->designatePublisher($user);
         $client->loginUser($user);
 
         for ($i = 0; $i < 5; ++$i) {

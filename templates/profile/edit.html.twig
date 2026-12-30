@@ -39,11 +39,13 @@
         <strong>{{ summary.reviews }}</strong>
         <span>{{ 'profile.stat_reviews'|trans }}</span>
       </a>
+      {% if is_granted('RECIPE_PUBLISHER') %}
       <a class="personal-summary-card" href="{{ path('editorial_recipe_list') }}">
         <span class="section-kicker">{{ 'profile.my_recipes'|trans }}</span>
         <strong>{{ summary.recipes }}</strong>
         <span>{{ 'profile.stat_recipes'|trans }}</span>
       </a>
+      {% endif %}
     </div>
   </section>
 

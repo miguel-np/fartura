@@ -9,7 +9,7 @@ const communityFixturePassword = process.env.E2E_COMMUNITY_PASSWORD || 'E2eCommu
 const adminPassword = process.env.E2E_ADMIN_PASSWORD || 'E2eAdmin!123456';
 const adminTotpSecret = 'JBSWY3DPEHPK3PXP';
 
-// Each serial attempt uses fresh synthetic principals, matching prepare.php.
+// Community and moderation attempts use fresh principals; editorial uses the single configured publisher.
 function serialEmail(email, actor, retry) {
   const at = email.lastIndexOf('@');
   return `${email.slice(0, at)}+serial-${actor}-${retry}${email.slice(at)}`;
@@ -109,6 +109,33 @@ async function verifyImplicitDraft(page) {
   await expect(editedImplicitRow.locator('.badge-published')).toHaveCount(1);
 }
 
+async function assertNonPublisherCannotCreate(browser, testInfo) {
+  for (const [email, password, index] of [
+    [serialEmail(communityFixtureEmail, 'author', testInfo.retry), communityFixturePassword, 1],
+    [serialEmail(editorEmail, 'editor', testInfo.retry), editorPassword, 4],
+  ]) {
+    const context = await browser.newContext({ extraHTTPHeaders: serialHeaders(index, testInfo.retry) });
+    try {
+      const page = await context.newPage();
+      await login(page, email, password, '/es/acceder');
+      await expect(page.locator('a[href^="/es/editor/recetas"]')).toHaveCount(0);
+      await expect(page.locator('.mobile-nav a[href="/es/colecciones"]')).toHaveCount(1);
+      const editor = await page.goto('/es/editor/recetas/nueva');
+      expect(editor.status()).toBe(403);
+      const title = 'Unauthorized synthetic recipe ' + Date.now();
+      const attempt = await page.request.post('/es/editor/recetas/nueva', { form: { title, intent: 'publish' } });
+      expect(attempt.status()).toBe(403);
+      const catalog = await page.goto('/es/buscar?q=' + encodeURIComponent(title));
+      expect(catalog.status()).toBe(200);
+      await expect(page.getByRole('link', { name: title, exact: true })).toHaveCount(0);
+      await page.goto('/es/colecciones');
+      await expect(page.getByRole('heading', { name: 'Mis colecciones', exact: true })).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 let recipeTitle = '';
 let communityEmail = '';
 let reviewBody = '';
@@ -119,7 +146,7 @@ test.describe.serial('critical browser flows', () => {
   test('editorial create, edit and publish', async ({ page }, testInfo) => {
     test.setTimeout(60_000);
     await page.setExtraHTTPHeaders(serialHeaders(0, testInfo.retry));
-    await login(page, serialEmail(editorEmail, 'editor', testInfo.retry), editorPassword);
+    await login(page, editorEmail, editorPassword);
 
     await verifyImplicitDraft(page);
 
@@ -186,28 +213,8 @@ test.describe.serial('critical browser flows', () => {
     await expect(page).toHaveURL(/\/es\/acceder$/);
   });
 
-  test('verified community member can create and publish without an editorial role', async ({ browser }, testInfo) => {
-    const context = await browser.newContext({ extraHTTPHeaders: serialHeaders(1, testInfo.retry) });
-    const page = await context.newPage();
-    await login(page, serialEmail(communityFixtureEmail, 'author', testInfo.retry), communityFixturePassword, '/es/acceder');
-
-    const title = 'Receta comunidad E2E ' + Date.now();
-    await page.goto('/es/editor/recetas/nueva');
-    await page.getByRole('textbox', { name: 'Título', exact: true }).fill(title);
-    await page.locator('input[name="ingredients[0][reference]"]').fill('patatas');
-    await page.locator('textarea[name="steps[0][instruction]"]').fill('Cocer las patatas hasta que estén tiernas.');
-    const publishResponse = page.waitForResponse((response) =>
-      response.request().method() === 'POST' && response.url().endsWith('/editor/recetas/nueva')
-    );
-    await page.getByRole('button', { name: 'Publicar receta', exact: true }).click();
-    expect((await publishResponse).status()).toBe(303);
-    await page.waitForURL('**/editor/recetas');
-
-    const row = page.getByRole('row').filter({ hasText: title });
-    await expect(row.locator('.badge-published')).toHaveCount(1);
-    await row.getByRole('link', { name: 'Ver pública' }).click();
-    await expect(page.getByRole('heading', { name: title })).toBeVisible();
-    await context.close();
+  test('community readers and non-designated editors cannot directly create or publish recipes', async ({ browser }, testInfo) => {
+    await assertNonPublisherCannotCreate(browser, testInfo);
   });
 
   test('login, search, favorite, collection and review', async ({ browser }, testInfo) => {
@@ -302,7 +309,7 @@ test.describe.serial('critical browser flows', () => {
     await login(communityPage, communityEmail, communityFixturePassword);
 
     const editorialResponse = await communityPage.goto('/es/editor/recetas');
-    expect(editorialResponse.status()).toBe(200);
+    expect(editorialResponse.status()).toBe(403);
     await expect(communityPage.getByRole('row').filter({ hasText: recipeTitle })).toHaveCount(0);
     const otherAuthorsRecipe = await communityPage.goto(editorEditPath);
     expect(otherAuthorsRecipe.status()).toBe(403);
@@ -322,6 +329,8 @@ test.describe.serial('critical browser flows', () => {
     await adminPage.getByRole('button', { name: 'Verificar' }).click();
     await adminPage.waitForURL('**/admin', { timeout: 10000 });
 
+    const deniedEditorial = await adminPage.goto('/es/editor/recetas');
+    expect(deniedEditorial.status()).toBe(403);
     const reviewsResponse = await adminPage.goto('/admin/opiniones');
     expect(reviewsResponse.status()).toBe(200);
     await expect(adminPage).toHaveURL(/\/es\/admin\/opiniones$/);

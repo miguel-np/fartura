@@ -25,14 +25,13 @@ final class AdminBackofficeUiTest extends FunctionalWebTestCase
         self::assertSelectorTextContains('h1', 'Panel de administración');
         self::assertSelectorExists('.backoffice__stats');
         $statValues = $crawler->filter('.backoffice__stat-value');
-        self::assertCount(3, $statValues);
+        self::assertCount(2, $statValues);
         $connection = static::getContainer()->get(Connection::class);
         self::assertSame((string) $connection->fetchOne("SELECT COUNT(*) FROM recipe_review WHERE status = 'pending'"), $statValues->eq(0)->text());
         self::assertSame((string) $connection->fetchOne("SELECT COUNT(*) FROM content_report WHERE status IN ('reported', 'reviewing')"), $statValues->eq(1)->text());
         self::assertSelectorTextContains('.backoffice__stats a[href="/es/admin/opiniones"]', 'Abrir cola de opiniones');
         self::assertSelectorTextContains('.backoffice__stats a[href="/es/admin/denuncias"]', 'Abrir cola de denuncias');
-        self::assertSelectorTextContains('.backoffice__stats a[href="/es/editor/recetas"]', 'Abrir gestión editorial');
-        self::assertSelectorTextContains('.backoffice__stats article:last-child .backoffice__stat-label', 'Gestión editorial');
+        self::assertSelectorNotExists('a[href="/es/editor/recetas"]');
     }
 
     public function testAdminCanFilterModerationQueues(): void

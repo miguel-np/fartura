@@ -75,10 +75,10 @@ final class EditorialUiTest extends FunctionalWebTestCase
         self::assertSame('published', $status);
     }
 
-    public function testCommunityUserCanSaveAnIncompleteDraft(): void
+    public function testPublisherCanSaveAnIncompleteDraft(): void
     {
         $client = static::createClient();
-        $client->loginUser($this->givenUser());
+        $client->loginUser($this->givenEditor());
 
         $crawler = $client->request('GET', '/es/editor/recetas/nueva');
         self::assertResponseIsSuccessful();
@@ -101,7 +101,7 @@ final class EditorialUiTest extends FunctionalWebTestCase
     public function testMalformedNumericFormInputIsRejectedWithoutSilentlyCreatingADraft(): void
     {
         $client = static::createClient();
-        $client->loginUser($this->givenUser());
+        $client->loginUser($this->givenEditor());
         $crawler = $client->request('GET', '/es/editor/recetas/nueva');
         $token = $crawler->filter('input[name="_token"]')->attr('value');
         self::assertNotNull($token);
@@ -126,7 +126,7 @@ final class EditorialUiTest extends FunctionalWebTestCase
     public function testMalformedNestedFormInputIsRejectedRatherThanCoerced(): void
     {
         $client = static::createClient();
-        $client->loginUser($this->givenUser());
+        $client->loginUser($this->givenEditor());
         $crawler = $client->request('GET', '/es/editor/recetas/nueva');
         $token = $crawler->filter('input[name="_token"]')->attr('value');
         self::assertNotNull($token);
@@ -150,7 +150,7 @@ final class EditorialUiTest extends FunctionalWebTestCase
     public function testDuplicateRecipeTitlesReceiveDistinctAutomaticSlugs(): void
     {
         $client = static::createClient();
-        $client->loginUser($this->givenUser());
+        $client->loginUser($this->givenEditor());
         $title = 'Tarta de manzana ' . bin2hex(random_bytes(3));
 
         $crawler = $client->request('GET', '/es/editor/recetas/nueva');
@@ -186,10 +186,10 @@ final class EditorialUiTest extends FunctionalWebTestCase
         self::assertMatchesRegularExpression('/^' . preg_quote($firstSlug, '/') . '-[a-f0-9]{8}$/', (string) $rows[1]['slug']);
     }
 
-    public function testCommunityUserCannotPublishWithoutIngredientsAndSteps(): void
+    public function testPublisherCannotPublishWithoutIngredientsAndSteps(): void
     {
         $client = static::createClient();
-        $client->loginUser($this->givenUser());
+        $client->loginUser($this->givenEditor());
 
         $crawler = $client->request('GET', '/es/editor/recetas/nueva');
         $title = 'Receta sin completar ' . bin2hex(random_bytes(4));
@@ -205,10 +205,10 @@ final class EditorialUiTest extends FunctionalWebTestCase
         ));
     }
 
-    public function testVerifiedCommunityUserCanPublishRecipeWithoutEditorialRole(): void
+    public function testDesignatedPublisherCanPublishRecipeAndMeasureEngagement(): void
     {
         $client = static::createClient();
-        $user = $this->givenUser();
+        $user = $this->givenEditor();
         $client->loginUser($user);
 
         $crawler = $client->request('GET', '/es/editor/recetas/nueva');
@@ -287,10 +287,10 @@ final class EditorialUiTest extends FunctionalWebTestCase
         self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
     }
 
-    public function testCommunityUserCanTranslateOwnRecipeAndSeesTranslationActions(): void
+    public function testPublisherCanTranslateOwnRecipeAndSeesTranslationActions(): void
     {
         $client = static::createClient();
-        $user = $this->givenUser();
+        $user = $this->givenEditor();
         $title = 'Receta propia traducible ' . bin2hex(random_bytes(4));
         $recipeId = $this->givenRecipe($user, $title);
         $translationSlug = 'receita-propia-traducida-' . bin2hex(random_bytes(4));
@@ -355,7 +355,7 @@ final class EditorialUiTest extends FunctionalWebTestCase
     public function testStaleTranslationFormCannotWriteToANewerSourceVersion(): void
     {
         $client = static::createClient();
-        $client->loginUser($this->givenUser());
+        $client->loginUser($this->givenEditor());
         $title = 'Versión de origen ' . bin2hex(random_bytes(6));
         $crawler = $client->request('GET', '/es/editor/recetas/nueva');
         $source = $crawler->selectButton('Guardar borrador')->form();
@@ -397,7 +397,7 @@ final class EditorialUiTest extends FunctionalWebTestCase
     public function testMalformedTranslationFormPreservesValidFieldsWithoutSaving(): void
     {
         $client = static::createClient();
-        $user = $this->givenUser();
+        $user = $this->givenEditor();
         $recipeId = $this->givenRecipe($user, 'Traducción de prueba');
         $client->loginUser($user);
         $path = '/es/editor/recetas/' . $recipeId . '/traduccion/gl';
@@ -410,11 +410,11 @@ final class EditorialUiTest extends FunctionalWebTestCase
         self::assertSame(0, (int) static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne("SELECT COUNT(*) FROM recipe_localization WHERE recipe_id = :id AND locale = 'gl'", ['id' => $recipeId]));
     }
 
-    public function testCommunityUserCannotTranslateAnotherAuthorsRecipe(): void
+    public function testPublisherCannotTranslateAnotherAuthorsRecipe(): void
     {
         $client = static::createClient();
         $owner = $this->givenUser();
-        $user = $this->givenUser();
+        $user = $this->givenEditor();
         $recipeId = $this->givenRecipe($owner, 'Receta ajena no editable');
         $client->loginUser($user);
 
@@ -425,43 +425,29 @@ final class EditorialUiTest extends FunctionalWebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
-    public function testEditorCanManageTranslationsAcrossTheCatalogue(): void
+    public function testPublisherDoesNotSeeOrManageLegacyCatalogueRecipesBelongingToAnotherAuthor(): void
     {
         $client = static::createClient();
         $owner = $this->givenUser();
         $editor = $this->givenEditor();
-        $title = 'Receta ajena gestionable ' . bin2hex(random_bytes(4));
+        $title = 'Receta ajena no gestionable ' . bin2hex(random_bytes(4));
         $recipeId = $this->givenRecipe($owner, $title);
+        $this->givenRecipe($editor, 'Borrador editorial propio');
         $client->loginUser($editor);
-
         $crawler = $client->request('GET', '/es/editor/recetas');
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
-        self::assertStringContainsString('/es/editor/recetas/' . $recipeId . '/traduccion/gl', (string) $client->getResponse()->getContent());
-
+        self::assertStringNotContainsString($title, (string) $client->getResponse()->getContent());
+        self::assertStringNotContainsString('/es/editor/recetas/' . $recipeId . '/traduccion/gl', (string) $client->getResponse()->getContent());
         $token = $crawler->filterXPath('//form[contains(@action, "/editor/recetas/") and contains(@action, "/publicar")]//input[@name="_token"]')->first()->attr('value');
         self::assertNotNull($token);
-
         $client->request('GET', '/es/editor/recetas/' . $recipeId . '/traduccion/gl');
-        self::assertResponseIsSuccessful();
-
+        self::assertResponseStatusCodeSame(404);
         $client->request('GET', '/es/editor/recetas/' . $recipeId . '/editar');
-        self::assertResponseIsSuccessful();
-
-        // The API is editor-only and must not re-apply an owner-only check.
-        // This draft is intentionally incomplete, so domain validation returns 409 rather than 403.
-        $client->request(
-            'POST',
-            '/api/editor/recipes/' . $recipeId . '/publish',
-            [],
-            [],
-            ['HTTP_X_CSRF_TOKEN' => (string) $token],
-        );
-        self::assertResponseStatusCodeSame(409);
-
-        // Editors can also publish a recipe that belongs to another author.
+        self::assertResponseStatusCodeSame(403);
+        $client->request('POST', '/api/editor/recipes/' . $recipeId . '/publish', server: ['HTTP_X_CSRF_TOKEN' => (string) $token]);
+        self::assertResponseStatusCodeSame(404);
         $client->request('POST', '/es/editor/recetas/' . $recipeId . '/publicar', ['_token' => (string) $token]);
-        self::assertResponseRedirects('/es/editor/recetas', 303);
+        self::assertResponseStatusCodeSame(403);
     }
 
     public function testStaleEditPreservesInputAndRequiresExplicitConfirmation(): void
@@ -582,10 +568,10 @@ final class EditorialUiTest extends FunctionalWebTestCase
         }
     }
 
-    public function testCommunityUserCannotPublishAnotherAuthorsRecipe(): void
+    public function testPublisherCannotPublishAnotherAuthorsRecipe(): void
     {
         $client = static::createClient();
-        $attacker = $this->givenUser();
+        $attacker = $this->givenEditor();
         $owner = $this->givenUser();
         $recipeId = $this->givenRecipe($owner, 'Receta de otro autor');
         $this->givenRecipe($attacker, 'Borrador del atacante');
@@ -605,7 +591,7 @@ final class EditorialUiTest extends FunctionalWebTestCase
             [],
             ['HTTP_X_CSRF_TOKEN' => (string) $token],
         );
-        self::assertResponseStatusCodeSame(403);
+        self::assertResponseStatusCodeSame(404);
 
         $client->request('POST', '/es/editor/recetas/' . $recipeId . '/publicar', ['_token' => $token]);
 
@@ -619,7 +605,7 @@ final class EditorialUiTest extends FunctionalWebTestCase
     public function testAuthorCanSoftDeleteOwnRecipeAndDeletedRecipeIsNotPublic(): void
     {
         $client = static::createClient();
-        $user = $this->givenUser();
+        $user = $this->givenEditor();
         $client->loginUser($user);
 
         $crawler = $client->request('GET', '/es/editor/recetas/nueva');
@@ -682,7 +668,7 @@ final class EditorialUiTest extends FunctionalWebTestCase
     {
         $client = static::createClient();
         $owner = $this->givenUser();
-        $user = $this->givenUser();
+        $user = $this->givenEditor();
         $recipeId = $this->givenRecipe($owner, 'Receta de otro autor');
         $client->loginUser($user);
 
@@ -732,7 +718,10 @@ final class EditorialUiTest extends FunctionalWebTestCase
 
     private function givenEditor(): UserRecord
     {
-        return $this->givenUser(['ROLE_EDITOR']);
+        $publisher = $this->givenUser(['ROLE_EDITOR']);
+        $this->designatePublisher($publisher);
+
+        return $publisher;
     }
 
     /** @param list<string> $roles */
