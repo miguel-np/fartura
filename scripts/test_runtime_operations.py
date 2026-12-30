@@ -90,7 +90,7 @@ esac
             name: {"image": image, "pull_policy": "never"}
             for name, image in (
                 ("app", "fartura:" + "b" * 40), ("worker", "fartura:" + "b" * 40),
-                ("web", "fartura-hardened-caddy:2.11.9-r1"),
+                ("web", "fartura-hardened-caddy:2.11.9-r2"),
                 ("database", "fartura-hardened-postgres:17.12-r1"),
                 ("redis", "fartura-hardened-redis:7.4.12-r1"),
                 ("backup-cli", "amazon/aws-cli:2.44.9@sha256:3bf049eeb7a834034d466c5b3ccd7e7bd77a59ccbb6b47d1ddae058296bd01f1"),

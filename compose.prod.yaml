@@ -55,7 +55,7 @@ services:
       AWS_EC2_METADATA_DISABLED: "true"
 
   web:
-    image: fartura-hardened-caddy:2.11.9-r1
+    image: fartura-hardened-caddy:2.11.9-r2
     build: ./docker/hardened/caddy
     pull_policy: never
     environment:
