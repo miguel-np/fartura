@@ -53,3 +53,5 @@ Renderiza el contenido principal en el servidor. Usa JavaScript para mejorar int
 ## Guardado y publicación de traducciones
 
 El formulario de traducción conserva la versión de origen que se muestra. Guardar borrador es la acción implícita segura; guardar y publicar envía los campos visibles en una única operación atómica. Si la receta de origen cambia, se muestra un conflicto y se mantiene el texto para compararlo con la versión actual sin aplicar el formulario antiguo. Un fallo conserva el borrador anterior y los datos introducidos; una pestaña antigua con la acción de publicación que solo enviaba el token recibe un aviso sin publicar. Una traducción publicada no se puede modificar en la misma versión. Las rutas y cuerpos JSON no cambian.
+
+El alta y la edición de una receta también sitúan Guardar borrador o Guardar nueva versión como primera acción de envío: pulsar Intro en un campo no publica. La publicación requiere activar de forma explícita el botón correspondiente; se conserva el flujo con teclado, sin JavaScript y con feedback de envío.

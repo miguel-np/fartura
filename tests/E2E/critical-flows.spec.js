@@ -114,6 +114,33 @@ async function assertFavoritePersists(page, recipePath) {
   await expect(favoriteButton).toContainText('Guardado en favoritos');
 }
 
+async function verifyImplicitDraft(page) {
+  const implicitTitle = `Borrador por teclado ${Date.now()}`;
+  await page.goto('/es/editor/recetas/nueva');
+  const titleField = page.getByRole('textbox', { name: 'Título', exact: true });
+  await titleField.fill(implicitTitle);
+  await page.locator('input[name="ingredients[0][reference]"]').fill('patata');
+  await page.locator('textarea[name="steps[0][instruction]"]').fill('Cocer la patata.');
+  await titleField.press('Enter');
+  await expect(page).toHaveURL(/\/es\/editor\/recetas$/);
+  const implicitRow = page.getByRole('row').filter({ hasText: implicitTitle });
+  await expect(implicitRow.locator('.badge-draft')).toHaveCount(1);
+  await expect(implicitRow.getByRole('link', { name: 'Ver pública' })).toHaveCount(0);
+
+  await implicitRow.getByRole('link', { name: 'Editar', exact: true }).click();
+  const editedImplicitTitle = `${implicitTitle} editado`;
+  await titleField.fill(editedImplicitTitle);
+  await titleField.press('Enter');
+  await expect(page).toHaveURL(/\/es\/editor\/recetas$/);
+  const editedImplicitRow = page.getByRole('row').filter({ hasText: editedImplicitTitle });
+  await expect(editedImplicitRow.locator('.badge-draft')).toHaveCount(1);
+  await expect(editedImplicitRow.getByRole('link', { name: 'Ver pública' })).toHaveCount(0);
+  await editedImplicitRow.getByRole('link', { name: 'Editar', exact: true }).click();
+  await page.getByRole('button', { name: 'Guardar cambios y publicar', exact: true }).click();
+  await expect(page).toHaveURL(/\/es\/editor\/recetas$/);
+  await expect(editedImplicitRow.locator('.badge-published')).toHaveCount(1);
+}
+
 let recipeTitle = '';
 let communityEmail = '';
 let reviewBody = '';
@@ -122,8 +149,11 @@ let editorEditPath = '';
 
 test.describe.serial('critical browser flows', () => {
   test('editorial create, edit and publish', async ({ page }, testInfo) => {
+    test.setTimeout(60_000);
     await page.setExtraHTTPHeaders(serialHeaders(0, testInfo.retry));
     await login(page, serialEmail(editorEmail, 'editor', testInfo.retry), editorPassword);
+
+    await verifyImplicitDraft(page);
 
     const suffix = Date.now().toString();
     recipeTitle = `Receta E2E ${suffix}`;
