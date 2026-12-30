@@ -594,6 +594,33 @@ final class CommunityUiTest extends FunctionalWebTestCase
         self::assertSame(2, (int) $connection->fetchOne('SELECT COUNT(*) FROM recipe_collection_item WHERE collection_id = :collection', ['collection' => $collectionId]));
     }
 
+    public function testReportFlashMessagesUseTheModerationDomainInBothLocales(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $owner = $this->givenUser();
+        [$recipeId] = $this->givenPublishedRecipe($owner);
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        foreach ([
+            ['es', 'Denuncia registrada.', 'Ya has denunciado este contenido.', 'No hemos podido registrar la denuncia.'],
+            ['gl', 'Denuncia rexistrada.', 'Xa denunciaches este contido.', 'Non puidemos rexistrar a denuncia.'],
+        ] as [$locale, $submitted, $duplicate, $failed]) {
+            $reporter = $this->givenUser();
+            $client->loginUser($reporter);
+            $home = '/' . $locale;
+            $client->request('GET', $home);
+            $path = $home . '/denunciar/recipe/' . $recipeId;
+            $token = $this->mutationToken($client, 'report_recipe_' . $recipeId);
+            foreach ([['unsupported', 'error', $failed, 0], ['spam', 'success', $submitted, 1], ['spam', 'error', $duplicate, 1]] as [$reason, $type, $message, $reports]) {
+                $client->request('POST', $path, ['_token' => $token, '_return' => $home, 'reason' => $reason]);
+                self::assertResponseRedirects($home, 303);
+                $client->followRedirect();
+                self::assertSelectorTextContains('.flash-' . $type, $message);
+                self::assertSame($reports, (int) $connection->fetchOne('SELECT COUNT(*) FROM content_report WHERE reporter_id = :user AND target_id = :target', ['user' => $reporter->getUserId(), 'target' => $recipeId]));
+            }
+        }
+    }
+
     public function testGloballyHiddenOpinionRetainsOwnerTextButReportsEffectiveVisibility(): void
     {
         $client = static::createClient();

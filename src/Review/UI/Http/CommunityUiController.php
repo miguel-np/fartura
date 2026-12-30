@@ -20,6 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Translation\TranslatableMessage;
 
 final class CommunityUiController extends AbstractController
 {
@@ -246,14 +247,14 @@ final class CommunityUiController extends AbstractController
                 (string) $request->request->get('reason', ''),
             );
         } catch (InvalidArgumentException) {
-            $this->addFlash('error', 'moderation.report.failed');
+            $this->addFlash('error', new TranslatableMessage('report.failed', [], 'moderation'));
 
             return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
         }
 
         $this->addFlash(
             $result['created'] ? 'success' : 'error',
-            $result['created'] ? 'moderation.report.submitted' : 'moderation.report.duplicate',
+            new TranslatableMessage($result['created'] ? 'report.submitted' : 'report.duplicate', [], 'moderation'),
         );
 
         return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
