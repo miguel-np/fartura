@@ -8,6 +8,7 @@ use App\Media\Application\Port\MediaAssetRepository;
 use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Shared\Security\IdentifiableUserInterface;
+use App\Shared\Security\RecipePublisherPolicy;
 use App\Shared\UI\Http\ApiErrorLocalizer;
 use App\Shared\UI\Http\ApiErrorResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -18,7 +19,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Uid\Uuid;
 
-#[IsGranted('ROLE_EDITOR')]
+#[IsGranted(RecipePublisherPolicy::ATTRIBUTE)]
 final readonly class RecipeCoverMediaController
 {
     public function __construct(

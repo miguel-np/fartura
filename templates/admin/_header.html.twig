@@ -8,7 +8,7 @@
       <a href="{{ path('admin_review_queue') }}"{% if app.request.attributes.get('_route') == 'admin_review_queue' %} aria-current="page"{% endif %}>{{ 'admin.review_queue'|trans }}</a>
       <a href="{{ path('admin_report_queue') }}"{% if app.request.attributes.get('_route') == 'admin_report_queue' %} aria-current="page"{% endif %}>{{ 'admin.report_queue'|trans({}, 'moderation') }}</a>
     {% endif %}
-    {% if is_granted('ROLE_EDITOR') %}
+    {% if is_granted('RECIPE_PUBLISHER') %}
       <a href="{{ path('editorial_recipe_list') }}"{% if app.request.attributes.get('_route') == 'editorial_recipe_list' %} aria-current="page"{% endif %}>{{ 'editorial.my_recipes'|trans }}</a>
       <a href="{{ path('editorial_recipe_new') }}"{% if app.request.attributes.get('_route') == 'editorial_recipe_new' %} aria-current="page"{% endif %}>{{ 'editorial.new_recipe'|trans }}</a>
     {% endif %}

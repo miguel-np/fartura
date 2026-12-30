@@ -14,6 +14,7 @@ Prepara la base y el servidor según la [guía de pruebas frontend](frontend-tes
 export BASE_URL=http://127.0.0.1:8000
 export E2E_COMMUNITY_EMAIL=ux-community@example.test
 export E2E_COMMUNITY_PASSWORD='<secreto-local>'
+export FARTURA_PUBLISHER_USER_ID=00000000-0000-7000-8000-000000000042
 export E2E_EDITOR_EMAIL=ux-editor@example.test
 export E2E_EDITOR_PASSWORD='<secreto-local>'
 export E2E_ADMIN_EMAIL=ux-admin@example.test

@@ -3,16 +3,11 @@ const { test, expect } = require('@playwright/test');
 const editorEmail = process.env.E2E_EDITOR_EMAIL || 'e2e-editor@example.test';
 const editorPassword = process.env.E2E_EDITOR_PASSWORD || 'E2eEditor!123456';
 
-function translationEmail(retry) {
-  const at = editorEmail.lastIndexOf('@');
-  return `${editorEmail.slice(0, at)}+serial-translation-${retry}${editorEmail.slice(at)}`;
-}
-
 test('publishing a changed translation uses the visible fields, not the previous draft', async ({ page }, testInfo) => {
   test.setTimeout(60_000);
   await page.setExtraHTTPHeaders({ 'X-Forwarded-For': `198.51.100.${70 + testInfo.retry}` });
   await page.goto('/es/acceder');
-  await page.getByLabel('Correo electrónico').fill(translationEmail(testInfo.retry));
+  await page.getByLabel('Correo electrónico').fill(editorEmail);
   await page.getByLabel('Contraseña').fill(editorPassword);
   await page.getByRole('button', { name: 'Acceder', exact: true }).click();
   await expect(page).toHaveURL(/\/es\/?$/);

@@ -6,6 +6,7 @@ namespace App\Media\UI\Http;
 
 use App\Media\Application\ImageUploadService;
 use App\Shared\Security\IdentifiableUserInterface;
+use App\Shared\Security\RecipePublisherPolicy;
 use App\Shared\UI\Http\ApiErrorLocalizer;
 use App\Shared\UI\Http\ApiErrorResponse;
 use InvalidArgumentException;
@@ -16,7 +17,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[IsGranted('ROLE_EDITOR')]
+#[IsGranted(RecipePublisherPolicy::ATTRIBUTE)]
 final readonly class MediaController
 {
     public function __construct(

@@ -35,9 +35,10 @@ La política transversal de rate limiting está documentada en [protección cont
 ## Autorización
 
 - ROLE_USER, ROLE_EDITOR y ROLE_ADMIN.
-- Jerarquía: admin → editor → user.
+- Editor y admin heredan únicamente ROLE_USER; ROLE_ADMIN no concede por sí mismo el permiso editorial.
 - /admin exige ROLE_ADMIN.
-- El espacio editorial permite a usuarios autenticados gestionar sus propias recetas; los editores tienen acceso al catálogo completo. Las decisiones de edición se comprueban en servidor. La API editorial y la subida de medios por API exigen `ROLE_EDITOR`.
+- El recetario permite escritura a una única identidad designada: el UUID estable configurado en `FARTURA_PUBLISHER_USER_ID` y el rol explícito `ROLE_EDITOR` deben coincidir. Las rutas editoriales HTML, API y medios exigen el mismo permiso `RECIPE_PUBLISHER`; el autor solo gestiona sus propias recetas. Si falta o no es válido el UUID, nadie puede escribir. Los lectores conservan favoritos, colecciones, opiniones y denuncias; la moderación permanece separada. No se convierte una cuenta administradora por defecto en editora ni se reasignan recetas existentes.
+- Antes de un despliegue autorizado, el operador debe verificar el UUID estable de la única cuenta que editará (no correo), asignar expresamente ROLE_EDITOR y configurar la variable en el entorno de la aplicación. Confirmar que la escritura se deniega a los demás usuarios y que el administrador conserva su 2FA obligatoria. No existe una promoción automática de usuarios ni se cambia ninguna cuenta durante el despliegue por defecto. No almacenar credenciales ni datos de usuarios reales en los fixtures o documentación.
 - Nunca se confía en restricciones de UI.
 
 ## Web hardening

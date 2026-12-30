@@ -6,6 +6,7 @@ namespace App\Recipe\UI\Security;
 
 use App\Recipe\Domain\Model\Recipe;
 use App\Shared\Security\IdentifiableUserInterface;
+use App\Shared\Security\RecipePublisherPolicy;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
@@ -16,6 +17,8 @@ final class RecipeVoter extends Voter
 {
     private const EDIT = 'RECIPE_EDIT';
 
+    public function __construct(private readonly RecipePublisherPolicy $publisher) {}
+
     protected function supports(string $attribute, mixed $subject): bool
     {
         return self::EDIT === $attribute && $subject instanceof Recipe;
@@ -25,14 +28,8 @@ final class RecipeVoter extends Voter
     {
         $user = $token->getUser();
 
-        if (!$user instanceof IdentifiableUserInterface) {
-            return false;
-        }
-
-        if (in_array('ROLE_ADMIN', $user->getRoles(), true) || in_array('ROLE_EDITOR', $user->getRoles(), true)) {
-            return true;
-        }
-
-        return self::EDIT === $attribute && $subject->authorId() === $user->getUserId();
+        return $user instanceof IdentifiableUserInterface
+            && $this->publisher->allows($user)
+            && $subject->authorId() === $user->getUserId();
     }
 }

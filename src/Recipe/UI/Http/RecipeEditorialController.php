@@ -16,6 +16,7 @@ use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Recipe\UI\Http\Request\RecipeCreateRequest;
 use App\Shared\Security\PublicProfileUserInterface;
+use App\Shared\Security\RecipePublisherPolicy;
 use App\Shared\UI\Http\ApiErrorLocalizer;
 use App\Shared\UI\Http\ApiErrorResponse;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
@@ -34,7 +35,7 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[IsGranted('ROLE_EDITOR')]
+#[IsGranted(RecipePublisherPolicy::ATTRIBUTE)]
 final class RecipeEditorialController
 {
     public function __construct(
@@ -89,7 +90,7 @@ final class RecipeEditorialController
             return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(403, 'forbidden', $this->apiErrorLocalizer->translate($request, 'api_error.forbidden')), $request);
         }
 
-        $recipe = $this->accessibleRecipe($id);
+        $recipe = $this->accessibleRecipe($id, $user);
 
         $versions = $recipe->versions();
         if ([] === $versions) {
@@ -123,7 +124,7 @@ final class RecipeEditorialController
             return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(403, 'forbidden', $this->apiErrorLocalizer->translate($request, 'api_error.forbidden')), $request);
         }
 
-        $recipe = $this->accessibleRecipe($id);
+        $recipe = $this->accessibleRecipe($id, $user);
 
         $versions = $recipe->versions();
         if ([] === $versions) {
@@ -159,7 +160,7 @@ final class RecipeEditorialController
             return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(403, 'forbidden', $this->apiErrorLocalizer->translate($request, 'api_error.forbidden')), $request);
         }
 
-        $recipe = $this->accessibleRecipe($id);
+        $recipe = $this->accessibleRecipe($id, $user);
 
         $versions = $recipe->versions();
         if ([] === $versions) {
@@ -182,11 +183,11 @@ final class RecipeEditorialController
 
     private function editorialActor(PublicProfileUserInterface $user): RecipeEditorialActor
     {
-        // The entire API controller is restricted to ROLE_EDITOR.
-        return new RecipeEditorialActor($user->getUserId(), true);
+        // The dedicated publisher may manage only their own recipes.
+        return new RecipeEditorialActor($user->getUserId(), false);
     }
 
-    private function accessibleRecipe(string $id): Recipe
+    private function accessibleRecipe(string $id, PublicProfileUserInterface $user): Recipe
     {
         try {
             $recipe = $this->recipes->get(RecipeId::fromString($id));
@@ -194,11 +195,10 @@ final class RecipeEditorialController
             throw new UnprocessableEntityHttpException('Recipe id is invalid.');
         }
 
-        if (null === $recipe) {
+        if (null === $recipe || $recipe->authorId() !== $user->getUserId()) {
             throw new NotFoundHttpException('Recipe not found.');
         }
 
-        // This controller is restricted to ROLE_EDITOR, whose editorial access spans the catalogue.
         return $recipe;
     }
 

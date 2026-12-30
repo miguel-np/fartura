@@ -293,6 +293,28 @@ pre {
   }
 }
 
+/* At the narrowest widths, the longer reader destinations need two rows.
+ * Keep the whole bar reachable without forcing a focused item under the clip. */
+@media (max-width: 300px) {
+  .mobile-nav {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .mobile-nav-link {
+    grid-column: span 2;
+  }
+
+  .mobile-nav-link:nth-last-child(-n + 2) {
+    grid-column: span 3;
+  }
+}
+
+@media (min-width: 13.0625rem) and (max-width: 300px) and (min-height: 30.0625rem) {
+  body {
+    padding-bottom: calc(8.5rem + env(safe-area-inset-bottom));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

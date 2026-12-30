@@ -41,6 +41,7 @@ final class PublicRecipeCoverTest extends FunctionalWebTestCase
         try {
             $inputImage = imagecreatetruecolor(8, 8);
             self::assertTrue(imagepng($inputImage, $uploadPath));
+            $this->designatePublisher($owner);
             $client->loginUser($owner);
             $client->request(
                 'POST',

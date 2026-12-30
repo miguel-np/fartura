@@ -10,8 +10,8 @@ La cabecera prioriza las acciones frecuentes del producto:
 - **Recetas** es la entrada principal al catálogo público.
 - **Colecciones** permanece visible. Las colecciones forman parte del espacio personal: requieren autenticación y las personas anónimas son dirigidas a acceso, evitando enlaces a páginas sin utilidad.
 - **Buscar recetas** permanece visible y operativo.
-- Las personas autenticadas tienen **Favoritos**, **Mi perfil** y una acción destacada para compartir una receta.
-- **Más** agrupa Mis recetas, Administración y Salir, evitando que acciones secundarias compitan con el catálogo.
+- Las personas autenticadas tienen **Favoritos** y **Mi perfil**. Solo el autor designado tiene la acción destacada **Nueva receta**.
+- **Más** agrupa Mis recetas únicamente para el autor designado, Administración únicamente para moderadores con permiso y Salir, evitando enlaces a destinos inaccesibles.
 - El selector de idioma sigue siendo accesible.
 
 Los destinos principales indican su estado con `aria-current="page"`. El menú secundario usa details/summary, no depende de hover y mantiene navegación por teclado.
@@ -20,9 +20,9 @@ Los destinos principales indican su estado con `aria-current="page"`. El menú s
 
 La navegación persistente se reduce a:
 
-**Inicio | Explorar | Favoritos | Crear | Perfil**
+Para visitantes y lectores: **Inicio | Explorar | Favoritos | Colecciones | Perfil**. Solo para el autor designado: **Inicio | Explorar | Favoritos | Crear | Perfil**; puede acceder a sus colecciones desde su perfil.
 
-Portada y resultados tienen un único buscador en el contenido principal. Las demás vistas lo ofrecen en la cabecera. La cabecera móvil se desplaza con la página para dejar libres los destinos de los enlaces internos. Favoritos, Crear y Perfil llevan a acceso para personas anónimas y conservan así una acción útil en lugar de mostrar enlaces muertos.
+Portada y resultados tienen un único buscador en el contenido principal. Las demás vistas lo ofrecen en la cabecera. La cabecera móvil se desplaza con la página para dejar libres los destinos de los enlaces internos. Favoritos, Colecciones y Perfil llevan a acceso para personas anónimas y conservan así una acción útil en lugar de mostrar enlaces muertos. La interfaz refleja el permiso editorial verificado en servidor, no lo sustituye.
 
 Las pruebas E2E validan esta navegación con una vista explícita de 375 px de ancho, además de los recorridos de escritorio.
 

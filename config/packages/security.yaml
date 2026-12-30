@@ -4,7 +4,7 @@ security:
 
   role_hierarchy:
     ROLE_EDITOR: [ROLE_USER]
-    ROLE_ADMIN: [ROLE_EDITOR, ROLE_USER]
+    ROLE_ADMIN: [ROLE_USER]
 
   session_fixation_strategy: migrate
 
@@ -39,7 +39,8 @@ security:
         target: /es/acceder
 
   access_control:
-    - { route: editor_media_upload, roles: ROLE_EDITOR }
+    - { path: '^/(?:es|gl)/editor(?:/|$)', roles: RECIPE_PUBLISHER }
+    - { path: '^/api/editor(?:/|$)', roles: RECIPE_PUBLISHER }
     - { path: '^/(?:es/acceder|gl/entrar)$', roles: PUBLIC_ACCESS }
     - { path: '^/(?:es/registro|gl/rexistro)$', roles: PUBLIC_ACCESS }
     - { path: '^/recuperar-contrasena', roles: PUBLIC_ACCESS }

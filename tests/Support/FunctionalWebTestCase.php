@@ -13,6 +13,38 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 abstract class FunctionalWebTestCase extends WebTestCase
 {
+    /** @var array{env:?string, server:?string}|null */
+    private ?array $previousPublisherConfiguration = null;
+
+    protected function designatePublisher(UserRecord $user): void
+    {
+        $this->previousPublisherConfiguration ??= [
+            'env' => $_ENV['FARTURA_PUBLISHER_USER_ID'] ?? null,
+            'server' => $_SERVER['FARTURA_PUBLISHER_USER_ID'] ?? null,
+        ];
+        $_ENV['FARTURA_PUBLISHER_USER_ID'] = $user->id();
+        $_SERVER['FARTURA_PUBLISHER_USER_ID'] = $user->id();
+    }
+
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+        if (null === $this->previousPublisherConfiguration) {
+            return;
+        }
+        if (null === $this->previousPublisherConfiguration['env']) {
+            unset($_ENV['FARTURA_PUBLISHER_USER_ID']);
+        } else {
+            $_ENV['FARTURA_PUBLISHER_USER_ID'] = $this->previousPublisherConfiguration['env'];
+        }
+        if (null === $this->previousPublisherConfiguration['server']) {
+            unset($_SERVER['FARTURA_PUBLISHER_USER_ID']);
+        } else {
+            $_SERVER['FARTURA_PUBLISHER_USER_ID'] = $this->previousPublisherConfiguration['server'];
+        }
+        $this->previousPublisherConfiguration = null;
+    }
+
     protected static function createClient(array $options = [], array $server = []): KernelBrowser
     {
         // Keep Redis-backed IP limits active while isolating unrelated clients.

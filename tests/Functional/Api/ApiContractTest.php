@@ -49,7 +49,7 @@ final class ApiContractTest extends FunctionalWebTestCase
     public function testMediaValidationUsesStableErrorEnvelope(): void
     {
         $client = static::createClient();
-        $client->loginUser($this->givenUser(['ROLE_EDITOR']));
+        $client->loginUser($this->givenPublisher());
         $client->request('POST', '/api/editor/media');
 
         self::assertResponseStatusCodeSame(422);
@@ -62,7 +62,7 @@ final class ApiContractTest extends FunctionalWebTestCase
     public function testRecipeCoverErrorsUseStableEnvelope(): void
     {
         $client = static::createClient();
-        $client->loginUser($this->givenUser(['ROLE_EDITOR']));
+        $client->loginUser($this->givenPublisher());
         $client->request('PUT', '/api/editor/recipes/not-a-uuid/cover');
 
         self::assertResponseStatusCodeSame(404);
@@ -127,7 +127,7 @@ final class ApiContractTest extends FunctionalWebTestCase
     {
         $client = static::createClient();
         $client->disableReboot();
-        $client->loginUser($this->givenUser(['ROLE_EDITOR']));
+        $client->loginUser($this->givenPublisher());
         $csrf = $this->csrfToken($client, 'editor_recipe_create');
         $title = 'Tarta de manzana API ' . bin2hex(random_bytes(4));
         $request = [
@@ -178,7 +178,7 @@ final class ApiContractTest extends FunctionalWebTestCase
     {
         $client = static::createClient();
         $client->disableReboot();
-        $client->loginUser($this->givenUser(['ROLE_EDITOR']));
+        $client->loginUser($this->givenPublisher());
         $title = 'Cantidad inválida API ' . bin2hex(random_bytes(6));
         $client->request(
             'POST',
@@ -199,7 +199,7 @@ final class ApiContractTest extends FunctionalWebTestCase
     {
         $client = static::createClient();
         $client->disableReboot();
-        $editor = $this->givenUser(['ROLE_EDITOR']);
+        $editor = $this->givenPublisher();
         $client->loginUser($editor);
         $recipeId = Uuid::v7()->toRfc4122();
         $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
@@ -217,7 +217,7 @@ final class ApiContractTest extends FunctionalWebTestCase
     {
         $client = static::createClient();
         $client->disableReboot();
-        $editor = $this->givenUser(['ROLE_EDITOR']);
+        $editor = $this->givenPublisher();
         $editor->changePublicDisplayName('Synthetic API Editor');
         $manager = static::getContainer()->get(EntityManagerInterface::class);
         $manager->flush();
@@ -262,7 +262,7 @@ final class ApiContractTest extends FunctionalWebTestCase
     {
         $client = static::createClient();
         $client->disableReboot();
-        $editor = $this->givenUser(['ROLE_EDITOR']);
+        $editor = $this->givenPublisher();
         $other = $this->givenUser(['ROLE_EDITOR']);
         $client->loginUser($editor);
         $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
@@ -288,7 +288,7 @@ final class ApiContractTest extends FunctionalWebTestCase
         self::assertSame($own, $connection->fetchOne('SELECT cover_media_id::text FROM recipe WHERE id = :id', ['id' => $id]));
         $client->loginUser($other);
         $client->request('DELETE', $path);
-        self::assertResponseStatusCodeSame(404);
+        self::assertResponseStatusCodeSame(403);
         self::assertSame($own, $connection->fetchOne('SELECT cover_media_id::text FROM recipe WHERE id = :id', ['id' => $id]));
         $client->loginUser($editor);
         $client->request('DELETE', $path);
@@ -316,6 +316,14 @@ final class ApiContractTest extends FunctionalWebTestCase
         $payload = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
         return $payload;
+    }
+
+    private function givenPublisher(): UserRecord
+    {
+        $publisher = $this->givenUser(['ROLE_EDITOR']);
+        $this->designatePublisher($publisher);
+
+        return $publisher;
     }
 
     /** @param list<string> $roles */

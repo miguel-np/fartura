@@ -35,6 +35,7 @@ final class MediaControllerTest extends FunctionalWebTestCase
         unset($image);
 
         try {
+            $this->designatePublisher($user);
             $client->loginUser($user);
             $client->request(
                 'POST',

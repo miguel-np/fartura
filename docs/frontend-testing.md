@@ -25,6 +25,7 @@ npm ci
 npx playwright install chromium
 
 export APP_ENV=test
+export FARTURA_PUBLISHER_USER_ID=00000000-0000-7000-8000-000000000042
 export APP_SECRET="$(php -r 'echo bin2hex(random_bytes(32));')"
 export DATABASE_URL='postgresql://fartura:fartura@127.0.0.1:5432/fartura_e2e?serverVersion=17&charset=utf8'
 make db-create
@@ -40,7 +41,7 @@ En otra terminal, ejecuta:
 BASE_URL=http://127.0.0.1:8000 npm run test:e2e
 ```
 
-Si usas credenciales `E2E_*` personalizadas, expórtalas tanto al preparar los usuarios como al ejecutar Playwright. La suite usa un solo worker para compartir los datos de prueba. Los recorridos de administración consumen códigos de recuperación de un solo uso. Prepara los usuarios en una base desechable y repón los códigos antes de repetir esos recorridos.
+Si usas credenciales `E2E_*` personalizadas, expórtalas tanto al preparar los usuarios como al ejecutar Playwright. El UUID sintético anterior debe coincidir entre la preparación del fixture y el arranque de Symfony: se crea un único editor autorizado. Las otras cuentas con rol editorial y los lectores prueban la denegación. La suite usa un solo worker para compartir los datos de prueba. Los recorridos de administración consumen códigos de recuperación de un solo uso. Prepara los usuarios en una base desechable y repón los códigos antes de repetir esos recorridos.
 
 El comando de suite completa falla ante casos inestables; en CI se ejecuta el reporter estricto y no pasan resultados omitidos ni suites vacías. Para ejecutar solo las superficies de auditoría UX/UI, usa `BASE_URL=http://127.0.0.1:8000 npm run test:ux-audit`.
 

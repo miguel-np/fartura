@@ -10,16 +10,17 @@ use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\UI\Security\RecipeVoter;
 use App\Shared\Security\IdentifiableUserInterface;
+use App\Shared\Security\RecipePublisherPolicy;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Uid\Uuid;
 
 final class RecipeVoterTest extends TestCase
 {
-    public function testAuthorCanEditRecipeUsingStableUserId(): void
+    public function testDesignatedAuthorCanEditRecipeUsingStableUserId(): void
     {
         $userId = Uuid::v7()->toRfc4122();
-        $voter = new RecipeVoter();
+        $voter = new RecipeVoter(new RecipePublisherPolicy($userId));
         $recipe = Recipe::create(
             RecipeId::fromString(Uuid::v7()->toRfc4122()),
             Slug::fromString('tortilla'),
@@ -27,15 +28,15 @@ final class RecipeVoterTest extends TestCase
             RecipeVersion::draft(1, 'Tortilla'),
         );
 
-        $user = new StubUser($userId, ['ROLE_USER']);
+        $user = new StubUser($userId, ['ROLE_USER', 'ROLE_EDITOR']);
         $token = new UsernamePasswordToken($user, 'main', $user->getRoles());
 
         self::assertTrue($voter->vote($token, $recipe, ['RECIPE_EDIT']) > 0);
     }
 
-    public function testAdminCanEditAnyRecipe(): void
+    public function testAdministratorWithoutEditorialPermissionCannotEditAnyRecipe(): void
     {
-        $voter = new RecipeVoter();
+        $voter = new RecipeVoter(new RecipePublisherPolicy(Uuid::v7()->toRfc4122()));
         $recipe = Recipe::create(
             RecipeId::fromString(Uuid::v7()->toRfc4122()),
             Slug::fromString('tortilla'),
@@ -46,7 +47,7 @@ final class RecipeVoterTest extends TestCase
         $user = new StubUser(Uuid::v7()->toRfc4122(), ['ROLE_ADMIN']);
         $token = new UsernamePasswordToken($user, 'main', $user->getRoles());
 
-        self::assertTrue($voter->vote($token, $recipe, ['RECIPE_EDIT']) > 0);
+        self::assertTrue($voter->vote($token, $recipe, ['RECIPE_EDIT']) < 0);
     }
 }
 

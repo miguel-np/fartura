@@ -1,4 +1,6 @@
 {% set current_route = app.request.attributes.get('_route') %}
+{% set can_publish = is_granted('RECIPE_PUBLISHER') %}
+{% set editorial_active = current_route starts with 'editorial_recipe_' %}
 {% set recipes_active = current_route in ['home', 'search_recipes', 'recipe_public'] %}
 {% set collections_active = current_route in ['community_collections', 'community_collection_show'] %}
 {% set favorites_active = current_route == 'community_favorites' %}
@@ -29,11 +31,11 @@
             <a class="nav-link{% if profile_active %} is-active{% endif %}" href="{{ path('profile_edit') }}"{% if profile_active %} aria-current="page"{% endif %}>
               {{ 'nav.profile'|trans }}
             </a>
-            <a class="nav-link nav-link-primary" href="{{ path('editorial_recipe_new') }}">{{ 'nav.share_recipe'|trans }}</a>
+            {% if can_publish %}<a class="nav-link nav-link-primary" href="{{ path('editorial_recipe_new') }}">{{ 'editorial.new_recipe'|trans }}</a>{% endif %}
             <details class="account-menu">
               <summary class="account-menu-trigger">{{ 'nav.more'|trans }}</summary>
               <div class="account-menu-panel">
-                {% if is_granted('ROLE_USER') %}
+                {% if can_publish %}
                   <a class="account-menu-link" href="{{ path('editorial_recipe_list') }}">{{ 'nav.my_recipes'|trans }}</a>
                 {% endif %}
                 {% if is_granted('ROLE_ADMIN') %}
@@ -99,10 +101,17 @@
       <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
       <span>{{ 'nav.favorites'|trans }}</span>
     </a>
-    <a class="mobile-nav-link" href="{% if app.user %}{{ path('editorial_recipe_new') }}{% else %}{{ path('app_login') }}{% endif %}">
+    {% if can_publish %}
+    <a class="mobile-nav-link{% if editorial_active %} is-active{% endif %}" href="{{ path('editorial_recipe_new') }}"{% if editorial_active %} aria-current="page"{% endif %}>
       <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
       <span>{{ 'nav.create_recipe'|trans }}</span>
     </a>
+    {% else %}
+    <a class="mobile-nav-link{% if collections_active %} is-active{% endif %}" href="{% if app.user %}{{ path('community_collections') }}{% else %}{{ path('app_login') }}{% endif %}"{% if collections_active %} aria-current="page"{% endif %}>
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+      <span>{{ 'nav.collections'|trans }}</span>
+    </a>
+    {% endif %}
     <a class="mobile-nav-link{% if profile_active %} is-active{% endif %}" href="{% if app.user %}{{ path('profile_edit') }}{% else %}{{ path('app_login') }}{% endif %}"{% if profile_active %} aria-current="page"{% endif %}>
       <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
       <span>{{ 'nav.mobile_profile'|trans }}</span>

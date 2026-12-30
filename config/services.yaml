@@ -1,5 +1,6 @@
 parameters:
   env(FARTURA_METRICS_TOKEN): ''
+  env(FARTURA_PUBLISHER_USER_ID): ''
   app.media.private_directory: '%kernel.project_dir%/var/private/media'
 
 services:
@@ -25,6 +26,10 @@ services:
     alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrinePublicRecipeCoverQuery
   App\Recipe\Application\Query\PublicAuthorRecipesQuery:
     alias: App\Recipe\Infrastructure\Persistence\Doctrine\DoctrinePublicAuthorRecipesQuery
+  App\Shared\Security\RecipePublisherPolicy:
+    arguments:
+      $configuredPublisherId: '%env(FARTURA_PUBLISHER_USER_ID)%'
+
   App\Shared\Security\AccountActivityLock:
     alias: App\User\Infrastructure\Persistence\Doctrine\DoctrineAccountActivityLock
 
