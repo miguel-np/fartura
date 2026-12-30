@@ -10,7 +10,6 @@ use App\Recipe\Domain\Model\RecipeId;
 use App\Recipe\Domain\Model\RecipeLocalization;
 use App\Recipe\Domain\Model\RecipeStatus;
 use App\Recipe\Domain\Model\RecipeVersion;
-use App\Recipe\Domain\Repository\RecipeLocalizationRepository;
 use App\Recipe\Domain\Repository\RecipeRepository;
 use InvalidArgumentException;
 use Symfony\Component\Uid\Uuid;
@@ -20,7 +19,6 @@ final readonly class RecipeEditorialService
 {
     public function __construct(
         private RecipeRepository $recipes,
-        private RecipeLocalizationRepository $localizations,
         private RecipeVersionFactory $versionFactory,
         private RecipeLocalizationFactory $localizationFactory,
         private RecipeSlugGenerator $slugGenerator,
@@ -68,22 +66,35 @@ final readonly class RecipeEditorialService
         $actor->assertMayManage($recipe);
         $version = $this->latestVersion($recipe, $expectedVersion);
         $translation = $this->localizationFactory->fromInput($recipe, $version, $locale, $input);
-        $this->localizations->save($translation);
+        $this->recipes->saveTranslation($recipe, $translation);
 
         return $translation;
+    }
+
+    public function saveAndPublishTranslation(RecipeEditorialActor $actor, Recipe $recipe, int $expectedVersion, string $locale, RecipeTranslationInput $input): void
+    {
+        $actor->assertMayManage($recipe);
+        $version = $this->latestVersion($recipe, $expectedVersion);
+        $translation = $this->localizationFactory->fromInput($recipe, $version, $locale, $input);
+        $this->prepareTranslationPublication($recipe, $version);
+        $this->recipes->saveTranslation($recipe, $translation, true);
     }
 
     public function publishTranslation(RecipeEditorialActor $actor, Recipe $recipe, int $expectedVersion, string $locale): void
     {
         $actor->assertMayManage($recipe);
         $version = $this->latestVersion($recipe, $expectedVersion);
+        $this->prepareTranslationPublication($recipe, $version);
+        $this->recipes->publish($recipe, $version->versionNumber(), $locale);
+    }
+
+    private function prepareTranslationPublication(Recipe $recipe, RecipeVersion $version): void
+    {
         if (RecipeStatus::Draft === $version->status()) {
             $recipe->publishVersion($version->versionNumber());
         } elseif (RecipeStatus::Published !== $version->status()) {
             throw new RecipeEditorialVersionNotCurrent('Only the current recipe version can be published.');
         }
-
-        $this->recipes->publish($recipe, $version->versionNumber(), $locale);
     }
 
     private function latestVersion(Recipe $recipe, int $expectedVersion): RecipeVersion

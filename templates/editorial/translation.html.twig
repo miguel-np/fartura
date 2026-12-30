@@ -15,6 +15,8 @@
     <div class="status status-error" role="alert">
       <strong>{{ 'errors.title'|trans }}.</strong>
       {% for error in errors %}<span>{{ error|trans }}</span>{% endfor %}
+      {% if 'profile.name_required_before_publish' in errors %}<p><a href="{{ path('profile_edit') }}" target="_blank" rel="noopener">{{ 'editorial.open_profile'|trans }}</a></p>{% endif %}
+      {% if version_conflict %}<p><a href="{{ path('editorial_recipe_translation', {id: recipe_id, locale: locale}) }}" target="_blank" rel="noopener">{{ 'editorial.open_current_version'|trans }}</a></p>{% endif %}
     </div>
   {% endif %}
   {% if published %}<div class="status status-info">{{ 'editorial.published_translation_readonly'|trans }}</div>{% endif %}
@@ -22,6 +24,7 @@
   <div class="backoffice__form-card">
     <form class="backoffice__form" method="post" action="{{ path('editorial_recipe_translation', {id: recipe_id, locale: locale}) }}">
       <input type="hidden" name="_token" value="{{ csrf_token('editorial_translation_' ~ recipe_id ~ '_' ~ locale) }}">
+      <input type="hidden" name="expected_version" value="{{ expected_version }}">
 
       <fieldset class="backoffice__form-section" {% if published %}disabled{% endif %}>
         <legend>{{ 'editorial.translation_content'|trans }}</legend>
@@ -47,17 +50,14 @@
       </fieldset>
 
       <div class="backoffice__form-actions">
-        {% if not published %}<button type="submit">{{ 'editorial.save_translation'|trans }}</button>{% endif %}
+        {% if not published and not version_conflict %}
+          <button type="submit" name="intent" value="draft" class="button-secondary">{{ 'editorial.save_translation'|trans }}</button>
+          <button type="submit" name="intent" value="publish">{{ 'editorial.save_and_publish_translation'|trans }}</button>
+        {% endif %}
         <a class="button button-secondary" href="{{ path('editorial_recipe_list') }}">{{ 'editorial.back_to_list'|trans }}</a>
       </div>
     </form>
   </div>
 
-  {% if not published %}
-    <form method="post" action="{{ path('editorial_recipe_translation_publish', {id: recipe_id, locale: locale}) }}" class="backoffice__form-actions">
-      <input type="hidden" name="_token" value="{{ csrf_token('editorial_translation_publish_' ~ recipe_id ~ '_' ~ locale) }}">
-      <button type="submit">{{ 'editorial.publish_translation'|trans }}</button>
-    </form>
-  {% endif %}
 </section>
 {% endblock %}

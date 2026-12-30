@@ -333,78 +333,61 @@ final class EditorialUiController extends AbstractController
     public function translation(string $id, string $locale, Request $request, #[CurrentUser] PublicProfileUserInterface $user): Response
     {
         [$recipe, $version] = $this->manageableLatestVersion($id, $user);
-        if (null === $recipe || null === $version) {
-            throw $this->createNotFoundException();
-        }
-        if (!in_array($locale, ['es', 'gl'], true)) {
+        if (null === $recipe || null === $version || !in_array($locale, ['es', 'gl'], true)) {
             throw $this->createNotFoundException();
         }
 
         $saved = $this->localizations->findForVersionAndLocale($recipe->id(), $version->versionNumber(), $locale);
-        if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('editorial_translation_' . $id . '_' . $locale, (string) $request->request->get('_token'))) {
-                throw $this->createAccessDeniedException('Invalid CSRF token.');
-            }
-            if (null !== $saved && $saved->isPublished()) {
-                $this->addFlash('error', 'editorial.published_translation_readonly');
-
-                return $this->redirectToRoute('editorial_recipe_translation', ['id' => $id, 'locale' => $locale], 303);
-            }
-
-            $normalized = $this->translationForm->normalize($request->request->all(), count($version->ingredients()), count($version->steps()));
-            $payload = $normalized['payload'];
-            try {
-                if (!$normalized['valid']) {
-                    throw new InvalidArgumentException('Malformed translation form.');
-                }
-                $this->editorial->saveTranslation($this->editorialActor($user), $recipe, $version->versionNumber(), $locale, RecipeTranslationInput::fromArray($payload));
-            } catch (RecipeSlugConflict) {
-                return $this->render('editorial/translation.html.twig', [
-                    'recipe_id' => $id,
-                    'locale' => $locale,
-                    'translation' => $payload,
-                    'published' => false,
-                    'errors' => ['editorial.slug_conflict'],
-                ], new Response('', 409));
-            } catch (InvalidArgumentException) {
-                return $this->render('editorial/translation.html.twig', [
-                    'recipe_id' => $id,
-                    'locale' => $locale,
-                    'translation' => $payload,
-                    'published' => false,
-                    'errors' => ['editorial.translation_invalid'],
-                ], new Response('', 422));
-            } catch (UniqueConstraintViolationException) {
-                return $this->render('editorial/translation.html.twig', [
-                    'recipe_id' => $id,
-                    'locale' => $locale,
-                    'translation' => $payload,
-                    'published' => false,
-                    'errors' => ['editorial.slug_conflict'],
-                ], new Response('', 409));
-            }
-            $this->addFlash('success', 'editorial.translation_saved');
-
-            return $this->redirectToRoute('editorial_recipe_translation', ['id' => $id, 'locale' => $locale], 303);
+        if (!$request->isMethod('POST')) {
+            return $this->renderTranslationForm($id, $locale, $version->versionNumber(), $this->translationPayload($saved, $recipe, $version), null !== $saved && $saved->isPublished());
+        }
+        if (!$this->isCsrfTokenValid('editorial_translation_' . $id . '_' . $locale, (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
 
-        return $this->render('editorial/translation.html.twig', [
-            'recipe_id' => $id,
-            'locale' => $locale,
-            'translation' => $this->translationPayload($saved, $recipe, $version),
-            'published' => null !== $saved && $saved->isPublished(),
-            'errors' => [],
-        ]);
+        $input = $request->request->all();
+        $expectedVersion = filter_var($input['expected_version'] ?? null, FILTER_VALIDATE_INT);
+        $formVersion = $this->translationFormVersion($recipe, $expectedVersion) ?? $version;
+        $normalized = $this->translationForm->normalize($input, count($formVersion->ingredients()), count($formVersion->steps()));
+        $payload = $normalized['payload'];
+        $stale = $expectedVersion !== $version->versionNumber();
+        if ($stale || (null !== $saved && $saved->isPublished())) {
+            $error = $stale ? 'editorial.translation_source_changed' : 'editorial.published_translation_readonly';
+
+            return $this->renderTranslationForm($id, $locale, $formVersion->versionNumber(), $payload, false, [$error], 409, true);
+        }
+
+        $intent = $input['intent'] ?? 'draft';
+        $publish = 'publish' === $intent;
+        if ($publish && null === $user->publicDisplayName()) {
+            return $this->renderTranslationForm($id, $locale, $version->versionNumber(), $payload, false, ['profile.name_required_before_publish'], 422);
+        }
+
+        try {
+            if (!$normalized['valid'] || !in_array($intent, ['draft', 'publish'], true)) {
+                throw new InvalidArgumentException('Malformed translation form.');
+            }
+            $translationInput = RecipeTranslationInput::fromArray($payload);
+            if ($publish) {
+                $this->editorial->saveAndPublishTranslation($this->editorialActor($user), $recipe, $version->versionNumber(), $locale, $translationInput);
+            } else {
+                $this->editorial->saveTranslation($this->editorialActor($user), $recipe, $version->versionNumber(), $locale, $translationInput);
+            }
+        } catch (RecipeVersionConflict) {
+            return $this->renderTranslationForm($id, $locale, $version->versionNumber(), $payload, false, ['editorial.translation_source_changed'], 409, true);
+        } catch (RecipeSlugConflict|UniqueConstraintViolationException) {
+            return $this->renderTranslationForm($id, $locale, $version->versionNumber(), $payload, false, ['editorial.slug_conflict'], 409);
+        } catch (InvalidArgumentException) {
+            return $this->renderTranslationForm($id, $locale, $version->versionNumber(), $payload, false, [$publish ? 'editorial.translation_not_ready' : 'editorial.translation_invalid'], 422);
+        }
+        $this->addFlash('success', $publish ? 'editorial.translation_published' : 'editorial.translation_saved');
+
+        return $this->redirectToRoute('editorial_recipe_translation', ['id' => $id, 'locale' => $locale], 303);
     }
 
     #[Route(path: ['es' => '/es/editor/recetas/{id}/traduccion/{locale}/publicar', 'gl' => '/gl/editor/receitas/{id}/traducion/{locale}/publicar'], name: 'editorial_recipe_translation_publish', requirements: ['locale' => 'es|gl'], methods: ['POST'])]
     public function publishTranslation(string $id, string $locale, Request $request, #[CurrentUser] PublicProfileUserInterface $user): Response
     {
-        if (null === $user->publicDisplayName()) {
-            $this->addFlash('error', 'profile.name_required_before_publish');
-
-            return $this->redirectToRoute('profile_edit', [], 303);
-        }
         if (!$this->isCsrfTokenValid('editorial_translation_publish_' . $id . '_' . $locale, (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
@@ -413,21 +396,38 @@ final class EditorialUiController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        try {
-            $this->editorial->publishTranslation($this->editorialActor($user), $recipe, $version->versionNumber(), $locale);
-        } catch (InvalidArgumentException) {
-            $this->addFlash('error', 'editorial.translation_not_ready');
-
-            return $this->redirectToRoute('editorial_recipe_translation', ['id' => $id, 'locale' => $locale], 303);
-        } catch (RecipeVersionConflict|UniqueConstraintViolationException) {
-            $this->addFlash('error', 'editorial.slug_conflict');
-
-            return $this->redirectToRoute('editorial_recipe_translation', ['id' => $id, 'locale' => $locale], 303);
-        }
-
-        $this->addFlash('success', 'editorial.translation_published');
+        // A form from an older tab did not submit the edited text; never publish its saved draft.
+        $this->addFlash('error', 'editorial.translation_form_expired');
 
         return $this->redirectToRoute('editorial_recipe_translation', ['id' => $id, 'locale' => $locale], 303);
+    }
+
+    private function translationFormVersion(Recipe $recipe, int|false $expectedVersion): ?RecipeVersion
+    {
+        foreach ($recipe->versions() as $version) {
+            if ($version->versionNumber() === $expectedVersion) {
+                return $version;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array<string, mixed> $translation
+     * @param list<string> $errors
+     */
+    private function renderTranslationForm(string $id, string $locale, int $expectedVersion, array $translation, bool $published, array $errors = [], int $status = 200, bool $versionConflict = false): Response
+    {
+        return $this->render('editorial/translation.html.twig', [
+            'recipe_id' => $id,
+            'locale' => $locale,
+            'expected_version' => $expectedVersion,
+            'translation' => $translation,
+            'published' => $published,
+            'errors' => $errors,
+            'version_conflict' => $versionConflict,
+        ], new Response('', $status));
     }
 
     private function editorialActor(PublicProfileUserInterface $user): RecipeEditorialActor

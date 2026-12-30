@@ -29,6 +29,8 @@ La suite adjunta capturas e informes geométricos al resultado de Playwright. Co
 
 El CI conserva `ux-explore-evidence` para exploración y `ux-surface-evidence` para las capturas y los JSON geométricos de `surface-quality.spec.js`, vinculados al SHA del run. Esta segunda evidencia incluye superficies públicas, personales, editoriales y administrativas con fixtures sintéticos. Las capturas de configuración 2FA enmascaran el secreto y la URI de aprovisionamiento; no se adjuntan trazas completas, datos de sesión ni credenciales al artefacto de éxito. Revisa las capturas además del resultado automatizado, sin confundirlas con aprobación visual o verificación con lector de pantalla. Consulta la [matriz de formularios](form-journey-audit.md) para delimitar los estados aún pendientes.
 
+El servidor HTTP de navegador en CI se inicia con `APP_ENV=test`, `APP_DEBUG=0` y `variables_order=EGPCS`, para que Symfony Runtime importe los valores declarados. La prueba de errores comprueba el 404 en ES/GL y el 410 de un token inválido. El smoke de la imagen productiva aislada verifica también el 404 sin renderer de depuración ni indexación, sin tocar producción.
+
 ## 2. Matriz de revisión humana
 
 Revisa cada superficie para los viewports 320, 375, 768, 1280 y 1440 CSS px, cuando aplique. Para backoffice y 2FA, la suite captura 320, 768 y 1440; amplía a 375 y 1280 durante la revisión manual si el layout cambia en esos rangos.

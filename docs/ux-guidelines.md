@@ -49,3 +49,7 @@ Mantén objetivos táctiles de al menos 44 CSS px según el patrón. La navegaci
 ## Rendimiento
 
 Renderiza el contenido principal en el servidor. Usa JavaScript para mejorar interacciones como el autocompletado, conservando el acceso al catálogo y la búsqueda mediante formularios y enlaces.
+
+## Guardado y publicación de traducciones
+
+El formulario de traducción conserva la versión de origen que se muestra. Guardar borrador es la acción implícita segura; guardar y publicar envía los campos visibles en una única operación atómica. Si la receta de origen cambia, se muestra un conflicto y se mantiene el texto para compararlo con la versión actual sin aplicar el formulario antiguo. Un fallo conserva el borrador anterior y los datos introducidos; una pestaña antigua con la acción de publicación que solo enviaba el token recibe un aviso sin publicar. Una traducción publicada no se puede modificar en la misma versión. Las rutas y cuerpos JSON no cambian.

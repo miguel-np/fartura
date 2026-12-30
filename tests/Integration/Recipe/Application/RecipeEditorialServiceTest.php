@@ -103,13 +103,40 @@ final class RecipeEditorialServiceTest extends KernelTestCase
         self::assertSame(2, $recipes->get($recipe->id())?->publishedVersion()?->versionNumber());
     }
 
+    public function testSaveAndPublishUsesCurrentTextAndRejectsAnObsoleteSource(): void
+    {
+        self::bootKernel();
+        $service = $this->service();
+        $recipes = self::getContainer()->get(RecipeRepository::class);
+        $localizations = self::getContainer()->get(RecipeLocalizationRepository::class);
+        $actor = new RecipeEditorialActor($this->user()->id(), false);
+        $recipe = $service->create($actor, $this->input('Synthetic translation source'), true);
+        $stored = $recipes->get($recipe->id());
+        self::assertNotNull($stored);
+        $draft = $service->saveTranslation($actor, $stored, 1, 'gl', $this->translation('Receita gardada'));
+        $service->saveAndPublishTranslation($actor, $stored, 1, 'gl', $this->translation('Receita actualizada'));
+        $public = $localizations->findPublishedBySlug('gl', $draft->slug()->value());
+        self::assertNotNull($public);
+        self::assertSame('Receita actualizada', $public->title());
+
+        $stale = $recipes->get($recipe->id());
+        self::assertNotNull($stale);
+        $service->appendVersion($actor, $stored, 1, $this->input('Synthetic newer source'));
+        try {
+            $service->saveTranslation($actor, $stale, 1, 'gl', $this->translation('Receita obsoleta'));
+            self::fail('A stale source cannot be translated after a concurrent revision.');
+        } catch (RecipeVersionConflict $exception) {
+            self::assertSame(2, $exception->currentVersion);
+        }
+        self::assertNull($localizations->findForVersionAndLocale($recipe->id(), 2, 'gl'));
+    }
+
     private function service(): RecipeEditorialService
     {
         $container = self::getContainer();
 
         return new RecipeEditorialService(
             $container->get(RecipeRepository::class),
-            $container->get(RecipeLocalizationRepository::class),
             $container->get(RecipeVersionFactory::class),
             $container->get(RecipeLocalizationFactory::class),
             $container->get(RecipeSlugGenerator::class),

@@ -99,6 +99,8 @@ final class RecipeEditorialController
         $latest = $versions[count($versions) - 1];
         try {
             $this->editorial->saveTranslation($this->editorialActor($user), $recipe, $latest->versionNumber(), $locale, RecipeTranslationInput::fromArray($request->toArray()));
+        } catch (RecipeVersionConflict) {
+            return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.current_version_only')), $request);
         } catch (RecipeSlugConflict) {
             return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(409, 'conflict', $this->apiErrorLocalizer->translate($request, 'api_error.recipe_slug_conflict')), $request);
         } catch (InvalidArgumentException $exception) {

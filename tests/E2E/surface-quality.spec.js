@@ -36,6 +36,7 @@ const publicSurfaces = [
 
 const errorSurfaces = [
   { key: 'not-found', path: '/es/recetas/fartura-ux-missing-9c41a3', expectedStatus: 404 },
+  { key: 'gl-not-found', path: '/gl/receitas/fartura-ux-missing-9c41a3', expectedStatus: 404 },
   { key: 'expired-token', path: '/verificar-email/' + '0'.repeat(64), expectedStatus: 410 },
 ];
 
@@ -66,7 +67,12 @@ async function captureSurface(page, testInfo, surface, viewport) {
     console.info(JSON.stringify({ surface: surface.key, status: response.status(), title: await page.title(), headings: await page.locator('h1').allTextContents(), mainCount: await page.locator('main#main-content').count() }));
   }
   await expect(page.locator('#main-content'), surface.key + ': application main landmark').toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('lang', /^(es|gl)(-|$)/);
+  const routeLocale = expectedPath.startsWith('/gl') ? 'gl' : (expectedPath.startsWith('/es') ? 'es' : /^(es|gl)(-|$)/);
+  await expect(page.locator('html')).toHaveAttribute('lang', routeLocale);
+  if (surface.expectedStatus !== undefined) {
+    await expect(page.locator('body')).not.toContainText('Symfony Exception');
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex,nofollow');
+  }
 
   const geometry = await page.evaluate(() => {
     const ids = [...document.querySelectorAll('[id]')].map((node) => node.id);

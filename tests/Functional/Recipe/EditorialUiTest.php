@@ -303,6 +303,7 @@ final class EditorialUiTest extends FunctionalWebTestCase
         self::assertNotNull($saveToken);
         $client->request('POST', '/es/editor/recetas/' . $recipeId . '/traduccion/gl', [
             '_token' => $saveToken,
+            'expected_version' => $crawler->filter('input[name="expected_version"]')->attr('value'),
             'title' => 'Receita propia traducida',
             'slug' => $translationSlug,
             'description' => 'Descrición traducida',
@@ -323,16 +324,74 @@ final class EditorialUiTest extends FunctionalWebTestCase
         self::assertNotSame($translationSlug, $persistedSlug);
         self::assertStringStartsWith('receita-propia-traducida', $persistedSlug);
 
-        $publishToken = $crawler->filterXPath('//form[contains(@action, "/traduccion/gl/publicar")]//input[@name="_token"]')->attr('value');
-        self::assertNotNull($publishToken);
-        // The incomplete base recipe correctly fails domain validation, but the owner's request is authorized.
-        $client->request('POST', '/es/editor/recetas/' . $recipeId . '/traduccion/gl/publicar', ['_token' => $publishToken]);
+        // The incomplete base recipe fails publication, preserving the visible edit and prior draft.
+        $publishForm = $crawler->selectButton('Guardar y publicar traducción')->form();
+        $publishForm['title'] = 'Receita editada sen publicar';
+        $crawler = $client->submit($publishForm);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Receita editada sen publicar', $crawler->filter('#translation-title')->attr('value'));
+        self::assertSame('Receita propia traducida', static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne(
+            "SELECT title FROM recipe_localization WHERE recipe_id = :recipe_id AND locale = 'gl' AND is_published = FALSE",
+            ['recipe_id' => $recipeId],
+        ));
+
+        // The token-only publish action from a pre-upgrade tab must no longer publish anything.
+        $session = $client->getSession();
+        self::assertNotNull($session);
+        $legacyToken = bin2hex(random_bytes(32));
+        $session->set('_csrf/editorial_translation_publish_' . $recipeId . '_gl', $legacyToken);
+        $session->save();
+        $client->request('POST', '/es/editor/recetas/' . $recipeId . '/traduccion/gl/publicar', ['_token' => $legacyToken]);
         self::assertResponseRedirects('/es/editor/recetas/' . $recipeId . '/traduccion/gl', 303);
+        $client->followRedirect();
+        self::assertStringContainsString('El formulario de publicación ha cambiado.', (string) $client->getResponse()->getContent());
 
         $client->request('GET', '/es/editor/recetas');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString($title, (string) $client->getResponse()->getContent());
         self::assertStringContainsString('/es/editor/recetas/' . $recipeId . '/traduccion/gl', (string) $client->getResponse()->getContent());
+    }
+
+    public function testStaleTranslationFormCannotWriteToANewerSourceVersion(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->givenUser());
+        $title = 'Versión de origen ' . bin2hex(random_bytes(6));
+        $crawler = $client->request('GET', '/es/editor/recetas/nueva');
+        $source = $crawler->selectButton('Guardar borrador')->form();
+        $source['title'] = $title;
+        $source['ingredients[0][reference]'] = 'patata';
+        $source['steps[0][instruction]'] = 'Cocer.';
+        $client->submit($source);
+        self::assertResponseRedirects('/es/editor/recetas', 303);
+        $recipeId = static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne(
+            'SELECT recipe_id FROM recipe_version WHERE title = :title',
+            ['title' => $title],
+        );
+        self::assertIsString($recipeId);
+
+        $translationPath = '/es/editor/recetas/' . $recipeId . '/traduccion/gl';
+        $crawler = $client->request('GET', $translationPath);
+        $staleForm = $crawler->selectButton('Guardar traducción')->form();
+        $staleForm['title'] = 'Receita anterior';
+        $staleForm['ingredients[0][reference]'] = 'pataca';
+        $staleForm['steps[0][instruction]'] = 'Cocer a pataca.';
+
+        $crawler = $client->request('GET', '/es/editor/recetas/' . $recipeId . '/editar');
+        $newSource = $crawler->selectButton('Guardar nueva versión')->form();
+        $newSource['ingredients[0][reference]'] = 'arroz';
+        $newSource['steps[0][instruction]'] = 'Cocer o arroz.';
+        $client->submit($newSource);
+        self::assertResponseRedirects('/es/editor/recetas', 303);
+
+        $crawler = $client->submit($staleForm);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('Receita anterior', $crawler->filter('#translation-title')->attr('value'));
+        self::assertStringContainsString('Cocer a pataca.', $crawler->filter('textarea[name="steps[0][instruction]"]')->text());
+        self::assertSame(0, (int) static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne(
+            "SELECT COUNT(*) FROM recipe_localization WHERE recipe_id = :id AND locale = 'gl'",
+            ['id' => $recipeId],
+        ));
     }
 
     public function testMalformedTranslationFormPreservesValidFieldsWithoutSaving(): void
@@ -345,7 +404,7 @@ final class EditorialUiTest extends FunctionalWebTestCase
         $crawler = $client->request('GET', $path);
         $token = $crawler->filterXPath('//form[contains(@action, "/traduccion/gl") and not(contains(@action, "/publicar"))]//input[@name="_token"]')->attr('value');
         self::assertNotNull($token);
-        $client->request('POST', $path, ['_token' => $token, 'title' => ['malformed'], 'description' => 'Descrición conservada']);
+        $client->request('POST', $path, ['_token' => $token, 'expected_version' => $crawler->filter('input[name="expected_version"]')->attr('value'), 'title' => ['malformed'], 'description' => 'Descrición conservada']);
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('Descrición conservada', (string) $client->getResponse()->getContent());
         self::assertSame(0, (int) static::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne("SELECT COUNT(*) FROM recipe_localization WHERE recipe_id = :id AND locale = 'gl'", ['id' => $recipeId]));
