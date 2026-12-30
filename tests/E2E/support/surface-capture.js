@@ -1,5 +1,6 @@
 const { expect } = require('@playwright/test');
 const { writeFile } = require('node:fs/promises');
+const { installSurfaceTiming, readSurfaceTiming } = require('./surface-timing.js');
 
 const editorialForms = new Set(['editorial-create', 'editorial-edit', 'editorial-translation']);
 
@@ -37,6 +38,7 @@ async function assertEditorialControlGeometry(page, surface, viewport) {
 }
 
 async function captureSurface(page, testInfo, surface, viewport) {
+  await installSurfaceTiming(page);
   await page.setViewportSize({ width: viewport.width, height: viewport.height });
   const response = await page.goto(surface.path, { waitUntil: 'networkidle' });
 
@@ -88,6 +90,10 @@ async function captureSurface(page, testInfo, surface, viewport) {
     await assertEditorialControlGeometry(page, surface, viewport);
   }
 
+  const performance = await readSurfaceTiming(page);
+  expect(performance.navigationTtfbMs, surface.key + ' navigation timing').not.toBeNull();
+  expect(performance.domContentLoadedMs, surface.key + ' DOM ready timing').not.toBeNull();
+
   const stem = 'ux-surface-' + surface.key + '-' + viewport.width;
   const name = stem + '.png';
   const screenshotPath = testInfo.outputPath(name);
@@ -96,7 +102,7 @@ async function captureSurface(page, testInfo, surface, viewport) {
   await testInfo.attach(name, { path: screenshotPath, contentType: 'image/png' });
   const geometryName = stem + '-geometry.json';
   const geometryPath = testInfo.outputPath(geometryName);
-  await writeFile(geometryPath, JSON.stringify({ ...geometry, httpStatus: response.status() }, null, 2));
+  await writeFile(geometryPath, JSON.stringify({ ...geometry, httpStatus: response.status(), performance: { ...performance, mode: 'mixed-cache-lab' } }, null, 2));
   await testInfo.attach(geometryName, { path: geometryPath, contentType: 'application/json' });
 }
 

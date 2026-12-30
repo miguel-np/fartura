@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { createActionTimings } = require('./support/action-timing.js');
 const { totpCode } = require('./support/totp.cjs');
 
 const editorEmail = process.env.E2E_EDITOR_EMAIL || 'e2e-editor@example.test';
@@ -145,6 +146,7 @@ let editorEditPath = '';
 test.describe.serial('critical browser flows', () => {
   test('editorial create, edit and publish', async ({ page }, testInfo) => {
     test.setTimeout(60_000);
+    const timing = createActionTimings(testInfo, 'editorial-journey', 'publisher');
     await page.setExtraHTTPHeaders(serialHeaders(0, testInfo.retry));
     await login(page, editorEmail, editorPassword);
 
@@ -193,16 +195,21 @@ test.describe.serial('critical browser flows', () => {
     await expect(page.locator('textarea[name="steps[1][instruction]"]')).toHaveValue('Amasar.');
     recipeTitle = `${recipeTitle} Editada`;
     await page.getByRole('textbox', { name: 'Título', exact: true }).fill(recipeTitle);
+    const versionSaved = timing.start('version-save', page);
     await page.getByRole('button', { name: 'Guardar nueva versión' }).click();
     await page.waitForURL('**/editor/recetas');
 
     const editedRow = page.getByRole('row').filter({ hasText: recipeTitle });
     await expect(editedRow).toBeVisible();
+    versionSaved();
+    const published = timing.start('recipe-publish', page);
     await editedRow.getByRole('button', { name: 'Publicar' }).click();
     await page.waitForURL('**/editor/recetas');
 
     const publishedRow = page.getByRole('row').filter({ hasText: recipeTitle });
     await expect(publishedRow.locator('.badge-published')).toHaveCount(1);
+    published();
+    await timing.attach();
     await publishedRow.getByRole('link', { name: 'Ver pública' }).click();
     await expect(page.getByRole('heading', { name: recipeTitle })).toBeVisible();
     recipePath = new URL(page.url()).pathname;
