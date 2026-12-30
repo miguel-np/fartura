@@ -17,7 +17,7 @@ final class LoginController extends AbstractController
     public function __invoke(Request $request, AuthenticationUtils $authenticationUtils): Response
     {
         $target = LocalReturnPath::sanitize($request->query->get('return'));
-        if (1 === preg_match('~^/(?:es/recetas|gl/receitas)/[^/?]+(?:[?].*)?$~D', $target)) {
+        if (1 === preg_match('~^/(?:es/recetas|gl/receitas)/[^/?#]+(?:\?[^#]*)?(?:#community-reviews)?$~D', $target)) {
             $request->getSession()->set('_security.main.target_path', $target);
         }
 

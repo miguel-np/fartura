@@ -22,7 +22,7 @@ La navegación persistente se reduce a:
 
 Para visitantes y lectores: **Inicio | Explorar | Favoritos | Colecciones | Perfil**. Solo para el autor designado: **Inicio | Explorar | Favoritos | Crear | Perfil**; puede acceder a sus colecciones desde su perfil.
 
-Portada y resultados tienen un único buscador en el contenido principal. Las demás vistas lo ofrecen en la cabecera, excepto acceso y registro, que conservan Explorar e idioma para priorizar el formulario. La cabecera móvil se desplaza con la página para dejar libres los destinos de los enlaces internos. Favoritos, Colecciones y Perfil llevan a acceso para personas anónimas y conservan así una acción útil en lugar de mostrar enlaces muertos. La interfaz refleja el permiso editorial verificado en servidor, no lo sustituye.
+Portada y resultados tienen un único buscador en el contenido principal. Las demás vistas lo ofrecen en la cabecera, excepto acceso y registro, que conservan Explorar e idioma para priorizar el formulario. La cabecera móvil se desplaza con la página para dejar libres los destinos de los enlaces internos. Favoritos, Colecciones y Perfil conservan su destino real: para personas anónimas el servidor solicita acceso y devuelve a la pantalla elegida tras autenticar, incluido el segundo factor de lectores. Las opiniones devuelven a la sección correspondiente de la receta; el acceso directo conserva el idioma. La interfaz refleja el permiso editorial verificado en servidor, no lo sustituye.
 
 Las pruebas E2E validan esta navegación con una vista explícita de 375 px de ancho, además de los recorridos de escritorio.
 

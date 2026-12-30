@@ -39,3 +39,28 @@ test('login and registration prioritize the form and retain direct exploration a
     await context.close();
   }
 });
+
+test('guest login returns to the selected personal screen or recipe opinions', async ({ browser }) => {
+  const cases = [
+    { start: '/gl', link: 'nav.mobile-nav a[href="/gl/favoritos"]', login: /\/gl\/entrar/, result: /\/gl\/favoritos$/, locale: 'gl' },
+    { start: '/es/recetas/tortilla-e2e', link: '#community-reviews a[href*="acceder"]', login: /\/es\/acceder/, result: /\/es\/recetas\/tortilla-e2e#community-reviews$/, locale: 'es' },
+  ];
+  for (const [index, item] of cases.entries()) {
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 375, height: 812 } });
+    try {
+      const page = await context.newPage();
+      await page.setExtraHTTPHeaders({ 'X-Forwarded-For': `198.51.100.${77 + index}` });
+      await page.goto(item.start);
+      await page.locator(item.link).last().click();
+      await expect(page).toHaveURL(item.login);
+      const form = page.locator('main form.auth-form');
+      await form.locator('[name="_username"]').fill(process.env.E2E_COMMUNITY_EMAIL || 'e2e-community@example.test');
+      await form.locator('[name="_password"]').fill(process.env.E2E_COMMUNITY_PASSWORD || 'E2eCommunity!123456');
+      await form.locator('button[type="submit"]').click();
+      await expect(page).toHaveURL(item.result);
+      await expect(page.locator('html')).toHaveAttribute('lang', item.locale);
+    } finally {
+      await context.close();
+    }
+  }
+});
