@@ -105,6 +105,23 @@ final class ImageUploadServiceTest extends TestCase
         $service->store($contents, 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa');
     }
 
+    public function testRejectsExcessivePixelCountBeforeStorageOrQueue(): void
+    {
+        $header = pack('NNCCCCC', 5000, 5000, 8, 2, 0, 0, 0);
+        $contents = "\x89PNG\r\n\x1a\n" . pack('N', strlen($header)) . 'IHDR' . $header . pack('N', crc32('IHDR' . $header));
+        self::assertSame('image/png', (new \finfo(FILEINFO_MIME_TYPE))->buffer($contents));
+        $storage = $this->createMock(ObjectStorage::class);
+        $storage->expects(self::never())->method('putPrivate');
+        $repository = $this->createMock(MediaAssetRepository::class);
+        $repository->expects(self::never())->method('save');
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects(self::never())->method('dispatch');
+        $service = new ImageUploadService($storage, $repository, $bus, $this->createStub(LoggerInterface::class), $this->activeLock());
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Image exceeds the 16 megapixel limit.');
+        $service->store($contents, 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa');
+    }
+
     public function testRejectsUnsupportedContent(): void
     {
         $storage = $this->createMock(ObjectStorage::class);

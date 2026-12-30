@@ -129,6 +129,7 @@
               <td data-label="{{ 'editorial.actions'|trans }}">
                 <div class="backoffice__actions">
                   {{ ui.action_link('editorial.edit'|trans, path('editorial_recipe_edit', {id: recipe.id}), 'secondary', 'small') }}
+                  {{ ui.action_link('editorial.cover_manage'|trans, path('editorial_recipe_cover', {id: recipe.id}), 'secondary', 'small') }}
                   {% if recipe.spanish_slug %}{{ ui.action_link('editorial.view_public'|trans, path('recipe_public', {_locale: 'es', slug: recipe.spanish_slug}), 'secondary', 'small') }}{% endif %}
                   {% if recipe.author_id == app.user.userId %}
                     <details class="withdraw">

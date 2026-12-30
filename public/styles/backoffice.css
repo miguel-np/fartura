@@ -597,3 +597,42 @@
     font-size: .85rem;
   }
 }
+
+.editorial-cover-preview {
+  display: block;
+  max-inline-size: min(100%, 20rem);
+  max-block-size: 20rem;
+  inline-size: auto;
+  block-size: auto;
+  object-fit: contain;
+}
+
+.editorial-cover-page {
+  inline-size: min(100%, 58rem);
+  min-inline-size: 0;
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline: auto;
+  gap: var(--ds-space-lg);
+}
+
+/* An intrinsic 320px preview must not widen a nested grid on a 320px viewport. */
+.editorial-cover-page .backoffice__form-card,
+.editorial-cover-page .backoffice__form-section {
+  min-inline-size: 0;
+}
+
+.editorial-cover-page .backoffice__form-section {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.editorial-cover-recipe-name {
+  margin: 0;
+  color: var(--ds-color-text);
+  font-size: var(--ds-font-size-lg);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.editorial-cover-back {
+  justify-self: start;
+}

@@ -137,7 +137,7 @@ final class AbuseProtectionSubscriber implements EventSubscriberInterface
             return 'search';
         }
 
-        if ('editor_media_upload' === $route) {
+        if ('editor_media_upload' === $route || ('editorial_recipe_cover' === $route && $request->isMethod('POST') && 'upload' === $request->request->getString('cover_action'))) {
             return 'media';
         }
 

@@ -32,6 +32,11 @@
     </div>
   {% endif %}
 
+  {% if edit_mode|default(false) %}
+    <p><a class="button button-secondary" href="{{ path('editorial_recipe_cover', {id: app.request.attributes.get('id')}) }}" target="_blank" rel="noopener" aria-describedby="cover-open-help">{{ 'editorial.cover_manage'|trans }}</a>
+      <span class="hint" id="cover-open-help">{{ 'editorial.cover_new_tab'|trans }}</span></p>
+  {% endif %}
+
   <form class="backoffice__form" method="post" action="{{ form_action|default(path('editorial_recipe_new')) }}" data-dynamic-form data-controller="dynamic-form">
     <input type="hidden" name="_token" value="{{ csrf_token(form_token_id|default('editorial_recipe')) }}">
     {% if edit_mode|default(false) %}

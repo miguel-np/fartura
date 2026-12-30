@@ -11,6 +11,7 @@ use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\ORM\EntityManagerInterface;
 use DoctrineMigrations\Version20261229134000;
+use DoctrineMigrations\Version20261230165000;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -31,6 +32,7 @@ final class RecipeAssociationIntegrityTest extends KernelTestCase
             'localization update' => $connection->update('recipe_localization', ['recipe_id' => $second['recipe']], ['id' => $localization]),
             'version move' => $connection->update('recipe_version', ['recipe_id' => $second['recipe']], ['id' => $first['version']]),
             'cover update' => $connection->update('recipe', ['cover_media_id' => $second['media']], ['id' => $first['recipe']]),
+            'pending cover update' => $connection->update('recipe', ['pending_cover_media_id' => $second['media']], ['id' => $first['recipe']]),
             'cover owner move' => $connection->update('media_asset', ['uploader_id' => $second['owner']], ['id' => $first['media']]),
             'recipe author move' => $connection->update('recipe', ['author_id' => $second['owner']], ['id' => $first['recipe']]),
         };
@@ -39,7 +41,7 @@ final class RecipeAssociationIntegrityTest extends KernelTestCase
     /** @return iterable<string, array{string}> */
     public static function invalidAssociations(): iterable
     {
-        foreach (['localization insert', 'localization update', 'version move', 'cover update', 'cover owner move', 'recipe author move'] as $name) {
+        foreach (['localization insert', 'localization update', 'version move', 'cover update', 'pending cover update', 'cover owner move', 'recipe author move'] as $name) {
             yield $name => [$name];
         }
     }
@@ -49,12 +51,13 @@ final class RecipeAssociationIntegrityTest extends KernelTestCase
         [$connection, $first, $second] = $this->fixtures();
         $firstLocalization = $this->localize($connection, $first['recipe'], $first['version']);
         $secondLocalization = $this->localize($connection, $second['recipe'], $second['version']);
-        $connection->update('recipe', ['cover_media_id' => $first['media']], ['id' => $first['recipe']]);
+        $connection->update('recipe', ['cover_media_id' => $first['media'], 'pending_cover_media_id' => $first['media']], ['id' => $first['recipe']]);
         self::assertSame($first['media'], $connection->fetchOne('SELECT cover_media_id::text FROM recipe WHERE id = :id', ['id' => $first['recipe']]));
 
         $connection->delete('media_asset', ['id' => $first['media']]);
         self::assertSame($first['owner'], $connection->fetchOne('SELECT author_id::text FROM recipe WHERE id = :id', ['id' => $first['recipe']]));
         self::assertNull($connection->fetchOne('SELECT cover_media_id FROM recipe WHERE id = :id', ['id' => $first['recipe']]));
+        self::assertNull($connection->fetchOne('SELECT pending_cover_media_id FROM recipe WHERE id = :id', ['id' => $first['recipe']]));
 
         $connection->delete('recipe_version', ['id' => $first['version']]);
         self::assertFalse($connection->fetchOne('SELECT 1 FROM recipe_localization WHERE id = :id', ['id' => $firstLocalization]));
@@ -71,6 +74,9 @@ final class RecipeAssociationIntegrityTest extends KernelTestCase
         // Transactional DDL in the isolated test database; always restore the original schema.
         $connection->beginTransaction();
         try {
+            // The new pending-cover FK depends on the owner constraint: unwind later migrations first,
+            // as Doctrine does on an actual downgrade. Rollback restores the full current schema.
+            $this->executePendingCoverMigration($connection, false);
             $this->executeMigration($connection, false);
             $invalidLocalization = $this->localize($connection, $first['recipe'], $second['version']);
             $this->assertMigrationPreflightFails($connection, 'incompatible versions');
@@ -91,6 +97,38 @@ final class RecipeAssociationIntegrityTest extends KernelTestCase
             $connection->transactional(fn() => $connection->update('recipe', ['cover_media_id' => $second['media']], ['id' => $first['recipe']]));
         } finally {
             $connection->rollBack();
+        }
+    }
+
+    public function testPendingCoverMigrationIsAdditiveAndRetainsCurrentCoverAcrossRollback(): void
+    {
+        [$connection, $first] = $this->fixtures();
+        $connection->update('recipe', ['cover_media_id' => $first['media'], 'pending_cover_media_id' => $first['media']], ['id' => $first['recipe']]);
+        $connection->beginTransaction();
+        try {
+            $this->executePendingCoverMigration($connection, false);
+            self::assertSame($first['media'], $connection->fetchOne('SELECT cover_media_id::text FROM recipe WHERE id = :id', ['id' => $first['recipe']]));
+            $this->executePendingCoverMigration($connection, true);
+            self::assertNull($connection->fetchOne('SELECT pending_cover_media_id FROM recipe WHERE id = :id', ['id' => $first['recipe']]));
+            self::assertSame($first['media'], $connection->fetchOne('SELECT cover_media_id::text FROM recipe WHERE id = :id', ['id' => $first['recipe']]));
+        } finally {
+            $connection->rollBack();
+        }
+        self::assertSame($first['media'], $connection->fetchOne('SELECT pending_cover_media_id::text FROM recipe WHERE id = :id', ['id' => $first['recipe']]));
+    }
+
+    private function executePendingCoverMigration(Connection $connection, bool $up): void
+    {
+        require_once dirname(__DIR__, 6) . '/migrations/Version20261230165000.php';
+        $migration = new Version20261230165000($connection, new NullLogger());
+        self::assertTrue($migration->isTransactional());
+        if ($up) {
+            $migration->up(new Schema());
+        } else {
+            $migration->down(new Schema());
+        }
+        foreach ($migration->getSql() as $query) {
+            $connection->executeStatement($query->getStatement(), $query->getParameters(), $query->getTypes());
         }
     }
 
