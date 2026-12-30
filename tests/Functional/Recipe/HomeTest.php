@@ -60,7 +60,11 @@ final class HomeTest extends FunctionalWebTestCase
         self::assertSame(0, $crawler->filterXPath('//input[@id="nav-search-q" and @role="combobox"]')->count());
         self::assertSame(1, $crawler->filterXPath('//input[@id="home-search-q" and @role="combobox"]')->count());
         self::assertSame(1, $crawler->filterXPath('//nav[contains(concat(" ", normalize-space(@class), " "), " site-nav ")]//a[@href="/es" and @aria-current="page"]')->count());
-        self::assertStringContainsString('Descubrimiento de recetas', (string) $client->getResponse()->getContent());
+        self::assertSelectorTextContains('#home-hero-title', 'Recetas para cocinar en serio');
+        $explore = $crawler->filterXPath('//section[@aria-labelledby="home-hero-title"]//a[@href="/es/buscar"]');
+        self::assertCount(1, $explore);
+        self::assertSame('Explorar recetas', trim($explore->text()));
+        self::assertSelectorTextContains('#latest-recipes', 'Últimas recetas publicadas');
     }
 
     public function testGalicianInterfaceShowsSpanishOnlyRecipeWithoutDuplicatingIt(): void
