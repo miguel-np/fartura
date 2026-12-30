@@ -24,7 +24,7 @@ COPY docker/entrypoint.sh /usr/local/bin/fartura-entrypoint
 COPY docker/fpm-logging.conf /usr/local/etc/php-fpm.d/zz-fartura-logging.conf
 COPY docker/php-upload-limits.ini /usr/local/etc/php/conf.d/zz-fartura-upload-limits.ini
 RUN php-fpm -t \
-    && php -r 'exit(ini_get("upload_max_filesize") === "8M" && ini_get("post_max_size") === "10M" ? 0 : 1);
+    && php -r 'exit(ini_get("upload_max_filesize") === "8M" && ini_get("post_max_size") === "10M" ? 0 : 1);'
 RUN chmod +x /usr/local/bin/fartura-entrypoint
 
 COPY . .
