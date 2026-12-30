@@ -106,8 +106,8 @@
     </div>
 
     <div class="backoffice__form-actions">
-      <button type="submit" name="intent" value="publish" data-loading-label="{{ 'editorial.saving'|trans }}">{{ edit_mode|default(false) ? 'editorial.save_and_publish'|trans : 'editorial.publish_now'|trans }}</button>
       <button type="submit" name="intent" value="draft" class="button-secondary" data-loading-label="{{ 'editorial.saving'|trans }}">{{ edit_mode|default(false) ? 'editorial.save_new_version'|trans : 'editorial.save_draft'|trans }}</button>
+      <button type="submit" name="intent" value="publish" data-loading-label="{{ 'editorial.saving'|trans }}">{{ edit_mode|default(false) ? 'editorial.save_and_publish'|trans : 'editorial.publish_now'|trans }}</button>
       <a class="button button-secondary" href="{{ path('editorial_recipe_list') }}">{{ 'editorial.back_to_list'|trans }}</a>
     </div>
   </form>
