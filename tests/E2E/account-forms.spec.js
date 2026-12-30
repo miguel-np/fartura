@@ -214,9 +214,11 @@ test('session management can revoke another device, the current device and all d
     await page.goto('/es/cuenta/seguridad');
     await expect(page).toHaveURL(/\/es\/acceder(?:\?.*)?$/);
 
-    await login(page, email, fixturePassword);
-    await login(other, email, fixturePassword);
-    await page.goto('/es/cuenta/seguridad');
+    await enterCredentials(page, email, fixturePassword);
+    await expect(page).toHaveURL(/\/es\/cuenta\/seguridad$/);
+    await enterCredentials(other, email, fixturePassword);
+    await expect(other).toHaveURL(/\/es\/perfil$/);
+    await page.reload();
     await expect(page.locator('.session-item')).toHaveCount(2);
     await page.getByRole('button', { name: 'Cerrar todas las sesiones', exact: true }).click();
     await expect(page).toHaveURL(/\/es\/acceder$/);
