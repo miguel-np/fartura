@@ -145,13 +145,13 @@ final class CommunityService
         return $id;
     }
 
-    /** @return list<array{id: string, rating: int, body: ?string, status: string, created_at: string}> */
+    /** @return list<array{id: string, rating: int, body: ?string, status: string, is_public: bool, created_at: string}> */
     public function myReviewsForRecipe(string $actorId, string $recipeId): array
     {
         return $this->reviewReads->findForReviewer($this->accounts->requireActive($actorId), $recipeId);
     }
 
-    /** @return list<array{id: string, recipe_id: string, slug: string, title: string, content_locale: string, rating: int, body: ?string, status: string, created_at: string}> */
+    /** @return list<array{id: string, recipe_id: string, slug: string, title: string, content_locale: string, rating: int, body: ?string, status: string, is_public: bool, created_at: string}> */
     public function listUserReviews(string $actorId, string $locale): array
     {
         return $this->reviewReads->listForReviewer($this->accounts->requireActive($actorId), $locale);

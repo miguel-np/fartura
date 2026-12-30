@@ -54,6 +54,6 @@
 .profile-review-status--published,.profile-review-status--approved{border-color:var(--ds-color-success-border);background:var(--ds-color-success-bg);color:var(--ds-color-success-text)}
 .profile-review-status--pending{border-color:var(--ds-color-warning-border);background:var(--ds-color-warning-bg);color:var(--ds-color-warning-text)}
 .profile-review-status--rejected{border-color:var(--ds-color-error-border);background:var(--ds-color-error-bg);color:var(--ds-color-error-text)}
-.profile-review-status--archived{border-color:var(--ds-color-badge-archived-bg);background:var(--ds-color-badge-archived-bg);color:var(--ds-color-badge-archived-text)}
+.profile-review-status--archived,.profile-review-status--hidden{border-color:var(--ds-color-badge-archived-bg);background:var(--ds-color-badge-archived-bg);color:var(--ds-color-badge-archived-text)}
 @media(max-width:900px){.profile-layout--personal-space{grid-template-columns:1fr}.profile-column--shortcuts{min-height:auto}}
 @media(max-width:640px){.profile-review-card__topline{align-items:flex-start;flex-direction:column}.profile-review-card h2{max-width:none}}
