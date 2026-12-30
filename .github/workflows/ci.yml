@@ -403,6 +403,8 @@ jobs:
           path: |
             test-results/**/ux-surface-*.png
             test-results/**/ux-surface-*-geometry.json
+            test-results/**/ux-action-timing-*.json
+            test-results/**/ux-private-cache-timing-*.json
           if-no-files-found: error
           retention-days: 7
 

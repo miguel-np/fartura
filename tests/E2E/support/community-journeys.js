@@ -28,14 +28,16 @@ async function communityLogin(page, actor, retry) {
   await expect(page).toHaveURL(/\/es\/?$/);
 }
 
-async function createReview(page, text) {
+async function createReview(page, text, timing = null) {
   await page.goto(recipe);
   const composer = page.locator('.review-composer form');
   await composer.getByLabel('Valoración').selectOption('5');
   await composer.getByLabel('Comentario').fill(text);
+  const confirm = timing?.start('review-create', page);
   await composer.getByRole('button', { name: 'Enviar opinión' }).click();
   await expect(page.locator('.flash-success[role="status"]')).toContainText('Gracias por tu opinión');
   await expect(page.locator('.review-own textarea')).toHaveValue(text);
+  confirm?.();
 }
 
 module.exports = { recipe, recipeTitle, communityEmail, adminEmail, adminPassword, fixtureEmail, newIsolatedContext, credentials, communityLogin, createReview };
