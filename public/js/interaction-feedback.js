@@ -20,6 +20,10 @@
 
   document.addEventListener('keydown', function (event) {
     if (event.key !== 'Escape') return;
+    document.querySelectorAll('details.withdraw[open]').forEach((panel) => {
+      panel.open = false;
+      panel.querySelector('summary').focus();
+    });
     document.querySelectorAll('details.account-menu[open]').forEach(function (menu) {
       closeMenu(menu, true);
     });

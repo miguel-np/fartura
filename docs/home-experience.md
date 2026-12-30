@@ -4,14 +4,15 @@
 La portada facilita encontrar una receta y explorar contenido publicado. Vincula la búsqueda, las secciones y las acciones a destinos reales del catálogo.
 
 ## Escritorio
-- La jerarquía del hero se limita a antetítulo, titular, introducción, búsqueda y acción principal.
+- El titular y la introducción dan paso a la búsqueda. La primera receta reciente con portada aporta la fotografía y enlaza a su ficha. El bloque funciona también cuando el catálogo carece de portadas.
 - El contenido se agrupa en un ancho legible y alinea la búsqueda y las acciones con el titular.
-- La imagen de fondo mantiene una capa que conserva la legibilidad y un color de respaldo.
+- El fondo claro conserva el contraste del texto introducido, del foco y de las sugerencias. El enlace a explorar queda en segundo plano.
 - Las secciones de recetas siguen siendo módulos independientes; cada vista adapta la composición a su tarea.
 
 ## Móvil
 - El titular puede envolver sin ensanchar el ancho de pantalla.
 - El buscador ocupa el ancho disponible; las acciones se apilan con un área táctil mínima de 44px.
+- La fotografía va después del buscador y reserva su proporción mientras carga.
 - Las tarjetas reservan su proporción de imagen; un fallo de imagen no elimina el título ni la acción.
 - La página sigue mostrando contenido y acciones sin JavaScript. `prefers-reduced-motion` elimina el movimiento no esencial de controles.
 

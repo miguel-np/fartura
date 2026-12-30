@@ -13,7 +13,7 @@
     <div>
       <span class="section-kicker">{{ 'community.collection'|trans }}</span>
       <h1 id="collection-title">{{ collection.name }}</h1>
-      <p class="page-intro">{{ 'community.collection_recipe_count'|trans({'%count%': collection.items|length}) }}</p>
+      <p class="page-intro">{{ (collection.items|length == 1 ? 'community.collection_recipe_one' : 'community.collection_recipe_count')|trans({'%count%': collection.items|length}) }}</p>
     </div>
     <a class="button button-secondary" href="{{ path('community_collections') }}">{{ 'community.back_to_collections'|trans }}</a>
   </div>
@@ -25,16 +25,11 @@
       link_label: 'community.explore_favorites'|trans
     }) }}
   {% else %}
-    <section class="discovery-section listing-results" aria-labelledby="collection-results-title">
-      <div class="section-header">
-        <div>
-          <span class="section-kicker">{{ 'community.collection'|trans }}</span>
-          <h2 id="collection-results-title">{{ 'community.collection_recipe_count'|trans({'%count%': collection.items|length}) }}</h2>
-        </div>
-      </div>
+    <div class="discovery-section listing-results">
       <ul class="recipe-grid">
         {% for recipe in collection.items %}
           {{ include('components/_recipe_card.html.twig', {
+            heading_level: 2,
             title: recipe.title,
             url: path('recipe_public', recipe.content_locale != app.request.locale ? {slug: recipe.slug, content_locale: recipe.content_locale, from: app.request.requestUri} : {slug: recipe.slug, from: app.request.requestUri}),
             description: null,
@@ -51,7 +46,7 @@
           }) }}
         {% endfor %}
       </ul>
-    </section>
+    </div>
   {% endif %}
 </section>
 {% endblock %}

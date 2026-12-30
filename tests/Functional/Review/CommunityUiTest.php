@@ -415,7 +415,7 @@ final class CommunityUiTest extends FunctionalWebTestCase
         $crawler = $client->request('GET', '/es/colecciones');
         self::assertResponseIsSuccessful();
         $countPath = '//li[.//a[@href="/es/colecciones/' . $collectionId . '"]]//p[@class="personal-collection-card__count"]';
-        self::assertSame('1 recetas', $crawler->filterXPath($countPath)->text());
+        self::assertSame('1 receta', $crawler->filterXPath($countPath)->text());
 
         $connection->executeStatement(
             "INSERT INTO content_moderation (target_type, target_id, visibility, updated_at)

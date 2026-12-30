@@ -48,21 +48,21 @@
           <tbody>
           {% for review in reviews %}
             <tr>
-              <td>
+              <td data-label="{{ 'recipe.recipe'|trans }}">
                 {% if review.slug %}<a href="{{ path('recipe_public', {slug: review.slug}) }}">{{ review.title ?? review.slug }}</a>{% else %}{{ 'admin.recipe_unpublished'|trans }}{% endif %}
               </td>
-              <td>{{ review.author_email }}</td>
-              <td>{{ ui.badge((review.rating ~ '/5'), 'pending') }}</td>
-              <td>{{ review.body ?? '—' }}</td>
-              <td><time datetime="{{ review.created_at }}">{{ review.created_at|date('d/m/Y H:i') }}</time></td>
-              <td>
+              <td data-label="{{ 'admin.author'|trans }}">{{ review.author_email }}</td>
+              <td data-label="{{ 'community.rating'|trans }}">{{ ui.badge((review.rating ~ '/5'), 'pending') }}</td>
+              <td data-label="{{ 'community.comment'|trans }}">{{ review.body ?? '—' }}</td>
+              <td data-label="{{ 'admin.date'|trans }}"><time datetime="{{ review.created_at }}">{{ review.created_at|date('d/m/Y H:i') }}</time></td>
+              <td data-label="{{ 'editorial.actions'|trans }}">
                 <div class="backoffice__actions">
-                  <form method="post" action="{{ path('admin_review_moderate', {reviewId: review.id}) }}">
+                  <form method="post" action="{{ path('admin_review_moderate', {reviewId: review.id, q: query ?: null, rating: rating ?: null}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('moderate_' ~ review.id) }}">
                     <input type="hidden" name="status" value="approved">
                     <button type="submit" class="button-small">{{ 'admin.approve'|trans }}</button>
                   </form>
-                  <form method="post" action="{{ path('admin_review_moderate', {reviewId: review.id}) }}">
+                  <form method="post" action="{{ path('admin_review_moderate', {reviewId: review.id, q: query ?: null, rating: rating ?: null}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('moderate_' ~ review.id) }}">
                     <input type="hidden" name="status" value="rejected">
                     <button type="submit" class="button-danger button-small">{{ 'admin.reject'|trans }}</button>

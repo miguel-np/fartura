@@ -81,6 +81,7 @@ home:
   different_kicker: Para saír da rutina
   different: Descubre algo diferente
   different_intro: Receitas menos exploradas para ampliar as túas opcións e atopar algo novo.
+  rating_one: '★ %rating%/5 · 1 valoración'
   rating_summary: '★ %rating%/5 · %count% valoracións'
   empty_top_rated: Aínda non hai valoracións suficientes para destacar receitas.
   empty_different: Agora mesmo non hai máis receitas por descubrir.
@@ -119,6 +120,7 @@ recipe:
   cooking_mode_kicker: Modo cociña
   cooking_mode_hint: Sigue un paso cada vez. A túa posición consérvase ao saír.
   previous_step: Paso anterior
+  finish: Terminar
   next_step: Seguinte paso
   step_progress: '%current% de %total%'
   decrease_servings: Reducir comensais
@@ -136,6 +138,7 @@ editorial:
   all_recipes: Catálogo de receitas
   editorial_help: Crea, revisa e publica receitas desde o panel editorial.
   delete: Retirar
+  cancel_withdraw: Cancelar
   delete_confirm: Queres retirar esta receita? Deixará de ser pública, pero conservarase internamente.
   recipe_deleted: A receita retirouse e xa non é pública.
   new_recipe: Nova receita
@@ -338,6 +341,7 @@ community:
   collection: Colección
   collection_list_title: As túas coleccións
   collection_list_intro: Entra nunha colección para percorrer as súas receitas e seguir cociñando no mesmo contexto.
+  collection_recipe_one: 1 receita
   collection_recipe_count: '%count% receitas'
   view_collection: Ver colección
   back_to_favorites: Volver aos favoritos

@@ -23,13 +23,8 @@
   root.classList.add('fartura-motion');
 
   const selectors = [
-    '.page-header',
-    '.hero-discovery',
     '.discovery-section',
-    '.discovery-actions',
     '.recipe-card',
-    '.recipe-header',
-    '.form-card',
     '.dashboard-card',
     '.personal-summary-card',
     '.personal-collection-card',

@@ -10,7 +10,16 @@ test('home hero remains readable and operable at reference widths', async ({ pag
     const hero = page.locator('.home-hero');
     await expect(hero.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(hero.getByRole('search')).toBeVisible();
-    await expect(hero.locator('#home-search-q')).toBeVisible();
+    const input = hero.locator('#home-search-q');
+    await expect(input).toBeVisible();
+    await input.fill('calabaza');
+    const field = await input.evaluate((element) => ({
+      color: getComputedStyle(element).color,
+      height: element.offsetHeight,
+    }));
+    expect(field.height).toBeGreaterThanOrEqual(44);
+    expect(field.height).toBeLessThanOrEqual(80);
+    expect(field.color).toBe(await hero.evaluate((element) => getComputedStyle(element).color));
 
     const layout = await hero.evaluate((element) => {
       const box = (selector) => {

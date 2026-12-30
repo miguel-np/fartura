@@ -3,9 +3,9 @@
 {% block title %}Fartura — {{ 'home.title'|trans }}{% endblock %}
 
 {% block body %}
-<section class="hero hero-discovery home-hero" aria-labelledby="home-hero-title" data-visual-surface="editorial-food-hero">
+{% set featured_recipe = latest|filter(recipe => recipe.coverMediaId is not null)|first %}
+<section class="hero hero-discovery home-hero{% if featured_recipe %} home-hero--featured{% endif %}" aria-labelledby="home-hero-title" data-visual-surface="editorial-food-hero">
   <div class="home-hero__content">
-    <div class="hero__eyebrow">{{ 'home.eyebrow'|trans }}</div>
     <h1 id="home-hero-title">{{ 'home.heading'|trans }}</h1>
     <p class="hero__intro">{{ 'home.intro'|trans }}</p>
     <form class="hero-search js-recipe-search" action="{{ path('search_recipes') }}" method="get" role="search" data-recipe-url-template="{{ path('recipe_public', {slug: '__SLUG__'}) }}" data-autocomplete-url="{{ path('search_autocomplete') }}" data-empty-label="{{ 'search.autocomplete_empty'|trans }}" data-error-label="{{ 'search.autocomplete_error'|trans }}" data-loading-label="{{ 'search.autocomplete_loading'|trans }}" data-analytics-submit-event="search_started" data-analytics-surface="home" data-analytics-locale="{{ app.request.locale }}">
@@ -15,15 +15,22 @@
     <div id="home-search-suggestions" class="search-suggestions" role="listbox" hidden></div>
     <p class="search-suggestion-status visually-hidden" data-search-status role="status" aria-live="polite" hidden></p>
     </form>
+    <div class="hero-actions">
+      <a class="button" href="{{ path('search_recipes') }}">{{ 'home.explore_catalog'|trans }}</a>
+    </div>
   </div>
-  <div class="hero-actions home-hero__actions">
-    <a class="button" href="{{ path('search_recipes') }}">{{ 'home.explore_catalog'|trans }}</a>
-    {% if app.user %}
-      <a class="button button-secondary" href="{{ path('community_favorites') }}">{{ 'home.open_favorites'|trans }}</a>
-    {% else %}
-      <a class="button button-secondary" href="{{ path('app_register') }}">{{ 'home.create_account'|trans }}</a>
+  {% if featured_recipe %}
+    {% set featured_url = {slug: featured_recipe.slug, from: app.request.requestUri} %}
+    {% if featured_recipe.contentLocale != app.request.locale %}
+      {% set featured_url = featured_url|merge({content_locale: featured_recipe.contentLocale}) %}
     {% endif %}
-  </div>
+    <figure class="home-hero__feature">
+      <a href="{{ path('recipe_public', featured_url) }}">
+        <img src="{{ path('recipe_cover_media', {recipeId: featured_recipe.id, variant: 'medium'}) }}" alt="" width="768" height="576" decoding="async">
+        <span>{{ featured_recipe.title }}</span>
+      </a>
+    </figure>
+  {% endif %}
 </section>
 
 {{ include('components/_home_discovery_section.html.twig', {
@@ -38,6 +45,7 @@
   favorite_ids: favorite_ids|default([])
 }) }}
 
+{% if top_rated is not empty %}
 {{ include('components/_home_discovery_section.html.twig', {
   id: 'top-rated-recipes',
   kicker: 'home.top_rated_kicker'|trans,
@@ -49,7 +57,9 @@
   recipes: top_rated,
   favorite_ids: favorite_ids|default([])
 }) }}
+{% endif %}
 
+{% if different is not empty %}
 {{ include('components/_home_discovery_section.html.twig', {
   id: 'different-recipes',
   kicker: 'home.different_kicker'|trans,
@@ -61,39 +71,6 @@
   recipes: different,
   favorite_ids: favorite_ids|default([])
 }) }}
+{% endif %}
 
-<section class="discovery-actions" aria-labelledby="continue-discovering">
-  <div class="section-header">
-    <div>
-      <span class="section-kicker">{{ 'home.continue_kicker'|trans }}</span>
-      <h2 id="continue-discovering">{{ 'home.continue_title'|trans }}</h2>
-      <p>{{ 'home.continue_intro'|trans }}</p>
-    </div>
-  </div>
-  <div class="discovery-action-grid">
-    <a class="discovery-action" href="{{ path('search_recipes') }}">
-      <strong>{{ 'home.discovery_search_title'|trans }}</strong>
-      <span>{{ 'home.discovery_search_text'|trans }}</span>
-    </a>
-    {% if app.user %}
-      <a class="discovery-action" href="{{ path('community_favorites') }}">
-        <strong>{{ 'home.discovery_saved_title'|trans }}</strong>
-        <span>{{ 'home.discovery_saved_text'|trans }}</span>
-      </a>
-      <a class="discovery-action" href="{{ path('community_collections') }}">
-        <strong>{{ 'home.discovery_collections_title'|trans }}</strong>
-        <span>{{ 'home.discovery_collections_text'|trans }}</span>
-      </a>
-    {% else %}
-      <a class="discovery-action" href="{{ path('app_register') }}">
-        <strong>{{ 'home.discovery_saved_title'|trans }}</strong>
-        <span>{{ 'home.discovery_saved_text_anon'|trans }}</span>
-      </a>
-      <a class="discovery-action" href="{{ path('app_login') }}">
-        <strong>{{ 'home.discovery_account_title'|trans }}</strong>
-        <span>{{ 'home.discovery_account_text'|trans }}</span>
-      </a>
-    {% endif %}
-  </div>
-</section>
 {% endblock %}

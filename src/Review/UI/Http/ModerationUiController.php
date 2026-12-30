@@ -52,12 +52,12 @@ final class ModerationUiController extends AbstractController
         } catch (InvalidArgumentException) {
             $this->addFlash('error', 'admin.moderation_status_invalid');
 
-            return $this->redirectToRoute('admin_review_queue', [], 303);
+            return $this->redirectToRoute('admin_review_queue', $this->queueFilters($request, 'rating'), 303);
         }
 
         $this->addFlash('success', 'approved' === $status ? 'admin.review_approved' : 'admin.review_rejected');
 
-        return $this->redirectToRoute('admin_review_queue', [], 303);
+        return $this->redirectToRoute('admin_review_queue', $this->queueFilters($request, 'rating'), 303);
     }
 
     #[Route(path: ['es' => '/es/admin/denuncias', 'gl' => '/gl/admin/denuncias'], name: 'admin_report_queue', methods: ['GET'])]
@@ -95,9 +95,18 @@ final class ModerationUiController extends AbstractController
         } catch (InvalidArgumentException) {
             $this->addFlash('error', 'moderation.report.failed');
 
-            return $this->redirectToRoute('admin_report_queue', [], 303);
+            return $this->redirectToRoute('admin_report_queue', $this->queueFilters($request, 'status'), 303);
         }
 
-        return $this->redirectToRoute('admin_report_queue', [], 303);
+        return $this->redirectToRoute('admin_report_queue', $this->queueFilters($request, 'status'), 303);
+    }
+
+    /** @return array<string, string> */
+    private function queueFilters(Request $request, string $filter): array
+    {
+        return array_filter([
+            'q' => $request->query->getString('q'),
+            $filter => $request->query->getString($filter),
+        ], static fn(string $value): bool => '' !== $value);
     }
 }

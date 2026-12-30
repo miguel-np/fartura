@@ -185,3 +185,22 @@ test('the current request still exposes loading and network errors', async () =>
   assert.equal(fixture.status.hidden, false);
   assert.match(fixture.status.textContent, /No se pudieron cargar/);
 });
+
+test('a hidden listbox remains collapsed while loading, empty, or failed', async () => {
+  const fixture = searchFixture();
+  fixture.type('pa');
+  const pending = await fixture.flush();
+  assert.equal(fixture.input.attributes.get('aria-expanded'), 'false');
+  fixture.requests[0].response.resolve({ ok: true, json: () => fixture.requests[0].body.promise });
+  fixture.requests[0].body.resolve({ results: [] });
+  await Promise.all(pending);
+  assert.equal(fixture.input.attributes.get('aria-expanded'), 'false');
+  assert.equal(fixture.listbox.hidden, true);
+  assert.equal(fixture.status.hidden, false);
+  fixture.type('to');
+  const failure = await fixture.flush();
+  fixture.requests[1].response.reject(new Error('current failure'));
+  await Promise.all(failure);
+  assert.equal(fixture.input.attributes.get('aria-expanded'), 'false');
+  assert.equal(fixture.status.hidden, false);
+});

@@ -1,4 +1,6 @@
 admin:
+  search_reports: Título, opinión o correo del denunciante
+  unavailable: Sin vista pública disponible
   reports: Denuncias de contenido
   reports_help: Revisa denuncias de recetas, opiniones, usuarios y media sin alterar la autoría original.
   report_queue: "Cola de denuncias"
@@ -29,6 +31,8 @@ status:
   resolved: Resuelta · contenido oculto
   rejected: Rechazada · contenido visible
 report:
+  user: usuario
+  media: multimedia
   submit: Denunciar contenido
   reason: Motivo de la denuncia
   recipe: receta

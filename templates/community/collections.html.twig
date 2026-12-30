@@ -75,7 +75,7 @@
             <div>
               <span class="section-kicker">{{ 'community.collection'|trans }}</span>
               <h3><a href="{{ path('community_collection_show', {collectionId: collection.id}) }}">{{ collection.name }}</a></h3>
-              <p class="personal-collection-card__count">{{ 'community.collection_recipe_count'|trans({'%count%': collection.item_count}) }}</p>
+              <p class="personal-collection-card__count">{{ (collection.item_count == 1 ? 'community.collection_recipe_one' : 'community.collection_recipe_count')|trans({'%count%': collection.item_count}) }}</p>
             </div>
             <a class="button button-secondary" href="{{ path('community_collection_show', {collectionId: collection.id}) }}">{{ 'community.view_collection'|trans }}</a>
           </li>

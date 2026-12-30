@@ -27,7 +27,6 @@
 {% block javascripts %}
   {{ parent() }}
   <script src="/js/recipe-actions.js" defer></script>
-  <script src="/js/recipe-cooking.js" defer></script>
 {% endblock %}
 
 {% block body %}
@@ -50,10 +49,6 @@
 </nav>
 
 <article class="recipe-page" itemscope itemtype="https://schema.org/Recipe"
-  data-cooking-mode
-  data-cooking-enter-label="{{ 'recipe.cooking_start'|trans|e('html_attr') }}"
-  data-cooking-exit-label="{{ 'recipe.cooking_exit'|trans|e('html_attr') }}"
-  data-cooking-progress-label="{{ 'recipe.cooking_progress'|trans|e('html_attr') }}"
   data-cooking-mark-label="{{ 'recipe.cooking_mark_step'|trans|e('html_attr') }}"
   data-cooking-unmark-label="{{ 'recipe.cooking_unmark_step'|trans|e('html_attr') }}"
   data-cooking-step-label="{{ 'recipe.step_label'|trans|e('html_attr') }}"
@@ -67,6 +62,7 @@
       </figure>
     {% endif %}
     <div class="recipe-header__content">
+      <p class="recipe-print-source">Fartura · {{ canonical }}</p>
       <div class="recipe-header__eyebrow">{{ 'recipe.recipe'|trans }} · {{ ('locale.' ~ recipe_locale)|trans }}</div>
       <h1 itemprop="name">{{ recipe.title }}</h1>
       {% if recipe.description %}<p class="recipe-lead" itemprop="description">{{ recipe.description }}</p>{% endif %}
@@ -87,7 +83,7 @@
         {% if recipe.servings is not null %}<li><span class="recipe-fact__label">{{ 'recipe.servings'|trans }}</span><strong itemprop="recipeYield">{{ recipe.servings }}</strong></li>{% endif %}
         {% if recipe.difficulty %}<li><span class="recipe-fact__label">{{ 'recipe.difficulty'|trans }}</span><strong>{{ ('difficulty.' ~ recipe.difficulty)|trans }}</strong></li>{% endif %}
       </ul>
-      <div class="recipe-actions" aria-label="{{ 'recipe.actions'|trans }}">
+      <div class="recipe-actions" role="group" aria-label="{{ 'recipe.actions'|trans }}">
         <div class="recipe-actions__primary">
           {{ render(path('community_favorite_button', {recipeId: recipe_id, return: app.request.requestUri})) }}
           <button type="button" class="button button-secondary" data-share-recipe data-share-url="{{ canonical }}" data-share-title="{{ recipe.title|e('html_attr') }}" data-share-copied-label="{{ 'recipe.share_copied'|trans }}" data-share-shared-label="{{ 'recipe.share_shared'|trans }}" data-share-error-label="{{ 'recipe.share_error'|trans }}"
@@ -96,24 +92,25 @@
           <button type="button" class="button" data-cooking-mode-open>{{ 'recipe.start_cooking'|trans }}</button>
         </div>
         <div class="recipe-actions__secondary">
-      {% if app.user %}
-        <form class="inline-form" method="post" action="{{ path('community_report', {targetType: 'recipe', targetId: recipe_id}) }}">
-          <input type="hidden" name="_token" value="{{ csrf_token('report_recipe_' ~ recipe_id) }}">
-          <input type="hidden" name="_return" value="{{ app.request.requestUri }}">
-          <label class="visually-hidden" for="recipe-report-reason">{{ 'report.reason'|trans({}, 'moderation') }}</label>
-          <select id="recipe-report-reason" name="reason" required>
-            <option value="">{{ 'report.select'|trans({}, 'moderation') }}</option>
-            <option value="spam">{{ 'reason.spam'|trans({}, 'moderation') }}</option>
-            <option value="abuse">{{ 'reason.abuse'|trans({}, 'moderation') }}</option>
-            <option value="offensive">{{ 'reason.offensive'|trans({}, 'moderation') }}</option>
-            <option value="impersonation">{{ 'reason.impersonation'|trans({}, 'moderation') }}</option>
-            <option value="illegal">{{ 'reason.illegal'|trans({}, 'moderation') }}</option>
-            <option value="advertising">{{ 'reason.advertising'|trans({}, 'moderation') }}</option>
-            <option value="other">{{ 'reason.other'|trans({}, 'moderation') }}</option>
-          </select>
-          <button type="submit" class="button button-ghost">{{ 'report.submit'|trans({}, 'moderation') }}</button>
-        </form>
-      {% endif %}
+          {% if app.user %}
+            <details><summary>{{ 'report.submit'|trans({}, 'moderation') }}</summary>
+            <form class="inline-form" method="post" action="{{ path('community_report', {targetType: 'recipe', targetId: recipe_id}) }}">
+              <input type="hidden" name="_token" value="{{ csrf_token('report_recipe_' ~ recipe_id) }}">
+              <input type="hidden" name="_return" value="{{ app.request.requestUri }}">
+              <label class="visually-hidden" for="recipe-report-reason">{{ 'report.reason'|trans({}, 'moderation') }}</label>
+              <select id="recipe-report-reason" name="reason" required>
+                <option value="">{{ 'report.select'|trans({}, 'moderation') }}</option>
+                <option value="spam">{{ 'reason.spam'|trans({}, 'moderation') }}</option>
+                <option value="abuse">{{ 'reason.abuse'|trans({}, 'moderation') }}</option>
+                <option value="offensive">{{ 'reason.offensive'|trans({}, 'moderation') }}</option>
+                <option value="impersonation">{{ 'reason.impersonation'|trans({}, 'moderation') }}</option>
+                <option value="illegal">{{ 'reason.illegal'|trans({}, 'moderation') }}</option>
+                <option value="advertising">{{ 'reason.advertising'|trans({}, 'moderation') }}</option>
+                <option value="other">{{ 'reason.other'|trans({}, 'moderation') }}</option>
+              </select>
+              <button type="submit" class="button button-ghost">{{ 'report.submit'|trans({}, 'moderation') }}</button>
+            </form></details>
+          {% endif %}
           <a class="button button-ghost" href="{{ back_url|default(path('home')) }}">{{ back_label|default('recipe.back_to_discovery'|trans) }}</a>
         </div>
       </div>
@@ -122,35 +119,32 @@
 
   <div class="recipe-layout">
     <div class="recipe-main-column">
-      <section class="recipe-overview" aria-labelledby="recipe-overview-title">
-        <div>
-          <span class="section-kicker">{{ 'recipe.recipe'|trans }}</span>
-          <h2 id="recipe-overview-title">{{ 'recipe.additional_information'|trans }}</h2>
-          <p>{{ recipe.description|default('recipe.meta_fallback'|trans) }}</p>
-        </div>
+      <div class="recipe-overview">
         <nav class="recipe-overview__links" aria-label="{{ 'recipe.steps'|trans }}">
           <a href="#ingredients-title">{{ 'recipe.ingredients'|trans }}</a>
           <a href="#steps-title">{{ 'recipe.steps'|trans }}</a>
           <a href="#community-reviews">{{ 'community.reviews_title'|trans }}</a>
         </nav>
-      </section>
+      </div>
 
       <section class="recipe-section" aria-labelledby="ingredients-title">
         <div class="section-header section-header--compact">
           <div><span class="section-kicker">{{ 'recipe.ingredients_kicker'|trans }}</span><h2 id="ingredients-title">{{ 'recipe.ingredients'|trans }}</h2></div>
         </div>
+        {% if recipe.servings and recipe.ingredients|filter(i => i.quantity is not null)|length %}
         <div class="recipe-ingredients-toolbar">
-          <label for="recipe-servings">{{ 'recipe.servings'|trans }}</label>
-          <div class="servings-control">
+          <span id="servings-label">{{ 'recipe.servings'|trans }}</span>
+          <div class="servings-control" role="group" aria-labelledby="servings-label">
             <button type="button" class="button button-secondary button-small" data-servings-decrease aria-label="{{ 'recipe.decrease_servings'|trans }}">−</button>
             <span id="recipe-servings" data-servings-output aria-live="polite">{{ recipe.servings is not null ? recipe.servings : '—' }}</span>
             <button type="button" class="button button-secondary button-small" data-servings-increase aria-label="{{ 'recipe.increase_servings'|trans }}">+</button>
           </div>
         </div>
+        {% endif %}
         <ul class="recipe-ingredients" data-recipe-servings="{{ recipe.servings ?? '' }}">
           {% for ingredient in recipe.ingredients %}
             <li>
-              <strong>{{ ingredient.reference }}</strong>{% if ingredient.quantity %}: <span data-ingredient-quantity="{{ ingredient.quantity + 0 }}">{{ ingredient.quantity + 0 }}</span> {{ ingredient.unit }}{% endif %}{% if ingredient.preparation %}, {{ ingredient.preparation }}{% endif %}
+              <strong>{{ ingredient.reference }}</strong>{% if ingredient.quantity is not null %}: <span data-ingredient-quantity="{{ ingredient.quantity + 0 }}">{{ (ingredient.quantity + 0)|replace({'.': ','}) }}</span> {{ ingredient.unit }}{% endif %}{% if ingredient.preparation %}, {{ ingredient.preparation }}{% endif %}
               {% if ingredient.optional %}<span class="badge badge-optional">{{ 'recipe.optional'|trans }}</span>{% endif %}
             </li>
           {% endfor %}
@@ -163,7 +157,7 @@
         </div>
         <div class="recipe-progress" data-recipe-progress aria-live="polite">
           <span data-cooking-progress data-progress-label data-template="{{ 'recipe.step_progress'|trans|e('html_attr') }}">{{ 'recipe.step_progress'|trans({'%current%': 1, '%total%': recipe.steps|length}) }}</span>
-          <progress value="1" max="{{ recipe.steps|length }}" data-progress-bar></progress>
+          <progress aria-label="{{ 'recipe.steps'|trans }}" value="1" max="{{ recipe.steps|length }}" data-progress-bar></progress>
         </div>
         <ol class="recipe-steps" data-recipe-steps>
           {% for step in recipe.steps %}
@@ -195,7 +189,7 @@
     <a class="button" href="{{ path('search_recipes') }}">{{ 'home.explore_catalog'|trans }}</a>
   </div>
 
-  <section class="cooking-mode" data-cooking-mode hidden aria-labelledby="cooking-mode-title">
+  <dialog class="cooking-mode" data-cooking-mode aria-labelledby="cooking-mode-title">
     <div class="cooking-mode__topbar">
       <div>
         <span class="section-kicker">{{ 'recipe.cooking_mode_kicker'|trans }}</span>
@@ -206,16 +200,18 @@
     <div class="cooking-mode__content">
       <div class="cooking-mode__progress" role="status" aria-live="polite">
         <span data-cooking-modal-progress>{{ 'recipe.step_progress'|trans({'%current%': 1, '%total%': recipe.steps|length}) }}</span>
-        <progress value="1" max="{{ recipe.steps|length }}" data-cooking-modal-progress-bar></progress>
+        <progress aria-label="{{ 'recipe.steps'|trans }}" value="1" max="{{ recipe.steps|length }}" data-cooking-modal-progress-bar></progress>
       </div>
       <p class="cooking-mode__hint">{{ 'recipe.cooking_mode_hint'|trans }}</p>
-      <div class="cooking-mode__step" data-cooking-current-step data-cooking-step tabindex="0" role="button" aria-pressed="false"></div>
+      <div class="cooking-mode__step" data-cooking-current-step aria-live="polite"></div>
+      <button type="button" class="button-secondary" data-cooking-step aria-pressed="false">{{ 'recipe.cooking_mark_step'|trans }}</button>
+      <details><summary>{{ 'recipe.ingredients'|trans }}</summary><ul class="recipe-ingredients" data-cooking-ingredients></ul></details>
       <div class="cooking-mode__controls">
         <button type="button" class="button button-secondary" data-cooking-prev>{{ 'recipe.previous_step'|trans }}</button>
-        <button type="button" class="button" data-cooking-next data-next-label="{{ 'recipe.next_step'|trans|e('html_attr') }}">{{ 'recipe.next_step'|trans }}</button>
+        <button type="button" class="button" data-cooking-next data-finish-label="{{ 'recipe.finish'|trans }}" data-next-label="{{ 'recipe.next_step'|trans|e('html_attr') }}">{{ 'recipe.next_step'|trans }}</button>
       </div>
     </div>
-  </section>
+  </dialog>
 
   {% if author_profile_available and author_name %}
       <section class="author-discovery" aria-labelledby="author-discovery-title">
@@ -250,7 +246,7 @@
             analytics_surface: 'related',
             analytics_rank: loop.index,
             cover_media_id: related.coverMediaId,
-            meta: related.averageRating is not null ? [('home.rating_summary'|trans({'%rating%': related.averageRating|number_format(1), '%count%': related.ratingCount}))] : []
+            meta: related.averageRating is not null ? [((related.ratingCount == 1 ? 'home.rating_one' : 'home.rating_summary')|trans({'%rating%': related.averageRating|number_format(1), '%count%': related.ratingCount}))] : []
           }) }}
         {% endfor %}
       </ul>

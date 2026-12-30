@@ -30,10 +30,15 @@ El perfil reúne los accesos a la actividad y a la configuración de identidad. 
 
 El modo cocina se activa desde la ficha y conserva su URL canónica.
 
-- Mantén visibles los ingredientes y los pasos en móvil y escritorio.
+- Presenta un paso por vez en un diálogo modal. Permite consultar los ingredientes ajustados sin salir.
+- Distingue la posición guardada de las marcas de la página actual. Escape conserva la posición y devuelve el foco. Terminar reinicia el recorrido.
 - Permite completar pasos con teclado y comunicar su estado y el progreso mediante una región de estado.
 - Reduce los controles a los que se usan durante la preparación y respeta `prefers-reduced-motion`.
 - Devuelve a la persona usuaria al contexto de la ficha al salir.
+
+## Edición y moderación
+
+La lista editorial prioriza las acciones sobre las métricas desplegables. Retirar exige desplegar la confirmación con el título y enviarla expresamente. En móvil, cada fila conserva las etiquetas de sus columnas junto a los valores. Las denuncias muestran el contenido disponible y las decisiones conservan los filtros de la cola.
 
 ## Estados y accesibilidad
 

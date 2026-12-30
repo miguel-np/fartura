@@ -1,5 +1,6 @@
 {% extends 'base.html.twig' %}
 {% set language = ('locale.' ~ locale)|trans %}
+{% block page_styles %}<link rel="stylesheet" href="/styles/backoffice.css">{% endblock %}
 {% block title %}{{ 'editorial.translation_title'|trans({'%language%': language}) }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 {% block body %}

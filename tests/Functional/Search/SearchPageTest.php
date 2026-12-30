@@ -233,7 +233,7 @@ final class SearchPageTest extends FunctionalWebTestCase
         $crawler = $client->request('GET', '/es');
 
         self::assertResponseIsSuccessful();
-        self::assertSame(2, $crawler->filterXPath('//form[@data-autocomplete-url]')->count());
+        self::assertSame(1, $crawler->filterXPath('//form[@data-autocomplete-url]')->count());
         self::assertSame('/es/buscar/autocomplete', $crawler->filterXPath('//form[@data-autocomplete-url]')->first()->attr('data-autocomplete-url'));
     }
 

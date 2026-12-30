@@ -28,7 +28,10 @@ test('explore without typing opens a public recipe and returns to discovery', as
   for (const width of [320, 375, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/es');
-    await page.locator('.home-hero__actions a[href="/es/buscar"]').click();
+    const explore = page.locator('.home-hero').getByRole('link', { name: 'Explorar recetas', exact: true });
+    await expect(explore).toBeVisible();
+    await expect(explore).toHaveAttribute('href', '/es/buscar');
+    await explore.click();
     await expect(page).toHaveURL(/\/es\/buscar$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Explorar recetas' })).toBeVisible();
     const discovery = page.locator('section[aria-labelledby="explore-recipes"]');

@@ -1,5 +1,6 @@
 {% extends 'base.html.twig' %}
 
+{% block page_styles %}<link rel="stylesheet" href="/styles/backoffice.css">{% endblock %}
 {% block title %}{{ edit_mode|default(false) ? 'editorial.edit_recipe'|trans : 'editorial.new_recipe'|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 

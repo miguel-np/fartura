@@ -76,7 +76,7 @@
       if (visible.length === 0) {
         setStatus(status, form.dataset.emptyLabel || 'Sin resultados', true);
         listbox.hidden = true;
-        setExpanded(input, true);
+        setExpanded(input, false);
         setBusy(input, listbox, false);
         return;
       }
@@ -102,7 +102,7 @@
       setBusy(input, listbox, true);
       setStatus(status, form.dataset.loadingLabel || 'Cargando…', true);
       listbox.hidden = true;
-      setExpanded(input, true);
+      setExpanded(input, false);
 
       const url = new URL(autocompleteUrl, window.location.href);
       url.searchParams.set('q', query);
@@ -121,7 +121,7 @@
         listbox.replaceChildren();
         listbox.hidden = true;
         setStatus(status, form.dataset.errorLabel || 'No se pudieron cargar las sugerencias.', true);
-        setExpanded(input, true);
+        setExpanded(input, false);
         setBusy(input, listbox, false);
       } finally {
         if (controller === request) controller = null;
@@ -165,6 +165,7 @@
         event.preventDefault();
         options[activeIndex].click();
       } else if (event.key === 'Escape') {
+        event.preventDefault();
         dismiss();
       }
     });

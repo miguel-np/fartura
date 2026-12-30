@@ -41,7 +41,7 @@ final class PostgresRecipeSearch implements SearchEngine
             <<<SQL
             WITH matching_localizations AS MATERIALIZED (
                 SELECT l.recipe_id, l.version_id, l.locale, s.slug, l.title, l.description,
-                       l.modified_at, l.published_at, v.prep_minutes, v.cook_minutes, v.servings, v.difficulty
+                       r.cover_media_id, l.modified_at, l.published_at, v.prep_minutes, v.cook_minutes, v.servings, v.difficulty
                 $publicRelation
                 WHERE $publicVisibility
                   AND (
@@ -82,6 +82,9 @@ final class PostgresRecipeSearch implements SearchEngine
                     l.title,
                     l.description,
                     l.locale,
+                    COALESCE(l.prep_minutes, 0) + COALESCE(l.cook_minutes, 0) AS minutes,
+                    l.servings,
+                    l.cover_media_id,
                     CASE
                         WHEN lower(l.title) = lower(:query) THEN 1.0
                         WHEN left(lower(l.title), char_length(lower(:query))) = lower(:query) THEN 0.9
@@ -134,6 +137,7 @@ final class PostgresRecipeSearch implements SearchEngine
                 title,
                 description,
                 locale,
+                minutes, servings, cover_media_id,
                 text_relevance,
                 locale_match,
                 quality_score,
@@ -189,6 +193,9 @@ final class PostgresRecipeSearch implements SearchEngine
                 'title' => ReadRow::string($row, 'title'),
                 'description' => ReadRow::nullableString($row, 'description'),
                 'locale' => ReadRow::string($row, 'locale'),
+                'minutes' => ReadRow::integer($row, 'minutes'),
+                'servings' => ReadRow::nullableInteger($row, 'servings'),
+                'cover_media_id' => ReadRow::nullableString($row, 'cover_media_id'),
             ];
         }
 

@@ -22,7 +22,7 @@ La navegación persistente se reduce a:
 
 **Inicio | Explorar | Favoritos | Crear | Perfil**
 
-La búsqueda permanece en la cabecera. Favoritos, Crear y Perfil llevan a acceso para personas anónimas y conservan así una acción útil en lugar de mostrar enlaces muertos.
+Portada y resultados tienen un único buscador en el contenido principal. Las demás vistas lo ofrecen en la cabecera. La cabecera móvil se desplaza con la página para dejar libres los destinos de los enlaces internos. Favoritos, Crear y Perfil llevan a acceso para personas anónimas y conservan así una acción útil en lugar de mostrar enlaces muertos.
 
 Las pruebas E2E validan esta navegación con una vista explícita de 375 px de ancho, además de los recorridos de escritorio.
 

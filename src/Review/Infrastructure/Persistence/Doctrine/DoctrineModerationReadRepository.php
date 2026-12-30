@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Review\Infrastructure\Persistence\Doctrine;
 
 use App\Review\Application\Query\ModerationReadRepository;
+use App\Shared\Infrastructure\Persistence\Doctrine\PublicRecipeReadRelation;
 use App\Shared\Infrastructure\Persistence\Doctrine\ReadRow;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
@@ -86,16 +87,27 @@ final readonly class DoctrineModerationReadRepository implements ModerationReadR
             $types['status'] = ParameterType::STRING;
         }
         if ('' !== $query) {
-            $conditions[] = "POSITION(LOWER(:query) IN LOWER(CONCAT_WS(' ', cr.target_type, cr.target_id::text, cr.reason, reporter.email))) > 0";
+            $conditions[] = "POSITION(LOWER(:query) IN LOWER(CONCAT_WS(' ', cr.target_type, cr.target_id::text, cr.reason, reporter.email, loc.title, rv.body, account.public_display_name))) > 0";
             $params['query'] = $query;
             $types['query'] = ParameterType::STRING;
         }
         $sql = 'SELECT cr.id, cr.target_type, cr.target_id, cr.reason, cr.status,
                        reporter.email AS reporter_email, cr.created_at,
+                       COALESCE(loc.title, account.public_display_name, media.mime_type) AS target_title,
+                       loc.slug AS target_slug, loc.locale AS target_locale, rv.body AS review_body,
                        resolver.email AS resolved_by, cr.resolved_at
                 FROM content_report cr
                 INNER JOIN app_user reporter ON reporter.id = cr.reporter_id
-                LEFT JOIN app_user resolver ON resolver.id = cr.resolved_by'
+                LEFT JOIN app_user resolver ON resolver.id = cr.resolved_by
+                LEFT JOIN app_user account ON cr.target_type = \'user\' AND account.id = cr.target_id
+                LEFT JOIN media_asset media ON cr.target_type = \'media\' AND media.id = cr.target_id
+                LEFT JOIN recipe_review rv ON cr.target_type = \'review\' AND rv.id = cr.target_id
+                LEFT JOIN LATERAL (
+                    SELECT l.title, l.slug, l.locale ' . PublicRecipeReadRelation::FROM . '
+                    WHERE r.id = CASE WHEN cr.target_type = \'recipe\' THEN cr.target_id ELSE rv.recipe_id END
+                      AND ' . PublicRecipeReadRelation::VISIBLE . '
+                    ORDER BY l.locale LIMIT 1
+                ) loc ON TRUE'
                 . ([] === $conditions ? '' : ' WHERE ' . implode(' AND ', $conditions))
                 . " ORDER BY CASE cr.status WHEN 'reported' THEN 0 WHEN 'reviewing' THEN 1 ELSE 2 END,
                             cr.created_at ASC, cr.id ASC LIMIT :limit";
@@ -104,6 +116,10 @@ final readonly class DoctrineModerationReadRepository implements ModerationReadR
             'id' => ReadRow::string($row, 'id'),
             'target_type' => ReadRow::string($row, 'target_type'),
             'target_id' => ReadRow::string($row, 'target_id'),
+            'target_title' => ReadRow::nullableString($row, 'target_title'),
+            'target_slug' => ReadRow::nullableString($row, 'target_slug'),
+            'target_locale' => ReadRow::nullableString($row, 'target_locale'),
+            'review_body' => ReadRow::nullableString($row, 'review_body'),
             'reason' => ReadRow::string($row, 'reason'),
             'status' => ReadRow::string($row, 'status'),
             'reporter_email' => ReadRow::string($row, 'reporter_email'),

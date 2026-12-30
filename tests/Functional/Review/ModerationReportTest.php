@@ -133,6 +133,12 @@ final class ModerationReportTest extends FunctionalWebTestCase
         self::assertResponseStatusCodeSame(403);
 
         $this->loginVerifiedAdmin($client, $admin);
+        $queue = $client->request('GET', '/es/admin/denuncias?q=global&status=reported');
+        self::assertResponseIsSuccessful();
+        $row = $queue->filterXPath('//tr[.//form[contains(@action, "' . $reportId . '")]]');
+        self::assertSame('Receta para moderación', $row->filter('a')->text());
+        self::assertStringContainsString('Visible before global moderation.', $row->text());
+        self::assertStringContainsString('q=global', (string) $row->filter('form')->first()->attr('action'));
         $client->request('GET', '/');
         $token = $this->csrfToken($client, 'community_report_resolve');
 

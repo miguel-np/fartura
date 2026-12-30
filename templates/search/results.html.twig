@@ -34,13 +34,12 @@
         aria-autocomplete="list"
         aria-controls="search-suggestions"
         aria-expanded="false">
-      <span class="hint">{{ 'search.placeholder_examples'|trans }}</span>
       <div id="search-suggestions" class="search-suggestions" role="listbox" hidden></div>
       <p class="search-suggestion-status visually-hidden" data-search-status role="status" aria-live="polite" hidden></p>
     </div>
     <div class="search-panel__actions form-actions">
       <button type="submit">{{ 'search.submit'|trans }}</button>
-      {% if query is not empty %}
+      {% if query is not empty and results is not empty %}
         <a class="button button-secondary" href="{{ path('search_recipes') }}">{{ 'search.new_search'|trans }}</a>
       {% endif %}
     </div>
@@ -50,7 +49,6 @@
     <section class="discovery-section search-results-section" aria-labelledby="search-results-title">
       <div class="section-header">
         <div>
-          <span class="section-kicker">{{ 'search.results_kicker'|trans }}</span>
           <h2 id="search-results-title">{{ 'search.results_for'|trans({'%query%': query, '%count%': results|length}) }}</h2>
         </div>
       </div>
@@ -80,8 +78,12 @@
               analytics_event: 'search_result_clicked',
               analytics_surface: 'search',
               analytics_rank: loop.index,
-              eyebrow: ('recipe.language'|trans ~ ': ' ~ ('locale.' ~ result.locale)|trans),
-              meta: [],
+              eyebrow: result.locale != app.request.locale ? ('recipe.language'|trans ~ ': ' ~ ('locale.' ~ result.locale)|trans) : null,
+              cover_media_id: result.cover_media_id|default(null),
+              meta: [
+                result.minutes|default(0) > 0 ? result.minutes ~ ' ' ~ 'common.minutes'|trans : null,
+                result.servings|default(null) ? result.servings ~ ' ' ~ 'recipe.servings_short'|trans : null
+              ]|filter(value => value is not null),
               footer: app.user ? include('community/_favorite_button.html.twig', {recipe_id: result.recipe_id, return: app.request.requestUri, is_favorite: result.recipe_id in (favorite_ids|default([]))}) : null
             }) }}
           {% endfor %}

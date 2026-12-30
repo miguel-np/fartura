@@ -30,7 +30,7 @@
             item.servings is not null ? item.servings ~ ' ' ~ 'recipe.servings_short'|trans : null,
             item.difficulty ? ('difficulty.' ~ item.difficulty)|trans : null,
             item.contentLocale != app.request.locale ? ('recipe.language'|trans ~ ': ' ~ ('locale.' ~ item.contentLocale)|trans) : null,
-            item.averageRating is not null ? ('home.rating_summary'|trans({
+            item.averageRating is not null ? ((item.ratingCount == 1 ? 'home.rating_one' : 'home.rating_summary')|trans({
               '%rating%': item.averageRating|number_format(1, ',', '.'),
               '%count%': item.ratingCount
             })) : null

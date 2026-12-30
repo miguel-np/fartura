@@ -15,15 +15,24 @@ function openRecipe(storage) {
     addEventListener() {},
   };
   const steps = [1, 2].map((number) => ({
-    cloneNode: () => number,
+    querySelector: () => ({ cloneNode: () => number }),
     setAttribute() {},
     classList: { toggle() {} },
   }));
-  const cookingMode = { hidden: true, querySelector: () => null };
+  const cookingMode = {
+    open: false,
+    addEventListener() {},
+    querySelector: (selector) => selector === '[data-cooking-ingredients]' ? { replaceChildren() {} } : null,
+    showModal() {
+      this.open = true;
+    },
+  };
   const controls = {
     '[data-cooking-mode]': cookingMode,
     '[data-cooking-current-step]': currentStep,
     '[data-cooking-mode-open]': { addEventListener: (event, handler) => { handlers[event] = handler; } },
+    '[data-cooking-step]': { addEventListener() {}, setAttribute() {} },
+    '[data-recipe-servings]': { children: [], dataset: {} },
   };
   const page = {
     dataset: {},
@@ -40,7 +49,7 @@ function openRecipe(storage) {
   };
   runInNewContext(source, { window, document });
   handlers.click();
-  assert.equal(cookingMode.hidden, false);
+  assert.equal(cookingMode.open, true);
   return shown;
 }
 
