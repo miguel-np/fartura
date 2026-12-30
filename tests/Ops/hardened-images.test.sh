@@ -2,7 +2,7 @@
 set -eu
 umask 077
 
-CADDY_IMAGE="${CADDY_IMAGE:-fartura-hardened-caddy:2.11.9-r1}"
+CADDY_IMAGE="${CADDY_IMAGE:-fartura-hardened-caddy:2.11.9-r2}"
 POSTGRES_IMAGE="${POSTGRES_IMAGE:-fartura-hardened-postgres:17.12-r1}"
 REDIS_IMAGE="${REDIS_IMAGE:-fartura-hardened-redis:7.4.12-r1}"
 AWS_IMAGE="${AWS_IMAGE:-amazon/aws-cli:2.44.9@sha256:3bf049eeb7a834034d466c5b3ccd7e7bd77a59ccbb6b47d1ddae058296bd01f1}"
