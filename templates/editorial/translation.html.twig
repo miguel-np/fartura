@@ -21,11 +21,11 @@
   {% endif %}
   {% if published %}<div class="status status-info">{{ 'editorial.published_translation_readonly'|trans }}</div>{% endif %}
 
-  <div class="backoffice__form-card">
-    <form class="backoffice__form" method="post" action="{{ path('editorial_recipe_translation', {id: recipe_id, locale: locale}) }}">
-      <input type="hidden" name="_token" value="{{ csrf_token('editorial_translation_' ~ recipe_id ~ '_' ~ locale) }}">
-      <input type="hidden" name="expected_version" value="{{ expected_version }}">
+  <form class="backoffice__form" method="post" action="{{ path('editorial_recipe_translation', {id: recipe_id, locale: locale}) }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('editorial_translation_' ~ recipe_id ~ '_' ~ locale) }}">
+    <input type="hidden" name="expected_version" value="{{ expected_version }}">
 
+    <div class="backoffice__form-card">
       <fieldset class="backoffice__form-section" {% if published %}disabled{% endif %}>
         <legend>{{ 'editorial.translation_content'|trans }}</legend>
         <p><label for="translation-title">{{ 'editorial.title'|trans }}<input id="translation-title" name="title" value="{{ translation.title }}" maxlength="180" required></label><span class="hint">{{ 'editorial.slug_auto_help'|trans }}</span></p>
@@ -34,7 +34,7 @@
         <section class="backoffice__form-section" aria-labelledby="translation-ingredients">
           <h2 id="translation-ingredients">{{ 'recipe.ingredients'|trans }}</h2>
           {% for ingredient in translation.ingredients %}
-            <div class="dynamic-row">
+            <div class="dynamic-row translation-row">
               <p><label>{{ 'editorial.ingredient'|trans }}<input name="ingredients[{{ loop.index0 }}][reference]" value="{{ ingredient.reference }}" required></label></p>
               <p><label>{{ 'recipe.preparation'|trans }}<input name="ingredients[{{ loop.index0 }}][preparation]" value="{{ ingredient.preparation }}"></label></p>
             </div>
@@ -48,16 +48,16 @@
           {% endfor %}
         </section>
       </fieldset>
+    </div>
 
-      <div class="backoffice__form-actions">
-        {% if not published and not version_conflict %}
-          <button type="submit" name="intent" value="draft" class="button-secondary">{{ 'editorial.save_translation'|trans }}</button>
-          <button type="submit" name="intent" value="publish">{{ 'editorial.save_and_publish_translation'|trans }}</button>
-        {% endif %}
-        <a class="button button-secondary" href="{{ path('editorial_recipe_list') }}">{{ 'editorial.back_to_list'|trans }}</a>
-      </div>
-    </form>
-  </div>
+    <div class="backoffice__form-actions">
+      {% if not published and not version_conflict %}
+        <button type="submit" name="intent" value="draft" class="button-secondary">{{ 'editorial.save_translation'|trans }}</button>
+        <button type="submit" name="intent" value="publish">{{ 'editorial.save_and_publish_translation'|trans }}</button>
+      {% endif %}
+      <a class="button button-secondary" href="{{ path('editorial_recipe_list') }}">{{ 'editorial.back_to_list'|trans }}</a>
+    </div>
+  </form>
 
 </section>
 {% endblock %}

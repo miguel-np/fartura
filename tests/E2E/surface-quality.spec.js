@@ -48,6 +48,42 @@ const galicianPublicSurfaces = [
   { key: 'gl-registration', path: '/gl/rexistro' },
 ];
 
+const editorialForms = new Set(['editorial-create', 'editorial-edit', 'editorial-translation']);
+const editorialViewports = [...fullViewports, { width: 820, height: 1180 }, { width: 1024, height: 768 }];
+
+async function assertEditorialControlGeometry(page, surface, viewport) {
+  const card = page.locator('.backoffice__form-card');
+  await expect(card).toBeVisible();
+  const measured = await card.evaluate((element) => {
+    const bounds = element.getBoundingClientRect();
+    const controls = [...element.querySelectorAll('input:not([type=hidden]), textarea, select, button')]
+      .filter((control) => control.getClientRects().length > 0);
+    const removeButtons = [...element.querySelectorAll('[data-dynamic-remove]')]
+      .map((button) => ({ width: button.getBoundingClientRect().width, height: button.getBoundingClientRect().height }));
+    return {
+      controls: controls.length,
+      minInset: Math.min(...controls.map((control) => {
+        const rect = control.getBoundingClientRect();
+        return Math.min(rect.left - bounds.left, bounds.right - rect.right);
+      })),
+      removeButtons,
+    };
+  });
+
+  const context = surface.key + ' at ' + viewport.width + 'px';
+  expect(measured.controls, context + ': measure visible form controls').toBeGreaterThan(0);
+  // A clipped form card can hide overflow even when the document width passes.
+  expect(measured.minInset, context + ': controls must remain inside the padded card').toBeGreaterThanOrEqual(10);
+  if (surface.key !== 'editorial-translation') {
+    expect(measured.removeButtons.length, context + ': dynamic rows have removal controls').toBeGreaterThan(0);
+    for (const button of measured.removeButtons) {
+      expect(button.width, context + ': removal action must not collapse').toBeGreaterThanOrEqual(100);
+      expect(button.height, context + ': removal text must not wrap one character per line').toBeLessThanOrEqual(100);
+    }
+  }
+  await expect(page.locator('.backoffice__form > .backoffice__form-actions')).toBeVisible();
+}
+
 async function captureSurface(page, testInfo, surface, viewport) {
   await page.setViewportSize({ width: viewport.width, height: viewport.height });
   const response = await page.goto(surface.path, { waitUntil: 'networkidle' });
@@ -95,6 +131,10 @@ async function captureSurface(page, testInfo, surface, viewport) {
   expect(geometry.mainCount, surface.key + ': exactly one main landmark').toBe(1);
   expect(geometry.duplicateIds, surface.key + ': IDs must be unique').toEqual([]);
   expect(geometry.missingImageAlt, surface.key + ': images must have an alt attribute').toBe(0);
+
+  if (editorialForms.has(surface.key)) {
+    await assertEditorialControlGeometry(page, surface, viewport);
+  }
 
   const stem = 'ux-surface-' + surface.key + '-' + viewport.width;
   const name = stem + '.png';
@@ -220,7 +260,7 @@ test.describe('cross-surface quality evidence', () => {
       { key: 'editorial-translation', path: translation },
     ];
     for (const surface of surfaces) {
-      for (const viewport of fullViewports) {
+      for (const viewport of editorialForms.has(surface.key) ? editorialViewports : fullViewports) {
         await captureSurface(page, testInfo, surface, viewport);
       }
     }
