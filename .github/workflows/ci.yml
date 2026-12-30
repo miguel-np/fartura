@@ -156,7 +156,7 @@ jobs:
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.5'
-          extensions: gd, intl, pdo_pgsql, redis-6.4.0, xdebug-3.5.3
+          extensions: gd, exif, intl, pdo_pgsql, redis-6.4.0, xdebug-3.5.3
           tools: composer:2.11.4@sha256:564e8ef1c09f08d3e3244b652e61379ee5153a8ea014debce0490ac9f81ec8de
           coverage: xdebug
 
@@ -331,7 +331,7 @@ jobs:
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.5'
-          extensions: gd, intl, pdo_pgsql, redis-6.4.0
+          extensions: gd, exif, intl, pdo_pgsql, redis-6.4.0
           tools: composer:2.11.4@sha256:564e8ef1c09f08d3e3244b652e61379ee5153a8ea014debce0490ac9f81ec8de
           coverage: none
 
@@ -373,7 +373,7 @@ jobs:
         run: |
           # PHP's web SAPI must import the declared environment into $_ENV/$_SERVER for Symfony Runtime.
           APP_ENV=test APP_DEBUG=0 php -d variables_order=EGPCS -r "exit((\$_ENV['APP_ENV'] ?? null) === 'test' && (\$_ENV['APP_DEBUG'] ?? null) === '0' ? 0 : 1);"
-          APP_ENV=test APP_DEBUG=0 php -d variables_order=EGPCS -S 127.0.0.1:8000 -t public public/index.php > "$RUNNER_TEMP/fartura-e2e.log" 2>&1 &
+          APP_ENV=test APP_DEBUG=0 php -d variables_order=EGPCS -d upload_max_filesize=8M -d post_max_size=10M -S 127.0.0.1:8000 -t public public/index.php > "$RUNNER_TEMP/fartura-e2e.log" 2>&1 &
           server_pid=$!
           proxy_name="fartura-perf-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           trap 'docker rm -f "$proxy_name" >/dev/null 2>&1 || true; kill "$server_pid" 2>/dev/null || true' EXIT

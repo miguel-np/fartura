@@ -10,7 +10,7 @@ use RuntimeException;
 final class ImageVariantGenerator
 {
     /** @var array<string,int> */
-    private const TARGET_WIDTHS = [
+    private const TARGET_DIMENSIONS = [
         'thumb' => 320,
         'medium' => 768,
         'large' => 1600,
@@ -21,6 +21,7 @@ final class ImageVariantGenerator
      */
     public function generate(string $assetId, string $contents): array
     {
+        $metadata = ImageInputPolicy::inspect($contents);
         $source = @imagecreatefromstring($contents);
         if (false === $source) {
             throw new InvalidArgumentException('Unable to decode source image.');
@@ -31,9 +32,16 @@ final class ImageVariantGenerator
         $variants = [];
 
         try {
-            foreach (self::TARGET_WIDTHS as $name => $maxWidth) {
-                $targetWidth = min($width, $maxWidth);
-                $targetHeight = max(1, (int) round($height * ($targetWidth / $width)));
+            if ($width !== $metadata['width'] || $height !== $metadata['height']) {
+                throw new InvalidArgumentException('Decoded image dimensions differ from its header.');
+            }
+            $source = ImageOrientation::normalize($source, $contents, $metadata['mimeType']);
+            $width = imagesx($source);
+            $height = imagesy($source);
+            foreach (self::TARGET_DIMENSIONS as $name => $maxDimension) {
+                $scale = min(1.0, $maxDimension / $width, $maxDimension / $height);
+                $targetWidth = max(1, (int) round($width * $scale));
+                $targetHeight = max(1, (int) round($height * $scale));
 
                 $target = imagecreatetruecolor($targetWidth, $targetHeight);
                 if (false === $target) {

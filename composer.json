@@ -32,6 +32,7 @@
     "twig/extra-bundle": "^3.20",
     "symfony/yaml": "^7.4",
     "aws/aws-sdk-php": "^3.398",
+    "ext-exif": "*",
     "ext-gd": "*",
     "symfony/asset-mapper": "^7.4",
     "symfony/stimulus-bundle": "^3.9",

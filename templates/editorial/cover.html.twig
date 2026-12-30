@@ -1,0 +1,75 @@
+{% extends 'base.html.twig' %}
+{% block page_styles %}<link rel="stylesheet" href="/styles/backoffice.css">{% endblock %}
+{% block title %}{{ 'editorial.cover_title'|trans }} | Fartura{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+{% block javascripts %}{{ parent() }}<script src="/js/editorial-cover-status.js" defer></script>{% endblock %}
+{% block body %}
+  {% macro expected(recipe_id, current_id, pending_id) %}
+    <input type="hidden" name="_token" value="{{ csrf_token('editorial_cover_' ~ recipe_id) }}">
+    <input type="hidden" name="expected_current" value="{{ current_id ?? '' }}">
+    <input type="hidden" name="expected_pending" value="{{ pending_id ?? '' }}">
+  {% endmacro %}
+  {% import _self as cover %}
+  <section class="backoffice editorial-cover-page" aria-labelledby="cover-title">
+    <div class="backoffice__header">
+      <h1 id="cover-title" class="backoffice__title">{{ 'editorial.cover_title'|trans }}</h1>
+      {% if recipe_title %}<p class="editorial-cover-recipe-name">{{ recipe_title }}</p>{% endif %}
+      <p class="backoffice__intro">{{ 'editorial.cover_help'|trans }}</p>
+      <a class="button button-secondary editorial-cover-back" href="{{ path('editorial_recipe_edit', {id: recipe_id}) }}">{{ 'editorial.edit_recipe'|trans }}</a>
+    </div>
+    {% if error %}<p class="status status-error" role="alert">{{ error|trans }}</p>{% endif %}
+    <div class="backoffice__form-card">
+      {% if pending_id %}
+        <section class="backoffice__form-section" aria-labelledby="pending-cover">
+          <h2 id="pending-cover">{{ 'editorial.cover_candidate'|trans }}</h2>
+          <p class="status" role="status" data-cover-state
+          {% if pending_status in ['pending','processing'] %}data-cover-poll-url="{{ path('editorial_recipe_cover_status', {id: recipe_id}) }}"
+            data-cover-pending-id="{{ pending_id }}"
+            data-cover-pending-label="{{ 'editorial.cover_status_pending'|trans }}"
+            data-cover-processing-label="{{ 'editorial.cover_status_processing'|trans }}"
+            data-cover-ready-label="{{ 'editorial.cover_status_ready_refresh'|trans }}"
+            data-cover-failed-label="{{ 'editorial.cover_status_failed_refresh'|trans }}"
+            data-cover-changed-label="{{ 'editorial.cover_conflict'|trans }}"
+            data-cover-unavailable-label="{{ 'editorial.cover_poll_unavailable'|trans }}"{% endif %}>{{ ('editorial.cover_status_' ~ pending_status)|trans }}</p>
+          {% if pending_status == 'ready' %}
+            <img width="{{ pending_preview.width }}" height="{{ pending_preview.height }}" class="editorial-cover-preview" src="{{ path('editorial_recipe_cover_preview', {id: recipe_id, asset: pending_id}) }}" alt="{{ 'editorial.cover_candidate'|trans }}">
+            <form method="post">
+              {{ cover.expected(recipe_id,current_id,pending_id) }}
+              <button type="submit" name="cover_action" value="apply">{{ 'editorial.cover_apply'|trans }}</button>
+            </form>
+          {% elseif pending_status in ['pending','processing'] %}
+            <a class="button button-secondary" href="{{ path('editorial_recipe_cover', {id: recipe_id}) }}">{{ 'editorial.cover_refresh'|trans }}</a>
+          {% endif %}
+          <form method="post">
+            {{ cover.expected(recipe_id,current_id,pending_id) }}
+            <button type="submit" class="button button-secondary" name="cover_action" value="cancel">{{ 'editorial.cover_cancel'|trans }}</button>
+          </form>
+        </section>
+      {% endif %}
+      <section class="backoffice__form-section" aria-labelledby="cover-upload">
+        <h2 id="cover-upload">{{ 'editorial.cover_upload'|trans }}</h2>
+        <form method="post" enctype="multipart/form-data" data-cover-upload>
+          {{ cover.expected(recipe_id,current_id,pending_id) }}
+          <p><label for="cover-file">{{ 'editorial.cover_file'|trans }}</label>
+          <input id="cover-file" name="file" type="file" accept="image/jpeg,image/png,image/webp" required aria-describedby="cover-file-help">
+          <span id="cover-file-help" class="hint">{{ 'editorial.cover_file_help'|trans }}</span></p>
+          <button type="submit"{% if pending_id %} class="button button-secondary"{% endif %} name="cover_action" value="upload">{{ 'editorial.cover_upload'|trans }}</button>
+        </form>
+      </section>
+      <section class="backoffice__form-section" aria-labelledby="current-cover">
+        <h2 id="current-cover">{{ 'editorial.cover_current'|trans }}</h2>
+        {% if current_preview %}
+          <img width="{{ current_preview.width }}" height="{{ current_preview.height }}" class="editorial-cover-preview" src="{{ path('editorial_recipe_cover_preview', {id: recipe_id, asset: current_id}) }}" alt="{{ 'editorial.cover_current'|trans }}">
+        {% else %}
+          <p>{{ 'editorial.cover_none'|trans }}</p>
+        {% endif %}
+        {% if current_id %}
+          <form method="post">
+            {{ cover.expected(recipe_id,current_id,pending_id) }}
+            <button type="submit" class="button button-secondary" name="cover_action" value="remove">{{ 'editorial.cover_remove'|trans }}</button>
+          </form>
+        {% endif %}
+      </section>
+    </div>
+  </section>
+{% endblock %}

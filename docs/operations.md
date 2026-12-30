@@ -59,11 +59,13 @@ El adaptador de almacenamiento de objetos admite **Cloudflare R2** mediante su A
 
 Las credenciales viven únicamente en `/opt/fartura/.env` y no se versionan. El bucket debe permanecer privado y no debe habilitar acceso público. R2 cifra todos los objetos en reposo automáticamente con AES-256; por ello la aplicación no envía el header de SSE de AWS, que la API S3 de R2 no implementa. R2 sí admite checksums SHA-256, que el adapter de Fartura solicita en cada `PutObject`.
 
+El autor designado puede gestionar la portada opcional desde la lista o un borrador guardado. La candidata queda vinculada de forma privada e independiente de las versiones del texto; se puede consultar el estado, previsualizar cuando esté lista y confirmar la asociación. La foto vigente no se cambia durante el procesamiento de una nueva. Cancelar o quitar una portada no elimina objetos de almacenamiento. Las variantes JPEG se orientan según EXIF antes de generar WebP (no se conserva la metadata de la imagen en las variantes). El CI usa imágenes sintéticas y almacenamiento local privado, no el bucket real.
+
 El pipeline sigue siendo asíncrono:
 
-1. `POST /api/editor/media` valida tamaño, MIME y dimensiones.
+1. La carga editorial valida MIME, máximo 8 MiB, 10.000 px por eje y 16 megapíxeles. PHP-FPM admite 8 MiB por archivo y 10 MiB de cuerpo multipart; el worker revalida el original antes de decodificar.
 2. Se crea un `media_asset` en estado `pending` y se guarda el original privado.
-3. Messenger encola la generación de variantes `thumb`, `medium` y `large` en WebP.
+3. Messenger encola la generación de variantes `thumb`, `medium` y `large` en WebP, acotadas por ambos ejes a 320/768/1600 px, respetando la relación de aspecto.
 4. El worker actualiza el estado a `processing`, `ready` o `failed`.
 
 Para esta primera versión, Fartura mantiene las credenciales de R2 exclusivamente servidor-servidor. Si posteriormente se necesita entrega directa al navegador, se podrá añadir acceso temporal mediante URLs firmadas sin cambiar el backend de almacenamiento.

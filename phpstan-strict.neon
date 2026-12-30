@@ -16,6 +16,8 @@ parameters:
         - src/Media
         - src/Privacy
         - src/Recipe/Application/Query
+        - src/Recipe/Application/RecipeCoverSelection.php
+        - src/Recipe/Application/RecipeCoverSelectionRepository.php
         - src/Recipe/Application/RecipeDraftInput.php
         - src/Recipe/Application/RecipeEditorialActor.php
         - src/Recipe/Application/RecipeEditorialAccessDenied.php
@@ -26,8 +28,10 @@ parameters:
         - src/Recipe/Application/RecipeVersionFactory.php
         - src/Recipe/UI/Http/Request/RecipeDraftFormNormalizer.php
         - src/Recipe/UI/Http/Request/RecipeTranslationFormNormalizer.php
+        - src/Recipe/UI/Http/EditorialCoverController.php
         - src/Recipe/UI/Http/EditorialUiController.php
         - src/Recipe/UI/Http/RecipeEditorialController.php
+        - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrineRecipeCoverSelectionRepository.php
         - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrineHomeDiscoveryQuery.php
         - src/Recipe/Infrastructure/Persistence/Doctrine/DoctrineRecipeLocalizationRepository.php
         - src/Recipe/Infrastructure/Persistence/Doctrine/RecipeLocalizationReadMapper.php

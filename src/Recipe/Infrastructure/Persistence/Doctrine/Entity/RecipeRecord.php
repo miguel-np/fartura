@@ -32,6 +32,8 @@ final class RecipeRecord
         private string $authorId,
         #[ORM\Column(name: 'cover_media_id', type: 'guid', length: 36, nullable: true)]
         private ?string $coverMediaId = null,
+        #[ORM\Column(name: 'pending_cover_media_id', type: 'guid', length: 36, nullable: true)]
+        private ?string $pendingCoverMediaId = null,
     ) {
         $this->versions = new ArrayCollection();
     }
@@ -64,6 +66,11 @@ final class RecipeRecord
     public function coverMediaId(): ?string
     {
         return $this->coverMediaId;
+    }
+
+    public function pendingCoverMediaId(): ?string
+    {
+        return $this->pendingCoverMediaId;
     }
 
     public function changeSlug(string $slug): void

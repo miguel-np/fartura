@@ -134,6 +134,34 @@ recipe:
   cooking_unmark_step: "Marcar como pendente"
   step_label: "Paso"
 editorial:
+  cover_status_ready_refresh: 'Imaxe lista para usar como portada. Actualiza o estado para vela e confirmala.'
+  cover_status_failed_refresh: 'Non foi posible procesar a imaxe. Actualiza o estado para voltar tentalo.'
+  cover_poll_unavailable: 'Non foi posible comprobar o estado automaticamente. Podes actualizalo manualmente.'
+  cover_title: 'Portada da receita'
+  cover_help: 'A foto é opcional. A receita e a portada actual consérvanse ata que confirmes unha nova imaxe lista.'
+  cover_current: 'Portada actual'
+  cover_none: 'Esta receita non ten portada visible.'
+  cover_remove: 'Quitar portada actual'
+  cover_candidate: 'Nova foto de portada'
+  cover_status_pending: 'Imaxe pendente de procesamento. Podes volver máis tarde.'
+  cover_status_processing: 'Procesando imaxe.'
+  cover_status_ready: 'Imaxe lista para usar como portada.'
+  cover_status_failed: 'Non foi posible procesar a imaxe. Podes seleccionar outra e volver tentalo.'
+  cover_apply: 'Usar esta foto como portada'
+  cover_refresh: 'Actualizar estado'
+  cover_cancel: 'Cancelar nova foto'
+  cover_upload: 'Subir foto'
+  cover_file: 'Selecciona unha imaxe'
+  cover_file_help: 'JPEG, PNG ou WebP; máximo 8 MiB e 16 megapíxeles.'
+  cover_invalid: 'Non foi posible validar a imaxe. Comproba o formato, tamaño e resolución (máximo 16 megapíxeles).'
+  cover_unavailable: 'Non foi posible subir a foto. Téntao máis tarde. O contido da receita segue gardado.'
+  cover_conflict: 'A selección cambiou ou aínda non está lista. Revisa o estado actual e volve tentalo.'
+  cover_uploaded: 'Foto recibida. Cando estea lista, poderás aplicala como portada.'
+  cover_applied: 'Portada actualizada.'
+  cover_cancelled: 'Nova foto cancelada.'
+  cover_removed: 'Portada retirada.'
+  cover_manage: 'Xestionar portada'
+  cover_new_tab: 'Ábrese noutra pestana para conservar os cambios sen gardar.'
   my_recipes: As miñas receitas
   all_recipes: Catálogo de receitas
   editorial_help: Crea, revisa e publica receitas desde o panel editorial.

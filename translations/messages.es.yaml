@@ -134,6 +134,34 @@ recipe:
   cooking_unmark_step: "Marcar como pendiente"
   step_label: "Paso"
 editorial:
+  cover_status_ready_refresh: 'Imagen lista para utilizar como portada. Actualiza el estado para verla y confirmarla.'
+  cover_status_failed_refresh: 'No se pudo procesar la imagen. Actualiza el estado para reintentar.'
+  cover_poll_unavailable: 'No se pudo comprobar el estado automáticamente. Puedes actualizarlo manualmente.'
+  cover_title: 'Portada de la receta'
+  cover_help: 'La foto es opcional. Tu receta y su portada actual se conservan hasta que confirmes una nueva imagen lista.'
+  cover_current: 'Portada actual'
+  cover_none: 'Esta receta no tiene una portada visible.'
+  cover_remove: 'Quitar portada actual'
+  cover_candidate: 'Nueva foto de portada'
+  cover_status_pending: 'Imagen pendiente de procesamiento. Puedes volver más tarde.'
+  cover_status_processing: 'Procesando imagen.'
+  cover_status_ready: 'Imagen lista para utilizar como portada.'
+  cover_status_failed: 'No se pudo procesar la imagen. Puedes seleccionar otra y reintentar.'
+  cover_apply: 'Usar esta foto como portada'
+  cover_refresh: 'Actualizar estado'
+  cover_cancel: 'Cancelar nueva foto'
+  cover_upload: 'Subir foto'
+  cover_file: 'Selecciona una imagen'
+  cover_file_help: 'JPEG, PNG o WebP; máximo 8 MiB y 16 megapíxeles.'
+  cover_invalid: 'No se pudo validar la imagen. Comprueba el formato, tamaño y resolución (máximo 16 megapíxeles).'
+  cover_unavailable: 'No se pudo subir la foto. Reintenta más tarde. El contenido de la receta sigue guardado.'
+  cover_conflict: 'La selección ha cambiado o aún no está lista. Revisa el estado actual y vuelve a intentarlo.'
+  cover_uploaded: 'Foto recibida. Cuando esté lista, podrás aplicarla como portada.'
+  cover_applied: 'Portada actualizada.'
+  cover_cancelled: 'Nueva foto cancelada.'
+  cover_removed: 'Portada retirada.'
+  cover_manage: 'Gestionar portada'
+  cover_new_tab: 'Se abre en otra pestaña para conservar tus cambios sin guardar.'
   my_recipes: Mis recetas
   all_recipes: Catálogo de recetas
   editorial_help: Crea, revisa y publica recetas desde el panel editorial.
