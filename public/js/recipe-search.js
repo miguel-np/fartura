@@ -26,6 +26,25 @@
     setStatus(status, '', false);
   };
 
+  const createSuggestion = (result, index, input, template) => {
+    if (!result || typeof result.slug !== 'string' || typeof result.title !== 'string') return null;
+
+    const link = document.createElement('a');
+    link.className = 'search-suggestion';
+    link.id = 'search-option-' + input.id + '-' + index;
+    link.href = template.replace('__SLUG__', encodeURIComponent(result.slug));
+    link.setAttribute('role', 'option');
+    link.setAttribute('aria-selected', 'false');
+    link.dataset.searchOptionIndex = String(index);
+    link.dataset.analyticsEvent = 'autocomplete_selected';
+    link.dataset.analyticsRecipeId = typeof result.recipe_id === 'string' ? result.recipe_id : '';
+    link.dataset.analyticsSurface = 'search';
+    link.dataset.analyticsLocale = input.closest('form')?.dataset.analyticsLocale || document.documentElement.lang || 'es';
+    link.dataset.analyticsRank = String(index + 1);
+    link.textContent = result.title;
+    return link;
+  };
+
   const setupSearch = (form) => {
     const input = form.querySelector('input[type="search"]');
     const listbox = form.querySelector('[role="listbox"]');
@@ -38,6 +57,15 @@
     let activeIndex = -1;
     let controller = null;
     let debounceTimer = null;
+
+    const dismiss = () => {
+      window.clearTimeout(debounceTimer);
+      debounceTimer = null;
+      if (controller) controller.abort();
+      controller = null;
+      activeIndex = -1;
+      closeSuggestions(input, listbox, status);
+    };
 
     const renderResults = (results) => {
       listbox.replaceChildren();
@@ -54,22 +82,8 @@
       }
 
       visible.forEach((result, index) => {
-        if (!result || typeof result.slug !== 'string' || typeof result.title !== 'string') return;
-
-        const link = document.createElement('a');
-        link.className = 'search-suggestion';
-        link.id = 'search-option-' + input.id + '-' + index;
-        link.href = template.replace('__SLUG__', encodeURIComponent(result.slug));
-        link.setAttribute('role', 'option');
-        link.setAttribute('aria-selected', 'false');
-        link.dataset.searchOptionIndex = String(index);
-        link.dataset.analyticsEvent = 'autocomplete_selected';
-        link.dataset.analyticsRecipeId = typeof result.recipe_id === 'string' ? result.recipe_id : '';
-        link.dataset.analyticsSurface = 'search';
-        link.dataset.analyticsLocale = input.closest('form')?.dataset.analyticsLocale || document.documentElement.lang || 'es';
-        link.dataset.analyticsRank = String(index + 1);
-        link.textContent = result.title;
-        listbox.appendChild(link);
+        const link = createSuggestion(result, index, input, template);
+        if (link) listbox.appendChild(link);
       });
 
       listbox.hidden = false;
@@ -79,15 +93,12 @@
     };
 
     const load = async () => {
+      debounceTimer = null;
       const query = input.value.trim();
+      if (query.length < MIN_QUERY_LENGTH) return;
 
-      if (controller) controller.abort();
-      if (query.length < MIN_QUERY_LENGTH) {
-        closeSuggestions(input, listbox, status);
-        return;
-      }
-
-      controller = new AbortController();
+      const request = new AbortController();
+      controller = request;
       setBusy(input, listbox, true);
       setStatus(status, form.dataset.loadingLabel || 'Cargando…', true);
       listbox.hidden = true;
@@ -99,19 +110,21 @@
       try {
         const response = await fetch(url, {
           headers: { Accept: 'application/json' },
-          signal: controller.signal,
+          signal: request.signal,
         });
         if (!response.ok) throw new Error('HTTP ' + response.status);
         const payload = await response.json();
-        renderResults(payload.results || []);
+        if (controller === request) renderResults(payload.results || []);
       } catch (error) {
-        if (error && error.name === 'AbortError') return;
+        if (controller !== request || (error && error.name === 'AbortError')) return;
 
         listbox.replaceChildren();
         listbox.hidden = true;
         setStatus(status, form.dataset.errorLabel || 'No se pudieron cargar las sugerencias.', true);
         setExpanded(input, true);
         setBusy(input, listbox, false);
+      } finally {
+        if (controller === request) controller = null;
       }
     };
 
@@ -136,8 +149,8 @@
     };
 
     input.addEventListener('input', () => {
-      window.clearTimeout(debounceTimer);
-      debounceTimer = window.setTimeout(load, 180);
+      dismiss();
+      if (input.value.trim().length >= MIN_QUERY_LENGTH) debounceTimer = window.setTimeout(load, 180);
     });
 
     input.addEventListener('keydown', (event) => {
@@ -152,13 +165,13 @@
         event.preventDefault();
         options[activeIndex].click();
       } else if (event.key === 'Escape') {
-        closeSuggestions(input, listbox, status);
+        dismiss();
       }
     });
 
-    form.addEventListener('submit', () => closeSuggestions(input, listbox, status));
+    form.addEventListener('submit', dismiss);
     document.addEventListener('click', (event) => {
-      if (!form.contains(event.target)) closeSuggestions(input, listbox, status);
+      if (!form.contains(event.target)) dismiss();
     });
   };
 
