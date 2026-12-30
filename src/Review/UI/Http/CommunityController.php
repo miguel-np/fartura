@@ -98,7 +98,8 @@ final class CommunityController
         }
         $this->auditLogger->notice('community.review.created', ['user_id' => $user->getUserId(), 'recipe_id' => $recipeId, 'review_id' => $id]);
 
-        return new JsonResponse(['id' => $id, 'status' => 'pending'], 201);
+        // Keep the documented v1 legacy field for existing clients. Creation publishes immediately.
+        return new JsonResponse(['id' => $id, 'status' => 'pending', 'publication_status' => 'published'], 201);
     }
 
     #[Route('/api/community/reports', name: 'community_report_create', methods: ['POST'], format: 'json')]

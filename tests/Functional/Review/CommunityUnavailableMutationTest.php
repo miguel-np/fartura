@@ -112,6 +112,34 @@ final class CommunityUnavailableMutationTest extends FunctionalWebTestCase
         self::assertFalse($community->isFavorite($actor->id(), $recipeId));
     }
 
+    public function testReviewApiStatusMatchesImmediatelyPublicReview(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $owner = $this->user();
+        $reader = $this->user();
+        $recipeId = $this->publishedRecipe($owner);
+        $client->loginUser($reader);
+        $client->request('GET', '/es');
+        $token = $this->mutationToken($client, 'community_review');
+        $body = 'Opinión sintética visible inmediatamente.';
+        $client->request('POST', '/api/community/reviews/' . $recipeId, server: ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $token], content: json_encode(['rating' => 4, 'body' => $body], JSON_THROW_ON_ERROR));
+        self::assertResponseStatusCodeSame(201);
+        $payload = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($payload);
+        self::assertIsString($payload['id']);
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $published = $connection->fetchOne('SELECT status FROM recipe_review WHERE id = :id', ['id' => $payload['id']]);
+        self::assertSame('published', $published);
+        $client->restart();
+        $client->request('GET', '/es/recetas/' . $recipeId . '/opiniones');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('#community-reviews', $body);
+        // v1 clients still receive the original field; new clients use publication_status.
+        self::assertSame('pending', $payload['status']);
+        self::assertSame($published, $payload['publication_status'] ?? null);
+    }
+
     private function user(): UserRecord
     {
         $user = new UserRecord(Uuid::v7()->toRfc4122(), 'stale-recipe-' . bin2hex(random_bytes(6)) . '@example.test', 'placeholder');
