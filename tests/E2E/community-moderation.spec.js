@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { randomUUID } = require('node:crypto');
+const { createActionTimings } = require('./support/action-timing.js');
 const { recipe, recipeTitle, communityEmail, adminEmail, adminPassword, fixtureEmail, newIsolatedContext, credentials, communityLogin, createReview } = require('./support/community-journeys.js');
 
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
@@ -9,6 +10,7 @@ test.beforeEach(({ browserName }, testInfo) => {
 
 test('report recipe and review, keep recipe visible, hide review and show author the effective status', async ({ browser }, testInfo) => {
   test.setTimeout(90_000);
+  const timing = createActionTimings(testInfo, 'community-moderation', 'moderator');
   const author = await newIsolatedContext(browser, 1, testInfo.retry);
   const reporter = await newIsolatedContext(browser, 2, testInfo.retry);
   const admin = await newIsolatedContext(browser, 3, testInfo.retry);
@@ -58,8 +60,10 @@ test('report recipe and review, keep recipe visible, hide review and show author
     await expect(specific).toContainText('En revisión');
     await recipeRow.getByRole('button', { name: 'Rechazar y mantener visible' }).click();
     await expect(recipeRow).toContainText('Rechazada');
+    const resolve = timing.start('report-resolve', adminPage);
     await specific.getByRole('button', { name: 'Resolver y ocultar' }).click();
     await expect(specific).toContainText('Resuelta');
+    resolve();
     const response = await publicPage.goto(recipe);
     expect(response.status()).toBe(200);
     await expect(publicPage.getByRole('heading', { name: recipeTitle })).toBeVisible();
@@ -72,6 +76,7 @@ test('report recipe and review, keep recipe visible, hide review and show author
     const profile = authorPage.locator('.profile-review-card').filter({ hasText: review });
     await expect(profile).toBeVisible();
     await expect(profile.locator('.profile-review-status')).toHaveText('Retirada de la vista pública');
+    await timing.attach();
   } finally {
     await author.close();
     await reporter.close();
