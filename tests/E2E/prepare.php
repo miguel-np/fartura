@@ -70,7 +70,7 @@ $users = [
 ];
 
 // Match the CI serial suite's three attempts without sharing limiter keys or mutable state.
-foreach (['editor' => 'editor', 'author' => 'community', 'reviewer' => 'community', 'admin' => 'admin', 'translation' => 'editor'] as $actor => $role) {
+foreach (['editor' => 'editor', 'author' => 'community', 'reviewer' => 'community', 'admin' => 'admin', 'translation' => 'editor', 'security' => 'community', 'two-factor' => 'community', 'email-change' => 'community', 'sessions' => 'community'] as $actor => $role) {
     for ($retry = 0; $retry < 3; ++$retry) {
         $fixture = $users[$role];
         $at = strrpos($fixture['email'], '@');
