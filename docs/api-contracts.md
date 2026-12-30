@@ -101,7 +101,7 @@ All community actions require `ROLE_USER`. The moderation actions also require `
 
 - `{recipeId}` must be a UUID.
 - `rating` is required and must be an integer from 1 to 5.
-- `body` is required, must contain non-whitespace text after trimming, and has a maximum length of 5000 characters. Returns `201` with `id` and `status: "pending"`.
+- `body` is required, must contain non-whitespace text after trimming, and has a maximum length of 5000 characters. Returns `201` with `id` and `publication_status: "published"`, reflecting immediate publication at creation time (subsequent moderation may change visibility). The original v1 field `status: "pending"` is retained solely for backwards compatibility, is deprecated, and must not be used to infer publication. New clients should use `publication_status`.
 
 `POST /api/community/reports`
 
