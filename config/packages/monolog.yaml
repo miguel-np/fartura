@@ -7,13 +7,13 @@ monolog:
       type: stream
       path: 'php://stderr'
       level: info
-      formatter: monolog.formatter.json
+      formatter: App\Shared\UI\Http\CredentialRedactingJsonFormatter
       channels: ['!audit']
     audit:
       type: stream
       path: 'php://stderr'
       level: notice
-      formatter: monolog.formatter.json
+      formatter: App\Shared\UI\Http\CredentialRedactingJsonFormatter
       channels: [audit]
     console:
       type: console

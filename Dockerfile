@@ -21,6 +21,8 @@ COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --no-progress --prefer-dist --no-autoloader
 
 COPY docker/entrypoint.sh /usr/local/bin/fartura-entrypoint
+COPY docker/fpm-logging.conf /usr/local/etc/php-fpm.d/zz-fartura-logging.conf
+RUN php-fpm -t
 RUN chmod +x /usr/local/bin/fartura-entrypoint
 
 COPY . .
