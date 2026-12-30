@@ -62,6 +62,10 @@ Las subidas validan tamaño, MIME y dimensiones antes de registrar un asset. Los
 
 Minimización y logging sin secretos, contraseñas, tokens o cookies. Los tokens de verificación y recuperación nunca se almacenan en claro.
 
+Los registros JSON de Symfony/Monolog redactan los tokens temporales presentes en rutas de recuperación o verificación (ES/GL), incluso cuando aparecen en excepciones, objetos serializables o URLs percent-encoded. Conservan método, estado/route y correlación. El formato de acceso PHP-FPM omite URI, query, usuario remoto y cabeceras de entrada; mantiene método, estado, duración, PID y el identificador de respuesta generado por el servidor. Caddy filtra las rutas sensibles y los identificadores hexadecimales opacos del URI/referente en sus errores de runtime; no se habilita el acceso log ni el logging de credenciales. El CI preserva diagnósticos HTTP saneados, no el log bruto del servidor de navegador.
+
+Estas medidas se validan con fixtures sintéticos: pruebas PHP de registros serializados, prueba de imagen FPM tras un token desconocido y prueba de un error temporal del proxy Caddy en la pila CI desechable (restaurando la aplicación antes de las pruebas de carga). No certifican ni modifican registros históricos de una instalación real. Los procedimientos de acceso/retención o rotación en producción requieren revisión operativa autorizada.
+
 ## Gestión de secretos
 
 - Los secretos (APP_SECRET, contraseñas de PostgreSQL/Redis) se inyectan por entorno: `/opt/fartura/.env` en producción, `.env.local` en desarrollo; ambos fuera de Git y con permisos `0600`.

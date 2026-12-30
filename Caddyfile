@@ -1,3 +1,15 @@
+{
+    # Caddy can include HTTP request metadata in runtime errors even when
+    # access logging is not enabled. Filter temporary credential paths.
+    log {
+        format filter {
+            wrap json
+            request>uri regexp "(?i)(/(recuperar-contrasena|verificar-email|gl/recuperar-contrasinal|gl/verificar-correo)/)[^/?#[:space:]]+|([a-f0-9]|%(3[0-9]|[46][1-6])){64}" "$1[redacted]"
+            request>headers>Referer regexp "(?i)(/(recuperar-contrasena|verificar-email|gl/recuperar-contrasinal|gl/verificar-correo)/)[^/?#[:space:]]+|([a-f0-9]|%(3[0-9]|[46][1-6])){64}" "$1[redacted]"
+        }
+    }
+}
+
 {$FARTURA_DOMAIN} {
     encode zstd gzip
 
