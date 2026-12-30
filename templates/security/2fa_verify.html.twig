@@ -22,7 +22,7 @@
 
         <div class="auth-field">
           <label for="code">{{ 'two_factor.code_label'|trans }}</label>
-          <input id="code" name="code" autocomplete="one-time-code" required{% if error %} aria-describedby="two-factor-verify-error" aria-invalid="true"{% endif %}>
+          <input id="code" name="code" autocomplete="one-time-code" required{% if error == 'two_factor.invalid' %} aria-describedby="two-factor-verify-error" aria-invalid="true"{% endif %}>
         </div>
 
         <div class="auth-actions">

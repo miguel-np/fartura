@@ -423,6 +423,7 @@ jobs:
           path: |
             playwright-report/
             test-results/
+            !test-results/**/error-context.md
             ${{ runner.temp }}/fartura-e2e-sanitized.log
           if-no-files-found: warn
           retention-days: 7

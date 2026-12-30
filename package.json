@@ -14,6 +14,8 @@
     "@playwright/test": "1.66.1",
     "eslint": "10.17.0",
     "globals": "17.15.1",
+    "jsqr": "1.4.0",
+    "pngjs": "7.0.0",
     "stylelint": "18.3.0"
   },
   "packageManager": "npm@12.2.3",

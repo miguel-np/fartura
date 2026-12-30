@@ -30,6 +30,7 @@ final class TwoFactorController extends AbstractController
         private readonly AccountTwoFactorService $secondFactor,
         private readonly TokenStorageInterface $tokenStorage,
         private readonly SessionRegistry $sessionRegistry,
+        private readonly ProvisioningQrCode $provisioningQrCode,
         #[Target('two_factor')]
         private readonly RateLimiterFactoryInterface $twoFactorLimiter,
         #[Autowire(service: 'monolog.logger.security')]
@@ -61,6 +62,8 @@ final class TwoFactorController extends AbstractController
             $session->set($setupSecretKey, $pending);
         }
 
+        $provisioningUri = $totp->provisioningUri($pending, $user->email());
+
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid($csrfId, (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
@@ -68,12 +71,7 @@ final class TwoFactorController extends AbstractController
 
             $limit = $this->twoFactorLimiter->create($this->rateKey($user, $request))->consume(1);
             if (!$limit->isAccepted()) {
-                return $this->render('security/2fa_setup.html.twig', [
-                    'secret' => $pending,
-                    'provisioning_uri' => $totp->provisioningUri($pending, $user->email()),
-                    'error' => 'two_factor.rate_limited',
-                    'csrf_token_id' => $csrfId,
-                ], new Response('', Response::HTTP_TOO_MANY_REQUESTS));
+                return $this->renderSetup($pending, $provisioningUri, $csrfId, 'two_factor.rate_limited', $this->rateLimitedResponse($limit->getRetryAfter()->getTimestamp() - time()));
             }
 
             try {
@@ -82,12 +80,13 @@ final class TwoFactorController extends AbstractController
                 if (AccountSecurityRejection::StaleSession === $exception->reason) {
                     return $this->expireSession($request);
                 }
-                return $this->render('security/2fa_setup.html.twig', [
-                    'secret' => $pending,
-                    'provisioning_uri' => $totp->provisioningUri($pending, $user->email()),
-                    'error' => AccountSecurityRejection::CurrentPasswordInvalid === $exception->reason ? 'two_factor.password_invalid' : 'two_factor.invalid',
-                    'csrf_token_id' => $csrfId,
-                ], new Response('', Response::HTTP_UNPROCESSABLE_ENTITY));
+                return $this->renderSetup(
+                    $pending,
+                    $provisioningUri,
+                    $csrfId,
+                    AccountSecurityRejection::CurrentPasswordInvalid === $exception->reason ? 'two_factor.password_invalid' : 'two_factor.invalid',
+                    new Response('', Response::HTTP_UNPROCESSABLE_ENTITY),
+                );
             }
 
             $revoked = $this->revokeOtherSessions($user, $session->getId());
@@ -105,12 +104,7 @@ final class TwoFactorController extends AbstractController
             return $this->render('security/2fa_recovery_codes.html.twig', ['codes' => $codes]);
         }
 
-        return $this->render('security/2fa_setup.html.twig', [
-            'secret' => $pending,
-            'provisioning_uri' => $totp->provisioningUri($pending, $user->email()),
-            'error' => null,
-            'csrf_token_id' => $csrfId,
-        ]);
+        return $this->renderSetup($pending, $provisioningUri, $csrfId);
     }
 
     #[Route(path: ['es' => '/es/cuenta/seguridad/2fa/verificar', 'gl' => '/gl/conta/seguridade/2fa/verificar'], name: 'account_2fa_verify', methods: ['GET', 'POST'])]
@@ -139,7 +133,7 @@ final class TwoFactorController extends AbstractController
                 return $this->render(
                     'security/2fa_verify.html.twig',
                     ['error' => 'two_factor.rate_limited', 'csrf_token_id' => $csrfId],
-                    new Response('', Response::HTTP_TOO_MANY_REQUESTS),
+                    $this->rateLimitedResponse($limit->getRetryAfter()->getTimestamp() - time()),
                 );
             }
 
@@ -218,6 +212,29 @@ final class TwoFactorController extends AbstractController
         ]);
 
         return $this->redirectToRoute('account_security', [], 303);
+    }
+
+    private function renderSetup(
+        #[\SensitiveParameter]
+        string $secret,
+        #[\SensitiveParameter]
+        string $provisioningUri,
+        string $csrfId,
+        ?string $error = null,
+        ?Response $response = null,
+    ): Response {
+        return $this->render('security/2fa_setup.html.twig', [
+            'secret' => $secret,
+            'provisioning_uri' => $provisioningUri,
+            'provisioning_qr' => $this->provisioningQrCode->create($provisioningUri),
+            'error' => $error,
+            'csrf_token_id' => $csrfId,
+        ], $response);
+    }
+
+    private function rateLimitedResponse(int $retryAfter): Response
+    {
+        return new Response('', Response::HTTP_TOO_MANY_REQUESTS, ['Retry-After' => (string) max(1, $retryAfter)]);
     }
 
     private function revokeOtherSessions(UserRecord $user, string $currentSessionId): int

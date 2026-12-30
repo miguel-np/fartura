@@ -21,14 +21,14 @@ export E2E_ADMIN_EMAIL=ux-admin@example.test
 export E2E_ADMIN_PASSWORD='<secreto-local>'
 export E2E_ADMIN_RECOVERY_CODES='<códigos de recuperación de test separados por coma>'
 npm run check:css-contracts
-npm run test:ux-audit -- --reporter=list,html
+npm run test:ux-audit -- --reporter=./scripts/playwright-sensitive-reporter.cjs,list,html
 ```
 
 Los secretos y códigos son solo de test: no se añaden al repositorio, logs, issues ni artefactos compartidos. Para la cuenta admin se necesitan códigos de recuperación válidos, dedicados al fixture, porque el flujo consume uno. Restaura el fixture antes de reintentar; no reutilices códigos ya consumidos.
 
 La suite adjunta capturas e informes geométricos al resultado de Playwright. Conserva `playwright-report/` y `test-results/` como artefactos de la ejecución. Un test omitido, un fallo de navegación, una ruta que redirige, un viewport no ejecutado o un fixture ausente deben quedar explícitos en el registro.
 
-El CI conserva `ux-explore-evidence` para exploración y `ux-surface-evidence` para las capturas y los JSON geométricos de `surface-quality.spec.js`, vinculados al SHA del run. Esta segunda evidencia incluye superficies públicas, personales, editoriales y administrativas con fixtures sintéticos. Las capturas de configuración 2FA enmascaran el secreto y la URI de aprovisionamiento; no se adjuntan trazas completas, datos de sesión ni credenciales al artefacto de éxito. Revisa las capturas además del resultado automatizado, sin confundirlas con aprobación visual o verificación con lector de pantalla. Consulta la [matriz de formularios](form-journey-audit.md) para delimitar los estados aún pendientes.
+El CI conserva `ux-explore-evidence` para exploración y `ux-surface-evidence` para las capturas y los JSON geométricos de `surface-quality.spec.js`, vinculados al SHA del run. Esta segunda evidencia incluye superficies públicas, personales, editoriales y administrativas con fixtures sintéticos. Las capturas de configuración 2FA enmascaran el código QR, el secreto y la URI de aprovisionamiento. La prueba decodifica el QR en memoria, compara su contenido con los datos manuales y confirma la activación sin servicio externo. Los casos con credenciales usan el reporter de diagnóstico sensible: desactivan trazas, vídeo y capturas automáticas, y omiten la instantánea de página de un error conservando la aserción, ubicación y estado. Los artefactos de fallo excluyen los archivos de contexto sin procesar; el informe HTML conserva los diagnósticos no sensibles. Si no se puede sanear una instantánea sensible en disco, el reporter conserva únicamente el texto genérico en memoria y hace fallar el run. No compartas artefactos producidos con un reporter que ignore esa protección. Revisa las capturas además del resultado automatizado, sin confundirlas con aprobación visual o verificación con lector de pantalla. Consulta la [matriz de formularios](form-journey-audit.md) para delimitar los estados aún pendientes.
 
 El servidor HTTP de navegador en CI se inicia con `APP_ENV=test`, `APP_DEBUG=0` y `variables_order=EGPCS`, para que Symfony Runtime importe los valores declarados. La prueba de errores comprueba el 404 en ES/GL y el 410 de un token inválido. El smoke de la imagen productiva aislada verifica también el 404 sin renderer de depuración ni indexación, sin tocar producción.
 

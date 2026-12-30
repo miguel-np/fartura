@@ -10,17 +10,25 @@
       <div class="auth-card__header">
         <span class="section-kicker">{{ 'two_factor.kicker'|trans }}</span>
         <h1 id="two-factor-setup-heading">{{ 'two_factor.setup_heading'|trans }}</h1>
-        <p>{{ 'two_factor.setup_intro'|trans }}</p>
+        <p>{{ (provisioning_qr is not null ? 'two_factor.setup_intro' : 'two_factor.setup_manual_intro')|trans }}</p>
       </div>
 
       <div class="auth-form" aria-label="{{ 'two_factor.setup_details_label'|trans }}">
+        {% if provisioning_qr is not null %}
+          <div class="auth-qr">
+            <svg id="two-factor-qr" role="img" aria-label="{{ 'two_factor.qr_label'|trans }}" viewBox="0 0 {{ provisioning_qr.size }} {{ provisioning_qr.size }}" width="256" height="256" shape-rendering="crispEdges">
+              <rect width="{{ provisioning_qr.size }}" height="{{ provisioning_qr.size }}" fill="#fff"></rect>
+              <path d="{{ provisioning_qr.path }}" fill="#000"></path>
+            </svg>
+          </div>
+        {% endif %}
         <div class="auth-field">
-          <label for="two-factor-secret">{{ 'two_factor.secret_label'|trans }}</label>
+          <span class="auth-code-label">{{ 'two_factor.secret_label'|trans }}</span>
           <code id="two-factor-secret" class="auth-code auth-code--secret">{{ secret }}</code>
         </div>
 
         <div class="auth-field">
-          <label for="provisioning-uri">{{ 'two_factor.provisioning_uri_label'|trans }}</label>
+          <span class="auth-code-label">{{ 'two_factor.provisioning_uri_label'|trans }}</span>
           <code id="provisioning-uri" class="auth-code">{{ provisioning_uri }}</code>
         </div>
       </div>
@@ -35,13 +43,13 @@
         {% if require_current_password|default(true) %}
           <div class="auth-field">
             <label for="current-password">{{ 'two_factor.current_password_label'|trans }}</label>
-            <input id="current-password" name="current_password" type="password" autocomplete="current-password" required{% if error %} aria-describedby="two-factor-setup-error" aria-invalid="true"{% endif %}>
+            <input id="current-password" name="current_password" type="password" autocomplete="current-password" required{% if error == 'two_factor.password_invalid' %} aria-describedby="two-factor-setup-error" aria-invalid="true"{% endif %}>
           </div>
         {% endif %}
 
         <div class="auth-field">
           <label for="code">{{ 'two_factor.code_six_label'|trans }}</label>
-          <input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required{% if error %} aria-describedby="two-factor-setup-error" aria-invalid="true"{% endif %}>
+          <input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required{% if error == 'two_factor.invalid' %} aria-describedby="two-factor-setup-error" aria-invalid="true"{% endif %}>
         </div>
 
         <div class="auth-actions">
