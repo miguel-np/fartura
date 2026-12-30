@@ -305,6 +305,7 @@ community:
   collections_empty: No tienes colecciones todavía.
   created_at: 'Creada el %date%'
   favorite_added: Receta guardada en tus favoritos.
+  recipe_unavailable: Esta receta ya no está disponible. Vuelve al catálogo y elige otra.
   favorite_removed: Receta eliminada de tus favoritos.
   rating_invalid: Elige una valoración entre 1 y 5.
   review_body_required: Escribe un comentario antes de enviar tu opinión.

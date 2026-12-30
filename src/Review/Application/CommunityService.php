@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Review\Application;
 
+use App\Review\Application\Port\PublicRecipeInteractionWrites;
 use App\Review\Application\Query\CollectionReadRepository;
 use App\Review\Application\Query\FavoriteRecipeReadRepository;
 use App\Review\Application\Query\RecipeReviewReadRepository;
 use App\Shared\Security\ActiveAccountIdentity;
+use App\Shared\Security\PublicRecipeReadAccess;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
@@ -21,6 +23,8 @@ final class CommunityService
         private readonly FavoriteRecipeReadRepository $favoriteReads,
         private readonly RecipeReviewReadRepository $reviewReads,
         private readonly ActiveAccountIdentity $accounts,
+        private readonly PublicRecipeReadAccess $recipeReadAccess,
+        private readonly PublicRecipeInteractionWrites $interactionWrites,
     ) {}
 
     public function isFavorite(string $actorId, string $recipeId): bool
@@ -34,21 +38,21 @@ final class CommunityService
     public function toggleFavorite(string $actorId, string $recipeId): bool
     {
         $userId = $this->accounts->requireActive($actorId);
-        $inserted = $this->connection->executeStatement(
-            'INSERT INTO recipe_favorite (user_id, recipe_id, created_at)
-             VALUES (:user, :recipe, CURRENT_TIMESTAMP)
-             ON CONFLICT (user_id, recipe_id) DO NOTHING',
-            ['user' => $userId, 'recipe' => $recipeId],
-        );
-
-        if (1 === $inserted) {
+        if (!Uuid::isValid($recipeId)) {
+            throw new UnavailableRecipeInteraction();
+        }
+        if ($this->interactionWrites->insertFavorite($userId, $recipeId)) {
             return true;
         }
 
-        $this->connection->delete('recipe_favorite', [
+        // Existing personal data remains removable even if the recipe is no longer available.
+        $deleted = $this->connection->delete('recipe_favorite', [
             'user_id' => $userId,
             'recipe_id' => $recipeId,
         ]);
+        if (1 !== $deleted && !$this->recipeReadAccess->canRead($recipeId)) {
+            throw new UnavailableRecipeInteraction();
+        }
 
         return false;
     }
@@ -73,26 +77,23 @@ final class CommunityService
 
     public function addRecipeToCollection(string $actorId, string $collectionId, string $recipeId): void
     {
-        $updated = $this->connection->executeStatement(
-            'INSERT INTO recipe_collection_item (collection_id, recipe_id, created_at)
-             SELECT :collection, :recipe, CURRENT_TIMESTAMP
-             FROM recipe_collection
-             WHERE id = :collection AND user_id = :user
-             ON CONFLICT (collection_id, recipe_id) DO NOTHING',
-            [
-                'collection' => $collectionId,
-                'recipe' => $recipeId,
-                'user' => $this->accounts->requireActive($actorId),
-            ],
-        );
-
-        if (1 !== $updated) {
+        if (!Uuid::isValid($collectionId)) {
+            throw new InvalidArgumentException('Collection not found or not owned by the current user.');
+        }
+        if (!Uuid::isValid($recipeId)) {
+            throw new UnavailableRecipeInteraction();
+        }
+        $userId = $this->accounts->requireActive($actorId);
+        if (!$this->interactionWrites->insertCollectionItem($userId, $collectionId, $recipeId)) {
             $exists = $this->connection->fetchOne(
                 'SELECT 1 FROM recipe_collection WHERE id = :collection AND user_id = :user',
-                ['collection' => $collectionId, 'user' => $this->accounts->requireActive($actorId)],
+                ['collection' => $collectionId, 'user' => $userId],
             );
             if (false === $exists) {
                 throw new InvalidArgumentException('Collection not found or not owned by the current user.');
+            }
+            if (!$this->recipeReadAccess->canRead($recipeId)) {
+                throw new UnavailableRecipeInteraction();
             }
         }
     }
@@ -133,16 +134,13 @@ final class CommunityService
             throw new InvalidArgumentException('Review body exceeds 5000 characters.');
         }
 
+        if (!Uuid::isValid($recipeId)) {
+            throw new UnavailableRecipeInteraction();
+        }
         $id = Uuid::v7()->toRfc4122();
-        $this->connection->insert('recipe_review', [
-            'id' => $id,
-            'user_id' => $this->accounts->requireActive($actorId),
-            'recipe_id' => $recipeId,
-            'rating' => $rating,
-            'body' => $body,
-            'status' => 'published',
-            'created_at' => (new DateTimeImmutable())->format('Y-m-d H:i:s'),
-        ]);
+        if (!$this->interactionWrites->insertReview($id, $this->accounts->requireActive($actorId), $recipeId, $rating, $body)) {
+            throw new UnavailableRecipeInteraction();
+        }
 
         return $id;
     }

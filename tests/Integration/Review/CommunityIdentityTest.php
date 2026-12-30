@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Review;
 
+use App\Recipe\Domain\Model\Recipe;
+use App\Recipe\Domain\Model\RecipeId;
+use App\Recipe\Domain\Model\RecipeIngredient;
+use App\Recipe\Domain\Model\RecipeStep;
+use App\Recipe\Domain\Model\RecipeVersion;
+use App\Recipe\Domain\Model\Slug;
+use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Review\Application\CommunityService;
 use App\Shared\Application\PersonalSpaceService;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
@@ -28,7 +35,14 @@ final class CommunityIdentityTest extends KernelTestCase
         $manager->flush();
         $capturedEmail = $original->getUserIdentifier();
         $recipeId = Uuid::v7()->toRfc4122();
-        $connection->insert('recipe', ['id' => $recipeId, 'author_id' => $original->id(), 'slug' => 'identity-' . $recipeId]);
+        $version = RecipeVersion::draft(1, 'Synthetic public recipe');
+        $version->addIngredient(new RecipeIngredient('potato', '1', 'ud', null, 1, false));
+        $version->addStep(new RecipeStep(1, 'Cook.'));
+        $recipe = Recipe::create(RecipeId::fromString($recipeId), Slug::fromString('identity-' . $recipeId), $original->id(), $version);
+        $recipes = self::getContainer()->get(RecipeRepository::class);
+        $recipes->save($recipe);
+        $recipe->publishVersion(1);
+        $recipes->publish($recipe, 1, 'es');
         $connection->insert('recipe_collection', ['id' => Uuid::v7()->toRfc4122(), 'user_id' => $other->id(), 'name' => 'Synthetic private collection', 'created_at' => '2026-01-01 00:00:00']);
         $writer = DriverManager::getConnection($connection->getParams());
         try {

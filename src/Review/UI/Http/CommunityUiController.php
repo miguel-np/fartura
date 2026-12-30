@@ -6,6 +6,7 @@ namespace App\Review\UI\Http;
 
 use App\Review\Application\CommunityService;
 use App\Review\Application\ModerationService;
+use App\Review\Application\UnavailableRecipeInteraction;
 use App\Shared\Application\PersonalSpaceService;
 use App\Shared\Application\ProductEventRecorder;
 use App\Shared\Security\IdentifiableUserInterface;
@@ -53,7 +54,13 @@ final class CommunityUiController extends AbstractController
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
 
-        $added = $this->community->toggleFavorite($user->getUserId(), $recipeId);
+        try {
+            $added = $this->community->toggleFavorite($user->getUserId(), $recipeId);
+        } catch (UnavailableRecipeInteraction) {
+            $this->addFlash('error', 'community.recipe_unavailable');
+
+            return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
+        }
 
         $session = $request->getSession();
         if (!$session->isStarted()) {
@@ -137,6 +144,10 @@ final class CommunityUiController extends AbstractController
                 $rating,
                 $body,
             );
+        } catch (UnavailableRecipeInteraction) {
+            $this->addFlash('error', 'community.recipe_unavailable');
+
+            return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
         } catch (InvalidArgumentException) {
             $this->addFlash('error', 'community.rating_invalid');
 
@@ -329,6 +340,8 @@ final class CommunityUiController extends AbstractController
                 (string) $request->request->get('recipe_id'),
             );
             $this->addFlash('success', 'community.collection_item_added');
+        } catch (UnavailableRecipeInteraction) {
+            $this->addFlash('error', 'community.recipe_unavailable');
         } catch (InvalidArgumentException) {
             $this->addFlash('error', 'community.collection_item_failed');
         }

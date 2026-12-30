@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Review;
 
+use App\Recipe\Domain\Model\Recipe;
+use App\Recipe\Domain\Model\RecipeId;
+use App\Recipe\Domain\Model\RecipeIngredient;
+use App\Recipe\Domain\Model\RecipeStep;
+use App\Recipe\Domain\Model\RecipeVersion;
+use App\Recipe\Domain\Model\Slug;
+use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Review\Application\CommunityService;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
@@ -26,11 +33,14 @@ final class CommunityServiceTest extends KernelTestCase
         $entityManager->persist(new UserRecord($userId, $email, 'placeholder'));
         $entityManager->flush();
 
-        $connection->insert('recipe', [
-            'id' => $recipeId,
-            'slug' => 'favorite-' . substr(str_replace('-', '', $recipeId), 0, 10),
-            'author_id' => $userId,
-        ]);
+        $version = RecipeVersion::draft(1, 'Synthetic public recipe');
+        $version->addIngredient(new RecipeIngredient('potato', '1', 'ud', null, 1, false));
+        $version->addStep(new RecipeStep(1, 'Cook.'));
+        $recipe = Recipe::create(RecipeId::fromString($recipeId), Slug::fromString('favorite-' . substr(str_replace('-', '', $recipeId), 0, 10)), $userId, $version);
+        $recipes = self::getContainer()->get(RecipeRepository::class);
+        $recipes->save($recipe);
+        $recipe->publishVersion(1);
+        $recipes->publish($recipe, 1, 'es');
 
         $community = self::getContainer()->get(CommunityService::class);
 

@@ -6,6 +6,7 @@ namespace App\Review\UI\Http;
 
 use App\Review\Application\CommunityService;
 use App\Review\Application\ModerationService;
+use App\Review\Application\UnavailableRecipeInteraction;
 use App\Review\UI\Http\Request\CollectionCreateRequest;
 use App\Review\UI\Http\Request\ReportCreateRequest;
 use App\Review\UI\Http\Request\ReportResolveRequest;
@@ -19,6 +20,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -46,7 +48,11 @@ final class CommunityController
     {
         $this->assertUuid($recipeId, 'Recipe id');
         $this->consumeLimit($request, $user);
-        $favorite = $this->community->toggleFavorite($user->getUserId(), $recipeId);
+        try {
+            $favorite = $this->community->toggleFavorite($user->getUserId(), $recipeId);
+        } catch (UnavailableRecipeInteraction $exception) {
+            throw new NotFoundHttpException('Recipe is not available.', $exception);
+        }
         $this->auditLogger->notice('community.favorite.toggled', ['user_id' => $user->getUserId(), 'recipe_id' => $recipeId, 'favorite' => $favorite]);
 
         return new JsonResponse(['favorite' => $favorite]);
@@ -80,12 +86,16 @@ final class CommunityController
     ): JsonResponse {
         $this->assertUuid($recipeId, 'Recipe id');
         $this->consumeLimit($request, $user);
-        $id = $this->community->addReview(
-            $user->getUserId(),
-            $recipeId,
-            $payload->rating ?? 0,
-            $payload->body,
-        );
+        try {
+            $id = $this->community->addReview(
+                $user->getUserId(),
+                $recipeId,
+                $payload->rating ?? 0,
+                $payload->body,
+            );
+        } catch (UnavailableRecipeInteraction $exception) {
+            throw new NotFoundHttpException('Recipe is not available.', $exception);
+        }
         $this->auditLogger->notice('community.review.created', ['user_id' => $user->getUserId(), 'recipe_id' => $recipeId, 'review_id' => $id]);
 
         return new JsonResponse(['id' => $id, 'status' => 'pending'], 201);
