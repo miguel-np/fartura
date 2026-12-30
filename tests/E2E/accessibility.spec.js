@@ -175,6 +175,42 @@ test('autocomplete exposes loading state without mixing status into the listbox'
   await expect(input).toHaveValue('ningunresultadoxyz');
 });
 
+test('autocomplete discards selectable suggestions as soon as the query changes', async ({ page }) => {
+  await page.goto('/buscar', { waitUntil: 'networkidle' });
+  const form = page.locator('form.js-recipe-search').first();
+  const input = form.locator('input[type="search"]');
+  const listbox = form.locator('[role="listbox"]');
+  const autocompleteUrl = await form.getAttribute('data-autocomplete-url');
+  const autocompletePath = new URL(autocompleteUrl, page.url()).pathname;
+  await page.route('**' + autocompletePath + '*', async (route) => {
+    const query = new URL(route.request().url()).searchParams.get('q');
+    const title = query === 'pa' ? 'Pasta' : 'Tortilla';
+    await route.fulfill({ json: { results: [{ slug: title.toLowerCase(), title }] } });
+  });
+
+  await input.fill('pa');
+  await expect(listbox.getByRole('option', { name: 'Pasta' })).toBeVisible();
+  await input.press('ArrowDown');
+  await expect(input).toHaveAttribute('aria-activedescendant', /search-option-/);
+
+  const state = await input.evaluate((element) => {
+    element.value = 'to';
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+    const previousList = element.closest('form').querySelector('[role="listbox"]');
+    return {
+      expanded: element.getAttribute('aria-expanded'),
+      active: element.hasAttribute('aria-activedescendant'),
+      hidden: previousList.hidden,
+      options: previousList.querySelectorAll('[role="option"]').length,
+    };
+  });
+  expect(state).toEqual({ expanded: 'false', active: false, hidden: true, options: 0 });
+  await expect(listbox.getByRole('option', { name: 'Tortilla' })).toBeVisible();
+  await input.press('Escape');
+  await expect(listbox).toBeHidden();
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
+});
+
 test('offline state is announced and cleared when connection returns', async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' });
   const networkStatus = page.locator('[data-network-status]');

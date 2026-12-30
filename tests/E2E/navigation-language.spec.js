@@ -23,6 +23,51 @@ test('locale switch preserves search context and mobile navigation stays labeled
   await expect(mobileNavigation.locator('svg[aria-hidden="true"]')).toHaveCount(5);
 });
 
+test('mobile navigation labels fit on one line at narrow widths in both languages', async ({ page }, testInfo) => {
+  for (const [locale, path] of [['es', '/es/buscar'], ['gl', '/gl/procurar']]) {
+    for (const width of [320, 375, 640, 280]) {
+      await page.setViewportSize({ width, height: 812 });
+      await page.goto(path);
+      const nav = page.locator('nav.mobile-nav');
+      await expect(nav.getByRole('link')).toHaveCount(5);
+      const geometry = await nav.locator('.mobile-nav-link').evaluateAll((links) => links.map((link) => {
+        const label = link.querySelector('span');
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const fragments = [...range.getClientRects()];
+        const box = link.getBoundingClientRect();
+        return {
+          label: label.textContent.trim(),
+          lines: fragments.length,
+          fits: fragments.every((fragment) => fragment.left >= box.left - 1 && fragment.right <= box.right + 1),
+          target: Math.min(box.width, box.height),
+        };
+      }));
+      for (const item of geometry) {
+        expect(item.lines, `${locale} ${width}px: ${item.label} must not split`).toBe(1);
+        expect(item.fits, `${locale} ${width}px: ${item.label} must fit`).toBeTruthy();
+        expect(item.target, `${locale} ${width}px: ${item.label} touch target`).toBeGreaterThanOrEqual(44);
+      }
+      const widths = await page.evaluate(() => ({
+        viewport: document.documentElement.clientWidth,
+        content: document.documentElement.scrollWidth,
+      }));
+      expect(widths.content).toBeLessThanOrEqual(widths.viewport + 1);
+      if (width < 320) {
+        const last = nav.getByRole('link', { name: 'Perfil', exact: true });
+        await last.focus();
+        await expect(last).toBeFocused();
+        const box = await last.boundingBox();
+        expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+      } else {
+        const screenshot = testInfo.outputPath(`explore-navigation-${locale}-${width}.png`);
+        await nav.screenshot({ path: screenshot, animations: 'disabled' });
+        await testInfo.attach(`explore-navigation-${locale}-${width}`, { path: screenshot, contentType: 'image/png' });
+      }
+    }
+  }
+});
+
 test('sign-in editorial copy follows the selected locale', async ({ page }) => {
   await page.goto('/gl/entrar', { waitUntil: 'networkidle' });
   await expect(page.getByRole('heading', { level: 1, name: 'Entrar', exact: true })).toBeVisible();

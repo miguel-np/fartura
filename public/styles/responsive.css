@@ -218,6 +218,26 @@ pre {
 }
 
 @media (max-width: 640px) {
+  /* Keep each destination readable and touchable; only the bar may scroll at very narrow widths. */
+  .mobile-nav {
+    grid-template-columns: repeat(5, minmax(min-content, 1fr));
+    padding-inline: var(--ds-space-2xs);
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .mobile-nav-link {
+    min-inline-size: 44px;
+    padding-inline: 0;
+    font-size: var(--ds-font-size-xs);
+  }
+
+  .mobile-nav-link > span {
+    white-space: nowrap;
+    overflow-wrap: normal;
+    line-height: var(--ds-line-height-ui);
+  }
+
   .site-nav__row > .brand {
     flex: 1 1 0;
     min-inline-size: 0;
