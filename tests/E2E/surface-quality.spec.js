@@ -32,6 +32,9 @@ const publicSurfaces = [
   { key: 'registration', path: '/es/registro' },
   { key: 'password-recovery', path: '/recuperar-contrasena' },
   { key: 'email-verification', path: '/verificar-email' },
+];
+
+const errorSurfaces = [
   { key: 'not-found', path: '/es/recetas/fartura-ux-missing-9c41a3', expectedStatus: 404 },
   { key: 'expired-token', path: '/verificar-email/' + '0'.repeat(64), expectedStatus: 410 },
 ];
@@ -58,7 +61,11 @@ async function captureSurface(page, testInfo, surface, viewport) {
     surface.key + ': route unexpectedly redirected to a different page',
   ).toBe(expectedPath);
 
-  await expect(page.locator('#main-content')).toBeVisible();
+  if (surface.expectedStatus !== undefined) {
+    // These are synthetic public error URLs; report safe rendering metadata, not request data.
+    console.info(JSON.stringify({ surface: surface.key, status: response.status(), title: await page.title(), headings: await page.locator('h1').allTextContents(), mainCount: await page.locator('main#main-content').count() }));
+  }
+  await expect(page.locator('#main-content'), surface.key + ': application main landmark').toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', /^(es|gl)(-|$)/);
 
   const geometry = await page.evaluate(() => {
@@ -105,6 +112,7 @@ async function login(page, email, password) {
 test.describe('cross-surface quality evidence', () => {
   test('public and authentication surfaces at five responsive widths', async ({ page }, testInfo) => {
     test.setTimeout(300_000);
+    await page.setExtraHTTPHeaders({ 'X-Forwarded-For': `198.51.100.${100 + testInfo.retry}` });
     for (const surface of publicSurfaces) {
       for (const viewport of fullViewports) {
         await captureSurface(page, testInfo, surface, viewport);
@@ -116,6 +124,16 @@ test.describe('cross-surface quality evidence', () => {
       }
     }
   });
+
+  for (const [index, surface] of errorSurfaces.entries()) {
+    test(surface.key + ' error page preserves the product shell', async ({ page }, testInfo) => {
+      test.setTimeout(60_000);
+      await page.setExtraHTTPHeaders({ 'X-Forwarded-For': `198.51.100.${90 + index * 3 + testInfo.retry}` });
+      for (const viewport of fullViewports) {
+        await captureSurface(page, testInfo, surface, viewport);
+      }
+    });
+  }
 
   test('published recipe detail at five responsive widths when a fixture exists', async ({ page }, testInfo) => {
     test.setTimeout(300_000);
@@ -133,6 +151,7 @@ test.describe('cross-surface quality evidence', () => {
 
   test('personal-space and account-security surfaces at five responsive widths', async ({ page }, testInfo) => {
     test.setTimeout(300_000);
+    await page.setExtraHTTPHeaders({ 'X-Forwarded-For': `198.51.100.${103 + testInfo.retry}` });
     test.skip(!communityEmail || !communityPassword, 'Configure E2E_COMMUNITY_EMAIL and E2E_COMMUNITY_PASSWORD for an isolated community fixture.');
     await login(page, communityEmail, communityPassword);
     const surfaces = [
@@ -174,6 +193,7 @@ test.describe('cross-surface quality evidence', () => {
 
   test('editorial and public author surfaces at responsive widths', async ({ page, browser }, testInfo) => {
     test.setTimeout(300_000);
+    await page.setExtraHTTPHeaders({ 'X-Forwarded-For': `198.51.100.${106 + testInfo.retry}` });
     test.skip(!editorEmail || !editorPassword, 'Configure E2E_EDITOR_EMAIL and E2E_EDITOR_PASSWORD for an isolated editor fixture.');
     await login(page, editorEmail, editorPassword);
     await page.goto('/es/perfil');
@@ -216,6 +236,7 @@ test.describe('cross-surface quality evidence', () => {
 
   test('admin two-factor and backoffice surfaces across mobile, tablet and desktop', async ({ page }, testInfo) => {
     test.setTimeout(300_000);
+    await page.setExtraHTTPHeaders({ 'X-Forwarded-For': `198.51.100.${109 + testInfo.retry}` });
     test.skip(!adminEmail || !adminPassword || adminRecoveryCodes.length === 0, 'Configure E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD and dedicated E2E_ADMIN_RECOVERY_CODES for an isolated admin fixture.');
     await login(page, adminEmail, adminPassword);
     await page.waitForURL('**/admin/2fa/verify');
@@ -226,7 +247,11 @@ test.describe('cross-surface quality evidence', () => {
 
     const recoveryCode = adminRecoveryCodes[Math.min(testInfo.retry, adminRecoveryCodes.length - 1)];
     await page.getByLabel('Código').fill(recoveryCode);
-    await page.getByRole('button', { name: 'Verificar', exact: true }).click();
+    const [verification] = await Promise.all([
+      page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/admin/2fa/verify'),
+      page.getByRole('button', { name: 'Verificar', exact: true }).click(),
+    ]);
+    expect(verification.status(), 'admin second-factor response: ' + new URL(page.url()).pathname + '; ' + (await page.getByRole('alert').allTextContents()).join(' ')).toBe(302);
     await page.waitForURL('**/admin', { timeout: 10000 });
 
     const surfaces = [
