@@ -111,3 +111,31 @@ test('mobile navigation offers Create exclusively to the designated publisher', 
     }
   }
 });
+
+test('all mobile destinations stay fully reachable with wider fallback fonts at 280px', async ({ page }) => {
+  await page.setViewportSize({ width: 280, height: 812 });
+  for (const [locale, path] of [['es', '/es/buscar'], ['gl', '/gl/procurar']]) {
+    await page.goto(path);
+    await page.evaluate(() => document.body.style.setProperty('font-family', '"DejaVu Sans", sans-serif', 'important'));
+    const nav = page.locator('nav.mobile-nav');
+    const links = nav.getByRole('link');
+    await expect(links).toHaveCount(5);
+    for (const link of await links.all()) {
+      await link.focus();
+      await expect(link).toBeFocused();
+      const bounds = await link.boundingBox();
+      expect(bounds.x, locale).toBeGreaterThanOrEqual(-1);
+      expect(bounds.x + bounds.width, locale).toBeLessThanOrEqual(281);
+      expect(Math.min(bounds.width, bounds.height), locale).toBeGreaterThanOrEqual(44);
+      const labelFits = await link.locator('span').evaluate((label) => {
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const box = label.closest('a').getBoundingClientRect();
+        const fragments = [...range.getClientRects()];
+        return fragments.length === 1 && fragments[0].left >= box.left - 1 && fragments[0].right <= box.right + 1;
+      });
+      expect(labelFits, locale).toBeTruthy();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(281);
+  }
+});
