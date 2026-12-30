@@ -426,7 +426,9 @@ two_factor:
   second_factor_invalid: O código de verificación non é válido. Comproba o código e téntao de novo.
   setup_title: Configurar a autenticación de dous factores
   setup_heading: Configura a autenticación de dous factores
-  setup_intro: Le o URI de configuración coa túa aplicación TOTP ou introduce o segredo manualmente.
+  setup_intro: Escanea o código QR coa túa aplicación de autenticación ou introduce manualmente o segredo.
+  setup_manual_intro: Introduce manualmente o segredo na túa aplicación de autenticación.
+  qr_label: Código QR para configurar a autenticación de dous factores
   setup_details_label: Datos de configuración 2FA
   secret_label: Segredo
   provisioning_uri_label: URI de configuración

@@ -70,9 +70,14 @@ $users = [
 ];
 
 // Match the CI serial suite's three attempts without sharing limiter keys or mutable state.
-foreach (['editor' => 'editor', 'author' => 'community', 'reviewer' => 'community', 'admin' => 'admin', 'translation' => 'editor', 'security' => 'community', 'two-factor' => 'community', 'email-change' => 'community', 'sessions' => 'community'] as $actor => $role) {
+foreach (['editor' => 'editor', 'author' => 'community', 'reviewer' => 'community', 'admin' => 'admin', 'translation' => 'editor', 'security' => 'community', 'two-factor' => 'community', 'email-change' => 'community', 'sessions' => 'community', 'qr-account' => 'community', 'qr-admin' => 'admin'] as $actor => $role) {
     for ($retry = 0; $retry < 3; ++$retry) {
         $fixture = $users[$role];
+        if ('qr-admin' === $actor) {
+            $fixture['two_factor_secret'] = null;
+            $fixture['two_factor_recovery_codes'] = [];
+            $fixture['two_factor_enabled'] = false;
+        }
         $at = strrpos($fixture['email'], '@');
         if (false === $at) {
             throw new RuntimeException('Invalid fixture email.');

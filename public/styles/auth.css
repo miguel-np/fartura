@@ -155,7 +155,8 @@
   gap: .4rem;
 }
 
-.auth-field label {
+.auth-field label,
+.auth-field .auth-code-label {
   color: var(--fartura-ink);
   font-size: .94rem;
   font-weight: 750;
@@ -536,4 +537,16 @@
 @media (max-width: 640px) {
   .auth-story { padding: 0; background: none; border: none; box-shadow: none; }
   .auth-story p, .auth-story ul, .auth-story__eyebrow, .auth-story::after { display: none; }
+}
+
+
+.auth-qr {
+  display: grid;
+  place-items: center;
+}
+
+.auth-qr svg {
+  inline-size: min(100%, 16rem);
+  block-size: auto;
+  aspect-ratio: 1;
 }

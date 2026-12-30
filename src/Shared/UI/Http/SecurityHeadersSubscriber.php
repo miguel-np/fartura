@@ -21,11 +21,12 @@ final class SecurityHeadersSubscriber implements EventSubscriberInterface
     {
         $response = $event->getResponse();
         $request = $event->getRequest();
+        $sensitiveTwoFactorSetup = in_array($request->attributes->get('_route'), ['account_2fa_setup', 'app_admin_2fa_setup'], true);
 
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set(
             'Referrer-Policy',
-            in_array($request->attributes->get('_route'), ['app_password_reset', 'app_email_verify'], true)
+            $sensitiveTwoFactorSetup || in_array($request->attributes->get('_route'), ['app_password_reset', 'app_email_verify'], true)
                 ? 'no-referrer'
                 : 'strict-origin-when-cross-origin',
         );
@@ -37,6 +38,11 @@ final class SecurityHeadersSubscriber implements EventSubscriberInterface
             $response->headers->set('Cache-Control', 'private, no-store');
         }
         $response->headers->set('Content-Security-Policy', $policy);
+
+        // Setup GET and POST (including one-time recovery codes) contain authentication secrets.
+        if ($sensitiveTwoFactorSetup) {
+            $response->headers->set('Cache-Control', 'private, no-store');
+        }
 
         if ($request->isSecure()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

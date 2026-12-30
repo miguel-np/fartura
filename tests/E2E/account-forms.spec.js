@@ -6,6 +6,9 @@ const { totpCode } = require('./support/totp.cjs');
 // The accounts and secrets are disposable CI fixtures. Do not retain traces,
 // screenshots or videos containing password fields or recovery codes.
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
+test.beforeEach(({ browserName }, testInfo) => {
+  testInfo.annotations.push({ type: 'sensitive-diagnostics', description: browserName });
+});
 
 const fixtureEmail = process.env.E2E_COMMUNITY_EMAIL || 'e2e-community@example.test';
 const fixturePassword = process.env.E2E_COMMUNITY_PASSWORD || 'E2eCommunity!123456';

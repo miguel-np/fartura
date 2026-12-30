@@ -94,7 +94,33 @@ final class AdminSecondFactorTest extends FunctionalWebTestCase
             $crawler = $client->request('GET', '/admin/2fa/verify');
             $client->submit($crawler->filter('form.auth-form')->form(['code' => 'not-a-code']));
             self::assertResponseStatusCodeSame($i < 5 ? 422 : 429);
+            if ($i < 5) {
+                self::assertSelectorExists('#code[aria-invalid="true"]');
+            }
         }
+        self::assertGreaterThan(0, (int) $client->getResponse()->headers->get('Retry-After'));
+        self::assertSelectorNotExists('form.auth-form [aria-invalid="true"]');
+    }
+
+    public function testAdminEnrollmentErrorsIdentifyOnlyTheAffectedFieldAndRetainTheLimit(): void
+    {
+        $client = static::createClient();
+        $user = $this->createAdmin(false);
+        $this->login($client, $user, '/admin/2fa/setup');
+        for ($i = 0; $i < 6; ++$i) {
+            $crawler = $client->request('GET', '/admin/2fa/setup');
+            $client->submit($crawler->filter('form.auth-form')->form(['current_password' => 'wrong-password', 'code' => '000000']));
+            self::assertResponseStatusCodeSame($i < 5 ? 422 : 429);
+            self::assertNull($client->getCrawler()->filter('#current-password')->attr('value'));
+            self::assertNull($client->getCrawler()->filter('#code')->attr('value'));
+            if ($i < 5) {
+                self::assertSelectorExists('#current-password[aria-invalid="true"]');
+                self::assertSelectorNotExists('#code[aria-invalid="true"]');
+            }
+        }
+        self::assertGreaterThan(0, (int) $client->getResponse()->headers->get('Retry-After'));
+        self::assertSelectorNotExists('form.auth-form [aria-invalid="true"]');
+        self::assertTrue($client->getResponse()->headers->hasCacheControlDirective('no-store'));
     }
 
     private function createAdmin(bool $configured, bool $publisher = false): UserRecord
