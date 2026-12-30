@@ -27,7 +27,7 @@ Los secretos y códigos son solo de test: no se añaden al repositorio, logs, is
 
 La suite adjunta capturas e informes geométricos al resultado de Playwright. Conserva `playwright-report/` y `test-results/` como artefactos de la ejecución. Un test omitido, un fallo de navegación, una ruta que redirige, un viewport no ejecutado o un fixture ausente deben quedar explícitos en el registro.
 
-El CI conserva el artefacto `ux-explore-evidence` de la navegación pública sin consulta a 320/375/1440 px. No contiene rutas autenticadas ni datos reales; revisa estas capturas además del resultado automatizado, sin confundirlas con una aprobación visual de todas las superficies.
+El CI conserva `ux-explore-evidence` para exploración y `ux-surface-evidence` para las capturas y los JSON geométricos de `surface-quality.spec.js`, vinculados al SHA del run. Esta segunda evidencia incluye superficies públicas, personales, editoriales y administrativas con fixtures sintéticos. Las capturas de configuración 2FA enmascaran el secreto y la URI de aprovisionamiento; no se adjuntan trazas completas, datos de sesión ni credenciales al artefacto de éxito. Revisa las capturas además del resultado automatizado, sin confundirlas con aprobación visual o verificación con lector de pantalla. Consulta la [matriz de formularios](form-journey-audit.md) para delimitar los estados aún pendientes.
 
 ## 2. Matriz de revisión humana
 

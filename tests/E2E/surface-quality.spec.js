@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { writeFile } = require('node:fs/promises');
 
 const communityEmail = process.env.E2E_COMMUNITY_EMAIL || '';
 const communityPassword = process.env.E2E_COMMUNITY_PASSWORD || '';
@@ -25,11 +26,22 @@ const roleViewports = [
 const publicSurfaces = [
   { key: 'home', path: '/es' },
   { key: 'search-empty', path: '/es/buscar' },
+  { key: 'search-results', path: '/es/buscar?q=tortilla' },
   { key: 'search-no-results', path: '/es/buscar?q=fartura-quality-no-match-9c41a3' },
   { key: 'login', path: '/es/acceder' },
   { key: 'registration', path: '/es/registro' },
   { key: 'password-recovery', path: '/recuperar-contrasena' },
   { key: 'email-verification', path: '/verificar-email' },
+  { key: 'not-found', path: '/es/recetas/fartura-ux-missing-9c41a3', expectedStatus: 404 },
+  { key: 'expired-token', path: '/verificar-email/' + '0'.repeat(64), expectedStatus: 410 },
+];
+
+const galicianPublicSurfaces = [
+  { key: 'gl-home', path: '/gl' },
+  { key: 'gl-search', path: '/gl/procurar' },
+  { key: 'gl-search-results', path: '/gl/procurar?q=tortilla' },
+  { key: 'gl-login', path: '/gl/entrar' },
+  { key: 'gl-registration', path: '/gl/rexistro' },
 ];
 
 async function captureSurface(page, testInfo, surface, viewport) {
@@ -37,7 +49,7 @@ async function captureSurface(page, testInfo, surface, viewport) {
   const response = await page.goto(surface.path, { waitUntil: 'networkidle' });
 
   expect(response, surface.key + ': navigation should return an HTTP response').not.toBeNull();
-  expect(response.status(), surface.key + ': route should not be an HTTP error').toBeLessThan(400);
+  expect(response.status(), surface.key + ': expected HTTP status').toBe(surface.expectedStatus ?? 200);
 
   const expectedPath = new URL(surface.path, page.url()).pathname;
   const actualPath = new URL(page.url()).pathname;
@@ -58,6 +70,10 @@ async function captureSurface(page, testInfo, surface, viewport) {
       mainCount: document.querySelectorAll('main#main-content').length,
       duplicateIds: ids.filter((id, index) => ids.indexOf(id) !== index),
       missingImageAlt: document.querySelectorAll('img:not([alt])').length,
+      locale: document.documentElement.lang,
+      viewportHeight: document.documentElement.clientHeight,
+      formCount: document.querySelectorAll('form').length,
+      visibleFormControls: [...document.querySelectorAll('form input:not([type=hidden]), form select, form textarea')].filter((control) => control.getClientRects().length > 0).length,
     };
   });
 
@@ -67,14 +83,16 @@ async function captureSurface(page, testInfo, surface, viewport) {
   expect(geometry.duplicateIds, surface.key + ': IDs must be unique').toEqual([]);
   expect(geometry.missingImageAlt, surface.key + ': images must have an alt attribute').toBe(0);
 
-  const name = surface.key + '-' + viewport.width + '.png';
+  const stem = 'ux-surface-' + surface.key + '-' + viewport.width;
+  const name = stem + '.png';
   const screenshotPath = testInfo.outputPath(name);
-  await page.screenshot({ path: screenshotPath, fullPage: true, animations: 'disabled' });
+  const mask = [page.locator('#two-factor-secret'), page.locator('#provisioning-uri')];
+  await page.screenshot({ path: screenshotPath, fullPage: true, animations: 'disabled', mask });
   await testInfo.attach(name, { path: screenshotPath, contentType: 'image/png' });
-  await testInfo.attach(surface.key + '-' + viewport.width + '-geometry.json', {
-    body: JSON.stringify(geometry, null, 2),
-    contentType: 'application/json',
-  });
+  const geometryName = stem + '-geometry.json';
+  const geometryPath = testInfo.outputPath(geometryName);
+  await writeFile(geometryPath, JSON.stringify({ ...geometry, httpStatus: response.status() }, null, 2));
+  await testInfo.attach(geometryName, { path: geometryPath, contentType: 'application/json' });
 }
 
 async function login(page, email, password) {
@@ -89,6 +107,11 @@ test.describe('cross-surface quality evidence', () => {
     test.setTimeout(300_000);
     for (const surface of publicSurfaces) {
       for (const viewport of fullViewports) {
+        await captureSurface(page, testInfo, surface, viewport);
+      }
+    }
+    for (const surface of galicianPublicSurfaces) {
+      for (const viewport of roleViewports) {
         await captureSurface(page, testInfo, surface, viewport);
       }
     }
@@ -117,26 +140,77 @@ test.describe('cross-surface quality evidence', () => {
       { key: 'collections', path: '/es/colecciones' },
       { key: 'profile', path: '/es/perfil' },
       { key: 'account-security', path: '/es/cuenta/seguridad' },
+      { key: 'profile-reviews', path: '/es/perfil/opiniones' },
+      { key: 'privacy', path: '/es/cuenta/privacidad' },
+      { key: 'account-two-factor-setup', path: '/es/cuenta/seguridad/2fa/configurar' },
     ];
     for (const surface of surfaces) {
       for (const viewport of fullViewports) {
         await captureSurface(page, testInfo, surface, viewport);
       }
     }
+    await page.goto('/es/colecciones');
+    const collectionName = 'Colección auditoría ' + Date.now();
+    await page.getByLabel('Nueva colección').fill(collectionName);
+    await page.getByRole('button', { name: 'Crear colección' }).click();
+    const collection = page.getByRole('link', { name: collectionName, exact: true });
+    await expect(collection).toBeVisible();
+    const collectionPath = await collection.getAttribute('href');
+    expect(collectionPath).toMatch(/^\/es\/colecciones\/[^/]+$/);
+    for (const viewport of fullViewports) {
+      await captureSurface(page, testInfo, { key: 'collection-detail', path: collectionPath }, viewport);
+    }
+    for (const surface of [
+      { key: 'gl-favorites', path: '/gl/favoritos' },
+      { key: 'gl-collections', path: '/gl/coleccions' },
+      { key: 'gl-profile', path: '/gl/perfil' },
+      { key: 'gl-privacy', path: '/gl/conta/privacidade' },
+    ]) {
+      for (const viewport of roleViewports) {
+        await captureSurface(page, testInfo, surface, viewport);
+      }
+    }
   });
 
-  test('editorial list and creation surfaces at five responsive widths', async ({ page }, testInfo) => {
+  test('editorial and public author surfaces at responsive widths', async ({ page, browser }, testInfo) => {
     test.setTimeout(300_000);
     test.skip(!editorEmail || !editorPassword, 'Configure E2E_EDITOR_EMAIL and E2E_EDITOR_PASSWORD for an isolated editor fixture.');
     await login(page, editorEmail, editorPassword);
+    await page.goto('/es/perfil');
+    await page.getByLabel('Nombre público').fill('Autor de auditoría E2E');
+    await page.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(page.getByLabel('Nombre público')).toHaveValue('Autor de auditoría E2E');
+    await page.goto('/es/editor/recetas');
+    const fixtureRow = page.getByRole('row').filter({ hasText: 'Tortilla de patatas para pruebas de navegador' });
+    await expect(fixtureRow).toBeVisible();
+    const edit = await fixtureRow.getByRole('link', { name: 'Editar', exact: true }).getAttribute('href');
+    const translation = await fixtureRow.getByRole('link', { name: /^Gallego/ }).getAttribute('href');
+    expect(edit).toMatch(/\/editar$/);
+    expect(translation).toMatch(/\/traduccion\/gl$/);
     const surfaces = [
       { key: 'editorial-list', path: '/es/editor/recetas' },
       { key: 'editorial-create', path: '/es/editor/recetas/nueva' },
+      { key: 'editorial-edit', path: edit },
+      { key: 'editorial-translation', path: translation },
     ];
     for (const surface of surfaces) {
       for (const viewport of fullViewports) {
         await captureSurface(page, testInfo, surface, viewport);
       }
+    }
+    const anonymous = await browser.newContext();
+    try {
+      const publicPage = await anonymous.newPage();
+      await publicPage.goto('/es/recetas/tortilla-e2e');
+      const author = publicPage.locator('a[href^="/es/autores/"]').first();
+      await expect(author).toBeVisible();
+      const authorPath = await author.getAttribute('href');
+      expect(authorPath).toMatch(/^\/es\/autores\/[^/]+$/);
+      for (const viewport of fullViewports) {
+        await captureSurface(publicPage, testInfo, { key: 'public-author', path: authorPath }, viewport);
+      }
+    } finally {
+      await anonymous.close();
     }
   });
 
@@ -158,6 +232,7 @@ test.describe('cross-surface quality evidence', () => {
     const surfaces = [
       { key: 'admin-dashboard', path: '/es/admin' },
       { key: 'admin-reviews', path: '/es/admin/opiniones' },
+      { key: 'admin-reports', path: '/es/admin/denuncias' },
     ];
     for (const surface of surfaces) {
       for (const viewport of roleViewports) {

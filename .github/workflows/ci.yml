@@ -392,6 +392,17 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Upload cross-surface visual evidence
+        if: ${{ success() && steps.playwright.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ux-surface-evidence
+          path: |
+            test-results/**/ux-surface-*.png
+            test-results/**/ux-surface-*-geometry.json
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Upload browser test diagnostics
         if: ${{ failure() && steps.playwright.outcome == 'failure' }}
         continue-on-error: true
