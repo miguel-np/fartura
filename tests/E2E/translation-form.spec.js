@@ -17,6 +17,12 @@ test('publishing a changed translation uses the visible fields, not the previous
   await page.getByRole('button', { name: 'Acceder', exact: true }).click();
   await expect(page).toHaveURL(/\/es\/?$/);
 
+  // Publication requires an explicit public author name. Exercise the profile form too.
+  await page.goto('/es/perfil');
+  await page.getByLabel('Nombre público').fill('Autor de traducción E2E');
+  await page.getByRole('button', { name: 'Guardar cambios', exact: true }).click();
+  await expect(page.getByLabel('Nombre público')).toHaveValue('Autor de traducción E2E');
+
   const suffix = Date.now();
   const sourceTitle = `Receta de traducción ${suffix}`;
   await page.goto('/es/editor/recetas/nueva');
