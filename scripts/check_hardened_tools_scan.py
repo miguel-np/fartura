@@ -30,6 +30,11 @@ EXPECTED = {
     },
     "docker-compose": {
         "github.com/docker/compose/v5": "v5.8.1",
+        "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc": "v1.48.0",
+        "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp": "v1.48.0",
+        "go.opentelemetry.io/otel/exporters/otlp/otlptrace": "v1.48.0",
+        "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc": "v1.48.0",
+        "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp": "v1.48.0",
         "go.opentelemetry.io/otel/sdk": "v1.48.0",
         "go.opentelemetry.io/otel/trace": "v1.48.0",
         "golang.org/x/net": "v0.65.0",
@@ -45,6 +50,9 @@ EXPECTED = {
     },
     "trivy": {
         "github.com/aquasecurity/trivy": "v0.77.0",
+        "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc": "v1.48.0",
+        "go.opentelemetry.io/otel/exporters/otlp/otlptrace": "v1.48.0",
+        "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc": "v1.48.0",
         "golang.org/x/net": "v0.65.0",
     },
 }

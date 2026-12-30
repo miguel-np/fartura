@@ -323,7 +323,7 @@ jobs:
           "$FARTURA_TOOLCHAIN_DIR/docker-compose" build --pull database redis
           sh scripts/scan_hardened_images.sh postgres redis
           "$FARTURA_TOOLCHAIN_DIR/docker-compose" up -d --no-build --pull never --wait --wait-timeout 120 database redis
-          docker build --pull --tag fartura-hardened-caddy:2.11.9-r1 docker/hardened/caddy
+          docker build --pull --tag fartura-hardened-caddy:2.11.9-r2 docker/hardened/caddy
           sh scripts/scan_hardened_images.sh caddy
 
       - name: Set up PHP
@@ -378,7 +378,7 @@ jobs:
           curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 \
             --max-time 10 "$BASE_URL/health/ready" > /dev/null
           docker run --detach --rm --pull never --network host --name "$proxy_name" \
-            --volume "$GITHUB_WORKSPACE/tests/E2E/Caddyfile.performance:/etc/caddy/Caddyfile:ro" fartura-hardened-caddy:2.11.9-r1
+            --volume "$GITHUB_WORKSPACE/tests/E2E/Caddyfile.performance:/etc/caddy/Caddyfile:ro" fartura-hardened-caddy:2.11.9-r2
           curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 \
             --max-time 10 "$E2E_PERFORMANCE_BASE_URL/health/ready" > /dev/null
           npm run test:e2e
@@ -478,7 +478,7 @@ jobs:
           trap 'rm -f "$config"' EXIT
           "$FARTURA_TOOLCHAIN_DIR/docker-compose" -f compose.prod.yaml --profile backup config --format json > "$config"
           python3 scripts/check_runtime_images.py "$config" "$FARTURA_IMAGE" \
-            fartura-hardened-caddy:2.11.9-r1 fartura-hardened-postgres:17.12-r1 fartura-hardened-redis:7.4.12-r1 \
+            fartura-hardened-caddy:2.11.9-r2 fartura-hardened-postgres:17.12-r1 fartura-hardened-redis:7.4.12-r1 \
             amazon/aws-cli:2.44.9@sha256:3bf049eeb7a834034d466c5b3ccd7e7bd77a59ccbb6b47d1ddae058296bd01f1
 
       - name: Build production and service images
@@ -595,7 +595,7 @@ jobs:
           - runner: ubuntu-24.04-arm
             arch: arm64
     env:
-      CADDY_IMAGE: fartura-hardened-caddy:2.11.9-r1
+      CADDY_IMAGE: fartura-hardened-caddy:2.11.9-r2
       POSTGRES_IMAGE: fartura-hardened-postgres:17.12-r1
       REDIS_IMAGE: fartura-hardened-redis:7.4.12-r1
       AWS_IMAGE: amazon/aws-cli:2.44.9@sha256:3bf049eeb7a834034d466c5b3ccd7e7bd77a59ccbb6b47d1ddae058296bd01f1

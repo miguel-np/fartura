@@ -67,6 +67,27 @@ class ToolchainInventoryTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify(altered, self.directory, "amd64")
 
+    def test_patched_otlp_exporters_are_required(self):
+        exporters = {
+            "docker-compose": (
+                "otlpmetric/otlpmetricgrpc", "otlpmetric/otlpmetrichttp",
+                "otlptrace", "otlptrace/otlptracegrpc", "otlptrace/otlptracehttp",
+            ),
+            "trivy": ("otlpmetric/otlpmetricgrpc", "otlptrace", "otlptrace/otlptracegrpc"),
+        }
+        for tool, modules in exporters.items():
+            for module in modules:
+                package = "go.opentelemetry.io/otel/exporters/otlp/" + module
+                for version in (None, "v1.46.0" if tool == "docker-compose" else "v1.47.0"):
+                    with self.subTest(tool=tool, package=package, version=version):
+                        report = copy.deepcopy(self.report)
+                        entry = next(item for item in report["Results"] if item["Target"] == PREFIX + tool)
+                        entry["Packages"] = [item for item in entry["Packages"] if item["Name"] != package]
+                        if version:
+                            entry["Packages"].append({"Name": package, "Version": version})
+                        with self.assertRaisesRegex(ValueError, "unexpected component"):
+                            verify(report, self.directory, "amd64")
+
     def test_positive_fixture_requires_known_vulnerable_package_and_finding(self):
         fixture = tool_report()
         fixture["Results"] = [item for item in fixture["Results"] if item["Target"] == PREFIX + "trivy"]

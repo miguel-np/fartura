@@ -1,5 +1,5 @@
 import unittest
-from check_go_osv import check, inventory
+from check_go_osv import RETRY_ID, TRACE_MODULE, blocking_findings, check, inventory
 
 
 def report(*records):
@@ -7,7 +7,43 @@ def report(*records):
                                            for i, packages in enumerate(records)]}
 
 
+def historical_record():
+    return {"id": RETRY_ID, "aliases": ["CVE-2026-162186"], "affected": [{
+        "package": {"name": TRACE_MODULE, "ecosystem": "Go"},
+        "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "1.0.0-RC1"}]}],
+        "database_specific": {"last_known_affected_version_range": "< 1.3.0"},
+    }]}
+
+
 class GoOsvTest(unittest.TestCase):
+    def test_only_confirmed_historical_parent_is_out_of_range(self):
+        parent = {"module": TRACE_MODULE, "version": "v1.48.0", "advisory": RETRY_ID, "targets": ["caddy"]}
+        blocked = [{**parent, "version": "v1.2.0"}, {**parent, "version": "v1.49.0"},
+                   {**parent, "advisory": "GO-other"}, {**parent, "module": TRACE_MODULE + "/otlptracegrpc"}]
+        result = {"findings": [parent, *blocked]}
+        self.assertEqual(blocking_findings(result, lambda _: historical_record()), blocked)
+        self.assertEqual(result["findings"], [parent, *blocked])
+        self.assertEqual(result["outOfRange"][0]["targets"], ["caddy"])
+
+    def test_conflicting_or_missing_range_evidence_blocks(self):
+        finding = {"module": TRACE_MODULE, "version": "v1.48.0", "advisory": RETRY_ID}
+        for change in ({"database_specific": {}}, {"versions": ["1.48.0"]}, {"ranges": []},
+                       {"database_specific": {"last_known_affected_version_range": "< 1.49.0"}}):
+            record = historical_record()
+            record["affected"][0].update(change)
+            for pair in ((record, historical_record()), (historical_record(), record)):
+                responses = iter(pair)
+                self.assertEqual(blocking_findings({"findings": [finding]}, lambda _: next(responses)), [finding])
+        record = historical_record()
+        record["affected"] *= 2
+        self.assertEqual(blocking_findings({"findings": [finding]}, lambda _: record), [finding])
+        with self.assertRaises(OSError):
+            blocking_findings({"findings": [finding]}, lambda _: self.unavailable())
+
+    @staticmethod
+    def unavailable():
+        raise OSError("unavailable")
+
     def test_select_and_dedupe_actual_go_modules(self):
         package = {"Name": "github.com/example/tool", "Version": "v1.0.0+dirty"}
         linked = inventory(report([package], [package]), True)

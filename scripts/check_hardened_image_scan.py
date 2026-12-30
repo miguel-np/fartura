@@ -11,6 +11,13 @@ EXPECTED_BINARY = {
     "caddy": ("usr/bin/caddy", {
         "github.com/caddyserver/caddy/v2": "v2.11.9",
         "github.com/go-jose/go-jose/v4": "v4.1.9",
+        "go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc": "v0.24.0",
+        "go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp": "v0.24.0",
+        "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc": "v1.48.0",
+        "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp": "v1.48.0",
+        "go.opentelemetry.io/otel/exporters/otlp/otlptrace": "v1.48.0",
+        "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc": "v1.48.0",
+        "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp": "v1.48.0",
         "stdlib": "v1.27.5",
     }),
     "postgres": ("usr/local/bin/gosu", {

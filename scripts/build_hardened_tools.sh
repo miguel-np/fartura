@@ -74,10 +74,10 @@ build gitleaks https://github.com/gitleaks/gitleaks.git v8.30.1 83d9cd684c87d95d
   085f78a6d4ff190802bf436fd81477eb367b0affdd83c4ea1cc15fb2d3812050 4ca05f56dd11831ad29cb3ddb8c79a0fab1fef8bbd1b848e2ab9404a236f44e8 \
   -ldflags '-X=github.com/zricethezav/gitleaks/v8/version.Version=8.30.1-fartura.1' .
 build compose https://github.com/docker/compose.git v5.8.1 60046ef6022f64924562cb01806aaee0353ea5a1 \
-  d817cfb3c523f0113035828b72126432c40cd76cc6988c2fb4870846d4298d42 73459ff34eb188aa1d23dc02067b2a7339a167cf99b0c040e973614326e00ffb \
+  c9818430a966f82f0f4a0c468dadedb5e25fb38183ecadf9487ad0dd26a64bbe f0d0fc28756427046d61e6d0954c7ca31e8dae5ec8c84bba5075eea61b6bb21b \
   -tags e2e -ldflags '-w -X github.com/docker/compose/v5/internal.Version=v5.8.1-fartura.1' ./cmd
 build trivy https://github.com/aquasecurity/trivy.git v0.77.0 4443afacf0ed5869ea54462418ba06d9aaecdc0d \
-  be7c992ac2006871c96a3496aa6972184846f8011ada04938a45cd392fc74b9b 4a373cac5dc150399979c775bb8dcec2d15e1beadc6e755009e3df3d30bd144c \
+  3df63fa8c4bb8f7796a71527039c556422054ab718f9aa3e7ef948ee1e733e72 ccc2ecad26d97218bd10bdbe9d9b0b0d83ef5154d0bb8cbabcd3120f6da21048 \
   -ldflags '-s -w -X github.com/aquasecurity/trivy/pkg/version/app.ver=0.77.0' ./cmd/trivy
 build k6 https://github.com/grafana/k6.git v2.4.0 dd9395906d48437a8d7ab53e309afa47ad8d67e0 \
   eee133310e618946a19ee65621110f38235a6cae15598126eb26b30c1dec36ab 7696130d17f69dc1d0d7f6bda1f6eb1e6cea4cc20788a6dc30dd9d48b7764e94 \
