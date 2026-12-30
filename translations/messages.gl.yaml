@@ -343,6 +343,7 @@ community:
   review_submitted: Grazas pola túa opinión. Xa está publicada.
   review_edited: Opinión modificada.
   review_edit_failed: Non puidemos gardar os cambios da túa opinión. Téntao de novo.
+  review_deleted: Opinión eliminada.
   review_delete_failed: Non puidemos eliminar a túa opinión. Téntao de novo.
   collection_name_invalid: Introduce un nome para a colección de ata 120 caracteres.
   collection_created: Colección creada.

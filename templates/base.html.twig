@@ -35,7 +35,8 @@
   <a class="skip-link" href="#main-content">{{ 'nav.skip_to_content'|trans }}</a>
   {{ include('components/_navigation.html.twig') }}
   <main id="main-content" tabindex="-1">
-    {{ include('components/_flash_messages.html.twig') }}
+    {% set page_flashes = app.flashes %}
+    {% block flashes %}{{ include('components/_flash_messages.html.twig', {messages_by_label: page_flashes}) }}{% endblock %}
     {% block body %}{% endblock %}
   </main>
   <footer class="site-footer"><small>{{ 'footer.description'|trans }}</small></footer>

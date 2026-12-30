@@ -118,6 +118,7 @@ final class CommunityUiController extends AbstractController
             'review_summary' => $this->community->reviewSummary($recipeId),
             'is_recipe_owner' => null !== $user && $this->community->isRecipeOwner($user->getUserId(), $recipeId),
             'my_reviews' => $myReviews,
+            'embedded' => '1' === $request->query->get('embedded'),
         ]);
     }
 
@@ -133,7 +134,7 @@ final class CommunityUiController extends AbstractController
         $body = trim((string) $request->request->get('body', ''));
 
         if ('' === $body || mb_strlen($body) > 5000) {
-            $this->addFlash('error', '' === $body ? 'community.review_body_required' : 'community.review_body_too_long');
+            $this->addReviewFlash($request, 'error', '' === $body ? 'community.review_body_required' : 'community.review_body_too_long');
 
             return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
         }
@@ -146,16 +147,16 @@ final class CommunityUiController extends AbstractController
                 $body,
             );
         } catch (UnavailableRecipeInteraction) {
-            $this->addFlash('error', 'community.recipe_unavailable');
+            $this->addReviewFlash($request, 'error', 'community.recipe_unavailable');
 
             return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
         } catch (InvalidArgumentException) {
-            $this->addFlash('error', 'community.rating_invalid');
+            $this->addReviewFlash($request, 'error', 'community.rating_invalid');
 
             return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
         }
 
-        $this->addFlash('success', 'community.review_submitted');
+        $this->addReviewFlash($request, 'success', 'community.review_submitted');
 
         return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
     }
@@ -170,9 +171,9 @@ final class CommunityUiController extends AbstractController
 
         try {
             $this->community->rejectReviewAsRecipeOwner($user->getUserId(), $recipeId, $reviewId);
-            $this->addFlash('success', 'community.review_rejected');
+            $this->addReviewFlash($request, 'success', 'community.review_rejected');
         } catch (InvalidArgumentException) {
-            $this->addFlash('error', 'community.review_reject_forbidden');
+            $this->addReviewFlash($request, 'error', 'community.review_reject_forbidden');
         }
 
         return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
@@ -190,7 +191,7 @@ final class CommunityUiController extends AbstractController
         $body = trim((string) $request->request->get('body', ''));
 
         if ('' === $body || mb_strlen($body) > 5000) {
-            $this->addFlash('error', '' === $body ? 'community.review_body_required' : 'community.review_body_too_long');
+            $this->addReviewFlash($request, 'error', '' === $body ? 'community.review_body_required' : 'community.review_body_too_long');
 
             return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
         }
@@ -204,12 +205,12 @@ final class CommunityUiController extends AbstractController
                 $body,
             );
         } catch (InvalidArgumentException) {
-            $this->addFlash('error', 'community.review_edit_failed');
+            $this->addReviewFlash($request, 'error', 'community.review_edit_failed');
 
             return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
         }
 
-        $this->addFlash('success', 'community.review_edited');
+        $this->addReviewFlash($request, 'success', 'community.review_edited');
 
         return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
     }
@@ -224,8 +225,9 @@ final class CommunityUiController extends AbstractController
 
         try {
             $this->community->deleteReview($user->getUserId(), $reviewId, $recipeId);
+            $this->addReviewFlash($request, 'success', 'community.review_deleted');
         } catch (InvalidArgumentException) {
-            $this->addFlash('error', 'community.review_delete_failed');
+            $this->addReviewFlash($request, 'error', 'community.review_delete_failed');
         }
 
         return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
@@ -247,12 +249,13 @@ final class CommunityUiController extends AbstractController
                 (string) $request->request->get('reason', ''),
             );
         } catch (InvalidArgumentException) {
-            $this->addFlash('error', new TranslatableMessage('report.failed', [], 'moderation'));
+            $this->addReviewFlash($request, 'error', new TranslatableMessage('report.failed', [], 'moderation'));
 
             return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
         }
 
-        $this->addFlash(
+        $this->addReviewFlash(
+            $request,
             $result['created'] ? 'success' : 'error',
             new TranslatableMessage($result['created'] ? 'report.submitted' : 'report.duplicate', [], 'moderation'),
         );
@@ -378,6 +381,17 @@ final class CommunityUiController extends AbstractController
         return $this->render('profile/reviews.html.twig', [
             'reviews' => $this->community->listUserReviews($user->getUserId(), $request->getLocale()),
         ]);
+    }
+
+    private function addReviewFlash(Request $request, string $type, string|TranslatableMessage $message): void
+    {
+        $target = $this->safeReturnUrl($request->request->get('_return'));
+        $path = parse_url($target, PHP_URL_PATH);
+        if (str_ends_with($target, '#community-reviews') && is_string($path)
+            && 1 === preg_match('~^/(?:es/recetas|gl/receitas)/[^/?#]+$~D', $path)) {
+            $type = 'review:' . $path . ':' . $type;
+        }
+        $this->addFlash($type, $message);
     }
 
     private function safeReturnUrl(mixed $return): string
