@@ -164,7 +164,13 @@ function validPublicResponse(response, flow, contentType, query, term) {
   return true;
 }
 
+function spreadStart() {
+  // Distribute arrivals across the first public pacing interval on the shared runner.
+  if (extended && exec.vu.iterationInScenario === 0) sleep((exec.vu.idInTest - 1) * 1.25);
+}
+
 export function browse() {
+  spreadStart();
   const cases = Object.entries(queries);
   const [query, term] = cases[(exec.vu.idInInstance + exec.vu.iterationInScenario) % cases.length];
   browsePublic(recipePath, term, (path, flow, contentType) => {
@@ -196,6 +202,7 @@ function publishOpinion() {
 }
 
 export function community() {
+  spreadStart();
   if (exec.vu.iterationInScenario === 0) {
     login(`load-reader-${exec.vu.idInTest}@example.test`);
   }
@@ -207,6 +214,7 @@ export function community() {
 }
 
 export function media() {
+  spreadStart();
   if (exec.vu.iterationInScenario === 0) login('load-author@example.test');
   uploadImage();
   readCover();

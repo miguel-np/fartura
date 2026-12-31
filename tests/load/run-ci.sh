@@ -18,11 +18,7 @@ stop_sampler() {
     fi
 }
 
-cleanup() {
-    stop_sampler
-    rm -rf "$fixture"
-}
-trap cleanup EXIT
+trap 'stop_sampler; rm -rf "$fixture"' EXIT
 
 mkdir -p "$output" "$fixture/k6-home"
 printf '%s\n' "$GITHUB_SHA" >"$output/commit.txt"
@@ -171,7 +167,7 @@ resource_peaks() {
 }
 
 measure_catalog() {
-    local size=$1 phase="catalog-$1" previous_upload load_status=0
+    local size=$1 phase="catalog-$1" previous_upload phase_status=0
     previous_upload=$(latest_upload)
     sample_stack "$phase" >>"$output/resources.txt"
     (
@@ -181,15 +177,18 @@ measure_catalog() {
         done
     ) &
     sampler_pid=$!
-    run_k6 measure "$size" "$phase" || load_status=$?
+    run_k6 measure "$size" "$phase" || phase_status=$?
     stop_sampler
     sample_stack "$phase" >>"$output/resources.txt"
     # A before/after pair alone cannot establish what happened under load.
     resource_peaks "$phase"
     verify_worker "$phase" "$previous_upload" 2
-    return "$load_status"
+    if (( phase_status != 0 )); then
+        load_status=$phase_status
+    fi
 }
 
+load_status=0
 containers=()
 for service in app web worker database redis load-storage; do
     container=$("${compose[@]}" ps --status running -q "$service")
@@ -230,3 +229,4 @@ if [[ "$profile" == extended ]]; then
     printf '%s worker processed 3 queued uploads and the runtime probe in %ss\n' \
         "$(date -u '+%FT%TZ')" "$((SECONDS - started))" | tee -a "$output/recovery.txt"
 fi
+exit "$load_status"
