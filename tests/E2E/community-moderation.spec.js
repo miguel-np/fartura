@@ -58,12 +58,21 @@ test('report recipe and review, keep recipe visible, hide review and show author
     await expect(recipeRow).toHaveCount(1);
     await specific.getByRole('button', { name: 'Marcar en revisión' }).click();
     await expect(specific).toContainText('En revisión');
-    await recipeRow.getByRole('button', { name: 'Rechazar y mantener visible' }).click();
+    await expect(adminPage.locator('.flash-success[role="status"]')).toContainText('Denuncia actualizada');
+    await recipeRow.getByRole('button', { name: 'Rechazar denuncia' }).click();
     await expect(recipeRow).toContainText('Rechazada');
+    await expect(recipeRow).toContainText('Sin ocultación por moderación');
     const resolve = timing.start('report-resolve', adminPage);
     await specific.getByRole('button', { name: 'Resolver y ocultar' }).click();
     await expect(specific).toContainText('Resuelta');
+    await expect(specific).toContainText('Oculto por moderación');
     resolve();
+    for (const width of [320, 375, 1440]) {
+      await adminPage.setViewportSize({ width, height: 900 });
+      await expect(specific.getByText('Oculto por moderación', { exact: true })).toBeVisible();
+      await expect(recipeRow.getByText('Sin ocultación por moderación', { exact: true })).toBeVisible();
+      expect(await adminPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    }
     const response = await publicPage.goto(recipe);
     expect(response.status()).toBe(200);
     await expect(publicPage.getByRole('heading', { name: recipeTitle })).toBeVisible();

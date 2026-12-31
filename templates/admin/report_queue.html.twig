@@ -63,7 +63,9 @@
               </td>
               <td data-label="{{ 'admin.reason'|trans({}, 'moderation') }}">{{ ('reason.' ~ report.reason)|trans({}, 'moderation') }}</td>
               <td data-label="{{ 'admin.reporter'|trans({}, 'moderation') }}">{{ report.reporter_email }}</td>
-              <td data-label="{{ 'admin.status'|trans({}, 'moderation') }}">{{ ui.badge(('status.' ~ report.status)|trans({}, 'moderation'), report.status) }}</td>
+              <td data-label="{{ 'admin.status'|trans({}, 'moderation') }}">{{ ui.badge(('status.' ~ report.status)|trans({}, 'moderation'), report.status) }}
+                <p>{{ ('visibility.' ~ report.moderation_visibility)|trans({}, 'moderation') }}</p>
+              </td>
               <td data-label="{{ 'admin.date'|trans }}"><time datetime="{{ report.created_at }}">{{ report.created_at|date('d/m/Y H:i') }}</time></td>
               <td data-label="{{ 'editorial.actions'|trans }}">
                 <div class="backoffice__actions">
@@ -85,7 +87,7 @@
                   <form method="post" action="{{ path('admin_report_resolve', {reportId: report.id, q: query ?: null, status: status ?: null}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('moderate_report_' ~ report.id) }}">
                     <input type="hidden" name="status" value="rejected">
-                    <button type="submit" class="button-small">{{ 'admin.reject_keep_visible'|trans({}, 'moderation') }}</button>
+                    <button type="submit" class="button-small">{{ 'admin.reject_report'|trans({}, 'moderation') }}</button>
                   </form>
                 {% endif %}
                 </div>

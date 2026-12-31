@@ -102,10 +102,12 @@ final readonly class DoctrineModerationReadRepository implements ModerationReadR
                        reporter.email AS reporter_email, cr.created_at,
                        COALESCE(loc.title, account.public_display_name, media.mime_type) AS target_title,
                        loc.slug AS target_slug, loc.locale AS target_locale, rv.body AS review_body,
-                       resolver.email AS resolved_by, cr.resolved_at
+                       resolver.email AS resolved_by, cr.resolved_at,
+                       COALESCE(cm.visibility, \'visible\') AS moderation_visibility
                 FROM content_report cr
                 INNER JOIN app_user reporter ON reporter.id = cr.reporter_id
                 LEFT JOIN app_user resolver ON resolver.id = cr.resolved_by
+                LEFT JOIN content_moderation cm ON cm.target_type = cr.target_type AND cm.target_id = cr.target_id
                 LEFT JOIN app_user account ON cr.target_type = \'user\' AND account.id = cr.target_id
                 LEFT JOIN media_asset media ON cr.target_type = \'media\' AND media.id = cr.target_id
                 LEFT JOIN recipe_review rv ON cr.target_type = \'review\' AND rv.id = cr.target_id
@@ -133,6 +135,7 @@ final readonly class DoctrineModerationReadRepository implements ModerationReadR
             'created_at' => ReadRow::string($row, 'created_at'),
             'resolved_by' => ReadRow::nullableString($row, 'resolved_by'),
             'resolved_at' => ReadRow::nullableString($row, 'resolved_at'),
+            'moderation_visibility' => ReadRow::string($row, 'moderation_visibility'),
         ], $this->connection->fetchAllAssociative($sql, $params, $types));
     }
 }
