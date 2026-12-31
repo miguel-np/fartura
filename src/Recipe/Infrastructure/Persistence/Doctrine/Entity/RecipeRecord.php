@@ -22,6 +22,9 @@ final class RecipeRecord
     #[ORM\Column(name: 'deleted_at', type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $deletedAt = null;
 
+    #[ORM\Column(name: 'comments_enabled', type: 'boolean', options: ['default' => true])]
+    private bool $commentsEnabled = true;
+
     public function __construct(
         #[ORM\Id]
         #[ORM\Column(type: 'guid', length: 36)]

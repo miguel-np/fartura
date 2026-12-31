@@ -135,6 +135,14 @@ recipe:
   cooking_unmark_step: "Marcar como pendiente"
   step_label: "Paso"
 editorial:
+  opinions_manage: Gestionar opiniones
+  opinions_help: Desactiva las opiniones para ocultar los comentarios y evitar otros nuevos. Se conservarán para cuando vuelvas a activarlas. Las valoraciones siguen disponibles.
+  opinions_enabled: Opiniones activadas
+  opinions_disabled: Opiniones desactivadas
+  opinions_disable: Desactivar opiniones
+  opinions_enable: Activar opiniones
+  opinions_invalid: El estado solicitado no es válido.
+  opinions_new_tab: Se abre en otra pestaña para conservar tus cambios.
   cover_status_ready_refresh: 'Imagen lista para utilizar como portada. Actualiza el estado para verla y confirmarla.'
   cover_status_failed_refresh: 'No se pudo procesar la imagen. Actualiza el estado para reintentar.'
   cover_poll_unavailable: 'No se pudo comprobar el estado automáticamente. Puedes actualizarlo manualmente.'
@@ -262,6 +270,7 @@ editorial:
   engagement_saves_short: Guardados
   engagement_no_data: No hay métricas disponibles para esta receta
 admin:
+  review_legacy_rating: Valoración original (si existe)
   dashboard: Panel de administración
   moderation: Moderación de opiniones
   moderation_help: Las opiniones nuevas se publican de inmediato; esta cola solo conserva casos pendientes heredados.
@@ -304,6 +313,14 @@ admin:
   no_filtered_editorial: No hay recetas que coincidan.
   no_filtered_editorial_help: Prueba con otro título, slug o estado.
 community:
+  reviews_ratings_title: Opiniones y valoraciones
+  ratings_title: Valoraciones
+  opinions_closed: Las opiniones están desactivadas en esta receta.
+  your_rating: Tu valoración
+  rating_select: Selecciona una puntuación
+  rating_save: Guardar valoración
+  rating_saved: Valoración guardada.
+  login_to_rate: Accede para valorar
   favorites_kicker: Guardado
   favorites_intro: Un lugar para recuperar recetas y volver a descubrir qué quieres cocinar.
   collections_kicker: Organizar
@@ -350,9 +367,9 @@ community:
   collection_created: Colección creada.
   reviews_kicker: Comunidad
   reviews_title: Opiniones
-  rating_summary: '★ %rating% · %count% opiniones'
-  rating_count_one: '1 opinión de la comunidad'
-  rating_count_many: '%count% opiniones de la comunidad'
+  rating_summary: '★ %rating% · %count% valoraciones'
+  rating_count_one: '1 valoración de la comunidad'
+  rating_count_many: '%count% valoraciones de la comunidad'
   public_reviews_title: Opiniones de la comunidad
   reviews_trust: 'Autor y fecha visibles para dar contexto. Las denuncias y la moderación se mantienen disponibles sin abandonar la receta.'
   review_community_member: Miembro de la comunidad

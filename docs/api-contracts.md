@@ -100,8 +100,14 @@ All community actions require `ROLE_USER`. The moderation actions also require `
 `POST /api/community/reviews/{recipeId}`
 
 - `{recipeId}` must be a UUID.
-- `rating` is required and must be an integer from 1 to 5.
+- `rating` is optional (integer 1–5 if supplied). For legacy combined submissions, a supplied rating updates the reader’s independent score in the same transaction. New clients should send only `body` here and use the rating endpoint.
 - `body` is required, must contain non-whitespace text after trimming, and has a maximum length of 5000 characters. Returns `201` with `id` and `publication_status: "published"`, reflecting immediate publication at creation time (subsequent moderation may change visibility). The original v1 field `status: "pending"` is retained solely for backwards compatibility, is deprecated, and must not be used to infer publication. New clients should use `publication_status`.
+
+`PUT /api/community/ratings/{recipeId}`
+
+- Requires a verified signed-in user and valid `X-CSRF-TOKEN` for `community_rating`.
+- `rating` is required, integer 1–5. Creates or replaces the single rating for the user and public recipe; returns `200` with `rating`. It does not create, change, or delete an opinion.
+- A recipe with opinions disabled still accepts ratings. A direct or stale opinion creation request when disabled returns `409` with `error.code: "opinions_closed"` and does not change the score or text. The existing public-availability policy returns `404` for inaccessible recipes.
 
 `POST /api/community/reports`
 

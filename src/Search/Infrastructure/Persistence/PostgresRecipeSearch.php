@@ -57,16 +57,8 @@ final class PostgresRecipeSearch implements SearchEngine
                     recipe_id,
                     AVG(rating) AS average_rating,
                     COUNT(*) AS rating_count
-                FROM recipe_review
+                FROM recipe_rating
                 INNER JOIN matching_ids USING (recipe_id)
-                WHERE status = 'approved'
-                  AND NOT EXISTS (
-                      SELECT 1
-                      FROM content_moderation cm
-                      WHERE cm.target_type = 'review'
-                        AND cm.target_id = recipe_review.id
-                        AND cm.visibility = 'hidden'
-                  )
                 GROUP BY recipe_id
             ),
             favorite_stats AS (

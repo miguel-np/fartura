@@ -77,6 +77,12 @@ services:
   App\Review\Application\Port\PublicRecipeInteractionWrites:
     alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrinePublicRecipeInteractionWrites
 
+  App\Review\Application\Port\RecipeOpinionSettings:
+    alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrineRecipeOpinionSettings
+
+  App\Review\Application\Port\RecipeRatingRepository:
+    alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrineRecipeRatingRepository
+
   App\Review\Application\Query\RecipeReviewReadRepository:
     alias: App\Review\Infrastructure\Persistence\Doctrine\DoctrineRecipeReviewReadRepository
   App\Review\Application\Query\ModerationReadRepository:

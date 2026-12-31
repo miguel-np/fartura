@@ -35,6 +35,8 @@
   {% if edit_mode|default(false) %}
     <p><a class="button button-secondary" href="{{ path('editorial_recipe_cover', {id: app.request.attributes.get('id')}) }}" target="_blank" rel="noopener" aria-describedby="cover-open-help">{{ 'editorial.cover_manage'|trans }}</a>
       <span class="hint" id="cover-open-help">{{ 'editorial.cover_new_tab'|trans }}</span></p>
+    <p><a class="button button-secondary" href="{{ path('editorial_recipe_opinions', {id: app.request.attributes.get('id')}) }}" target="_blank" rel="noopener" aria-describedby="opinions-open-help">{{ 'editorial.opinions_manage'|trans }}</a>
+      <span class="hint" id="opinions-open-help">{{ 'editorial.opinions_new_tab'|trans }}</span></p>
   {% endif %}
 
   <form class="backoffice__form" method="post" action="{{ form_action|default(path('editorial_recipe_new')) }}" data-dynamic-form data-controller="dynamic-form">

@@ -29,6 +29,10 @@ final readonly class DoctrineAccountExportReader implements AccountExportReader
                  FROM recipe_review WHERE user_id = :user_id ORDER BY created_at',
                 $parameters,
             ),
+            'ratings' => $this->connection->fetchAllAssociative(
+                'SELECT recipe_id::text AS recipe_id, rating, created_at, updated_at FROM recipe_rating WHERE user_id = :user_id ORDER BY created_at, recipe_id',
+                $parameters,
+            ),
             'reports' => $this->connection->fetchAllAssociative(
                 'SELECT id::text AS id, target_type, target_id::text AS target_id, reason, status, resolution_note, created_at, resolved_at
                  FROM content_report WHERE reporter_id = :user_id ORDER BY created_at',

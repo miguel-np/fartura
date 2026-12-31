@@ -147,14 +147,15 @@ final class HomeTest extends FunctionalWebTestCase
         }
 
         foreach ([5, 5, 4] as $rating) {
-            $connection->insert('recipe_review', [
-                'id' => Uuid::v7()->toRfc4122(),
-                'user_id' => $user->id(),
+            $voter = new UserRecord(Uuid::v7()->toRfc4122(), 'home-rating-' . bin2hex(random_bytes(5)) . '@example.test', 'placeholder');
+            $entityManager->persist($voter);
+            $entityManager->flush();
+            $connection->insert('recipe_rating', [
+                'user_id' => $voter->id(),
                 'recipe_id' => $created[4]['id'],
                 'rating' => $rating,
-                'body' => null,
-                'status' => 'approved',
                 'created_at' => '2099-01-01 12:00:00',
+                'updated_at' => '2099-01-01 12:00:00',
             ]);
         }
 

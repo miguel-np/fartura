@@ -6,13 +6,18 @@ namespace App\Review\UI\Http;
 
 use App\Review\Application\CommunityService;
 use App\Review\Application\ModerationService;
+use App\Review\Application\OpinionsClosed;
+use App\Review\Application\RecipeRatingService;
 use App\Review\Application\UnavailableRecipeInteraction;
 use App\Review\UI\Http\Request\CollectionCreateRequest;
+use App\Review\UI\Http\Request\RatingRequest;
 use App\Review\UI\Http\Request\ReportCreateRequest;
 use App\Review\UI\Http\Request\ReportResolveRequest;
 use App\Review\UI\Http\Request\ReviewCreateRequest;
 use App\Review\UI\Http\Request\ReviewModerationRequest;
 use App\Shared\Security\IdentifiableUserInterface;
+use App\Shared\UI\Http\ApiErrorLocalizer;
+use App\Shared\UI\Http\ApiErrorResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\Target;
@@ -35,6 +40,8 @@ final class CommunityController
 {
     public function __construct(
         private readonly CommunityService $community,
+        private readonly RecipeRatingService $ratings,
+        private readonly ApiErrorLocalizer $apiErrors,
         private readonly ModerationService $moderation,
         #[Target('community_mutation')]
         private readonly RateLimiterFactoryInterface $communityLimiter,
@@ -74,6 +81,29 @@ final class CommunityController
         return new JsonResponse(['id' => $id], 201);
     }
 
+    #[Route('/api/community/ratings/{recipeId}', name: 'community_rating', methods: ['PUT'], format: 'json')]
+    #[IsCsrfTokenValid('community_rating', tokenKey: 'X-CSRF-TOKEN', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
+    public function rating(
+        string $recipeId,
+        Request $request,
+        #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
+        RatingRequest $payload,
+        #[CurrentUser]
+        IdentifiableUserInterface $user,
+    ): JsonResponse {
+        $this->assertUuid($recipeId, 'Recipe id');
+        $this->consumeLimit($request, $user);
+        $rating = $payload->rating ?? 0;
+        try {
+            $this->ratings->save($user->getUserId(), $recipeId, $rating);
+        } catch (UnavailableRecipeInteraction $exception) {
+            throw new NotFoundHttpException('Recipe is not available.', $exception);
+        }
+        $this->auditLogger->notice('community.rating.saved', ['user_id' => $user->getUserId(), 'recipe_id' => $recipeId, 'rating' => $rating]);
+
+        return new JsonResponse(['rating' => $rating]);
+    }
+
     #[Route('/api/community/reviews/{recipeId}', name: 'community_review', methods: ['POST'], format: 'json')]
     #[IsCsrfTokenValid('community_review', tokenKey: 'X-CSRF-TOKEN', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function review(
@@ -90,9 +120,11 @@ final class CommunityController
             $id = $this->community->addReview(
                 $user->getUserId(),
                 $recipeId,
-                $payload->rating ?? 0,
+                $payload->rating,
                 $payload->body,
             );
+        } catch (OpinionsClosed) {
+            return $this->apiErrors->localize(ApiErrorResponse::create(409, 'opinions_closed', $this->apiErrors->translate($request, 'community.opinions_closed')), $request);
         } catch (UnavailableRecipeInteraction $exception) {
             throw new NotFoundHttpException('Recipe is not available.', $exception);
         }

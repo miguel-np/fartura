@@ -38,12 +38,12 @@ final readonly class DoctrinePublicRecipeInteractionWrites implements PublicReci
         );
     }
 
-    public function insertReview(string $id, string $userId, string $recipeId, int $rating, string $body): bool
+    public function insertReview(string $id, string $userId, string $recipeId, ?int $rating, string $body): bool
     {
         return 1 === $this->connection->executeStatement(
             "INSERT INTO recipe_review (id, user_id, recipe_id, rating, body, status, created_at)
              SELECT :id, :user, :recipe, :rating, :body, 'published', CURRENT_TIMESTAMP
-             WHERE " . self::AVAILABLE,
+             WHERE " . self::AVAILABLE . ' AND EXISTS (SELECT 1 FROM recipe WHERE id = :recipe AND comments_enabled = TRUE)',
             ['id' => $id, 'user' => $userId, 'recipe' => $recipeId, 'rating' => $rating, 'body' => $body],
         );
     }
