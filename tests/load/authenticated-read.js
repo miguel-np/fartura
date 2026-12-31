@@ -11,12 +11,14 @@ const peakVUs = Number(__ENV.LOAD_VUS || 5);
 const users = (__ENV.LOAD_TEST_USERS || '').split(',').map((value) => value.trim()).filter(Boolean);
 const password = __ENV.LOAD_TEST_PASSWORD || '';
 const recipePath = (__ENV.LOAD_TEST_RECIPE_PATH || '').trim();
+const recipeId = (__ENV.LOAD_TEST_RECIPE_ID || '').trim();
 const mediaPath = (__ENV.LOAD_TEST_MEDIA_PATH || '').trim();
 const locale = recipePath.startsWith('/gl/') ? 'gl' : 'es';
 const loginPath = locale === 'gl' ? '/gl/entrar' : '/es/acceder';
 const favoritesPath = locale === 'gl' ? '/gl/favoritos' : '/es/favoritos';
 const collectionsPath = locale === 'gl' ? '/gl/coleccions' : '/es/colecciones';
-const reviewsPath = recipePath.replace(/\/$/, '') + (locale === 'gl' ? '/opinions' : '/opiniones');
+const reviewsPath = (locale === 'gl' ? '/gl/receitas/' : '/es/recetas/') + recipeId
+  + (locale === 'gl' ? '/opinions' : '/opiniones');
 
 if (!['local', 'development', 'staging', 'production'].includes(targetEnv)) {
   throw new Error('Set LOAD_TARGET_ENV to local, development, staging, or production.');
@@ -36,6 +38,9 @@ if (users.length < peakVUs) {
 if (!password) throw new Error('Set LOAD_TEST_PASSWORD for the dedicated test accounts.');
 if (!/^\/(?:es\/recetas|gl\/receitas)\/[^/?#]+$/.test(recipePath)) {
   throw new Error('LOAD_TEST_RECIPE_PATH must identify one published test recipe in /es/recetas/{slug} or /gl/receitas/{slug}.');
+}
+if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(recipeId)) {
+  throw new Error('LOAD_TEST_RECIPE_ID must provide the UUID of the published test recipe.');
 }
 if (!mediaPath.startsWith('/media/') || mediaPath.startsWith('//') || mediaPath.includes('://')) {
   throw new Error('Set LOAD_TEST_MEDIA_PATH to a public test-image variant path beginning /media/.');

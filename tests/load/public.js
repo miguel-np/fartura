@@ -1,5 +1,6 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
+import { browsePublic } from './public-journey.js';
 
 const baseUrl = (__ENV.BASE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 const originMatch = /^https?:\/\/(\[[0-9a-f:.]+\]|[^/:?#]+)(?::\d+)?\/?$/i.exec(baseUrl);
@@ -80,35 +81,9 @@ export function setup() {
 }
 
 export default function (data) {
-  assertHttp(
-    http.get(data.baseUrl + '/es', { tags: { flow: 'home' } }),
-    'home',
-    'text/html',
-  );
-
-  assertHttp(
-    http.get(data.baseUrl + '/es/buscar?q=tortilla', { tags: { flow: 'search' } }),
-    'search',
-    'text/html',
-  );
-
-  assertHttp(
-    http.get(data.baseUrl + '/es/buscar/autocomplete?q=tortilla', { tags: { flow: 'autocomplete' } }),
-    'autocomplete',
-    'application/json',
-  );
-
-  assertHttp(
-    http.get(data.baseUrl + data.recipePath, { tags: { flow: 'recipe' } }),
-    'recipe',
-    'text/html',
-  );
-
-  assertHttp(
-    http.get(data.baseUrl + '/es/acceder', { tags: { flow: 'login_form' } }),
-    'login_form',
-    'text/html',
-  );
+  browsePublic(data.recipePath, 'tortilla', (path, flow, contentType) => {
+    assertHttp(http.get(data.baseUrl + path, { tags: { flow } }), flow, contentType);
+  });
 
   sleep(thinkSeconds);
 }

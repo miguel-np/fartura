@@ -59,6 +59,10 @@ scan() {
   if ! python3 "$ROOT/scripts/check_go_osv.py" "$reports/$service.json" "$reports/$service-osv.json" "$@"; then
     failed=1
   fi
+  if [ "$service" = load-storage ] && ! python3 "$ROOT/scripts/check_python_osv.py" \
+    "$reports/$service.json" "$ROOT/docker/hardened/load-storage/requirements.lock" "$reports/$service-python-osv.json"; then
+    failed=1
+  fi
   test "$(docker image inspect --format '{{.Id}}' "$image")" = "$image_id" || failed=1
 }
 if [ "$#" -eq 0 ]; then
@@ -71,6 +75,7 @@ for service in "$@"; do
     postgres) scan postgres "$POSTGRES_IMAGE" ;;
     redis) scan redis "$REDIS_IMAGE" ;;
     aws) scan aws "$AWS_IMAGE" ;;
+    load-storage) scan load-storage "${LOAD_STORAGE_IMAGE:?LOAD_STORAGE_IMAGE required for CI emulator scan}" ;;
     *) echo "Unsupported image service: $service" >&2; exit 2 ;;
   esac
 done

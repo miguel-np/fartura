@@ -1,6 +1,41 @@
 # CI-only override: avoid runner port collisions without changing production.
 services:
+  app:
+    environment:
+      NO_PROXY: "load-storage,.load-storage"
+    networks:
+      - load-storage
+
+  worker:
+    environment:
+      NO_PROXY: "load-storage,.load-storage"
+    networks:
+      - load-storage
+
   web:
+    environment:
+      # Keep the existing HTTP smoke tests and give authenticated load a real TLS session.
+      FARTURA_DOMAIN: "http://localhost, https://localhost"
     ports: !override
       - "127.0.0.1::80"
       - "127.0.0.1::443"
+
+  load-storage:
+    image: fartura-ci-moto:5.2.7-r1
+    build:
+      context: docker/hardened/load-storage
+      dockerfile: Dockerfile
+    user: "65534:65534"
+    cap_drop: [ALL]
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+    networks:
+      load-storage:
+        aliases:
+          - fartura-ci-media.load-storage
+
+networks:
+  load-storage:
+    internal: true

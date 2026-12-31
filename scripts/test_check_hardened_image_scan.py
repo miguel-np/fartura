@@ -76,6 +76,20 @@ class HardenedImageScanTest(unittest.TestCase):
         report["Results"].append({"Type": "composer-vendor", "Packages": [{"Name": "symfony/framework-bundle", "Version": "v7.4.27"}]})
         self.assertEqual(2, verify(report, "app", self.image_id, "amd64"))
 
+    def test_load_storage_requires_python_inventory_and_blocks_every_finding(self):
+        report = copy.deepcopy(self.report)
+        report["Results"].pop()
+        with self.assertRaisesRegex(ValueError, "Moto Python"):
+            verify(report, "load-storage", self.image_id, "amd64")
+        report["Results"].append({"Type": "python-pkg", "Packages": [
+            {"Name": "moto", "Version": "5.2.7"},
+            {"Name": "werkzeug", "Version": "3.1.0"},
+        ]})
+        self.assertEqual(3, verify(report, "load-storage", self.image_id, "amd64"))
+        report["Results"][1]["Vulnerabilities"] = [{"Severity": "LOW"}]
+        with self.assertRaises(ValueError):
+            verify(report, "load-storage", self.image_id, "amd64")
+
     def test_postgres_requires_patched_gosu(self):
         report = copy.deepcopy(self.report)
         report["Results"][1] = {"Target": "usr/local/bin/gosu", "Type": "gobinary", "Packages": [
