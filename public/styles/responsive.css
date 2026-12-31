@@ -372,3 +372,16 @@ pre {
     scroll-behavior: auto !important;
   }
 }
+
+/* Keep the keyboard shortcut above the sticky header, even after scrolling. */
+.skip-link:focus {
+  position: fixed;
+  z-index: 101;
+  max-inline-size: calc(100% - 2rem);
+}
+
+/* Keep a multi-line notice clear of the shortcut and the mobile navigation. */
+.network-status:has(+ .skip-link:focus) {
+  top: auto;
+  bottom: calc(5rem + env(safe-area-inset-bottom));
+}

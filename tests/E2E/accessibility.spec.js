@@ -143,12 +143,29 @@ test.describe('critical SSR accessibility and responsive checks', () => {
 });
 
 
-test('skip link moves focus to the main content', async ({ page }) => {
-  await page.goto('/', { waitUntil: 'networkidle' });
-  await page.keyboard.press('Tab');
-  await expect(page.locator('.skip-link')).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page.locator('#main-content')).toBeFocused();
+test('skip link is unobscured online and offline and moves focus to main', async ({ page }) => {
+  for (const width of [375, 1440]) {
+    await page.setViewportSize({ width, height: 812 });
+    await page.goto('/es');
+    const skip = page.locator('.skip-link');
+    await page.keyboard.press('Tab');
+    await expect(skip).toBeFocused();
+    for (const offline of [false, true]) {
+      await page.context().setOffline(offline);
+      const notice = page.locator('[data-network-status]');
+      if (offline) await expect(notice).toBeVisible();
+      // Focus alone passes even when the sticky header paints over the link.
+      await expect.poll(() => skip.evaluate(link => {
+        const rect = link.getBoundingClientRect();
+        return [0.1, 0.5, 0.9].every(fraction =>
+          link.contains(document.elementFromPoint(rect.x + rect.width * fraction, rect.y + rect.height / 2)));
+      })).toBe(true);
+      if (offline) await expect(notice).toBeInViewport();
+    }
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#main-content')).toBeFocused();
+    await page.context().setOffline(false);
+  }
 });
 
 test('autocomplete exposes loading state without mixing status into the listbox', async ({ page }) => {
