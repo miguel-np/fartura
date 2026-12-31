@@ -91,6 +91,21 @@
   --ds-motion-slow-ms:280ms;
 
   /* Backwards-compatible aliases: existing surfaces consume the same source tokens. */
+  --fartura-canvas:var(--ds-color-canvas);
+  --fartura-surface:var(--ds-color-surface);
+  --fartura-warm:var(--ds-color-surface-warm);
+  --fartura-ink:var(--ds-color-text);
+  --fartura-muted:var(--ds-color-text-muted);
+  --fartura-terracotta:var(--ds-color-primary);
+  --fartura-terracotta-dark:var(--ds-color-primary-hover);
+  --fartura-green:var(--ds-color-success-text);
+  --fartura-green-soft:var(--ds-color-success-bg);
+  --fartura-line:var(--ds-color-border);
+  --fartura-focus:var(--ds-focus-ring);
+  --fartura-shadow:var(--ds-shadow-md);
+  --fartura-shadow-soft:var(--ds-shadow-sm);
+  --fartura-radius-lg:var(--ds-radius-lg);
+  --fartura-radius-xl:var(--ds-radius-xl);
   --color-bg:var(--ds-color-canvas);
   --color-surface:var(--ds-color-surface);
   --color-text:var(--ds-color-text);

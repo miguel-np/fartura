@@ -64,3 +64,15 @@ test('guest login returns to the selected personal screen or recipe opinions', a
     }
   }
 });
+
+test('mobile sign-in keeps a single visible heading and all recovery links above navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const locale of locales) {
+    await page.goto(locale.login);
+    await expect(page.locator('main h1')).toBeVisible();
+    await expect(page.locator('main h2:visible, main .section-kicker:visible')).toHaveCount(0);
+    const lastLink = await page.locator('.auth-links a').last().boundingBox();
+    const navigation = await page.locator('.mobile-nav').boundingBox();
+    expect(lastLink.y + lastLink.height).toBeLessThanOrEqual(navigation.y);
+  }
+});

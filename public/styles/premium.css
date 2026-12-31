@@ -182,17 +182,6 @@ select:focus-visible {
   }
 }
 
-/* Fartura editorial visual layer (#170) */
-/* ---- Fartura product-wide polish ------------------------------------------ */
-:root {
-  --fartura-green: #395342;
-  --fartura-green-soft: #eaf0e9;
-  --fartura-cream-deep: #f1e6d7;
-  --fartura-rust-soft: #f7e4d8;
-  --fartura-focus: 0 0 0 4px rgb(201 85 37 / .18);
-  --fartura-radius-xl: 1.5rem;
-  --fartura-radius-lg: 1.15rem;
-}
 html { scroll-padding-block: 12rem 6rem; }
 ::selection { background: #d76b3b; color: #fff; }
 a { text-underline-offset: .18em; }
@@ -646,19 +635,6 @@ tbody tr:hover { background: #fff8f0; }
   .recipe-card__media img { opacity: 1; }
 }
 
-/* ---- Fartura visual refresh ------------------------------------------------ */
-:root {
-  --fartura-canvas: #fbf7f1;
-  --fartura-surface: #fffdf9;
-  --fartura-warm: #fff3e6;
-  --fartura-ink: #1f241f;
-  --fartura-muted: #746c62;
-  --fartura-terracotta: #c95525;
-  --fartura-terracotta-dark: #9f3f1b;
-  --fartura-line: #e8ddd0;
-  --fartura-shadow: 0 18px 46px rgb(60 42 26 / .10);
-  --fartura-shadow-soft: 0 8px 24px rgb(60 42 26 / .07);
-}
 
 body {
   background:
@@ -2343,6 +2319,37 @@ details.nav-language {
   margin: 0;
   color: var(--ds-color-text-muted);
 }
+@media (min-width: 64rem) {
+  .home-hero:not(.home-hero--featured) {
+    padding-block: var(--ds-space-xl);
+  }
+
+  .home-hero:not(.home-hero--featured) .home-hero__content {
+    display: grid;
+    max-width: none;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--ds-space-3xl);
+  }
+
+  .home-hero:not(.home-hero--featured) h1 {
+    font-size: clamp(2.5rem, 3.75vw, 3.5rem);
+    margin-block-end: var(--ds-space-sm);
+  }
+
+  .home-hero:not(.home-hero--featured) .hero__intro { grid-column: 1; }
+
+  .home-hero:not(.home-hero--featured) .hero-search {
+    grid-area: 1 / 2;
+    align-self: end;
+    margin: 0;
+  }
+
+  .home-hero:not(.home-hero--featured) .hero-actions {
+    grid-area: 2 / 2;
+    align-self: start;
+  }
+}
+
 .home-hero--featured {
   display: grid;
   align-items: center;

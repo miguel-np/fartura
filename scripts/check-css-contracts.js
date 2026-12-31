@@ -5,14 +5,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
-const stylesheetPaths = [
-  'design-system.css',
-  'app.css',
-  'premium.css',
-  'backoffice.css',
-  'responsive.css',
-  'auth.css',
-];
+const stylesheetPaths = fs.readdirSync(path.join(root, 'public', 'styles'))
+  .filter(file => file.endsWith('.css')).sort();
+for (const required of ['design-system', 'app', 'premium', 'backoffice', 'responsive', 'auth', 'personal-space', 'author-profile']) {
+  assert(stylesheetPaths.includes(required + '.css'), 'Missing stylesheet: ' + required);
+}
 const componentContracts = [
   'recipe-card',
   'page-header',
@@ -89,6 +86,9 @@ for (const templatePath of adminTemplates) {
     `${templatePath} must load backoffice.css before responsive.css.`,
   );
 }
+
+assert.doesNotMatch(stylesheetContents.get('premium.css'), /--fartura-[\w-]+\s*:/,
+  'Define shared Fartura aliases in design-system.css.');
 
 const definitions = new Set();
 const references = new Map();

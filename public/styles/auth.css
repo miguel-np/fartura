@@ -535,6 +535,9 @@
 }
 
 @media (max-width: 640px) {
+  .auth-shell--login { gap: var(--ds-space-sm); }
+  .auth-shell--login .auth-card__header { margin-block-end: var(--ds-space-md); }
+  .auth-shell--login .auth-card__header :is(h2, .section-kicker) { display: none; }
   .auth-story { padding: 0; background: none; border: none; box-shadow: none; }
   .auth-story p, .auth-story ul, .auth-story__eyebrow, .auth-story::after { display: none; }
 }

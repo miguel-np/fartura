@@ -5,7 +5,7 @@ La portada facilita encontrar una receta y explorar contenido publicado. Vincula
 
 ## Escritorio
 - El titular y la introducción dan paso a la búsqueda. La primera receta reciente con portada aporta la fotografía y enlaza a su ficha. El bloque funciona también cuando el catálogo carece de portadas.
-- El contenido se agrupa en un ancho legible y alinea la búsqueda y las acciones con el titular.
+- A partir de 64 rem, cuando no hay fotografía, el texto y la búsqueda ocupan dos columnas. A 1440 × 812 se ve el primer título del catálogo sin desplazarse. Con fotografía se mantiene la composición destacada.
 - El fondo claro conserva el contraste del texto introducido, del foco y de las sugerencias. El enlace a explorar queda en segundo plano.
 - Las secciones de recetas siguen siendo módulos independientes; cada vista adapta la composición a su tarea.
 
