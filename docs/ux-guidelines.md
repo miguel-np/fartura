@@ -36,6 +36,7 @@ El perfil reúne los accesos a la actividad y a la configuración de identidad. 
 
 El modo cocina se activa desde la ficha y conserva su URL canónica.
 
+- Al ajustar raciones, recalcula las cantidades desde el original. Por debajo de una unidad conserva hasta seis cifras significativas para evitar redondear a cero. La lista del diálogo refleja las mismas cantidades al desplegarla o volver a entrar.
 - Presenta un paso por vez en un diálogo modal. Permite consultar los ingredientes ajustados sin salir.
 - Distingue la posición guardada de las marcas de la página actual. Escape conserva la posición y devuelve el foco. Terminar reinicia el recorrido.
 - Permite completar pasos con teclado y comunicar su estado y el progreso mediante una región de estado.

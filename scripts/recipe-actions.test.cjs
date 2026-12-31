@@ -22,7 +22,7 @@ function openRecipe(storage) {
   const cookingMode = {
     open: false,
     addEventListener() {},
-    querySelector: (selector) => selector === '[data-cooking-ingredients]' ? { replaceChildren() {} } : null,
+    querySelector: (selector) => selector === '[data-cooking-ingredients]' ? { closest: () => null } : null,
     showModal() {
       this.open = true;
     },
