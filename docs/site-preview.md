@@ -12,7 +12,7 @@ El artefacto contiene:
 - `pages/`: 20 documentos HTML obtenidos del servidor Symfony, en ES/GL: inicio, catálogo, búsqueda con y sin resultados, ficha de la receta sintética (contenido ES disponible en interfaz GL), autor, acceso, registro y solicitudes de recuperación/verificación.
 - `public/`: solo las hojas de estilo y archivos JavaScript locales que referencian las páginas.
 
-El exportador rechaza rutas no locales, enlaces sin destino previsto, activos inesperados, tokens, correos del fixture, valores privados y contenido activo externo. Elimina formularios POST reales (conserva su composición, pero convierte la acción en una vista inerte), campos ocultos, analítica, SEO indexable/JSON-LD y credenciales. No existe un backend en la demo. Se omite explícitamente una imagen decorativa remota de un selector legado que no aparece en ninguna de las vistas capturadas; si alguna vista futura la requiere, el exportador falla en vez de simular un recurso.
+El exportador rechaza rutas no locales, enlaces sin destino previsto, activos inesperados, tokens, correos del fixture, valores privados y contenido activo externo. Elimina formularios POST reales (conserva su composición, pero convierte la acción en una vista inerte), campos ocultos, analítica, SEO indexable/JSON-LD y credenciales. No existe un backend en la demo. Los estilos públicos ya no incluyen el fondo remoto del antiguo bloque de descubrimiento. El exportador mantiene el tratamiento de ese recurso para revisiones anteriores.
 
 ## Consumidor Sites
 
