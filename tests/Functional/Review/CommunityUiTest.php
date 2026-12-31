@@ -199,6 +199,36 @@ final class CommunityUiTest extends FunctionalWebTestCase
         self::assertSame('published', $review['status']);
     }
 
+    public function testReviewFeedbackIsScopedToItsRecipeAndConsumedOnce(): void
+    {
+        $client = static::createClient();
+        $user = $this->givenUser();
+        [$recipeId, $slug] = $this->givenPublishedRecipe($user);
+        [, $otherSlug] = $this->givenPublishedRecipe($user, 'Otra receta sintética');
+        $client->loginUser($user);
+        $path = '/es/recetas/' . $slug;
+        $crawler = $client->request('GET', $path);
+        $client->submit($crawler->selectButton('Enviar opinión')->form(['rating' => '5', 'body' => '   ']));
+        self::assertResponseRedirects($path . '#community-reviews', 303);
+        $client->followRedirect();
+        self::assertSelectorExists('#community-reviews .flash-error[role="alert"]');
+        self::assertSelectorNotExists('main > .flash-error');
+        $client->request('GET', $path);
+        self::assertSelectorNotExists('#community-reviews .flash-error');
+
+        $crawler = $client->request('GET', $path);
+        $client->submit($crawler->selectButton('Enviar opinión')->form(['rating' => '5', 'body' => 'Opinión sintética publicada.']));
+        self::assertResponseRedirects($path . '#community-reviews', 303);
+        // If another recipe is opened instead, fall back to the global message, not that recipe's opinion section.
+        $client->request('GET', '/es/recetas/' . $otherSlug);
+        self::assertSelectorExists('main > .flash-success[role="status"]');
+        self::assertSelectorNotExists('#community-reviews .flash-success');
+        $client->request('GET', $path);
+        self::assertSelectorNotExists('#community-reviews .flash-success');
+        $client->request('GET', '/es/recetas/' . $recipeId . '/opiniones');
+        self::assertSelectorExists('section#community-reviews');
+    }
+
     public function testOwnReviewIsSeparatedFromPublicReviewsAndModerationStaysContextual(): void
     {
         $client = static::createClient();
