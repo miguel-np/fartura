@@ -15,7 +15,9 @@ use App\Tests\Support\FunctionalWebTestCase;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Uid\Uuid;
 
 final class SingleRecipePublisherAccessTest extends FunctionalWebTestCase
@@ -135,8 +137,8 @@ final class SingleRecipePublisherAccessTest extends FunctionalWebTestCase
     /** @return iterable<string, array{list<string>}> */
     public static function publisherRoles(): iterable
     {
-        yield 'editorial account' => [['ROLE_EDITOR']];
-        yield 'admin with explicit editorial role' => [['ROLE_ADMIN', 'ROLE_EDITOR']];
+        yield 'editorial account' => [[]];
+        yield 'admin with explicit editorial role' => [['ROLE_ADMIN']];
     }
 
     /** @param list<string> $roles */
@@ -152,6 +154,11 @@ final class SingleRecipePublisherAccessTest extends FunctionalWebTestCase
             $client = static::createClient();
             $client->disableReboot();
             $author = $this->user($id, $roles);
+            $command = new CommandTester((new Application($client->getKernel()))->find('app:user:editorial-role'));
+            $confirmation = ['uuid' => $id, '--confirm' => $id];
+            $command->execute(['action' => 'grant'] + $confirmation);
+            $command->assertCommandIsSuccessful();
+            self::assertSame(['ROLE_USER', ...$roles, 'ROLE_EDITOR'], $author->getRoles());
             $other = $this->user(Uuid::v7()->toRfc4122(), ['ROLE_EDITOR']);
             $ownDraft = $this->draft($author);
             $foreignDraft = $this->draft($other);
@@ -208,6 +215,13 @@ final class SingleRecipePublisherAccessTest extends FunctionalWebTestCase
                 self::assertResponseIsSuccessful();
                 self::assertSelectorExists('a[href="/es/editor/recetas"]');
             }
+
+            $command->execute(['action' => 'revoke'] + $confirmation);
+            $command->assertCommandIsSuccessful();
+            $client->request('GET', '/es/editor/recetas');
+            self::assertResponseRedirects();
+            self::assertSame($id, $connection->fetchOne('SELECT author_id::text FROM recipe WHERE id = :id', ['id' => $recipeId]));
+            self::assertSame('published', $connection->fetchOne('SELECT status FROM recipe_version WHERE recipe_id = :id', ['id' => $recipeId]));
         } finally {
             if (null === $previousEnv) {
                 unset($_ENV['FARTURA_PUBLISHER_USER_ID']);

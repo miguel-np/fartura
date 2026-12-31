@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\User\Infrastructure\Persistence\Doctrine\Entity;
 
 use App\Shared\Security\PublicProfileUserInterface;
+use App\User\Domain\Model\UserRole;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -103,6 +104,25 @@ class UserRecord implements PublicProfileUserInterface, PasswordAuthenticatedUse
     public function verifyEmail(): void
     {
         $this->emailVerifiedAt ??= new DateTimeImmutable();
+    }
+
+    public function hasEditorialRole(): bool
+    {
+        return in_array(UserRole::Editor->value, $this->roles, true);
+    }
+
+    public function setEditorialRole(bool $grant): void
+    {
+        if ($grant === $this->hasEditorialRole()) {
+            return;
+        }
+
+        if ($grant) {
+            $this->roles[] = UserRole::Editor->value;
+        } else {
+            $this->roles = array_values(array_diff($this->roles, [UserRole::Editor->value]));
+        }
+        $this->revokeSessions();
     }
 
     public function isAdmin(): bool
