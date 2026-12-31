@@ -68,6 +68,7 @@ final class AbuseProtectionTest extends FunctionalWebTestCase
 
         $this->designatePublisher($user);
         $client->loginUser($user);
+        $token = $this->editorialMediaToken($client, 'upload');
 
         for ($i = 0; $i < 5; ++$i) {
             $client->request(
@@ -75,6 +76,7 @@ final class AbuseProtectionTest extends FunctionalWebTestCase
                 '/api/editor/media',
                 server: [
                     'REMOTE_ADDR' => '198.51.100.' . ($i + 50),
+                    'HTTP_X_CSRF_TOKEN' => $token,
                 ],
             );
             self::assertResponseStatusCodeSame(422);

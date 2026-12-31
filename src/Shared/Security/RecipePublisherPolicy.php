@@ -21,11 +21,15 @@ final readonly class RecipePublisherPolicy
             : null;
     }
 
+    public function designates(string $userId): bool
+    {
+        return $this->publisherUserId === $userId;
+    }
+
     public function allows(?UserInterface $user): bool
     {
-        return null !== $this->publisherUserId
-            && $user instanceof IdentifiableUserInterface
-            && $this->publisherUserId === $user->getUserId()
+        return $user instanceof IdentifiableUserInterface
+            && $this->designates($user->getUserId())
             && in_array('ROLE_EDITOR', $user->getRoles(), true);
     }
 }

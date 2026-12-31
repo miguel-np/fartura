@@ -43,11 +43,13 @@ final class PublicRecipeCoverTest extends FunctionalWebTestCase
             self::assertTrue(imagepng($inputImage, $uploadPath));
             $this->designatePublisher($owner);
             $client->loginUser($owner);
+            $token = $this->editorialMediaToken($client, 'upload');
             $client->request(
                 'POST',
                 '/api/editor/media',
                 [],
                 ['file' => new UploadedFile($uploadPath, 'cover.png', 'image/png', UPLOAD_ERR_OK, true)],
+                ['HTTP_X_CSRF_TOKEN' => $token],
             );
             self::assertResponseStatusCodeSame(202);
             $upload = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
