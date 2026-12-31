@@ -13,6 +13,7 @@ final readonly class EditorialRecipeListItem
 {
     /**
      * @param array<string, bool> $translations
+     * @param array{es: ?string, gl: ?string} $public_slugs
      */
     public function __construct(
         public string $id,
@@ -23,6 +24,6 @@ final readonly class EditorialRecipeListItem
         public bool $published,
         public bool $publishable,
         public array $translations,
-        public ?string $spanish_slug,
+        public array $public_slugs,
     ) {}
 }
