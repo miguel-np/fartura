@@ -35,6 +35,10 @@
     const resultsUrl = new URL(input.form.action);
     resultsUrl.searchParams.set('q', input.value.trim());
     const recipeUrl = new URL(link.href);
+    const interfaceLocale = input.closest('form')?.dataset.analyticsLocale || document.documentElement.lang || 'es';
+    if (['es', 'gl'].includes(result.locale) && result.locale !== interfaceLocale) {
+      recipeUrl.searchParams.set('content_locale', result.locale);
+    }
     recipeUrl.searchParams.set('from', resultsUrl.pathname + resultsUrl.search);
     link.href = recipeUrl.href;
     link.setAttribute('role', 'option');
@@ -44,7 +48,7 @@
     link.dataset.analyticsEvent = 'autocomplete_selected';
     link.dataset.analyticsRecipeId = typeof result.recipe_id === 'string' ? result.recipe_id : '';
     link.dataset.analyticsSurface = 'search';
-    link.dataset.analyticsLocale = input.closest('form')?.dataset.analyticsLocale || document.documentElement.lang || 'es';
+    link.dataset.analyticsLocale = interfaceLocale;
     link.dataset.analyticsRank = String(index + 1);
     const query = input.value.trim();
     const start = result.title.toLowerCase().indexOf(query.toLowerCase());
