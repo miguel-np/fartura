@@ -6,6 +6,7 @@
 - [Calidad y pruebas PHP](quality.md)
 - [Pruebas de navegador](frontend-testing.md)
 - [Integración continua](ci-cd.md)
+- [Vista pública de demostración para Sites](site-preview.md)
 - [Contribuir](../CONTRIBUTING.md)
 - [Guía para agentes](../AGENTS.md)
 
