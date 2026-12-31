@@ -11,10 +11,11 @@
     listbox.setAttribute('aria-busy', busy ? 'true' : 'false');
   };
 
-  const setStatus = (status, message, visible) => {
+  const setStatus = (status, message, loading = false) => {
     if (!status) return;
+    status.classList.toggle('visually-hidden', loading);
     status.textContent = message || '';
-    status.hidden = !visible;
+    status.hidden = !message;
   };
 
   const closeSuggestions = (input, listbox, status) => {
@@ -23,12 +24,10 @@
     input.removeAttribute('aria-activedescendant');
     setExpanded(input, false);
     setBusy(input, listbox, false);
-    setStatus(status, '', false);
+    setStatus(status, '');
   };
 
   const createSuggestion = (result, index, input, template) => {
-    if (!result || typeof result.slug !== 'string' || typeof result.title !== 'string') return null;
-
     const link = document.createElement('a');
     link.className = 'search-suggestion';
     link.id = 'search-option-' + input.id + '-' + index;
@@ -39,6 +38,7 @@
     recipeUrl.searchParams.set('from', resultsUrl.pathname + resultsUrl.search);
     link.href = recipeUrl.href;
     link.setAttribute('role', 'option');
+    link.setAttribute('aria-label', result.title);
     link.setAttribute('aria-selected', 'false');
     link.dataset.searchOptionIndex = String(index);
     link.dataset.analyticsEvent = 'autocomplete_selected';
@@ -85,9 +85,11 @@
       activeIndex = -1;
       input.removeAttribute('aria-activedescendant');
 
-      const visible = Array.isArray(results) ? results.slice(0, MAX_RESULTS) : [];
+      const visible = Array.isArray(results)
+        ? results.filter((result) => typeof result?.title === 'string' && typeof result.slug === 'string').slice(0, MAX_RESULTS)
+        : [];
       if (visible.length === 0) {
-        setStatus(status, form.dataset.emptyLabel || 'Sin resultados', true);
+        setStatus(status, form.dataset.emptyLabel || 'Sin resultados');
         listbox.hidden = true;
         setExpanded(input, false);
         setBusy(input, listbox, false);
@@ -95,15 +97,14 @@
       }
 
       const query = input.value.trim().toLowerCase();
-      const startsWithQuery = (result) => typeof result?.title === 'string' && result.title.toLowerCase().startsWith(query);
+      const startsWithQuery = (result) => result.title.toLowerCase().startsWith(query);
       visible.sort((a, b) => Number(startsWithQuery(b)) - Number(startsWithQuery(a)));
       visible.forEach((result, index) => {
-        const link = createSuggestion(result, index, input, template);
-        if (link) listbox.appendChild(link);
+        listbox.appendChild(createSuggestion(result, index, input, template));
       });
 
       listbox.hidden = false;
-      setStatus(status, '', false);
+      setStatus(status, '');
       setExpanded(input, true);
       setBusy(input, listbox, false);
     };
@@ -136,7 +137,7 @@
 
         listbox.replaceChildren();
         listbox.hidden = true;
-        setStatus(status, form.dataset.errorLabel || 'No se pudieron cargar las sugerencias.', true);
+        setStatus(status, form.dataset.errorLabel || 'No se pudieron cargar las sugerencias.');
         setExpanded(input, false);
         setBusy(input, listbox, false);
       } finally {

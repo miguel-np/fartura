@@ -173,6 +173,7 @@ test('autocomplete exposes loading state without mixing status into the listbox'
   await expect(status).toBeHidden();
   await input.fill('ningunresultadoxyz');
   await expect(status).toContainText(/No |Sin /);
+  await expect(status).toBeInViewport();
   await expect(input).toHaveAttribute('aria-expanded', 'false');
   await input.press('Escape');
   await expect(status).toBeHidden();

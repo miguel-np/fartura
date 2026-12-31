@@ -12,6 +12,8 @@ Los formularios de búsqueda de cabecera y portada admiten envío nativo. A part
 
 En móvil, la barra inferior se oculta durante la edición de la búsqueda y mientras hay sugerencias abiertas. La lista se desplaza dentro de la pantalla. Las sugerencias priorizan los títulos que empiezan por la consulta, destacan la coincidencia y permiten volver desde la ficha a la búsqueda escrita.
 
+Si el autocompletado falla o no encuentra coincidencias, muestra el aviso junto al campo y permite enviar la consulta completa.
+
 Al abrir Explorar sin consulta, la página muestra una selección pública de descubrimiento (la misma selección acotada y localizada de portada, sin repetir recetas) que no se contabiliza como búsqueda ni altera el ranking de las consultas. La API JSON y el autocompletado mantienen resultados vacíos sin consulta. El estado sin recetas ofrece volver a Inicio; la navegación hacia la ficha conserva el origen de exploración.
 
 ## Portada
@@ -21,6 +23,8 @@ Prioriza la búsqueda y el descubrimiento de recetas publicadas. Facilita volver
 ## Ficha de receta
 
 La cabecera identifica la receta, la autoría, la duración, las raciones y la dificultad. El enlace de retorno precede al título. Guardar y compartir acompañan a la acción principal de empezar el modo cocina. Cuando el perfil público de la persona autora está disponible, la ficha permite abrirlo y consultar sus recetas publicadas.
+
+La ficha muestra el resultado de compartir o copiar el enlace. Al cambiar de paso en modo cocina, el inicio de la nueva instrucción debe quedar a la vista.
 
 Ingredientes y preparación son el contenido principal. Las opiniones permanecen en la ficha. Las recetas relacionadas ofrecen una continuación del recorrido.
 

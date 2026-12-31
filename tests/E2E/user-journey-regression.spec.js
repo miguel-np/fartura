@@ -73,6 +73,7 @@ test('mobile autocomplete leaves every suggestion reachable and preserves the qu
   await input.fill('La');
   const options = page.locator('#nav-search-suggestions [role="option"]');
   await expect(options.first()).toHaveText('Lasaña');
+  await expect(options.first()).toHaveAccessibleName('Lasaña');
   await expect(navigation).toBeHidden();
   await input.press('Escape');
   await input.blur();

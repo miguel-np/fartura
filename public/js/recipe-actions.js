@@ -36,6 +36,7 @@
     };
 
     button.addEventListener('click', async () => {
+      announce('');
       try {
         if (navigator.share) {
           try {
@@ -171,10 +172,19 @@
     renderMark();
   });
 
-  prevButton?.addEventListener('click', () => {
-    activeStep -= 1;
+  const changeStep = (offset) => {
+    const next = activeStep + offset;
+    if (next < 1 || next > steps.length) return;
+    activeStep = next;
     renderStep();
-  });
+    const stepTop = currentStep.getBoundingClientRect().top;
+    const dialog = cookingMode.getBoundingClientRect();
+    if (stepTop < dialog.top || stepTop >= dialog.bottom) {
+      currentStep.scrollIntoView({ block: 'start' });
+    }
+  };
+
+  prevButton?.addEventListener('click', () => changeStep(-1));
   nextButton?.addEventListener('click', () => {
     if (activeStep === steps.length) {
       if (!completed.has(activeStep)) trackCookingEvent('cooking_step_completed', activeStep);
@@ -183,19 +193,16 @@
       renderStep();
       cookingMode.close();
     } else {
-      activeStep += 1;
-      renderStep();
+      changeStep(1);
     }
   });
   document.addEventListener('keydown', (event) => {
     if (!cookingMode?.open) return;
     if (event.key === 'ArrowLeft') {
-      activeStep -= 1;
-      renderStep();
+      changeStep(-1);
     }
     if (event.key === 'ArrowRight') {
-      activeStep += 1;
-      renderStep();
+      changeStep(1);
     }
   });
 
