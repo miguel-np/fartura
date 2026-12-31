@@ -13,17 +13,53 @@ final class InMemoryMailer implements Mailer
 
     private static bool $failOnSend = false;
 
+    public function __construct(private readonly ?string $mailboxDirectory = null) {}
+
     public function send(string $recipient, string $subject, string $body): void
     {
         if (self::$failOnSend) {
             throw new \RuntimeException('Simulated transactional email failure.');
         }
 
-        self::$messages[] = [
+        $message = [
             'recipient' => $recipient,
             'subject' => $subject,
             'body' => $body,
         ];
+
+        if (null !== $this->mailboxDirectory && '' !== $this->mailboxDirectory) {
+            $this->capture($message);
+        }
+        self::$messages[] = $message;
+    }
+
+    /** @param array{recipient:string,subject:string,body:string} $message */
+    private function capture(array $message): void
+    {
+        $recipient = strtolower($message['recipient']);
+        $directory = $this->mailboxDirectory;
+        if (null === $directory || !is_dir($directory) || is_link($directory)
+            || (fileperms($directory) & 0077) !== 0
+            || false === filter_var($recipient, FILTER_VALIDATE_EMAIL)
+            || !str_ends_with($recipient, '@example.test')) {
+            throw new \RuntimeException('Synthetic mailbox requires a private directory and a fixture recipient.');
+        }
+
+        $temporary = tempnam($directory, 'message-');
+        if (false === $temporary) {
+            throw new \RuntimeException('Unable to capture synthetic email.');
+        }
+        try {
+            if (!chmod($temporary, 0600)
+                || false === file_put_contents($temporary, json_encode($message, JSON_THROW_ON_ERROR))
+                || !rename($temporary, $directory . '/' . hash('sha256', $recipient) . '.json')) {
+                throw new \RuntimeException('Unable to capture synthetic email.');
+            }
+        } finally {
+            if (is_file($temporary)) {
+                unlink($temporary);
+            }
+        }
     }
 
     /** @return list<array{recipient:string,subject:string,body:string}> */

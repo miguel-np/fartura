@@ -373,10 +373,12 @@ jobs:
         run: |
           # PHP's web SAPI must import the declared environment into $_ENV/$_SERVER for Symfony Runtime.
           APP_ENV=test APP_DEBUG=0 php -d variables_order=EGPCS -r "exit((\$_ENV['APP_ENV'] ?? null) === 'test' && (\$_ENV['APP_DEBUG'] ?? null) === '0' ? 0 : 1);"
+          export E2E_MAILBOX_DIR="$(mktemp -d "$RUNNER_TEMP/fartura-mailbox.XXXXXX")"
+          chmod 700 "$E2E_MAILBOX_DIR"
           APP_ENV=test APP_DEBUG=0 php -d variables_order=EGPCS -d upload_max_filesize=8M -d post_max_size=10M -S 127.0.0.1:8000 -t public public/index.php > "$RUNNER_TEMP/fartura-e2e.log" 2>&1 &
           server_pid=$!
           proxy_name="fartura-perf-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          trap 'docker rm -f "$proxy_name" >/dev/null 2>&1 || true; kill "$server_pid" 2>/dev/null || true' EXIT
+          trap 'docker rm -f "$proxy_name" >/dev/null 2>&1 || true; kill "$server_pid" 2>/dev/null || true; rm -rf -- "$E2E_MAILBOX_DIR"' EXIT
 
           curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 \
             --max-time 10 "$BASE_URL/health/ready" > /dev/null

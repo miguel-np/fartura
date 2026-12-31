@@ -10,6 +10,7 @@ Fartura mantiene comprobaciones automatizadas de navegador en una instancia de S
 - **Regresión visual de rutas públicas**: `tests/E2E/visual-regression.spec.js` captura la portada y la búsqueda.
 - **Microinteracciones / reduced motion**: `tests/E2E/motion-accessibility.spec.js`.
 - **Recorridos críticos**: `tests/E2E/critical-flows.spec.js` valida creación/publicación editorial, búsqueda, modo cocina, favoritos, colecciones, opiniones, moderación y autorización.
+- **Verificación y recuperación por correo**: `tests/E2E/auth-mail-journey.spec.js` usa enlaces reales de la aplicación con un buzón sintético privado, sin entrega externa.
 - **Regresión de recorridos**: `tests/E2E/user-journey-regression.spec.js` comprueba retorno a búsqueda con contexto y errores de autenticación.
 
 - **Navegación e idioma**: `tests/E2E/navigation-language.spec.js`.
@@ -25,6 +26,8 @@ npm ci
 npx playwright install chromium
 
 export APP_ENV=test
+export E2E_MAILBOX_DIR="$(mktemp -d)"
+chmod 700 "$E2E_MAILBOX_DIR"
 export FARTURA_PUBLISHER_USER_ID=00000000-0000-7000-8000-000000000042
 export APP_SECRET="$(php -r 'echo bin2hex(random_bytes(32));')"
 export DATABASE_URL='postgresql://fartura:fartura@127.0.0.1:5432/fartura_e2e?serverVersion=17&charset=utf8'
@@ -38,8 +41,10 @@ php -S 127.0.0.1:8000 -t public public/index.php
 En otra terminal, ejecuta:
 
 ```bash
-BASE_URL=http://127.0.0.1:8000 npm run test:e2e
+E2E_MAILBOX_DIR="<ruta privada creada en la primera terminal>" BASE_URL=http://127.0.0.1:8000 npm run test:e2e
 ```
+
+El buzón de correo debe ser el mismo directorio temporal privado en ambas terminales y permanecer fuera del árbol público. Solo existe con `APP_ENV=test`, acepta destinatarios sintéticos `@example.test` y nunca se publica como artefacto. Elimina el directorio al detener el servidor. CI lo crea y limpia automáticamente; no conectes ningún servicio de correo real para estas pruebas.
 
 Si usas credenciales `E2E_*` personalizadas, expórtalas tanto al preparar los usuarios como al ejecutar Playwright. El UUID sintético anterior debe coincidir entre la preparación del fixture y el arranque de Symfony: se crea un único editor autorizado. Las otras cuentas con rol editorial y los lectores prueban la denegación. La suite usa un solo worker para compartir los datos de prueba. Los recorridos de administración consumen códigos de recuperación de un solo uso. Prepara los usuarios en una base desechable y repón los códigos antes de repetir esos recorridos.
 

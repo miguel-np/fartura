@@ -420,6 +420,7 @@ registration:
   created: Conta creada correctamente. Xa podes acceder.
   verify_email_subject: Verifica o teu correo electrónico | Fartura
   verify_email_body: "Confirma a túa conta de Fartura abrindo esta ligazón:\n\n%url%\n\nA ligazón caduca en 24 horas.\n\nSe non creaches esta conta, ignora esta mensaxe."
+  check_email_kicker: Un paso máis
   check_email_title: Comproba o teu correo
   check_email_heading: Comproba o teu correo
   check_email_sent: Se é necesario realizar algunha acción nesta conta, recibirás instrucións en
