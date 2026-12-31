@@ -43,6 +43,16 @@ final readonly class ModerationService
 
     public function moderateReview(string $reviewId, string $status): void
     {
+        $this->reports->moderateReview($this->validateReviewDecision($reviewId, $status), $status);
+    }
+
+    public function moderatePendingReview(string $reviewId, string $status): bool
+    {
+        return $this->reports->moderatePendingReview($this->validateReviewDecision($reviewId, $status), $status);
+    }
+
+    private function validateReviewDecision(string $reviewId, string $status): string
+    {
         if (!in_array($status, ModerationPolicy::REVIEW_DECISIONS, true)) {
             throw new InvalidArgumentException('Unsupported moderation status.');
         }
@@ -50,6 +60,6 @@ final readonly class ModerationService
             throw new InvalidArgumentException('Review id must be a valid UUID.');
         }
 
-        $this->reports->moderateReview(Uuid::fromString($reviewId)->toRfc4122(), $status);
+        return Uuid::fromString($reviewId)->toRfc4122();
     }
 }

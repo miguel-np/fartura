@@ -12,4 +12,6 @@ interface ModerationWriteRepository
     public function resolveReport(string $moderatorId, string $reportId, string $status): void;
 
     public function moderateReview(string $reviewId, string $status): void;
+
+    public function moderatePendingReview(string $reviewId, string $status): bool;
 }

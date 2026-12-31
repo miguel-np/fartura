@@ -48,9 +48,15 @@ final class ModerationUiController extends AbstractController
         $status = (string) $request->request->get('status');
 
         try {
-            $this->moderation->moderateReview($reviewId, $status);
+            $updated = $this->moderation->moderatePendingReview($reviewId, $status);
         } catch (InvalidArgumentException) {
             $this->addFlash('error', 'admin.moderation_status_invalid');
+
+            return $this->redirectToRoute('admin_review_queue', $this->queueFilters($request, 'rating'), 303);
+        }
+
+        if (!$updated) {
+            $this->addFlash('error', 'admin.review_no_longer_pending');
 
             return $this->redirectToRoute('admin_review_queue', $this->queueFilters($request, 'rating'), 303);
         }
