@@ -22,7 +22,7 @@ final class SecurityHeadersSubscriber implements EventSubscriberInterface
         $response = $event->getResponse();
         $request = $event->getRequest();
         $sensitiveTwoFactorSetup = in_array($request->attributes->get('_route'), ['account_2fa_setup', 'app_admin_2fa_setup'], true);
-        $tokenBearing = in_array($request->attributes->get('_route'), ['app_password_reset', 'app_email_verify'], true);
+        $tokenBearing = in_array($request->attributes->get('_route'), ['app_password_reset', 'app_email_verify', 'editor_media_csrf'], true);
 
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set(

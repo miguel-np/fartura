@@ -4,7 +4,7 @@
 
 The current public HTTP API contract is **v1** and is exposed under `/api/`. Existing `/api/...` routes remain the v1 surface for backwards compatibility.
 
-Breaking changes require a new major API surface (for example `/api/v2/...`). Additive fields and endpoints may be introduced in v1 when existing clients remain valid.
+Breaking changes require a new major API surface (for example `/api/v2/...`). Additive fields and endpoints may be introduced in v1 when existing clients remain valid. The explicitly approved security correction for editorial media described below requires existing media clients to obtain and send CSRF tokens; the three v1 paths and their payloads remain unchanged.
 
 ## Request contract
 
@@ -83,6 +83,32 @@ Request fields:
 
 - Requires `RECIPE_PUBLISHER`, ownership of the recipe and a public display name on the signed-in account.
 - Publishes the requested translation on the latest version. Returns `200` with `id`, `locale` and `status: "published"`.
+
+### Editorial media
+
+The editorial media endpoints use the same publisher permission and session authentication as other editorial actions. The media API now requires session-bound CSRF tokens on all three mutations. Clients that previously sent only the session cookie must additionally obtain the relevant token before submitting a request. Missing, invalid, wrong-action or wrong-session tokens return the localized `403 forbidden` envelope before file processing or cover changes.
+
+`GET /api/editor/media/csrf`
+
+- Requires the signed-in designated publisher (and completion of any mandatory second-factor challenge).
+- Returns `200` with `{"upload":"<opaque token>","cover":"<opaque token>"}`. The response is private and not cacheable; never persist or log the returned tokens, or place them in a URL.
+- Obtain tokens in the same authenticated session and origin as the mutation. Do not send them to other origins. Fetch new tokens after logging in again or when the session is replaced.
+
+`POST /api/editor/media`
+
+- Send the `upload` token in `X-CSRF-TOKEN` and the image in the multipart field `file`.
+- Returns `202` with the media ID, `status: "pending"` and original image metadata. The existing image validation, limits and asynchronous processing remain in force.
+
+`PUT /api/editor/recipes/{recipeId}/cover`
+
+- Send the `cover` token in `X-CSRF-TOKEN` and JSON `{"mediaAssetId":"<uuid>"}`.
+- The publisher must own the recipe and a ready media asset. Returns `200` with `coverMediaId`. Foreign or missing resources return `404`; non-ready media or a conflicting change returns `409`.
+
+`DELETE /api/editor/recipes/{recipeId}/cover`
+
+- Send the `cover` token in `X-CSRF-TOKEN`. No body required. Removes the association for the publisher's own recipe; returns `200` with `{"coverMediaId":null}`.
+
+The HTML cover editor continues to use its existing recipe-specific form token; these API tokens do not substitute for it.
 
 ### Community
 

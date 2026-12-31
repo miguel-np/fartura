@@ -50,7 +50,7 @@ final class ApiContractTest extends FunctionalWebTestCase
     {
         $client = static::createClient();
         $client->loginUser($this->givenPublisher());
-        $client->request('POST', '/api/editor/media');
+        $client->request('POST', '/api/editor/media', server: ['HTTP_X_CSRF_TOKEN' => $this->editorialMediaToken($client, 'upload')]);
 
         self::assertResponseStatusCodeSame(422);
         self::assertResponseHeaderSame('content-type', 'application/json');
@@ -63,7 +63,7 @@ final class ApiContractTest extends FunctionalWebTestCase
     {
         $client = static::createClient();
         $client->loginUser($this->givenPublisher());
-        $client->request('PUT', '/api/editor/recipes/not-a-uuid/cover');
+        $client->request('PUT', '/api/editor/recipes/not-a-uuid/cover', server: ['HTTP_X_CSRF_TOKEN' => $this->editorialMediaToken($client, 'cover')]);
 
         self::assertResponseStatusCodeSame(404);
         self::assertResponseHeaderSame('content-type', 'application/json');
@@ -275,7 +275,7 @@ final class ApiContractTest extends FunctionalWebTestCase
             $connection->insert('media_asset', ['id' => $media, 'uploader_id' => $owner, 'original_path' => 'synthetic/' . $media, 'mime_type' => 'image/png', 'width' => 1, 'height' => 1, 'byte_size' => 1, 'status' => $status, 'variants' => '[]', 'created_at' => '2026-01-01 00:00:00', 'updated_at' => '2026-01-01 00:00:00']);
         }
         $path = '/api/editor/recipes/' . $id . '/cover';
-        $headers = ['CONTENT_TYPE' => 'application/json'];
+        $headers = ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $this->editorialMediaToken($client, 'cover')];
         foreach ([['{', 400], ['{}', 422], ['{"mediaAssetId":"invalid"}', 422], [json_encode(['mediaAssetId' => $foreign], JSON_THROW_ON_ERROR), 404], [json_encode(['mediaAssetId' => $own], JSON_THROW_ON_ERROR), 409]] as [$body, $status]) {
             $client->request('PUT', $path, server: $headers, content: $body);
             self::assertResponseStatusCodeSame($status);
@@ -291,7 +291,7 @@ final class ApiContractTest extends FunctionalWebTestCase
         self::assertResponseStatusCodeSame(403);
         self::assertSame($own, $connection->fetchOne('SELECT cover_media_id::text FROM recipe WHERE id = :id', ['id' => $id]));
         $client->loginUser($editor);
-        $client->request('DELETE', $path);
+        $client->request('DELETE', $path, server: ['HTTP_X_CSRF_TOKEN' => $this->editorialMediaToken($client, 'cover')]);
         self::assertResponseIsSuccessful();
         self::assertSame(['coverMediaId' => null], json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR));
         self::assertNull($connection->fetchOne('SELECT cover_media_id FROM recipe WHERE id = :id', ['id' => $id]));

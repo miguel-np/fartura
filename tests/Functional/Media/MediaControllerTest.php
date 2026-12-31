@@ -37,11 +37,13 @@ final class MediaControllerTest extends FunctionalWebTestCase
         try {
             $this->designatePublisher($user);
             $client->loginUser($user);
+            $token = $this->editorialMediaToken($client, 'upload');
             $client->request(
                 'POST',
                 '/api/editor/media',
                 [],
                 ['file' => new UploadedFile($path, 'recipe.png', 'image/png', UPLOAD_ERR_OK, true)],
+                ['HTTP_X_CSRF_TOKEN' => $token],
             );
 
             self::assertResponseStatusCodeSame(202);

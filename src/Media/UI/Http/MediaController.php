@@ -9,6 +9,7 @@ use App\Shared\Security\IdentifiableUserInterface;
 use App\Shared\Security\RecipePublisherPolicy;
 use App\Shared\UI\Http\ApiErrorLocalizer;
 use App\Shared\UI\Http\ApiErrorResponse;
+use App\Shared\UI\Http\EditorialMediaCsrf;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -23,11 +24,20 @@ final readonly class MediaController
     public function __construct(
         private ImageUploadService $uploads,
         private ApiErrorLocalizer $apiErrorLocalizer,
+        private EditorialMediaCsrf $csrf,
     ) {}
+
+    #[Route('/api/editor/media/csrf', name: 'editor_media_csrf', methods: ['GET'])]
+    public function csrfTokens(): JsonResponse
+    {
+        return new JsonResponse($this->csrf->issue(), 200, ['Cache-Control' => 'private, no-store']);
+    }
 
     #[Route('/api/editor/media', name: 'editor_media_upload', methods: ['POST'])]
     public function upload(Request $request, #[CurrentUser] IdentifiableUserInterface $user): JsonResponse
     {
+        $this->csrf->requireValid($request, EditorialMediaCsrf::UPLOAD);
+
         $file = $request->files->get('file');
         if (!$file instanceof UploadedFile || !$file->isValid()) {
             return $this->apiErrorLocalizer->localize(ApiErrorResponse::create(422, 'validation_failed', $this->apiErrorLocalizer->translate($request, 'api_error.image_required')), $request);

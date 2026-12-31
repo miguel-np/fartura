@@ -67,8 +67,9 @@ final class EditorialCoverWorkflowTest extends FunctionalWebTestCase
         $crawler = $client->request('GET', $url);
         self::assertResponseIsSuccessful();
         $token = (string) $crawler->filter('form[data-cover-upload] input[name="_token"]')->attr('value');
+        $mediaToken = $this->editorialMediaToken($client, 'upload');
         for ($i = 0; $i < 5; ++$i) {
-            $client->request('POST', '/api/editor/media');
+            $client->request('POST', '/api/editor/media', server: ['HTTP_X_CSRF_TOKEN' => $mediaToken]);
             self::assertResponseStatusCodeSame(422);
         }
         $client->request('POST', $url, ['cover_action' => 'upload', 'expected_current' => '', 'expected_pending' => '', '_token' => $token]);

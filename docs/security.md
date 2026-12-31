@@ -75,6 +75,8 @@ Deja `FARTURA_PUBLISHER_USER_ID` vacío en todas las instancias para suspender l
 
 ## Web hardening
 
+Las tres mutaciones de la API editorial de medios exigen el token CSRF de sesión correspondiente mediante `X-CSRF-TOKEN`. La obtención de tokens se limita al autor designado mediante `GET /api/editor/media/csrf`, con respuesta privada y `no-store`; no se admiten tokens en URL ni cuerpo. El editor HTML conserva sus propios tokens por receta. Consulta el [contrato HTTP](api-contracts.md#editorial-media).
+
 Las respuestas incluyen:
 - X-Content-Type-Options: nosniff.
 - Referrer-Policy.
