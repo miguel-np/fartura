@@ -6,18 +6,23 @@ const { runInNewContext } = require('node:vm');
 
 const source = readFileSync(join(__dirname, '../public/js/recipe-search.js'), 'utf8');
 
-function element() {
+function element(tagName = '') {
   const attributes = new Map();
   const handlers = new Map();
   const node = {
     hidden: true, dataset: {}, children: [], value: '', id: 'query',
-    textContent: '', clicked: false, attributes,
+    tagName, clicked: false, attributes,
+    get textContent() { return node.children.map(child => typeof child === 'string' ? child : child.textContent).join(''); },
+    set textContent(value) { node.children = [String(value)]; },
+    get href() { return attributes.get('href'); },
+    set href(value) { attributes.set('href', new URL(value, 'https://example.test/').href); },
     setAttribute: (name, value) => attributes.set(name, value),
     removeAttribute: (name) => attributes.delete(name),
     addEventListener: (name, callback) => handlers.set(name, callback),
     emit: (name, event = {}) => handlers.get(name)?.(event),
     replaceChildren: () => { node.children = []; },
     appendChild: (child) => { node.children.push(child); },
+    append: (...children) => { node.children.push(...children); },
     querySelectorAll: () => node.children,
     classList: { toggle() {} },
     scrollIntoView() {},
@@ -42,6 +47,8 @@ function searchFixture() {
   const controls = { 'input[type="search"]': input, '[role="listbox"]': listbox, '[data-search-status]': status };
   form.querySelector = (selector) => controls[selector];
   form.contains = (target) => target === input;
+  form.action = 'https://example.test/buscar';
+  input.form = form;
   input.closest = () => form;
   const document = element();
   document.body = { dataset: {}, prepend() {} };
@@ -203,4 +210,25 @@ test('a hidden listbox remains collapsed while loading, empty, or failed', async
   await Promise.all(failure);
   assert.equal(fixture.input.attributes.get('aria-expanded'), 'false');
   assert.equal(fixture.status.hidden, false);
+});
+
+test('suggestions preserve search context, rank prefixes and highlight as text', async () => {
+  const fixture = searchFixture();
+  fixture.type('pa');
+  const pending = await fixture.flush();
+  fixture.requests[0].response.resolve({ ok: true, json: () => fixture.requests[0].body.promise });
+  fixture.requests[0].body.resolve({ results: [
+    { slug: 'sopa', title: 'Sopa' },
+    { slug: 'pa-<slug>', title: 'Pasta <b>' },
+  ] });
+  await Promise.all(pending);
+  assert.equal(fixture.listbox.children[0].textContent, 'Pasta <b>');
+  const suggestion = fixture.listbox.children[0];
+  assert.equal(suggestion.attributes.get('aria-label'), 'Pasta <b>');
+  assert.equal(new URL(suggestion.href).pathname, '/recetas/pa-%3Cslug%3E');
+  assert.equal(new URL(suggestion.href).searchParams.get('from'), '/buscar?q=pa');
+  assert.equal(suggestion.children.find(child => child.tagName === 'mark').textContent, 'Pa');
+  assert.equal(fixture.listbox.children[1].textContent, 'Sopa');
+  fixture.form.emit('focusout', { relatedTarget: {} });
+  assertClosed(fixture);
 });

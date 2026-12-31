@@ -11,10 +11,11 @@
     listbox.setAttribute('aria-busy', busy ? 'true' : 'false');
   };
 
-  const setStatus = (status, message, visible) => {
+  const setStatus = (status, message, loading = false) => {
     if (!status) return;
+    status.classList.toggle('visually-hidden', loading);
     status.textContent = message || '';
-    status.hidden = !visible;
+    status.hidden = !message;
   };
 
   const closeSuggestions = (input, listbox, status) => {
@@ -23,17 +24,21 @@
     input.removeAttribute('aria-activedescendant');
     setExpanded(input, false);
     setBusy(input, listbox, false);
-    setStatus(status, '', false);
+    setStatus(status, '');
   };
 
   const createSuggestion = (result, index, input, template) => {
-    if (!result || typeof result.slug !== 'string' || typeof result.title !== 'string') return null;
-
     const link = document.createElement('a');
     link.className = 'search-suggestion';
     link.id = 'search-option-' + input.id + '-' + index;
     link.href = template.replace('__SLUG__', encodeURIComponent(result.slug));
+    const resultsUrl = new URL(input.form.action);
+    resultsUrl.searchParams.set('q', input.value.trim());
+    const recipeUrl = new URL(link.href);
+    recipeUrl.searchParams.set('from', resultsUrl.pathname + resultsUrl.search);
+    link.href = recipeUrl.href;
     link.setAttribute('role', 'option');
+    link.setAttribute('aria-label', result.title);
     link.setAttribute('aria-selected', 'false');
     link.dataset.searchOptionIndex = String(index);
     link.dataset.analyticsEvent = 'autocomplete_selected';
@@ -41,7 +46,15 @@
     link.dataset.analyticsSurface = 'search';
     link.dataset.analyticsLocale = input.closest('form')?.dataset.analyticsLocale || document.documentElement.lang || 'es';
     link.dataset.analyticsRank = String(index + 1);
-    link.textContent = result.title;
+    const query = input.value.trim();
+    const start = result.title.toLowerCase().indexOf(query.toLowerCase());
+    if (start < 0) {
+      link.textContent = result.title;
+    } else {
+      const match = document.createElement('mark');
+      match.textContent = result.title.slice(start, start + query.length);
+      link.append(result.title.slice(0, start), match, result.title.slice(start + query.length));
+    }
     return link;
   };
 
@@ -72,22 +85,26 @@
       activeIndex = -1;
       input.removeAttribute('aria-activedescendant');
 
-      const visible = Array.isArray(results) ? results.slice(0, MAX_RESULTS) : [];
+      const visible = Array.isArray(results)
+        ? results.filter((result) => typeof result?.title === 'string' && typeof result.slug === 'string').slice(0, MAX_RESULTS)
+        : [];
       if (visible.length === 0) {
-        setStatus(status, form.dataset.emptyLabel || 'Sin resultados', true);
+        setStatus(status, form.dataset.emptyLabel || 'Sin resultados');
         listbox.hidden = true;
         setExpanded(input, false);
         setBusy(input, listbox, false);
         return;
       }
 
+      const query = input.value.trim().toLowerCase();
+      const startsWithQuery = (result) => result.title.toLowerCase().startsWith(query);
+      visible.sort((a, b) => Number(startsWithQuery(b)) - Number(startsWithQuery(a)));
       visible.forEach((result, index) => {
-        const link = createSuggestion(result, index, input, template);
-        if (link) listbox.appendChild(link);
+        listbox.appendChild(createSuggestion(result, index, input, template));
       });
 
       listbox.hidden = false;
-      setStatus(status, '', false);
+      setStatus(status, '');
       setExpanded(input, true);
       setBusy(input, listbox, false);
     };
@@ -120,7 +137,7 @@
 
         listbox.replaceChildren();
         listbox.hidden = true;
-        setStatus(status, form.dataset.errorLabel || 'No se pudieron cargar las sugerencias.', true);
+        setStatus(status, form.dataset.errorLabel || 'No se pudieron cargar las sugerencias.');
         setExpanded(input, false);
         setBusy(input, listbox, false);
       } finally {
@@ -171,6 +188,9 @@
     });
 
     form.addEventListener('submit', dismiss);
+    form.addEventListener('focusout', (event) => {
+      if (event.relatedTarget && !form.contains(event.relatedTarget)) dismiss();
+    });
     document.addEventListener('click', (event) => {
       if (!form.contains(event.target)) dismiss();
     });

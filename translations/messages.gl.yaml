@@ -90,7 +90,8 @@ recipe:
   actions: Accións da receita
   share: Compartir receita
   share_copied: Ligazón copiada
-  back_to_discovery: Volver descubrir
+  back_to_discovery: Volver a Explorar
+  back_to_origin: Volver
   back_to_results: Volver aos resultados
   ingredients_kicker: O que precisas
   steps_kicker: Como facelo
