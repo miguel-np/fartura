@@ -15,11 +15,14 @@ metric_value() {
 require_one() {
   name="$1"
   value="$(metric_value "$name")"
-  if [ "$value" != "1" ]; then
-    printf 'ERROR: %s must be 1 (got %s).\n' "$name" "${value:-missing}" >&2
-    return 1
-  fi
-  printf 'OK: %s=1\n' "$name"
+  case "$value" in
+    1) printf 'OK: %s=1\n' "$name"; return 0 ;;
+    0) reason='reported 0' ;;
+    '') reason='missing' ;;
+    *) reason='invalid value' ;;
+  esac
+  printf 'ERROR: %s must be 1 (%s).\n' "$name" "$reason" >&2
+  return 1
 }
 
 require_uint() {

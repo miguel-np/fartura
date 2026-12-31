@@ -62,19 +62,25 @@ En staging deben validarse las alertas y su recuperación antes de dar el proced
 
 ## Verificación automatizada en staging
 
-Con el commit aprobado en ejecución en staging, ejecuta el smoke check desde un host con salida HTTPS:
+Confirma que el despliegue, el proyecto Compose, los logs y el destino de alertas corresponden a staging. Anota el SHA desplegado y acuerda una ventana de prueba con la guardia. Usa un destino de alertas de prueba y restaura cada servicio antes de provocar el siguiente fallo.
+
+Con `FARTURA_METRICS_TOKEN` ya inyectado en el entorno por el gestor de secretos de staging, ejecuta desde un host autorizado con salida HTTPS:
 
 ```bash
-FARTURA_DOMAIN=staging.example.com \
-FARTURA_METRICS_TOKEN='…' \
-sh ops/verify-observability.sh
+FARTURA_BASE_URL=https://staging.example.com sh ops/verify-observability.sh
 ```
 
-También admite `FARTURA_BASE_URL=https://staging.example.com`. La verificación comprueba liveness, readiness, acceso autenticado a `/metrics`, disponibilidad de métricas de colas y HTTP, estado de PostgreSQL/Redis y formato de los contadores. Nunca interpreta una métrica ausente como un cero sano. El token debe proporcionarse por el entorno y no se debe copiar a tickets ni a logs.
+También admite `FARTURA_DOMAIN=staging.example.com`. La verificación exige HTTP 200 para liveness, readiness y `/metrics` autenticado, los cuatro gauges de disponibilidad a 1 y valores numéricos para ambas colas y el contador 5xx. Conserva solo las líneas de estado y métricas que imprime el script. Mantén fuera de la evidencia el cuerpo de `/metrics` y las cabeceras de autenticación.
 
 Las pruebas locales `sh tests/Ops/observability-metrics.test.sh` y `sh tests/Ops/production-monitor.test.sh` cubren el contrato de métricas, la entrega fallida y la antigüedad independiente de las copias con respuestas simuladas. Se ejecutan sin red ni credenciales.
 
-Después del smoke check, confirma en staging estos casos operativos en un entorno de pruebas controlado: llegada de `X-Request-Id` a los logs; alerta y recuperación al detener/reiniciar un worker; alerta si Redis o una familia de métricas no está disponible; preservación del último contador HTTP 5xx válido ante una lectura malformada; y ausencia de destinatarios, tokens, cuerpos de correo o mensajes arbitrarios de excepción en logs/alertas. No provoques fallos deliberados contra usuarios o servicios de producción.
+Después del smoke check, ejecuta estos escenarios solo en staging controlado:
+
+1. Detén `worker` y ejecuta el monitor de staging o espera su siguiente ejecución. Confirma la recepción en el canal de prueba de `Messenger worker is not running.` Arranca de nuevo `worker` y confirma que está en ejecución y que el monitor deja de emitir ese aviso.
+2. Detén Redis y toma una muestra durante el fallo. Comprueba liveness HTTP 200 y readiness HTTP 503. Verifica en el canal de prueba los avisos de Redis y de contadores HTTP no disponibles, o el aviso de `/metrics` no disponible si el scrape falla. Arranca Redis, repite el smoke check y confirma en el monitor que han cesado los avisos de dependencia. El monitor puede avisar de los 5xx acumulados durante la ventana.
+3. En una petición de prueba que genere un evento de aplicación, compara el `X-Request-Id` de la respuesta con el `request_id` del evento JSON en el colector. Una comprobación de readiness durante el fallo de Redis genera `readiness.dependency_check_failed`. Revisa en el origen y en el destino de alertas que el contenido observado esté libre de direcciones, tokens, cuerpos y mensajes brutos de excepciones. Limita la evidencia a campos permitidos como evento, componente, estado, hora e identificador de esa petición de prueba.
+
+En la issue [#235](https://github.com/miguel-np/fartura/issues/235), adjunta el SHA, la ventana UTC, la salida revisada del smoke check, el texto de cada alerta recibida y la hora de recepción y recuperación de cada escenario. Para la correlación y privacidad, adjunta solo los campos revisados y el resultado. Un HTTP 2xx del webhook confirma que el receptor aceptó el envío. Para verificar la recepción, consulta también el canal de destino.
 
 ## Validación local
 

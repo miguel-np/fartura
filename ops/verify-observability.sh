@@ -1,5 +1,7 @@
 #!/bin/sh
+set +x
 set -eu
+umask 077
 
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 BASE_URL="${FARTURA_BASE_URL:-}"
@@ -18,13 +20,18 @@ esac
 
 [ "$BASE_URL" != "https://" ] || { printf '%s\n' 'A hostname is required.' >&2; exit 2; }
 [ -n "$METRICS_TOKEN" ] || { printf '%s\n' 'FARTURA_METRICS_TOKEN is required.' >&2; exit 2; }
+if [ "$METRICS_TOKEN" != "$(printf '%s' "$METRICS_TOKEN" | LC_ALL=C tr -d '[:cntrl:]')" ]; then
+  printf '%s\n' 'FARTURA_METRICS_TOKEN contains control characters.' >&2
+  exit 2
+fi
 BASE_URL="${BASE_URL%/}"
 
 check_health() {
   path="$1"
-  status="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 "$BASE_URL$path" || true)"
+  status="$(curl --disable --proto '=https' --silent --output /dev/null \
+    --write-out '%{http_code}' --max-time 10 "$BASE_URL$path")" || status=000
   if [ "$status" != "200" ]; then
-    printf 'ERROR: %s returned HTTP %s.\n' "$path" "${status:-unknown}" >&2
+    printf 'ERROR: %s returned HTTP %s.\n' "$path" "$status" >&2
     return 1
   fi
   printf 'OK: %s returned HTTP 200.\n' "$path"
@@ -34,11 +41,16 @@ check_health '/health/live'
 check_health '/health/ready'
 
 metrics_file="$(mktemp)"
-trap 'rm -f "$metrics_file"' EXIT HUP INT TERM
-curl --fail --silent --show-error --max-time 10 \
-  -H "Authorization: Bearer $METRICS_TOKEN" \
-  "$BASE_URL/metrics" > "$metrics_file"
+trap 'rm -f "$metrics_file"' EXIT
+trap 'exit 1' HUP INT TERM
+status="$(printf 'Authorization: Bearer %s\n' "$METRICS_TOKEN" |
+  curl --disable --proto '=https' --silent --max-time 10 --header @- \
+    --output "$metrics_file" --write-out '%{http_code}' "$BASE_URL/metrics")" || status=000
+if [ "$status" != "200" ]; then
+  printf 'ERROR: authenticated /metrics returned HTTP %s.\n' "$status" >&2
+  exit 1
+fi
 
-printf '%s\n' 'OK: authenticated /metrics endpoint responded.'
+printf '%s\n' 'OK: authenticated /metrics returned HTTP 200.'
 sh "$SCRIPT_DIR/check-observability-metrics.sh" "$metrics_file"
 printf '%s\n' 'Observability smoke check passed.'
