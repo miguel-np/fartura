@@ -247,6 +247,101 @@ final class AdminBackofficeUiTest extends FunctionalWebTestCase
         self::assertCount(1, $crawler->selectLink('Receita revisada ' . $token));
     }
 
+
+    #[DataProvider('staleReviewDecisions')]
+    public function testStaleLegacyQueueDecisionCannotOverrideAnEarlierDecision(string $first, string $locale): void
+    {
+        $client = static::createClient();
+        $token = bin2hex(random_bytes(5));
+        $admin = $this->createUser('queue-admin-' . $token . '@example.test', ['ROLE_ADMIN']);
+        $user = $this->createUser('queue-author-' . $token . '@example.test');
+        $target = $this->recipe($user, 'moderation-stale-' . $token, 'Receta revisada ' . $token);
+        $this->pendingReview($user, $target, $token);
+        $this->loginVerifiedAdmin($client, $admin);
+        $path = 'gl' === $locale ? '/gl/admin/opinions' : '/es/admin/opiniones';
+        $query = $path . '?q=' . $token . '&rating=2';
+        $crawler = $client->request('GET', $query);
+        self::assertResponseIsSuccessful();
+        $row = $crawler->filter('.backoffice__table tbody tr');
+        self::assertCount(1, $row);
+        $opposite = 'approved' === $first ? 'rejected' : 'approved';
+        $firstForm = $row->selectButton('approved' === $first ? 'Aprobar' : ('gl' === $locale ? 'Rexeitar' : 'Rechazar'))->form();
+        $staleForm = $row->selectButton('approved' === $opposite ? 'Aprobar' : ('gl' === $locale ? 'Rexeitar' : 'Rechazar'))->form();
+        $client->submit($firstForm);
+        self::assertResponseRedirects($query, 303);
+        self::assertSame($first, static::getContainer()->get(Connection::class)->fetchOne('SELECT status FROM recipe_review WHERE recipe_id = :id', ['id' => $target->id()->value()]));
+        $client->followRedirect();
+        self::assertSelectorExists('.flash-success');
+
+        // Another tab still holds the original form with a valid CSRF token.
+        $client->submit($staleForm);
+        self::assertResponseRedirects($query, 303);
+        self::assertSame($first, static::getContainer()->get(Connection::class)->fetchOne('SELECT status FROM recipe_review WHERE recipe_id = :id', ['id' => $target->id()->value()]));
+        $client->followRedirect();
+        self::assertSelectorTextContains('[role="alert"]', 'gl' === $locale ? 'Esta opinión xa non está pendente' : 'Esta opinión ya no está pendiente');
+        self::assertSelectorNotExists('.flash-success');
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function staleReviewDecisions(): iterable
+    {
+        yield 'reject then approve' => ['rejected', 'es'];
+        yield 'approve then reject' => ['approved', 'gl'];
+    }
+
+    public function testLegacyQueueReportsAnOpinionThatWasRemovedBeforeSubmission(): void
+    {
+        $client = static::createClient();
+        $token = bin2hex(random_bytes(5));
+        $admin = $this->createUser('queue-admin-' . $token . '@example.test', ['ROLE_ADMIN']);
+        $user = $this->createUser('queue-author-' . $token . '@example.test');
+        $target = $this->recipe($user, 'moderation-stale-' . $token, 'Receta revisada ' . $token);
+        $this->pendingReview($user, $target, $token);
+        $this->loginVerifiedAdmin($client, $admin);
+        $query = '/es/admin/opiniones?q=' . $token . '&rating=2';
+        $crawler = $client->request('GET', $query);
+        self::assertResponseIsSuccessful();
+        $staleForm = $crawler->selectButton('Aprobar')->form();
+        static::getContainer()->get(Connection::class)->delete('recipe_review', ['recipe_id' => $target->id()->value()]);
+        $client->submit($staleForm);
+        self::assertResponseRedirects($query, 303);
+        $client->followRedirect();
+        self::assertSelectorTextContains('[role="alert"]', 'Esta opinión ya no está pendiente');
+        self::assertSelectorNotExists('.flash-success');
+        self::assertSame(0, (int) static::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM recipe_review WHERE recipe_id = :id', ['id' => $target->id()->value()]));
+    }
+
+
+    public function testExplicitAdminModerationApiStillAcceptsAnExistingDecisionWithCsrf(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $token = bin2hex(random_bytes(5));
+        $admin = $this->createUser('queue-api-admin-' . $token . '@example.test', ['ROLE_ADMIN']);
+        $user = $this->createUser('queue-api-author-' . $token . '@example.test');
+        $target = $this->recipe($user, 'moderation-api-' . $token, 'Receta revisada ' . $token);
+        $this->pendingReview($user, $target, $token);
+        $connection = static::getContainer()->get(Connection::class);
+        $reviewId = $connection->fetchOne('SELECT id FROM recipe_review WHERE recipe_id = :id', ['id' => $target->id()->value()]);
+        self::assertIsString($reviewId);
+        $connection->update('recipe_review', ['status' => 'rejected'], ['id' => $reviewId]);
+
+        $this->loginVerifiedAdmin($client, $admin);
+        $client->request('GET', '/');
+        self::assertResponseRedirects('/es');
+        $client->followRedirect();
+        self::assertResponseIsSuccessful();
+        $csrf = bin2hex(random_bytes(32));
+        $client->getRequest()->getSession()->set('_csrf/community_review_moderate', $csrf);
+        $client->getRequest()->getSession()->save();
+        $url = '/api/admin/reviews/' . $reviewId;
+        $payload = json_encode(['status' => 'approved'], JSON_THROW_ON_ERROR);
+        $client->request('POST', $url, server: ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $csrf], content: $payload);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['status' => 'approved'], json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR));
+        self::assertSame('approved', $connection->fetchOne('SELECT status FROM recipe_review WHERE id = :id', ['id' => $reviewId]));
+    }
+
     private function recipe(UserRecord $user, string $slug, string $title, bool $publish = true): Recipe
     {
         $recipes = static::getContainer()->get(RecipeRepository::class);

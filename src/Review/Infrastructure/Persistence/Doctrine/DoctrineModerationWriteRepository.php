@@ -98,4 +98,10 @@ final readonly class DoctrineModerationWriteRepository implements ModerationWrit
     {
         $this->connection->update('recipe_review', ['status' => $status], ['id' => $reviewId]);
     }
+
+    public function moderatePendingReview(string $reviewId, string $status): bool
+    {
+        // A decision from a stale pending-queue form must not overwrite an existing decision.
+        return 1 === $this->connection->update('recipe_review', ['status' => $status], ['id' => $reviewId, 'status' => 'pending']);
+    }
 }
