@@ -131,7 +131,11 @@ $recipeId = RecipeId::fromString('00000000-0000-7000-8000-000000000001');
 if (null === $recipes->get($recipeId)) {
     $version = (new RecipeVersionFactory())->draftVersion([
         'title' => 'Tortilla de patatas para pruebas de navegador',
-        'ingredients' => [['reference' => 'patata', 'quantity' => '500', 'unit' => 'g']],
+        'servings' => 4,
+        'ingredients' => [
+            ['reference' => 'patata', 'quantity' => '500', 'unit' => 'g'],
+            ['reference' => 'sal', 'quantity' => '0.001', 'unit' => 'kg'],
+        ],
         'steps' => [['instruction' => 'Cocer las patatas hasta que estén tiernas.']],
     ]);
 
