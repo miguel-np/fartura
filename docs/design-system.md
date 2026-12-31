@@ -6,6 +6,10 @@
 
 La capa `public/styles/premium.css` consume estos tokens para sus patrones de experiencia y no mantiene una segunda paleta ni una segunda escala de radios/sombras.
 
+Los nombres históricos `--fartura-*` son alias de las variables `--ds-*` en la hoja del sistema. El control de CSS recorre todas las hojas de `public/styles` y rechaza la redefinición de estos alias en `premium.css`.
+
+En acceso móvil, el título de página identifica la tarea y la tarjeta muestra directamente las instrucciones y el formulario. A 375 × 812 los enlaces de recuperación quedan por encima de la navegación inferior. En administración, la introducción orienta hacia las opiniones y denuncias pendientes en español y gallego.
+
 ## Principios
 
 1. **Editorial y funcional.** La estética gastronómica acompaña al contenido y no compite con las acciones.

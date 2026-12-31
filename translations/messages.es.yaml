@@ -289,7 +289,7 @@ admin:
   review_no_longer_pending: Esta opinión ya no está pendiente. Puede que se haya moderado o eliminado. Actualiza la cola antes de continuar.
   review_approved: Opinión aprobada.
   review_rejected: Opinión rechazada.
-  dashboard_intro: Opera moderación y contenido editorial desde un único espacio, con la misma jerarquía visual que Fartura.
+  dashboard_intro: Revisa las opiniones y denuncias pendientes.
   operations_kicker: Operaciones Fartura
   backoffice_navigation: Navegación de operaciones
   operations_summary: Resumen operativo
