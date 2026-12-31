@@ -11,6 +11,17 @@ use Symfony\Component\Uid\Uuid;
 
 final class EditorialUiTest extends FunctionalWebTestCase
 {
+    public function testOnlyAuthorEditorUsesEditorialNotCommunityHeading(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->givenEditor());
+        foreach ([['/es/editor/recetas', 'Espacio editorial'], ['/gl/editor/receitas/nova', 'Espazo editorial']] as [$path, $label]) {
+            $client->request('GET', $path);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('.backoffice__eyebrow', $label);
+        }
+    }
+
     public function testEditorCanCreateAndPublishRecipeThroughUi(): void
     {
         $client = static::createClient();

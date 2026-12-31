@@ -72,7 +72,7 @@ home:
   discovery_account_text: Garda favoritos e accede á túa actividade desde un único lugar.
   title: Receitas profesionais
   heading: Receitas para cociñar en serio
-  intro: Descubre receitas estruturadas con ingredientes precisos, tempos e pasos claros, creadas pola nosa comunidade de cociñeiros.
+  intro: Receitas de Fartura con cantidades, tempos e pasos claros. Garda as túas favoritas e comparte a túa opinión.
   latest_recipes: Últimas receitas publicadas
   empty: Aínda non hai receitas publicadas. Volve axiña.
   top_rated_kicker: O mellor valorado
@@ -171,7 +171,7 @@ editorial:
   delete_confirm: Queres retirar esta receita? Deixará de ser pública, pero conservarase internamente.
   recipe_deleted: A receita retirouse e xa non é pública.
   new_recipe: Nova receita
-  contribution_area: Comunidade
+  contribution_area: Espazo editorial
   publish_now: Publicar receita
   save_and_publish: Gardar cambios e publicar
   optional_details: Máis detalles (opcional)
