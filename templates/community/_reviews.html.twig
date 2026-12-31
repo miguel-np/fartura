@@ -1,4 +1,4 @@
-<section id="community-reviews" class="community-reviews" aria-labelledby="reviews-title">
+<section{% if not embedded|default(false) %} id="community-reviews"{% endif %} class="community-reviews" aria-labelledby="reviews-title">
   <div class="section-header section-header--compact">
     <div>
       <span class="section-kicker">{{ 'community.reviews_kicker'|trans }}</span>

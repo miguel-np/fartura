@@ -1,5 +1,6 @@
-{% for label, messages in app.flashes %}
+{% for label, messages in messages_by_label %}
+  {% set tone = label starts with 'review:' ? (label ends with ':error' ? 'error' : 'success') : label %}
   {% for message in messages %}
-    <p class="flash flash-{{ label }}" role="{{ label == 'error' ? 'alert' : 'status' }}" aria-live="{{ label == 'error' ? 'assertive' : 'polite' }}">{{ message|trans }}</p>
+    <p class="flash flash-{{ tone }}" role="{{ tone == 'error' ? 'alert' : 'status' }}" aria-live="{{ tone == 'error' ? 'assertive' : 'polite' }}">{{ message|trans }}</p>
   {% endfor %}
 {% endfor %}

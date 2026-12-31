@@ -29,6 +29,11 @@
   <script src="/js/recipe-actions.js" defer></script>
 {% endblock %}
 
+{% block flashes %}
+  {% set review_scope = 'review:' ~ app.request.pathInfo ~ ':' %}
+  {{ include('components/_flash_messages.html.twig', {messages_by_label: page_flashes|filter((messages, label) => not (label starts with review_scope))}) }}
+{% endblock %}
+
 {% block body %}
 {% set context_url = app.request.query.get('from') %}
 {% set back_url = path('home') %}
@@ -179,8 +184,10 @@
       </section>
     </div>
 
-    <aside class="recipe-aside" aria-label="{{ 'recipe.additional_information'|trans }}">
-      {{ render(path('community_reviews', {recipeId: recipe_id, return: app.request.requestUri})) }}
+    <aside id="community-reviews" class="recipe-aside" tabindex="-1" aria-label="{{ 'community.reviews_title'|trans }}">
+      {% set review_scope = 'review:' ~ app.request.pathInfo ~ ':' %}
+      {{ include('components/_flash_messages.html.twig', {messages_by_label: page_flashes|filter((messages, label) => label starts with review_scope)}) }}
+      {{ render(path('community_reviews', {recipeId: recipe_id, return: app.request.requestUri, embedded: 1})) }}
     </aside>
   </div>
 

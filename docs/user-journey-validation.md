@@ -8,11 +8,11 @@ Cada escenario debe ejecutarse contra un commit SHA concreto y registrar resulta
 | Recorrido | Contexto inicial | Criterio de éxito | Recuperación/errores que comprobar | Cobertura automatizada |
 |---|---|---|---|---|
 | Descubrir una receta | Anónimo, Home | La búsqueda devuelve una receta publicada y el enlace abre su ficha | Cero resultados, consulta preservada al volver, título e idioma coherentes | `user-journey-regression.spec.js` |
-| Guardar y organizar | Usuario autenticado | La tarjeta refleja guardado/no guardado tras recargar; colección visible tras crearla | Doble envío, error de red y estado persistente | `critical-flows.spec.js` y `favorite-card-state.spec.js` |
+| Guardar y organizar | Usuario autenticado | La tarjeta refleja guardado/no guardado tras recargar; colección visible tras crearla | Doble envío, error de red y estado persistente | `critical-flows.spec.js`, `favorite-card-state.spec.js` y `community-forms.spec.js` |
 | Cocinar | Ficha publicada, móvil | Se inicia el modo cocina, se puede marcar un paso y salir sin perder el contexto de la receta | Teclado, pasos extensos, progreso y salida clara | `critical-flows.spec.js` |
 | Cuenta | Anónimo | Acceso incorrecto muestra una explicación localizada y conserva un camino de recuperación | No filtrar existencia de la cuenta; errores sin excepción interna ni bucle | `user-journey-regression.spec.js` |
-| Crear/publicar | Usuario verificado o editor | Crear borrador, editar versión y publicar mantiene el contenido esperado | Validación, conflicto de publicación, traducción y listas extensas | `critical-flows.spec.js` |
-| Moderar una opinión | Admin/autor | Encontrar contenido, entender estado y ejecutar acción autorizada | Acceso denegado, CSRF, acción destructiva/reversible, feedback | `critical-flows.spec.js` |
+| Crear/publicar | Único autor designado, verificado y con permiso editorial | Crear borrador, editar versión y publicar mantiene el contenido esperado | Validación, conflicto de publicación, traducción y listas extensas | `critical-flows.spec.js` |
+| Moderar una opinión | Admin/autor | Encontrar contenido, entender estado y ejecutar acción autorizada | Acceso denegado, CSRF, acción destructiva/reversible, feedback | `critical-flows.spec.js` y `community-moderation.spec.js` |
 | Cambiar idioma | Cualquier rol | Conservar ruta y query si existe equivalente; fallback seguro si no | Teclado, enlaces localizados rotos y pérdida de contexto | `navigation-language.spec.js` |
 
 ## Límite de la evidencia automatizada
