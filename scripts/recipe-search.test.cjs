@@ -38,7 +38,7 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
-function searchFixture() {
+function searchFixture(locale = 'es') {
   const input = element();
   const listbox = element();
   const status = element();
@@ -52,7 +52,7 @@ function searchFixture() {
   input.closest = () => form;
   const document = element();
   document.body = { dataset: {}, prepend() {} };
-  document.documentElement = { lang: 'es' };
+  document.documentElement = { lang: locale };
   document.querySelectorAll = () => [form];
   document.createElement = element;
   const timers = new Map();
@@ -231,4 +231,25 @@ test('suggestions preserve search context, rank prefixes and highlight as text',
   assert.equal(fixture.listbox.children[1].textContent, 'Sopa');
   fixture.form.emit('focusout', { relatedTarget: {} });
   assertClosed(fixture);
+});
+
+test('suggestions preserve the matched content locale without changing interface analytics or return context', async () => {
+  for (const [locale, resultLocale] of [['es', 'gl'], ['gl', 'es'], ['es', 'es'], ['gl', 'gl'], ['es', 'zz'], ['es', undefined]]) {
+    const fixture = searchFixture(locale);
+    fixture.type('caldo');
+    const pending = await fixture.flush();
+    fixture.requests[0].response.resolve({ok: true, json: () => fixture.requests[0].body.promise});
+    fixture.requests[0].body.resolve({results: [
+      {slug: 'caldo', title: 'Caldo de proba', locale: resultLocale, recipe_id: 'recipe-id'},
+    ]});
+    await Promise.all(pending);
+    const suggestion = fixture.listbox.children[0];
+    const url = new URL(suggestion.href);
+    const expected = ['es', 'gl'].includes(resultLocale) && resultLocale !== locale ? resultLocale : null;
+    assert.equal(url.searchParams.get('content_locale'), expected);
+    assert.equal(url.searchParams.get('from'), '/buscar?q=caldo');
+    assert.equal(suggestion.dataset.analyticsLocale, locale);
+    assert.equal(suggestion.dataset.analyticsRecipeId, 'recipe-id');
+    assert.equal(suggestion.dataset.analyticsRank, '1');
+  }
 });
