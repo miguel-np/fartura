@@ -331,12 +331,16 @@
 
 .backoffice__form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
   gap: var(--ds-space-xl);
   max-width: 66rem;
 }
 
 .backoffice__form-card {
   position: relative;
+  container: editorial-form / inline-size;
+  min-inline-size: 0;
   overflow: clip;
   border: 1px solid var(--ds-color-border);
   border-radius: var(--ds-radius-lg);
@@ -635,4 +639,25 @@
 
 .editorial-cover-back {
   justify-self: start;
+}
+
+
+/* The editing fields respond to their available inline size, also at larger text. */
+@media (min-width: 761px) {
+  @container editorial-form (max-width: 48rem) {
+    .backoffice__form .ingredient-row,
+    .backoffice__form .step-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+    }
+    .backoffice__form .step-row > :first-child,
+    .backoffice__form .dynamic-row__tools { grid-column: 1 / -1; }
+  }
+
+  @container editorial-form (max-width: 25rem) {
+    .backoffice__form .ingredient-row,
+    .backoffice__form .step-row,
+    .backoffice__field-grid { grid-template-columns: minmax(0, 1fr); }
+    .backoffice__form .checkbox-label { white-space: normal; }
+  }
 }

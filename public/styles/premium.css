@@ -2676,3 +2676,22 @@ dialog.cooking-mode {
   .recipe-page li { break-inside: avoid; padding-block: .15rem; }
   .recipe-page .recipe-meta { display: flex; flex-wrap: wrap; }
 }
+
+
+/* Keep the account actions and search reachable when text increases. */
+.site-header { container: site-header / inline-size; }
+
+@media (min-width: 641px) {
+  @container site-header (max-width: 68rem) {
+    .site-nav {
+      grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+      grid-template-areas:
+        "brand utility"
+        "search search"
+        "links links";
+    }
+    .nav-utility,
+    .nav-account-actions { flex-wrap: wrap; }
+    .nav-search-wrap { width: 100%; }
+  }
+}
