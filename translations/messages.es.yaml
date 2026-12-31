@@ -280,7 +280,7 @@ admin:
   no_pending_reviews: No hay opiniones pendientes de moderación.
   author: Autor
   date: Fecha
-  recipe_unpublished: Receta no publicada
+  recipe_not_publicly_available: No disponible públicamente
   approve: Aprobar
   reject: Rechazar
   moderation_status_invalid: No hemos podido actualizar el estado de moderación. Actualiza la página e inténtalo de nuevo.
