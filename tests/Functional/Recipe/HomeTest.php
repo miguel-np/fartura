@@ -18,6 +18,20 @@ use Symfony\Component\Uid\Uuid;
 
 final class HomeTest extends FunctionalWebTestCase
 {
+    public function testHomeClearlySeparatesPublishedRecipesFromReaderOpinionsInBothLocales(): void
+    {
+        $client = static::createClient();
+        foreach ([
+            ['es', 'Guarda tus favoritas y comparte tu opinión.', 'creadas por nuestra comunidad de cocineros'],
+            ['gl', 'Garda as túas favoritas e comparte a túa opinión.', 'creadas pola nosa comunidade de cociñeiros'],
+        ] as [$locale, $participation, $oldClaim]) {
+            $client->request('GET', '/' . $locale);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('.hero__intro', $participation);
+            self::assertStringNotContainsString($oldClaim, (string) $client->getResponse()->getContent());
+        }
+    }
+
     public function testHomeListsPublishedRecipes(): void
     {
         $client = static::createClient();
