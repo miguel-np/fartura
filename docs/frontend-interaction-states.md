@@ -19,3 +19,5 @@ Los clientes de API deben usar `error.code` para manejar errores y mostrar los m
 El primer Tab muestra el enlace de salto encima de la cabecera. Mientras tiene el foco, el aviso de conexión deja libre esa zona. Enter lleva el foco al contenido principal. Las pruebas comprueban qué elemento recibe el puntero en tres puntos del enlace.
 
 Los campos de acceso y registro usan un borde de control distinto de los separadores. Debe alcanzar un contraste mínimo de 3 a 1 frente al interior del campo, también al pasar el puntero.
+
+En Chromium sobre Linux, `tests/E2E/visual-regression.spec.js` compara dos recortes del campo de correo vacío a 375 px de ancho. Incluyen el borde y el anillo de foco. Para actualizar las referencias tras un cambio intencional de diseño, ejecuta `npx playwright test visual-regression.spec.js -g 'mobile sign-in' --update-snapshots` con los datos E2E preparados y revisa ambos PNG antes de incorporarlos.
