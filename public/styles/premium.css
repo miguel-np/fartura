@@ -1578,12 +1578,6 @@ main {
   gap: .8rem;
 }
 
-.cooking-mode {
-  background:
-    radial-gradient(circle at 84% 16%, rgb(232 176 75 / .10), transparent 18rem),
-    linear-gradient(180deg, #fffdf9 0, #f6efe7 100%);
-}
-
 .cooking-mode__topbar {
   padding-block-end: 1rem;
 }
@@ -2422,7 +2416,15 @@ details.nav-language {
 .recipe-overview__links { display: flex; flex-wrap: wrap; }
 .recipe-ingredients li { line-height: 1.6; }
 .recipe-section .section-header { align-items: start; }
+/* The opaque full-screen dialog needs no second full-screen paint behind it. */
+dialog.cooking-mode::backdrop { background: transparent; }
+[data-cooking-mode-open]::after,
+[data-cooking-mode-close]::after { content: none; }
+[data-cooking-mode-open],
+[data-cooking-mode-close] { transition: none; }
 dialog.cooking-mode {
+  contain: layout paint;
+  background: var(--ds-color-canvas);
   width: 100%;
   height: 100%;
   max-width: none;

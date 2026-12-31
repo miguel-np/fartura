@@ -119,7 +119,7 @@
     mark.textContent = done ? '✓ ' + page.dataset.cookingUnmarkLabel : page.dataset.cookingMarkLabel;
   };
 
-  const renderStep = () => {
+  const renderStep = (savePosition = true) => {
     if (!steps.length || !currentStep) return;
     activeStep = Math.min(Math.max(activeStep, 1), steps.length);
     const source = steps[activeStep - 1];
@@ -142,20 +142,30 @@
     }
     if (prevButton) prevButton.disabled = activeStep === 1;
     if (nextButton) nextButton.textContent = activeStep === steps.length ? nextButton.dataset.finishLabel : nextButton.dataset.nextLabel || '';
-    persistStep(activeStep);
+    if (savePosition) persistStep(activeStep);
   };
+
+  // The dialog keeps its DOM between openings. Prepare it once without writing storage.
+  renderStep(false);
+
+  const ingredientList = page.querySelector('[data-recipe-servings]');
+  const modalIngredients = cookingMode?.querySelector('[data-cooking-ingredients]');
+  const ingredientDetails = modalIngredients?.closest('details');
+  const syncIngredients = () => {
+    if (!ingredientDetails?.open) return;
+    modalIngredients.replaceChildren(...Array.from(ingredientList.children, (item) => item.cloneNode(true)));
+  };
+  ingredientDetails?.addEventListener('toggle', syncIngredients);
 
   const openCookingMode = () => {
     if (!cookingMode) return;
-    const ingredients = page.querySelector('[data-recipe-servings]');
-    cookingMode.querySelector('[data-cooking-ingredients]').replaceChildren(
-      ...Array.from(ingredients.children, (item) => item.cloneNode(true)),
-    );
-    cookingMode.showModal();
+    syncIngredients();
     document.body.classList.add('is-cooking', 'cooking-mode');
-    trackCookingEvent('cooking_mode_started');
-    renderStep();
-    cookingMode.querySelector('[data-cooking-mode-close]')?.focus();
+    cookingMode.showModal();
+    if (analyticsRecipeId) {
+      // Keep beacon serialization and dispatch out of the dialog's first paint.
+      window.requestAnimationFrame(() => window.setTimeout(() => trackCookingEvent('cooking_mode_started'), 0));
+    }
   };
 
   cookingMode?.addEventListener('close', () => {
@@ -206,7 +216,6 @@
     }
   });
 
-  const ingredientList = page.querySelector('[data-recipe-servings]');
   const servingsOutput = page.querySelector('[data-servings-output]');
   const decreaseServings = page.querySelector('[data-servings-decrease]');
   const increaseServings = page.querySelector('[data-servings-increase]');
@@ -214,6 +223,8 @@
   const baseServings = Number.parseInt(ingredientList?.dataset.recipeServings || '', 10);
 
   if (ingredientList && servingsOutput && Number.isFinite(baseServings) && baseServings > 0 && quantities.length) {
+    const standardQuantity = new Intl.NumberFormat(analyticsLocale, { maximumFractionDigits: 3 });
+    const smallQuantity = new Intl.NumberFormat(analyticsLocale, { maximumSignificantDigits: 6 });
     let servings = baseServings;
     const updateServings = () => {
       servingsOutput.textContent = String(servings);
@@ -223,7 +234,7 @@
         const base = Number.parseFloat(quantity.dataset.ingredientQuantity || '');
         if (Number.isFinite(base)) {
           const scaled = (base * servings) / baseServings;
-          quantity.textContent = scaled.toLocaleString(analyticsLocale, { maximumFractionDigits: 3 });
+          quantity.textContent = (scaled < 1 ? smallQuantity : standardQuantity).format(scaled);
         }
       });
       decreaseServings.disabled = servings <= 1;

@@ -178,7 +178,7 @@
 .security-card textarea,
 .security-card select {
   min-height: 3rem;
-  border-color: var(--fartura-line);
+  border-color: var(--ds-color-control-border);
   border-radius: .9rem;
   background: #fffdf9;
   box-shadow: inset 0 1px 0 rgb(60 42 26 / .02);
@@ -190,7 +190,7 @@
 .security-card input:hover,
 .security-card textarea:hover,
 .security-card select:hover {
-  border-color: var(--ds-color-border-strong);
+  border-color: var(--ds-color-text-muted);
 }
 
 .auth-form input:focus-visible,

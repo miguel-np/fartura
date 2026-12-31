@@ -44,3 +44,26 @@ test.describe('visual baseline capture and viewport invariants', () => {
     });
   }
 });
+
+test('mobile sign-in keeps the empty email field and its focus ring visible', async ({ page }) => {
+  test.skip(process.platform !== 'linux', 'The reference images use Chromium on Linux.');
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/es/acceder');
+  const email = page.locator('#username');
+  await expect(email).toHaveValue('');
+  await page.evaluate(() => document.fonts.ready);
+  for (const state of ['rest', 'focus']) {
+    if (state === 'focus') {
+      await email.focus();
+      await expect(email).toBeFocused();
+    }
+    // Include the outer focus ring, keeping text and dynamic content outside the crop.
+    const { x, y, width, height } = await email.boundingBox();
+    await expect(page).toHaveScreenshot(`mobile-email-${state}.png`, {
+      clip: { x: Math.round(x) - 6, y: Math.round(y) - 6, width: Math.round(width) + 12, height: Math.round(height) + 12 },
+      animations: 'disabled',
+      threshold: 0.05,
+      maxDiffPixels: 10,
+    });
+  }
+});
