@@ -21,7 +21,10 @@ services:
       - "127.0.0.1::443"
 
   load-storage:
-    image: motoserver/moto:5.1.18@sha256:c99ea4ab0881e1d95af5601c2cd42ef4dac15eefdf6597532c59d9631068818a
+    image: fartura-ci-moto:5.2.7-r1
+    build:
+      context: docker/hardened/load-storage
+      dockerfile: Dockerfile
     user: "65534:65534"
     cap_drop: [ALL]
     read_only: true

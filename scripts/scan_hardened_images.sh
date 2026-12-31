@@ -59,6 +59,10 @@ scan() {
   if ! python3 "$ROOT/scripts/check_go_osv.py" "$reports/$service.json" "$reports/$service-osv.json" "$@"; then
     failed=1
   fi
+  if [ "$service" = load-storage ] && ! python3 "$ROOT/scripts/check_python_osv.py" \
+    "$reports/$service.json" "$ROOT/docker/hardened/load-storage/requirements.lock" "$reports/$service-python-osv.json"; then
+    failed=1
+  fi
   test "$(docker image inspect --format '{{.Id}}' "$image")" = "$image_id" || failed=1
 }
 if [ "$#" -eq 0 ]; then

@@ -522,15 +522,14 @@ jobs:
 
       - name: Build production and service images
         run: |
-          "$FARTURA_TOOLCHAIN_DIR/docker-compose" build --pull app database redis web
-          "$FARTURA_TOOLCHAIN_DIR/docker-compose" pull load-storage
+          "$FARTURA_TOOLCHAIN_DIR/docker-compose" build --pull app database redis web load-storage
 
       - name: Scan actual production and service images
         env:
           APP_IMAGE: ${{ env.FARTURA_IMAGE }}
         run: |
           LOAD_STORAGE_IMAGE="$("$FARTURA_TOOLCHAIN_DIR/docker-compose" config --format json | python3 -c 'import json, sys; print(json.load(sys.stdin)["services"]["load-storage"]["image"])')"
-          [[ "$LOAD_STORAGE_IMAGE" =~ ^motoserver/moto:5\.1\.18@sha256:[0-9a-f]{64}$ ]]
+          test "$LOAD_STORAGE_IMAGE" = fartura-ci-moto:5.2.7-r1
           export LOAD_STORAGE_IMAGE
           sh scripts/scan_hardened_images.sh app caddy postgres redis load-storage
 

@@ -52,7 +52,7 @@ def verify(report, service, image_id, architecture):
         raise ValueError("Composer runtime package inventory missing")
     if service == "load-storage" and not any(
         item.get("Type") == "python-pkg"
-        and any(package.get("Name", "").lower() == "moto" and package.get("Version") == "5.1.18"
+        and any(package.get("Name", "").lower() == "moto" and package.get("Version") == "5.2.7"
                 for package in item.get("Packages", []))
         for item in results
     ):

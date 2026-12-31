@@ -82,7 +82,7 @@ class HardenedImageScanTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Moto Python"):
             verify(report, "load-storage", self.image_id, "amd64")
         report["Results"].append({"Type": "python-pkg", "Packages": [
-            {"Name": "moto", "Version": "5.1.18"},
+            {"Name": "moto", "Version": "5.2.7"},
             {"Name": "werkzeug", "Version": "3.1.0"},
         ]})
         self.assertEqual(3, verify(report, "load-storage", self.image_id, "amd64"))
