@@ -38,8 +38,40 @@ La política transversal de rate limiting está documentada en [protección cont
 - Editor y admin heredan únicamente ROLE_USER; ROLE_ADMIN no concede por sí mismo el permiso editorial.
 - /admin exige ROLE_ADMIN.
 - El recetario permite escritura a una única identidad designada: el UUID estable configurado en `FARTURA_PUBLISHER_USER_ID` y el rol explícito `ROLE_EDITOR` deben coincidir. Las rutas editoriales HTML, API y medios exigen el mismo permiso `RECIPE_PUBLISHER`; el autor solo gestiona sus propias recetas. Si falta o no es válido el UUID, nadie puede escribir. Los lectores conservan favoritos, colecciones, opiniones y denuncias; la moderación permanece separada. No se convierte una cuenta administradora por defecto en editora ni se reasignan recetas existentes.
-- Antes de un despliegue autorizado, el operador debe verificar el UUID estable de la única cuenta que editará (no correo), asignar expresamente ROLE_EDITOR y configurar la variable en el entorno de la aplicación. Confirmar que la escritura se deniega a los demás usuarios y que el administrador conserva su 2FA obligatoria. No existe una promoción automática de usuarios ni se cambia ninguna cuenta durante el despliegue por defecto. No almacenar credenciales ni datos de usuarios reales en los fixtures o documentación.
 - Nunca se confía en restricciones de UI.
+
+### Aprovisionamiento del autor único
+
+El despliegue y el registro de usuarios no conceden roles. La elección entre una cuenta editorial separada y una administradora con ambos permisos requiere autorización operativa. La 2FA sigue siendo obligatoria para administradores. Para una cuenta separada se recomienda activarla y custodiar los códigos de recuperación antes de habilitar la escritura. El comando no cambia la 2FA.
+
+1. Desde una consola restringida del entorno autorizado, contrasta el UUID de la cuenta existente con la identidad aprobada por un canal independiente. No selecciones por correo, nombre ni orden de registro. Registra quién autoriza y ejecuta la operación en la bitácora de acceso. Usa solo datos sintéticos en pruebas.
+2. Antes de configurar el UUID, comprueba si la cuenta ya tiene el rol con la vista previa de retirada. Si anuncia una retirada, investiga y revoca el permiso previo con autorización antes de seguir. Configurar una cuenta que ya tiene el rol podría habilitar la escritura inmediatamente.
+
+```sh
+# UUID ficticio
+php bin/console app:user:editorial-role revoke 01940000-0000-7000-8000-000000000001
+```
+
+3. Configura `FARTURA_PUBLISHER_USER_ID` en el entorno de la aplicación y aplica la configuración en todas las instancias y en la consola mediante el procedimiento de despliegue autorizado. Una variable temporal exclusiva de la consola no configura la web.
+4. Previsualiza la concesión. Comprueba el UUID y la acción antes de repetir el UUID en la confirmación. La concesión exige una cuenta activa, con correo verificado y UUID designado. Cada ejecución vuelve a comprobar la cuenta bajo bloqueo en PostgreSQL.
+
+```sh
+php bin/console app:user:editorial-role grant 01940000-0000-7000-8000-000000000001
+php bin/console app:user:editorial-role grant 01940000-0000-7000-8000-000000000001 --confirm=01940000-0000-7000-8000-000000000001
+```
+
+5. Verifica el resultado. Cada cambio efectivo de `ROLE_EDITOR` invalida las sesiones de la cuenta y emite `security.editorial_role.changed` en el canal `audit` con UUID, acción y origen. Las vistas previas y repeticiones sin cambios conservan las sesiones. Tras iniciar sesión de nuevo, comprueba el acceso del autor a sus propias recetas, la denegación para lectores, otros editores y administradores sin permiso editorial, y la moderación administrativa tras la 2FA.
+
+### Revocación, rotación y recuperación
+
+Para retirar el permiso, previsualiza y confirma con el UUID anterior. Funciona incluso si la cuenta está inactiva, el correo no está verificado o la configuración ya cambió.
+
+```sh
+php bin/console app:user:editorial-role revoke 01940000-0000-7000-8000-000000000001
+php bin/console app:user:editorial-role revoke 01940000-0000-7000-8000-000000000001 --confirm=01940000-0000-7000-8000-000000000001
+```
+
+Deja `FARTURA_PUBLISHER_USER_ID` vacío en todas las instancias para suspender la escritura. Para rotar, confirma la revocación anterior antes de aprovisionar la nueva cuenta. Las recetas conservan su autor y estado. El sucesor no puede editar las del anterior. Ante un error o compromiso, retira primero el permiso incorrecto, mantén la escritura suspendida y verifica de nuevo la identidad y la seguridad de la cuenta. Para volver al autor anterior, repite el aprovisionamiento autorizado con su UUID original. No modifiques las recetas ni restaures sesiones antiguas.
 
 ## Web hardening
 
