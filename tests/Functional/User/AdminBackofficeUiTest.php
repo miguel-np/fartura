@@ -4,6 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\User;
 
+use App\Recipe\Domain\Model\Recipe;
+use App\Recipe\Domain\Model\RecipeId;
+use App\Recipe\Domain\Model\RecipeIngredient;
+use App\Recipe\Domain\Model\RecipeLocalization;
+use App\Recipe\Domain\Model\RecipeStep;
+use App\Recipe\Domain\Model\RecipeVersion;
+use App\Recipe\Domain\Model\Slug;
+use App\Recipe\Domain\Repository\RecipeRepository;
 use App\Tests\Support\FunctionalWebTestCase;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\DBAL\Connection;
@@ -145,6 +153,141 @@ final class AdminBackofficeUiTest extends FunctionalWebTestCase
         foreach (['dashboard', 'reviews', 'reports'] as $surface) {
             yield $surface => [$surface];
         }
+    }
+
+
+    public function testGalicianModerationQueueLinksToTheReviewedRecipeWhenSlugsCollide(): void
+    {
+        $client = static::createClient();
+        $token = bin2hex(random_bytes(5));
+        $admin = $this->createUser('queue-admin-' . $token . '@example.test', ['ROLE_ADMIN']);
+        $user = $this->createUser('queue-author-' . $token . '@example.test');
+        $target = $this->recipe($user, 'moderation-target-' . $token, 'Receta revisada ' . $token);
+        $other = $this->recipe($user, 'moderation-other-' . $token, 'Otra receta ' . $token);
+        $this->translate($other, $target->slug(), 'Receita competidora ' . $token);
+        $this->pendingReview($user, $target, $token);
+
+        $this->loginVerifiedAdmin($client, $admin);
+        $crawler = $client->request('GET', '/gl/admin/opinions?q=' . $token);
+        self::assertResponseIsSuccessful();
+        $client->click($crawler->selectLink('Receta revisada ' . $token)->link());
+        self::assertResponseIsSuccessful();
+        self::assertSame('Receta revisada ' . $token, $client->getCrawler()->filter('h1')->text());
+        self::assertSame('gl', $client->getCrawler()->filter('html')->attr('lang'));
+    }
+
+    #[DataProvider('unavailableRecipes')]
+    public function testModerationQueueRetainsPendingReviewButDoesNotLinkToUnavailableRecipe(string $state, string $locale): void
+    {
+        $client = static::createClient();
+        $token = bin2hex(random_bytes(5));
+        $admin = $this->createUser('queue-admin-' . $token . '@example.test', ['ROLE_ADMIN']);
+        $user = $this->createUser('queue-author-' . $token . '@example.test');
+        $target = $this->recipe($user, 'moderation-target-' . $token, 'Receta revisada ' . $token, 'draft' !== $state);
+        $this->pendingReview($user, $target, $token);
+        $connection = static::getContainer()->get(Connection::class);
+        if ('hidden' === $state) {
+            $connection->executeStatement(
+                "INSERT INTO content_moderation (target_type, target_id, visibility, updated_at) VALUES ('recipe', :id, 'hidden', CURRENT_TIMESTAMP)",
+                ['id' => $target->id()->value()],
+            );
+        } elseif ('withdrawn' === $state) {
+            static::getContainer()->get(RecipeRepository::class)->softDelete($target->id(), $user->id());
+        }
+
+        $this->loginVerifiedAdmin($client, $admin);
+        $path = 'gl' === $locale ? '/gl/admin/opinions' : '/es/admin/opiniones';
+        $crawler = $client->request('GET', $path . '?q=' . $token . '&rating=2');
+        self::assertResponseIsSuccessful();
+        $row = $crawler->filter('.backoffice__table tbody tr');
+        self::assertCount(1, $row);
+        self::assertStringContainsString('Pendiente ' . $token, $row->text());
+        self::assertStringContainsString('draft' === $state ? $target->slug()->value() : 'Receta revisada ' . $token, $row->text());
+        self::assertCount(2, $row->filter('form'));
+        self::assertCount(0, $row->filter('a[href*="/recetas/"], a[href*="/receitas/"]'));
+        self::assertStringContainsString('gl' === $locale ? 'Non dispoñible publicamente' : 'No disponible públicamente', $row->text());
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function unavailableRecipes(): iterable
+    {
+        foreach (['hidden', 'withdrawn', 'draft'] as $state) {
+            foreach (['es', 'gl'] as $locale) {
+                yield $state . '-' . $locale => [$state, $locale];
+            }
+        }
+    }
+
+    public function testModerationQueueUsesTheRemainingPublicGalicianLocalization(): void
+    {
+        $client = static::createClient();
+        $token = bin2hex(random_bytes(5));
+        $admin = $this->createUser('queue-admin-' . $token . '@example.test', ['ROLE_ADMIN']);
+        $user = $this->createUser('queue-author-' . $token . '@example.test');
+        $target = $this->recipe($user, 'moderation-target-' . $token, 'Receta revisada ' . $token);
+        $other = $this->recipe($user, 'moderation-other-' . $token, 'Receta competidora ' . $token);
+        $this->translate($target, $other->slug(), 'Receita revisada ' . $token);
+        $this->pendingReview($user, $target, $token);
+        static::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE recipe_localized_slug SET is_public = FALSE WHERE recipe_id = :id AND locale = 'es'",
+            ['id' => $target->id()->value()],
+        );
+
+        $this->loginVerifiedAdmin($client, $admin);
+        $crawler = $client->request('GET', '/es/admin/opiniones?q=' . $token);
+        self::assertResponseIsSuccessful();
+        $link = $crawler->filter('.backoffice__table tbody tr td')->first()->filter('a');
+        self::assertCount(1, $link);
+        $client->click($link->link());
+        self::assertResponseIsSuccessful();
+        self::assertSame('Receita revisada ' . $token, $client->getCrawler()->filter('h1')->text());
+        self::assertSame('es', $client->getCrawler()->filter('html')->attr('lang'));
+        $crawler = $client->request('GET', '/es/admin/opiniones?q=' . rawurlencode('Receita revisada ' . $token));
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->selectLink('Receita revisada ' . $token));
+    }
+
+    private function recipe(UserRecord $user, string $slug, string $title, bool $publish = true): Recipe
+    {
+        $recipes = static::getContainer()->get(RecipeRepository::class);
+        $version = RecipeVersion::draft(1, $title);
+        $version->addIngredient(new RecipeIngredient('patata', '1', 'ud', null, 1, false));
+        $version->addStep(new RecipeStep(1, 'Preparar.'));
+        $recipe = Recipe::create(RecipeId::fromString(Uuid::v7()->toRfc4122()), Slug::fromString($slug), $user->id(), $version);
+        $recipes->save($recipe);
+        if ($publish) {
+            $recipe->publishVersion(1);
+            $recipes->publish($recipe, 1, 'es');
+        }
+
+        return $recipe;
+    }
+
+    private function translate(Recipe $recipe, Slug $slug, string $title): void
+    {
+        static::getContainer()->get(RecipeRepository::class)->saveTranslation($recipe, new RecipeLocalization(
+            $recipe->id(),
+            1,
+            'gl',
+            $slug,
+            $title,
+            'Receita de proba.',
+            [['position' => 1, 'reference' => 'patata', 'preparation' => null]],
+            [['position' => 1, 'instruction' => 'Preparar.']],
+        ), true);
+    }
+
+    private function pendingReview(UserRecord $user, Recipe $recipe, string $token): void
+    {
+        static::getContainer()->get(Connection::class)->insert('recipe_review', [
+            'id' => Uuid::v7()->toRfc4122(),
+            'user_id' => $user->id(),
+            'recipe_id' => $recipe->id()->value(),
+            'rating' => 2,
+            'body' => 'Pendiente ' . $token,
+            'status' => 'pending',
+            'created_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
+        ]);
     }
 
     private function createUser(string $email, array $roles = []): UserRecord

@@ -53,15 +53,21 @@ final readonly class DoctrineModerationReadRepository implements ModerationReadR
             $types['rating'] = ParameterType::INTEGER;
         }
         if ('' !== $query) {
-            $conditions[] = "POSITION(LOWER(:query) IN LOWER(CONCAT_WS(' ', COALESCE(v.title, ''), COALESCE(r.slug, ''), u.email, COALESCE(rv.body, '')))) > 0";
+            $conditions[] = "POSITION(LOWER(:query) IN LOWER(CONCAT_WS(' ', COALESCE(v.title, ''), COALESCE(r.slug, ''), u.email, COALESCE(rv.body, ''), loc.title, loc.slug))) > 0";
             $params['query'] = $query;
             $types['query'] = ParameterType::STRING;
         }
-        $sql = 'SELECT rv.id, rv.rating, rv.body, rv.created_at, u.email AS author_email, r.slug, v.title
+        $sql = 'SELECT rv.id, rv.rating, rv.body, rv.created_at, u.email AS author_email,
+                    loc.slug, loc.locale AS content_locale, COALESCE(loc.title, v.title, r.slug) AS title
              FROM recipe_review rv
              INNER JOIN app_user u ON u.id = rv.user_id
              LEFT JOIN recipe r ON r.id = rv.recipe_id
              LEFT JOIN recipe_version v ON v.recipe_id = r.id AND v.status = \'published\'
+             LEFT JOIN LATERAL (
+                 SELECT l.title, l.slug, l.locale ' . PublicRecipeReadRelation::FROM . '
+                 WHERE r.id = rv.recipe_id AND ' . PublicRecipeReadRelation::VISIBLE . '
+                 ORDER BY l.locale LIMIT 1
+             ) loc ON TRUE
              WHERE ' . implode(' AND ', $conditions) . '
              ORDER BY rv.created_at ASC, rv.id ASC LIMIT :limit';
 
@@ -72,6 +78,7 @@ final readonly class DoctrineModerationReadRepository implements ModerationReadR
             'created_at' => ReadRow::string($row, 'created_at'),
             'author_email' => ReadRow::string($row, 'author_email'),
             'slug' => ReadRow::nullableString($row, 'slug'),
+            'content_locale' => ReadRow::nullableString($row, 'content_locale'),
             'title' => ReadRow::nullableString($row, 'title'),
         ], $this->connection->fetchAllAssociative($sql, $params, $types));
     }
