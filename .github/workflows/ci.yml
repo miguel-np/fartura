@@ -498,14 +498,15 @@ jobs:
           REDIS_SESSION_PORT=6379
           REDIS_SESSION_DATABASE=1
           REDIS_SESSION_AUTH=ci-redis-password
-          AWS_REGION=${AWS_REGION}
-          AWS_ENDPOINT_URL=${AWS_ENDPOINT_URL}
+          AWS_REGION=us-east-1
+          AWS_ENDPOINT_URL=http://load-storage:5000
           AWS_S3_BUCKET=${AWS_S3_BUCKET}
           AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
           AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
           MAILER_MODE=${MAILER_MODE}
           MAILER_FROM=${MAILER_FROM}
           FARTURA_METRICS_TOKEN=${FARTURA_METRICS_TOKEN}
+          FARTURA_PUBLISHER_USER_ID=00000000-0000-4000-8000-000000000127
           EOF
 
       - name: Validate production and isolated CI Compose
@@ -544,6 +545,7 @@ jobs:
 
       - name: Start production stack
         run: |
+          "$FARTURA_TOOLCHAIN_DIR/docker-compose" pull load-storage
           "$FARTURA_TOOLCHAIN_DIR/docker-compose" up -d --no-build --pull never --wait --wait-timeout 120
 
       - name: Smoke test production stack
@@ -655,10 +657,10 @@ jobs:
           curl --noproxy '*' --fail --silent --show-error --max-time 10 --header 'Host: localhost' "http://$endpoint/health/ready" >/dev/null
           echo 'Application, PHP-FPM and Caddy credential redaction verified on the isolated stack.'
 
-      - name: Measure public routes on the isolated stack
+      - name: Measure capacity on the isolated stack
         run: bash tests/load/run-ci.sh
 
-      - name: Upload public load measurements
+      - name: Upload capacity measurements
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

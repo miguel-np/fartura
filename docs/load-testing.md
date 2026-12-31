@@ -2,10 +2,11 @@
 
 ## Alcance
 
-Los scripts k6 de [`tests/load/`](../tests/load/) son una primera suite reproducible y de solo lectura. No hacen publicaciones, no cambian favoritos, no suben imágenes y no deben apuntar a producción por defecto.
+Los scripts k6 de [`tests/load/`](../tests/load/) incluyen recorridos de lectura y una prueba de capacidad que escribe exclusivamente en la pila descartable de CI.
 
 - `tests/load/public.js`: Home, búsqueda, autocomplete, ficha de receta y formulario de acceso.
 - `tests/load/authenticated-read.js`: login real con CSRF y lecturas autenticadas de favoritos, colecciones, opiniones de una receta y una variante pública de imagen.
+- `tests/load/capacity.js`: combina navegación pública, acceso de cuentas sintéticas, lectura y cambio de favoritos, publicación y lectura de opiniones, subida de imágenes y lectura de variantes.
 
 Cada VU del escenario autenticado requiere una cuenta de prueba propia. Usa recetas e imágenes creadas para el entorno de prueba; nunca cuentas ni datos personales de usuarios reales.
 
@@ -38,6 +39,7 @@ export LOAD_TARGET_ENV=staging
 export LOAD_TEST_USERS=load-user-01@example.test,load-user-02@example.test,load-user-03@example.test
 export LOAD_TEST_PASSWORD='<contraseña-del-entorno-de-test>'
 export LOAD_TEST_RECIPE_PATH='/es/recetas/<slug-publicado-de-prueba>'
+export LOAD_TEST_RECIPE_ID='<uuid-de-la-misma-receta>'
 export LOAD_TEST_MEDIA_PATH='/media/recipes/<id-prueba>/cover/thumb.webp'
 export LOAD_VUS=3
 sh scripts/run_hardened_tool.sh k6 run --no-usage-report --summary-export=load-authenticated-summary.json tests/load/authenticated-read.js
@@ -82,7 +84,7 @@ En las mediciones de búsqueda y autocompletado incluye términos específicos, 
 
 - El target local se limita a loopback. Los targets remotos deben declarar `LOAD_TARGET_ENV=development` o `staging`.
 - Para un target declarado `production`, además se exige `CONFIRM_PRODUCTION_LOAD=YES`. Esto es una segunda barrera técnica, no una autorización: hace falta aprobar ventana, nivel de carga, rollback y propietario del servicio antes de lanzar nada contra producción.
-- La suite solo lee los flujos cubiertos. Publicación de opiniones, escritura de favoritos, subida de imágenes, generación de variantes y medición de backlog de Messenger necesitan escenarios mutantes separados, fixtures descartables, limpieza y observación de colas.
+- La suite que escribe requiere el origen HTTPS de loopback y las cuentas sintéticas de la pila `fartura-ci`. El trabajo de CI elimina los contenedores y volúmenes al terminar, incluso si falla la carga.
 - Registra el entorno, el SHA, el resumen de k6 y el análisis de recursos en [#127](https://github.com/miguel-np/fartura/issues/127).
 
 ## Preservación de calidad del descubrimiento
@@ -91,10 +93,39 @@ La optimización del ranking no debe asumir que todas las versiones publicadas c
 
 ## Carga de CI sobre la imagen de producción
 
-El trabajo de producción de GitHub Actions carga 10.000 recetas sintéticas en su base descartable. Ejecuta las rutas públicas por Caddy y PHP-FPM con Redis, PostgreSQL y el worker de Messenger activos. Usa dos usuarios virtuales y una pausa de seis segundos por vuelta para respetar el límite de búsqueda desde una IP. Exige respuestas directas de las rutas y aplica los presupuestos p95 y p99 de la suite.
+El trabajo **Production image and smoke test** ejecuta [`run-ci.sh`](../tests/load/run-ci.sh) contra Caddy, PHP-FPM, PostgreSQL, Redis y Messenger. Caddy emite un certificado para localhost y el k6 nativo del artefacto verificado usa esa CA en un entorno limpio. La aplicación usa su adaptador S3 habitual con Moto en una red interna y un bucket en memoria. Cada ejecución crea sus propias cuentas, contraseña e imagen JPEG de 1600 × 1000. El primer envío genera y publica una portada real para las lecturas posteriores.
 
-El job ejecuta el binario nativo k6 del artefacto verificado de ese intento (sin imagen k6 externa ni contenedor con red del host); utiliza entorno limpio, desactiva telemetría y no hereda variables del runner. La prueba apunta exclusivamente al origen loopback de la pila descartable.
+| Perfil | Cómo ejecutarlo | Catálogo | Concurrencia y duración por fase |
+| --- | --- | --- | --- |
+| Humo | Push a `main` o actualización de una PR | 10.000 recetas | 2 VU públicos, 2 lectores autenticados y 1 autor durante 60 s |
+| Extendido | Programación semanal o **Actions → CI → Run workflow**, seleccionando la rama a verificar | 1.000 y 10.000 recetas, en fases consecutivas | 6 VU públicos, 8 lectores autenticados y 1 autor durante 300 s por tamaño |
 
-El artefacto `production-load` guarda el resumen k6 y muestras fechadas de CPU y memoria, conexiones de PostgreSQL, memoria de Redis y profundidad de las colas. En las ejecuciones semanales y manuales se amplía la fase de carga a cinco minutos. Después se reinician Redis, PostgreSQL y el worker uno a uno en el entorno descartable. Tras cada reinicio se comprueba readiness y se envía un mensaje al worker cuyo resultado se lee desde Redis.
+Cada vuelta pública alterna fragmento corto, término selectivo, término frecuente y consulta sin coincidencias. El resumen separa sus latencias y recuentos en búsqueda y autocompletado. El perfil extendido comprueba además la recuperación tras reiniciar Redis y PostgreSQL. Luego detiene el worker, exige que queden en cola tres subidas aceptadas, lo arranca y verifica que las tres imágenes alcancen el estado listo y que un mensaje de prueba complete el recorrido hasta Redis.
 
-En la suite pública se puede ajustar la pausa con `LOAD_THINK_SECONDS` y la duración de la fase de carga con `LOAD_HOLD_SECONDS`. La duración admite entre 60 y 1.800 segundos. Ajusta la pausa y el número de usuarios virtuales a las cuotas por IP del entorno. Evalúa el tráfico representativo y los fallos durante saturación por separado en staging.
+### Presupuestos del perfil extendido
+
+| Flujo | p95 | p99 | Mínimo observado por fase |
+| --- | ---: | ---: | ---: |
+| Portada, ficha, formulario de acceso | < 1 s | < 2 s | 0,25 solicitudes/s por ruta |
+| Búsqueda HTML | < 1,2 s | < 2,5 s | 0,25 solicitudes/s |
+| Autocompletado | < 0,5 s | < 1 s | 0,25 solicitudes/s |
+| Envío de acceso | < 1,5 s | < 3 s | 9 accesos al inicio de la fase |
+| Lectura y cambio de favoritos | < 1 s | < 2 s | 0,12 solicitudes/s por operación |
+| Lectura y publicación de opiniones | < 1,2 s | < 2,5 s | 0,12 solicitudes/s por operación |
+| Lectura de variante pública | < 0,5 s | < 1 s | 0,02 solicitudes/s |
+| Subida de imagen | < 1,5 s | < 3 s | 0,02 solicitudes/s |
+
+Cada fase exige menos de 1 % de fallos HTTP, más de 99 % de comprobaciones correctas por flujo y cero respuestas 429. Estos mínimos detectan regresiones del recorrido completo con la concurrencia programada. La búsqueda y el autocompletado comparten una cuota de 60 solicitudes/min por IP. Con seis VU y una pausa de 18 s, el perfil extendido ofrece alrededor de 40 solicitudes/min de búsqueda y autocompletado en conjunto. La única identidad editorial sube aproximadamente dos imágenes/min frente a una reposición de tres/min por cuenta. Las cuotas permanecen activas durante toda la prueba.
+
+### Interpretación de capacidad
+
+Descarga el artefacto **production-load** del trabajo. Los archivos `catalog-*-k6.json` incluyen solicitudes/s, mediana, p95 y p99, volumen, fallos y 429. Compara los mismos grupos de consulta entre catálogos y revisa el tamaño de muestra. Los percentiles de login y de medios se basan en pocas solicitudes. `resources.txt` contiene muestras UTC de conexiones totales y activas de PostgreSQL, memoria y clientes de Redis, contadores HTTP, colas y CPU/memoria por contenedor, a intervalos aproximados de cinco segundos. `worker.txt` registra las imágenes procesadas y los percentiles hasta el estado listo, con resolución de un segundo. `recovery.txt` registra los tiempos de recuperación del perfil extendido.
+
+| Recurso | Objetivo operativo inicial para el MVP |
+| --- | --- |
+| PostgreSQL | Mantener el pico de conexiones de cliente por debajo del 70 % de `max_connections`. Comparar activas con totales y revisar esperas si aumenta p95 con el catálogo. |
+| Redis | Mantener el pico de memoria por debajo del 70 % de `maxmemory` cuando tenga límite, con cero expulsiones y sin crecimiento sostenido de clientes bloqueados. Si `maxmemory` es 0, usar el límite efectivo del contenedor o del host para evaluar margen. |
+| Messenger | Terminar la fase con `async=0`, `failed=0` y todas las imágenes de carga listas. Investigar un backlog creciente y medir el tiempo de drenaje durante la recuperación. |
+| CPU y memoria | Buscar margen de al menos 30 % frente a las cuotas efectivas de CPU y RAM de cada servicio. Contrastar los picos con p95/p99 y el backlog de la misma fase. |
+
+El emulador S3, la única IP y el runner compartido delimitan la capacidad que se puede inferir en CI. Para aceptar un presupuesto de producción, repite el perfil en una pila descartable con recursos equivalentes a staging, bucket sintético propio y suficientes IP de origen para el tráfico previsto. Registra el SHA, tamaño de catálogo, mezcla de tráfico, cuotas, percentiles, throughput y qué recurso o cuota se alcanza primero. Los objetivos iniciales se revisan con esa medición.

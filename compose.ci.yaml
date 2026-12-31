@@ -1,6 +1,34 @@
 # CI-only override: avoid runner port collisions without changing production.
 services:
+  app:
+    networks:
+      - load-storage
+
+  worker:
+    networks:
+      - load-storage
+
   web:
+    environment:
+      # Keep the existing HTTP smoke tests and give authenticated load a real TLS session.
+      FARTURA_DOMAIN: "http://localhost, https://localhost"
     ports: !override
       - "127.0.0.1::80"
       - "127.0.0.1::443"
+
+  load-storage:
+    image: motoserver/moto:5.1.18@sha256:c99ea4ab0881e1d95af5601c2cd42ef4dac15eefdf6597532c59d9631068818a
+    user: "65534:65534"
+    cap_drop: [ALL]
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+    networks:
+      load-storage:
+        aliases:
+          - fartura-ci-media.load-storage
+
+networks:
+  load-storage:
+    internal: true

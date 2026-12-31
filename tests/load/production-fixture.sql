@@ -2,15 +2,12 @@
 BEGIN;
 
 CREATE TEMP TABLE load_catalog ON COMMIT DROP AS
-SELECT gen_random_uuid() AS recipe_id,
+SELECT CASE WHEN i = 1 THEN '00000000-0000-4000-8000-000000000128'::uuid ELSE gen_random_uuid() END AS recipe_id,
        gen_random_uuid() AS version_id,
        'carga-ci-' || i AS slug,
        CASE WHEN i % 100 = 1 THEN 'Tortilla de prueba ' ELSE 'Receta de prueba ' END || i AS title,
        CURRENT_TIMESTAMP - i * INTERVAL '1 hour' AS published_at
-FROM generate_series(1, 10000) i;
-
-INSERT INTO app_user (id, email, password_hash, roles, is_active)
-VALUES ('00000000-0000-4000-8000-000000000127', 'load-author@example.test', '!', '[]', true);
+FROM generate_series(:first_recipe, :last_recipe) i;
 
 INSERT INTO recipe (id, slug, author_id)
 SELECT recipe_id, slug, '00000000-0000-4000-8000-000000000127'
