@@ -150,13 +150,26 @@ export function setup() {
   }
 }
 
+function validPublicResponse(response, flow, contentType, query, term) {
+  if (response.status !== 200 || !(response.headers['Content-Type'] || '').includes(contentType)) return false;
+  const expectedEmpty = query === 'no_match';
+  if (flow === 'search') {
+    return response.body.includes('data-analytics-event-on-load="search_no_results"') === expectedEmpty;
+  }
+  if (flow === 'autocomplete') {
+    const matches = response.json('results');
+    return response.json('query') === term && Array.isArray(matches)
+      && matches.length <= 6 && (matches.length === 0) === expectedEmpty;
+  }
+  return true;
+}
+
 export function browse() {
   const cases = Object.entries(queries);
   const [query, term] = cases[(exec.vu.idInInstance + exec.vu.iterationInScenario) % cases.length];
   browsePublic(recipePath, term, (path, flow, contentType) => {
     const tags = flow === 'search' || flow === 'autocomplete' ? { query } : {};
-    observe(flow, get(path, flow, { tags }), (r) => r.status === 200
-      && (r.headers['Content-Type'] || '').includes(contentType));
+    observe(flow, get(path, flow, { tags }), (r) => validPublicResponse(r, flow, contentType, query, term));
   });
   sleep(18);
 }
@@ -189,7 +202,8 @@ export function community() {
   toggleFavorite();
   observe('favorites', get('/es/favoritos', 'favorites'), (r) => r.status === 200);
   publishOpinion();
-  sleep(40);
+  // Two writes per VU share a bucket refilled at 20 requests/minute per IP.
+  sleep(55);
 }
 
 export function media() {

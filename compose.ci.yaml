@@ -1,10 +1,14 @@
 # CI-only override: avoid runner port collisions without changing production.
 services:
   app:
+    environment:
+      NO_PROXY: "load-storage,.load-storage"
     networks:
       - load-storage
 
   worker:
+    environment:
+      NO_PROXY: "load-storage,.load-storage"
     networks:
       - load-storage
 

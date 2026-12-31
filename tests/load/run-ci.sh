@@ -48,7 +48,8 @@ seed_catalog() {
 # Random credentials and the fixture image stay out of the artifacts.
 password=$(openssl rand -hex 24)
 password_hash=$(printf '%s' "$password" | "${compose[@]}" exec -T app php -r \
-    'echo password_hash(stream_get_contents(STDIN), PASSWORD_BCRYPT);')
+    'require "vendor/autoload.php";
+    echo (new Symfony\Component\PasswordHasher\Hasher\NativePasswordHasher())->hash(stream_get_contents(STDIN));')
 psql_ci -v "password_hash=$password_hash" < tests/load/production-accounts.sql >/dev/null
 
 # Create the in-memory bucket on the isolated service, then generate a synthetic JPEG.
@@ -129,9 +130,10 @@ FROM media_asset
 WHERE id > :'previous_upload'::uuid;
 SQL
 )
-    printf '%s|%s|%s|%s|%s\n' "$phase" "$total" "$ready" "$unready" "$state" >>"$output/worker.txt"
+    printf 'worker|%s|uploads=%s|ready=%s|unready=%s|queues=%s\n' \
+        "$phase" "$total" "$ready" "$unready" "$state" | tee -a "$output/worker.txt"
     [[ "$state" == '0|0' && "$total" -ge "$expected" && "$total" -eq "$ready" ]] || return 1
-    psql_ci -F '|' -v "previous_upload=$previous_upload" >>"$output/worker.txt" <<'SQL'
+    psql_ci -F '|' -v "previous_upload=$previous_upload" <<'SQL' | tee -a "$output/worker.txt"
 SELECT 'ready_latency_seconds', count(*),
        round(percentile_cont(0.50) WITHIN GROUP (ORDER BY elapsed)::numeric, 3),
        round(percentile_cont(0.95) WITHIN GROUP (ORDER BY elapsed)::numeric, 3),
@@ -145,6 +147,27 @@ SQL
 
 latest_upload() {
     psql_ci -c "SELECT coalesce((SELECT id::text FROM media_asset ORDER BY id DESC LIMIT 1), '00000000-0000-0000-0000-000000000000')"
+}
+
+resource_peaks() {
+    awk -F '|' -v phase="$1" '
+        $1 == "sample" { selected = ($3 == phase); samples += selected }
+        selected && $1 == "pg_connections" {
+            if ($2 > clients) clients = $2
+            if ($3 > active) active = $3
+            pg_limit = $4
+        }
+        selected && $1 == "redis" && $2 == "used_memory" && $3 > memory { memory = $3 }
+        selected && /^fartura_messenger_async_messages / {
+            split($0, metric, " ")
+            if (metric[2] > backlog) backlog = metric[2]
+        }
+        END {
+            printf "resources|%s|samples=%d|pg_clients=%d/%d|pg_active=%d|redis_peak_bytes=%d|async_peak=%d\n",
+                phase, samples, clients, pg_limit, active, memory, backlog
+            if (samples < 5) exit 1
+        }
+    ' "$output/resources.txt"
 }
 
 measure_catalog() {
@@ -161,9 +184,9 @@ measure_catalog() {
     run_k6 measure "$size" "$phase" || load_status=$?
     stop_sampler
     sample_stack "$phase" >>"$output/resources.txt"
-    verify_worker "$phase" "$previous_upload" 2
     # A before/after pair alone cannot establish what happened under load.
-    test "$(grep -c "^sample|.*|$phase$" "$output/resources.txt")" -ge 5
+    resource_peaks "$phase"
+    verify_worker "$phase" "$previous_upload" 2
     return "$load_status"
 }
 
@@ -198,7 +221,9 @@ if [[ "$profile" == extended ]]; then
     previous_upload=$(latest_upload)
     "${compose[@]}" stop worker
     run_k6 backlog 10000 worker-recovery
-    test "$(queue_state)" = '3|0'
+    queued=$(queue_state)
+    printf 'worker-stopped|%s\n' "$queued" >>"$output/worker.txt"
+    test "$queued" = '3|0'
     "${compose[@]}" start worker
     verify_worker recovery "$previous_upload" 3
     "${compose[@]}" exec -T app php bin/console runtime:probe "$(openssl rand -hex 12)"

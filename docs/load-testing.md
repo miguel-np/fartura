@@ -115,7 +115,7 @@ Cada vuelta pública alterna fragmento corto, término selectivo, término frecu
 | Lectura de variante pública | < 0,5 s | < 1 s | 0,02 solicitudes/s |
 | Subida de imagen | < 1,5 s | < 3 s | 0,02 solicitudes/s |
 
-Cada fase exige menos de 1 % de fallos HTTP, más de 99 % de comprobaciones correctas por flujo y cero respuestas 429. Estos mínimos detectan regresiones del recorrido completo con la concurrencia programada. La búsqueda y el autocompletado comparten una cuota de 60 solicitudes/min por IP. Con seis VU y una pausa de 18 s, el perfil extendido ofrece alrededor de 40 solicitudes/min de búsqueda y autocompletado en conjunto. La única identidad editorial sube aproximadamente dos imágenes/min frente a una reposición de tres/min por cuenta. Las cuotas permanecen activas durante toda la prueba.
+Cada fase exige menos de 1 % de fallos HTTP, más de 99 % de comprobaciones correctas por flujo y cero respuestas 429. Estos mínimos detectan regresiones del recorrido completo con la concurrencia programada. La búsqueda y el autocompletado comparten una cuota de 60 solicitudes/min por IP. Con seis VU y una pausa de 18 s, el perfil extendido ofrece alrededor de 40 solicitudes/min de búsqueda y autocompletado en conjunto. Ocho lectores con pausas de 55 s ofrecen unas 17 escrituras/min frente a la reposición de 20/min por IP. La única identidad editorial sube aproximadamente dos imágenes/min frente a una reposición de tres/min por cuenta. Las cuotas permanecen activas durante toda la prueba.
 
 ### Interpretación de capacidad
 
