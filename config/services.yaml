@@ -157,6 +157,8 @@ when@test:
   services:
     App\Tests\Support\InMemoryMailer:
       public: true
+      arguments:
+        $mailboxDirectory: '%env(default::E2E_MAILBOX_DIR)%'
     App\User\Infrastructure\Notification\TransactionalMailer:
       alias: App\Tests\Support\InMemoryMailer
     App\User\Application\Notification\Mailer:
