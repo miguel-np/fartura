@@ -1,15 +1,13 @@
 const { test, expect } = require('@playwright/test');
+const { communityLogin, recipe } = require('./support/community-journeys.js');
 
 test('mobile review validation and publication feedback are visible at the returned section without JavaScript', async ({ browser }, testInfo) => {
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 375, height: 812 } });
   try {
     const page = await context.newPage();
-    await page.goto('/es/acceder');
-    await page.locator('[name="_username"]').fill(process.env.E2E_COMMUNITY_EMAIL || 'e2e-community@example.test');
-    await page.locator('[name="_password"]').fill(process.env.E2E_COMMUNITY_PASSWORD || 'E2eCommunity!123456');
-    await page.getByRole('button', { name: 'Acceder', exact: true }).click();
-    await expect(page).toHaveURL(/\/es$/);
-    await page.goto('/es/recetas/tortilla-e2e');
+    await page.setExtraHTTPHeaders({ 'X-Forwarded-For': '198.51.100.' + (216 + testInfo.retry) });
+    await communityLogin(page, 'review-feedback', testInfo.retry);
+    await page.goto(recipe);
     const composer = page.locator('.review-composer form');
     await composer.getByLabel('Comentario').fill('   ');
     await composer.getByRole('button', { name: 'Enviar opinión' }).click();

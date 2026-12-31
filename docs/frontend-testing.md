@@ -69,3 +69,7 @@ La suite crea una receta de test para medir la ficha de receta y recorre Home, b
 ### Latencia HTTP en CI
 
 La prueba de rutas públicas de `tests/E2E/performance.spec.js` usa la receta `tortilla-e2e` de los datos de prueba. Mide seis respuestas por ruta, descarta la primera y comprueba la mediana de las cinco restantes, en milisegundos. Exige respuestas 200 directas y adjunta las muestras como `http-latencies.json` al informe de Playwright. Los límites son 1.000 ms para portada y ficha, 1.200 ms para búsqueda y 500 ms para sugerencias. Esta comprobación local de regresiones se complementa con las [pruebas de carga](load-testing.md) para medir percentiles bajo concurrencia.
+
+## Aislamiento de la prueba de opiniones
+
+El recorrido móvil sin JavaScript de `review-feedback.spec.js` usa el lector sintético `review-feedback` y una dirección de prueba por intento. Preparar los usuarios con `tests/E2E/prepare.php` para separar el estado de las opiniones y los contadores de las pruebas de comunidad.
