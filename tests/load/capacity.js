@@ -27,7 +27,7 @@ const results = new Rate('capacity_success');
 const throttled = new Counter('capacity_http_429');
 const publicVus = extended ? 6 : 2;
 const readerVus = extended ? 8 : 2;
-const duration = extended ? '300s' : '60s';
+const duration = extended ? '300s' : '150s';
 
 const publicFlows = {
   home: [1000, 2000],
@@ -45,6 +45,7 @@ const budgets = {
   review_write: [1200, 2500],
   media_read: [500, 1000],
   media_upload: [1500, 3000],
+  media_csrf: [1000, 2000],
 };
 const queries = {
   short: 'to',
@@ -62,7 +63,7 @@ function flowThresholds() {
   for (const [flow, [p95, p99]] of Object.entries(budgets)) {
     // Login is a burst, and the media fixture has one authorized publisher.
     const minimum = flow === 'login' ? `count>=${readerVus + 1}`
-      : flow in publicFlows ? `rate>=${extended ? 0.25 : 0.07}`
+      : flow in publicFlows ? `rate>=${extended ? 0.25 : 0.2}`
         : flow.startsWith('media_') ? 'rate>=0.02' : `rate>=${extended ? 0.12 : 0.025}`;
     thresholds[`http_reqs{flow:${flow}}`] = [minimum];
     thresholds[`http_req_duration{flow:${flow}}`] = [`p(95)<${p95}`, `p(99)<${p99}`];
@@ -114,8 +115,8 @@ function get(path, flow, options = {}) {
   return http.get(baseUrl + path, { timeout: '8s', ...options, tags: { flow, ...options.tags } });
 }
 
-function post(path, flow, data) {
-  return http.post(baseUrl + path, data, { tags: { flow }, timeout: '8s' });
+function post(path, flow, data, headers = {}) {
+  return http.post(baseUrl + path, data, { headers, tags: { flow }, timeout: '8s' });
 }
 
 function input(response, selector) {
@@ -139,7 +140,21 @@ function readCover() {
 }
 
 function uploadImage() {
-  const response = post('/api/editor/media', 'media_upload', { file: http.file(image, 'carga.jpg', 'image/jpeg') });
+  const credential = get('/api/editor/media/csrf', 'media_csrf');
+  let token;
+  if (credential.status === 200 && (credential.headers['Content-Type'] || '').includes('application/json')) {
+    try {
+      token = credential.json('upload');
+    } catch {
+      // A malformed token response must not trigger an upload.
+    }
+  }
+  if (!observe('media_csrf', credential, (r) => typeof token === 'string' && token.length > 0
+    && (r.headers['Cache-Control'] || '').includes('no-store'))) {
+    exec.test.abort('La API no devolvió un token CSRF de medios válido.');
+  }
+  const response = post('/api/editor/media', 'media_upload', { file: http.file(image, 'carga.jpg', 'image/jpeg') },
+    { 'X-CSRF-TOKEN': token });
   return observe('media_upload', response, (r) => r.status === 202
     && r.json('status') === 'pending' && typeof r.json('id') === 'string');
 }
@@ -177,7 +192,8 @@ export function browse() {
     const tags = flow === 'search' || flow === 'autocomplete' ? { query } : {};
     observe(flow, get(path, flow, { tags }), (r) => validPublicResponse(r, flow, contentType, query, term));
   });
-  sleep(18);
+  // Keep the previous 150 s public smoke cadence; extended load respects the shared IP quota.
+  sleep(extended ? 18 : 6);
 }
 
 function toggleFavorite() {

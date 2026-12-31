@@ -97,10 +97,10 @@ El trabajo **Production image and smoke test** ejecuta [`run-ci.sh`](../tests/lo
 
 | Perfil | Cómo ejecutarlo | Catálogo | Concurrencia y duración por fase |
 | --- | --- | --- | --- |
-| Humo | Push a `main` o actualización de una PR | 10.000 recetas | 2 VU públicos, 2 lectores autenticados y 1 autor durante 60 s |
+| Humo | Push a `main` o actualización de una PR | 10.000 recetas | 2 VU públicos, 2 lectores autenticados y 1 autor durante 150 s |
 | Extendido | Programación semanal o **Actions → CI → Run workflow**, seleccionando la rama a verificar | 1.000 y 10.000 recetas, en fases consecutivas | 6 VU públicos, 8 lectores autenticados y 1 autor durante 300 s por tamaño |
 
-Cada vuelta pública alterna fragmento corto, término selectivo, término frecuente y consulta sin coincidencias. El resumen separa sus latencias y recuentos en búsqueda y autocompletado. El perfil extendido escalona el arranque de los 15 VU en los primeros 17,5 s y conserva sus pausas durante la fase para reproducir llegadas distribuidas. Comprueba además la recuperación tras reiniciar Redis y PostgreSQL. Luego detiene el worker, exige que queden en cola tres subidas aceptadas, lo arranca y verifica que las tres imágenes alcancen el estado listo y que un mensaje de prueba complete el recorrido hasta Redis. Un incumplimiento de latencia conserva el resultado fallido de CI y la ejecución continúa para medir ambos catálogos y la recuperación si la pila sigue operativa.
+Cada vuelta pública alterna fragmento corto, término selectivo, término frecuente y consulta sin coincidencias. El perfil de humo conserva la ventana anterior de 150 s, la pausa de 6 s por VU público y los mismos umbrales de latencia, y exige al menos 0,20 solicitudes/s por ruta pública. El resumen separa sus latencias y recuentos en búsqueda y autocompletado. El perfil extendido escalona el arranque de los 15 VU en los primeros 17,5 s y conserva sus pausas durante la fase para reproducir llegadas distribuidas. Comprueba además la recuperación tras reiniciar Redis y PostgreSQL. Luego detiene el worker, exige que queden en cola tres subidas aceptadas, lo arranca y verifica que las tres imágenes alcancen el estado listo y que un mensaje de prueba complete el recorrido hasta Redis. Un incumplimiento de latencia conserva el resultado fallido de CI y la ejecución continúa para medir ambos catálogos y la recuperación si la pila sigue operativa.
 
 ### Presupuestos del perfil extendido
 
@@ -114,8 +114,9 @@ Cada vuelta pública alterna fragmento corto, término selectivo, término frecu
 | Lectura y publicación de opiniones | < 1,2 s | < 2,5 s | 0,12 solicitudes/s por operación |
 | Lectura de variante pública | < 0,5 s | < 1 s | 0,02 solicitudes/s |
 | Subida de imagen | < 1,5 s | < 3 s | 0,02 solicitudes/s |
+| Obtención del token CSRF de medios | < 1 s | < 2 s | 0,02 solicitudes/s |
 
-Cada fase exige menos de 1 % de fallos HTTP, más de 99 % de comprobaciones correctas por flujo y cero respuestas 429. Estos mínimos detectan regresiones del recorrido completo con la concurrencia programada. La búsqueda y el autocompletado comparten una cuota de 60 solicitudes/min por IP. Con seis VU y una pausa de 18 s, el perfil extendido ofrece alrededor de 40 solicitudes/min de búsqueda y autocompletado en conjunto. Ocho lectores con pausas de 55 s ofrecen unas 17 escrituras/min frente a la reposición de 20/min por IP. La única identidad editorial sube aproximadamente dos imágenes/min frente a una reposición de tres/min por cuenta. Las cuotas permanecen activas durante toda la prueba.
+Cada fase exige menos de 1 % de fallos HTTP, más de 99 % de comprobaciones correctas por flujo y cero respuestas 429. Estos mínimos detectan regresiones del recorrido completo con la concurrencia programada. La búsqueda y el autocompletado comparten una cuota de 60 solicitudes/min por IP. Con seis VU y una pausa de 18 s, el perfil extendido ofrece alrededor de 40 solicitudes/min de búsqueda y autocompletado en conjunto. Ocho lectores con pausas de 55 s ofrecen unas 17 escrituras/min frente a la reposición de 20/min por IP. La única identidad editorial sube aproximadamente dos imágenes/min frente a una reposición de tres/min por cuenta. Antes de cada subida obtiene el token CSRF de la API de medios en la misma sesión, sin persistir ni registrar el token; la recuperación del worker usa el mismo cliente. Las cuotas permanecen activas durante toda la prueba.
 
 ### Interpretación de capacidad
 

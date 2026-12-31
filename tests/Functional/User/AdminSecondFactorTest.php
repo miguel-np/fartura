@@ -28,6 +28,10 @@ final class AdminSecondFactorTest extends FunctionalWebTestCase
             self::assertResponseRedirects($challenge);
         }
 
+        $client->request('GET', '/api/editor/media/csrf');
+        self::assertResponseStatusCodeSame(403);
+        self::assertResponseHeaderSame('content-type', 'application/json');
+
         $client->request('POST', '/api/editor/media');
         self::assertResponseStatusCodeSame(403);
         self::assertResponseHeaderSame('content-type', 'application/json');

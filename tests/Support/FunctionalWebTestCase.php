@@ -53,6 +53,18 @@ abstract class FunctionalWebTestCase extends WebTestCase
         return parent::createClient($options, $server);
     }
 
+    /** @param 'upload'|'cover' $action */
+    protected function editorialMediaToken(KernelBrowser $client, string $action): string
+    {
+        $client->request('GET', '/api/editor/media/csrf');
+        self::assertResponseIsSuccessful();
+        $tokens = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsString($tokens[$action]);
+        self::assertNotSame('', $tokens[$action]);
+
+        return $tokens[$action];
+    }
+
     protected function loginVerifiedAdmin(KernelBrowser $client, UserRecord $admin): void
     {
         $manager = static::getContainer()->get(EntityManagerInterface::class);

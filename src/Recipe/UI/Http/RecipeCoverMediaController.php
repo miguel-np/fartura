@@ -11,6 +11,7 @@ use App\Shared\Security\IdentifiableUserInterface;
 use App\Shared\Security\RecipePublisherPolicy;
 use App\Shared\UI\Http\ApiErrorLocalizer;
 use App\Shared\UI\Http\ApiErrorResponse;
+use App\Shared\UI\Http\EditorialMediaCsrf;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,11 +27,14 @@ final readonly class RecipeCoverMediaController
         private RecipeRepository $recipes,
         private MediaAssetRepository $assets,
         private ApiErrorLocalizer $apiErrorLocalizer,
+        private EditorialMediaCsrf $csrf,
     ) {}
 
     #[Route('/api/editor/recipes/{recipeId}/cover', name: 'editor_recipe_cover_media', methods: ['PUT', 'DELETE'])]
     public function __invoke(string $recipeId, Request $request, #[CurrentUser] IdentifiableUserInterface $user): JsonResponse
     {
+        $this->csrf->requireValid($request, EditorialMediaCsrf::COVER);
+
         try {
             $recipe = $this->recipes->get(RecipeId::fromString($recipeId));
         } catch (\Throwable) {

@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 
-EXPECTED_OS = {"app": "alpine", "caddy": "alpine", "postgres": "alpine", "redis": "alpine", "aws": "amazon"}
+EXPECTED_OS = {"app": "alpine", "caddy": "alpine", "postgres": "alpine", "redis": "alpine", "aws": "amazon", "load-storage": "alpine"}
 EXPECTED_BINARY = {
     "caddy": ("usr/bin/caddy", {
         "github.com/caddyserver/caddy/v2": "v2.11.9",
@@ -50,6 +50,13 @@ def verify(report, service, image_id, architecture):
         item.get("Type") == "composer-vendor" and item.get("Packages") for item in results
     ):
         raise ValueError("Composer runtime package inventory missing")
+    if service == "load-storage" and not any(
+        item.get("Type") == "python-pkg"
+        and any(package.get("Name", "").lower() == "moto" and package.get("Version") == "5.1.18"
+                for package in item.get("Packages", []))
+        for item in results
+    ):
+        raise ValueError("Moto Python package inventory missing or unexpected version")
     if service in EXPECTED_BINARY:
         target, expected = EXPECTED_BINARY[service]
         binaries = [item for item in results if item.get("Type") == "gobinary" and item.get("Target") == target]

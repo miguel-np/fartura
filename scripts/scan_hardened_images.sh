@@ -71,6 +71,7 @@ for service in "$@"; do
     postgres) scan postgres "$POSTGRES_IMAGE" ;;
     redis) scan redis "$REDIS_IMAGE" ;;
     aws) scan aws "$AWS_IMAGE" ;;
+    load-storage) scan load-storage "${LOAD_STORAGE_IMAGE:?LOAD_STORAGE_IMAGE required for CI emulator scan}" ;;
     *) echo "Unsupported image service: $service" >&2; exit 2 ;;
   esac
 done
