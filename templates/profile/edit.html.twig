@@ -5,7 +5,12 @@
 {% block title %}{{ 'profile.title'|trans }} | Fartura{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 
+{% macro summary_arrow() %}
+<svg class="personal-summary-card__arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg>
+{% endmacro %}
+
 {% block body %}
+{% import _self as icons %}
 <section class="profile-page" aria-labelledby="profile-title">
   <div class="page-header">
     <div>
@@ -25,22 +30,26 @@
     </div>
     <div class="personal-summary-grid">
       <a class="personal-summary-card" href="{{ path('community_favorites') }}">
+        {{ icons.summary_arrow() }}
         <span class="section-kicker">{{ 'profile.favorites'|trans }}</span>
         <strong>{{ summary.favorites }}</strong>
         <span>{{ 'profile.stat_favorites'|trans }}</span>
       </a>
       <a class="personal-summary-card" href="{{ path('community_collections') }}">
+        {{ icons.summary_arrow() }}
         <span class="section-kicker">{{ 'profile.collections'|trans }}</span>
         <strong>{{ summary.collections }}</strong>
         <span>{{ 'profile.stat_collections'|trans }}</span>
       </a>
       <a class="personal-summary-card" href="{{ path('profile_reviews') }}">
+        {{ icons.summary_arrow() }}
         <span class="section-kicker">{{ 'profile.my_reviews'|trans }}</span>
         <strong>{{ summary.reviews }}</strong>
         <span>{{ 'profile.stat_reviews'|trans }}</span>
       </a>
       {% if is_granted('RECIPE_PUBLISHER') %}
       <a class="personal-summary-card" href="{{ path('editorial_recipe_list') }}">
+        {{ icons.summary_arrow() }}
         <span class="section-kicker">{{ 'profile.my_recipes'|trans }}</span>
         <strong>{{ summary.recipes }}</strong>
         <span>{{ 'profile.stat_recipes'|trans }}</span>
@@ -53,10 +62,10 @@
     <div class="profile-column profile-column--identity">
       <section class="form-card profile-identity" aria-labelledby="profile-identity-title">
         <div class="section-header section-header--compact"><div><span class="section-kicker">{{ 'profile.identity_kicker'|trans }}</span><h2 id="profile-identity-title">{{ 'profile.identity'|trans }}</h2></div></div>
-        {% if error %}<p class="field-error" role="alert">{{ error|trans }}</p>{% endif %}
+        {% if error %}<p id="public-name-error" class="field-error" role="alert">{{ error|trans }}</p>{% endif %}
         <form method="post" action="{{ path('profile_edit') }}">
           <input type="hidden" name="_token" value="{{ csrf_token('profile') }}">
-          <p><label for="public-name">{{ 'profile.public_name'|trans }}</label><input id="public-name" name="public_name" value="{{ public_name }}" maxlength="80" autocomplete="nickname" required><span class="hint">{{ 'profile.public_name_help'|trans }}</span></p>
+          <p><label for="public-name">{{ 'profile.public_name'|trans }}</label><input id="public-name" name="public_name" value="{{ public_name }}" maxlength="80" autocomplete="nickname" required aria-describedby="{% if error %}public-name-error {% endif %}public-name-help"{% if error %} aria-invalid="true"{% endif %}><span id="public-name-help" class="hint">{{ 'profile.public_name_help'|trans }}</span></p>
           <p class="form-actions"><button type="submit">{{ 'profile.save'|trans }}</button></p>
         </form>
       </section>
