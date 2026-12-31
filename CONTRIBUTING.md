@@ -1,5 +1,9 @@
 # Contribuir a Fartura
 
+## Régimen de contribución
+
+Fartura mantiene su código propio bajo el [aviso propietario](LICENSE). Las contribuciones deben respetar los derechos de terceros: aporta únicamente material del que tengas autorización suficiente, identifica componentes externos y conserva sus avisos. La entrega de una PR no convierte el proyecto en código abierto ni implica por sí sola una cesión general de derechos; cuando sea necesario, acuerda de forma expresa las condiciones de incorporación con los mantenedores.
+
 ## Flujo de trabajo
 
 1. Localizar la incidencia relacionada. Para cambios funcionales, crea una si aún no existe.

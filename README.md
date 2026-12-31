@@ -2,6 +2,10 @@
 
 Fartura es una plataforma de recetas y gastronomía en español y gallego. Permite descubrir recetas, consultar perfiles públicos de autor, cocinar paso a paso, guardar favoritos y organizarlos en colecciones. Una única cuenta autora designada puede crear, traducir, editar y publicar sus recetas versionadas, y consultar métricas privadas de actividad. Las demás cuentas participan en la comunidad sin permisos de escritura editorial.
 
+## Derechos de uso del código
+
+El repositorio es visible públicamente, pero el código propio de Fartura es **propietario**, no código abierto. Consulta el [aviso de derechos](LICENSE) y el [inventario de licencias de terceros](docs/third-party-licenses.md). Las condiciones de GitHub para repositorios públicos y las licencias independientes de terceros siguen siendo aplicables.
+
 ## Arranque local
 
 Requiere PHP 8.5.14, Composer 2.11.4, Make y Docker Engine en Linux AMD64 o ARM64. Las herramientas de contenedores y sus escáneres se preparan en el propio proyecto; no hay que instalar un Compose global. Consulta los [requisitos de desarrollo](docs/development.md#requisitos).
