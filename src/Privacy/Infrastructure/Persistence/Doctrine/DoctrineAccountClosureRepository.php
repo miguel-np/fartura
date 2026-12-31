@@ -47,6 +47,7 @@ final readonly class DoctrineAccountClosureRepository implements AccountClosureR
         );
         $connection->executeStatement('DELETE FROM recipe_collection WHERE user_id = :user_id', $parameters);
         $connection->executeStatement('DELETE FROM recipe_favorite WHERE user_id = :user_id', $parameters);
+        $connection->executeStatement('DELETE FROM recipe_rating WHERE user_id = :user_id', $parameters);
         $connection->executeStatement('DELETE FROM media_asset WHERE uploader_id = :user_id', $parameters);
         $connection->executeStatement('DELETE FROM user_security_token WHERE user_id = :user_id', $parameters);
         $connection->executeStatement(

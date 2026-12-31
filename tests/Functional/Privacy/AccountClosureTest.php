@@ -110,6 +110,9 @@ final class AccountClosureTest extends FunctionalWebTestCase
         }
 
         $connection = $manager->getConnection();
+        $ratingService = static::getContainer()->get(\App\Review\Application\RecipeRatingService::class);
+        $ratingService->save($owner->id(), $ownership[$other->id()]['recipe'], 3);
+        $ratingService->save($other->id(), $ownership[$owner->id()]['recipe'], 4);
         $bus = $this->createMock(MessageBusInterface::class);
         $bus->expects(self::once())->method('dispatch')->willReturnCallback(static function (object $message) use ($connection, $owner): Envelope {
             self::assertInstanceOf(AccountClosureCleanupMessage::class, $message);
@@ -132,6 +135,8 @@ final class AccountClosureTest extends FunctionalWebTestCase
         self::assertSame($ownership[$other->id()]['asset'], $connection->fetchOne('SELECT cover_media_id::text FROM recipe WHERE id = :id', ['id' => $ownership[$other->id()]['recipe']]));
         self::assertSame($other->id(), $connection->fetchOne('SELECT id::text FROM app_user WHERE id = :id AND is_active = TRUE', ['id' => $other->id()]));
         self::assertFalse($connection->fetchOne('SELECT id FROM app_user WHERE id = :id AND is_active = TRUE', ['id' => $owner->id()]));
+        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM recipe_rating WHERE user_id = :user', ['user' => $owner->id()]));
+        self::assertSame(4, (int) $connection->fetchOne('SELECT rating FROM recipe_rating WHERE user_id = :user AND recipe_id = :recipe', ['user' => $other->id(), 'recipe' => $ownership[$owner->id()]['recipe']]));
         self::assertSame(5, (int) $connection->fetchOne('SELECT COUNT(*) FROM account_closure_cleanup WHERE user_id = :user_id', ['user_id' => $owner->id()]));
         self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM account_closure_cleanup WHERE user_id = :user_id', ['user_id' => $other->id()]));
     }

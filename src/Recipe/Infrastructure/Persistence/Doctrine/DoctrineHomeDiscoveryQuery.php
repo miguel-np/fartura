@@ -65,7 +65,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery, E
 
     private function buildHome(string $locale): HomeDiscovery
     {
-        $rows = $this->fetchCandidateRows($locale, false);
+        $rows = $this->fetchCandidateRows($locale);
 
         $rowsById = [];
         foreach ($rows as $row) {
@@ -127,7 +127,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery, E
     /** @return list<HomeRecipeCard> */
     private function buildRelated(string $locale): array
     {
-        $rows = $this->fetchCandidateRows($locale, true);
+        $rows = $this->fetchCandidateRows($locale);
 
         $rowsById = [];
         foreach ($rows as $row) {
@@ -192,9 +192,8 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery, E
     }
 
     /** @return list<array<string, mixed>> */
-    private function fetchCandidateRows(string $locale, bool $includePublishedReviews): array
+    private function fetchCandidateRows(string $locale): array
     {
-        $reviewStatuses = $includePublishedReviews ? "'published', 'approved'" : "'approved'";
         $publicRelation = PublicRecipeReadRelation::FROM;
         $publicVisibility = PublicRecipeReadRelation::VISIBLE;
         $localeRank = PublicRecipeReadRelation::PREFERRED_LOCALE_RANK;
@@ -206,15 +205,7 @@ final readonly class DoctrineHomeDiscoveryQuery implements HomeDiscoveryQuery, E
                     recipe_id,
                     AVG(rating) AS average_rating,
                     COUNT(*) AS rating_count
-                FROM recipe_review
-                WHERE status IN ($reviewStatuses)
-                  AND NOT EXISTS (
-                      SELECT 1
-                      FROM content_moderation cm
-                      WHERE cm.target_type = 'review'
-                        AND cm.target_id = recipe_review.id
-                        AND cm.visibility = 'hidden'
-                  )
+                FROM recipe_rating
                 GROUP BY recipe_id
             ),
             favorite_stats AS (

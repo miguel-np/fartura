@@ -134,7 +134,6 @@ final class CommunityUiTest extends FunctionalWebTestCase
 
         $crawler = $client->request('GET', '/es/recetas/' . $slug);
         $form = $crawler->selectButton('Enviar opinión')->form();
-        $form['rating']->setValue('5');
         $form['body']->setValue('   ');
         $client->submit($form);
 
@@ -183,7 +182,6 @@ final class CommunityUiTest extends FunctionalWebTestCase
 
         $crawler = $client->request('GET', '/es/recetas/' . $slug);
         $form = $crawler->selectButton('Enviar opinión')->form([
-            'rating' => '5',
             'body' => 'Excelente receta.',
         ]);
         $client->submit($form);
@@ -195,7 +193,7 @@ final class CommunityUiTest extends FunctionalWebTestCase
         );
 
         self::assertNotFalse($review);
-        self::assertSame(5, (int) $review['rating']);
+        self::assertNull($review['rating']);
         self::assertSame('published', $review['status']);
     }
 
@@ -208,7 +206,7 @@ final class CommunityUiTest extends FunctionalWebTestCase
         $client->loginUser($user);
         $path = '/es/recetas/' . $slug;
         $crawler = $client->request('GET', $path);
-        $client->submit($crawler->selectButton('Enviar opinión')->form(['rating' => '5', 'body' => '   ']));
+        $client->submit($crawler->selectButton('Enviar opinión')->form(['body' => '   ']));
         self::assertResponseRedirects($path . '#community-reviews', 303);
         $client->followRedirect();
         self::assertSelectorExists('#community-reviews .flash-error[role="alert"]');
@@ -217,7 +215,7 @@ final class CommunityUiTest extends FunctionalWebTestCase
         self::assertSelectorNotExists('#community-reviews .flash-error');
 
         $crawler = $client->request('GET', $path);
-        $client->submit($crawler->selectButton('Enviar opinión')->form(['rating' => '5', 'body' => 'Opinión sintética publicada.']));
+        $client->submit($crawler->selectButton('Enviar opinión')->form(['body' => 'Opinión sintética publicada.']));
         self::assertResponseRedirects($path . '#community-reviews', 303);
         // If another recipe is opened instead, fall back to the global message, not that recipe's opinion section.
         $client->request('GET', '/es/recetas/' . $otherSlug);
@@ -703,6 +701,139 @@ final class CommunityUiTest extends FunctionalWebTestCase
         $client->request('GET', '/es/perfil/opiniones');
         self::assertSelectorTextContains('.profile-review-card .profile-review-status', 'Publicada');
         self::assertCount(1, $community->approvedReviewsForRecipe($recipeId));
+    }
+
+    public function testRatingCanBeSavedAndEditedWithoutWritingAnOpinion(): void
+    {
+        $client = static::createClient();
+        $owner = $this->givenUser();
+        $reader = $this->givenUser();
+        [$recipeId, $slug] = $this->givenPublishedRecipe($owner);
+        $client->loginUser($reader);
+        $path = '/es/recetas/' . $slug;
+        $ratingPath = '/es/recetas/' . $recipeId . '/valoracion';
+        $client->request('POST', $ratingPath, ['rating' => '4', '_return' => $path]);
+        self::assertResponseStatusCodeSame(403);
+        $client->request('GET', $path);
+        $crawler = $client->getCrawler();
+        $client->submit($crawler->selectButton('Guardar valoración')->form(['rating' => '4']));
+        self::assertResponseRedirects($path . '#community-reviews', 303);
+        $crawler = $client->followRedirect();
+        self::assertSelectorTextContains('.reviews-summary__score', '4,0/5');
+        $client->submit($crawler->selectButton('Guardar valoración')->form(['rating' => '2']));
+        self::assertResponseRedirects($path . '#community-reviews', 303);
+        $client->followRedirect();
+        self::assertSelectorTextContains('.reviews-summary__score', '2,0/5');
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        self::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM recipe_rating WHERE user_id = :user AND recipe_id = :recipe', ['user' => $reader->id(), 'recipe' => $recipeId]));
+        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM recipe_review WHERE user_id = :user AND recipe_id = :recipe', ['user' => $reader->id(), 'recipe' => $recipeId]));
+    }
+
+    public function testPublisherCanCloseAndReopenOpinionsWithoutHidingScoresOrLosingComments(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $owner = $this->givenUser(['ROLE_EDITOR']);
+        $this->designatePublisher($owner);
+        $reader = $this->givenUser();
+        $other = $this->givenUser(['ROLE_EDITOR']);
+        [$recipeId, $slug] = $this->givenPublishedRecipe($owner);
+        $community = static::getContainer()->get(CommunityService::class);
+        $existing = $community->addReview($reader->id(), $recipeId, 5, 'Una opinión que debe conservarse.');
+        $rejected = $community->addReview($other->id(), $recipeId, null, 'Comentario moderado anteriormente.');
+        $community->rejectReviewAsRecipeOwner($owner->id(), $recipeId, $rejected);
+        [$foreignId] = $this->givenPublishedRecipe($other);
+        $path = '/es/recetas/' . $slug;
+        $settings = '/es/editor/recetas/' . $recipeId . '/opiniones';
+        $client->loginUser($other);
+        $client->request('POST', $settings, ['enabled' => '0']);
+        self::assertResponseStatusCodeSame(403);
+        $client->loginUser($owner);
+        $client->request('POST', '/es/editor/recetas/' . $foreignId . '/opiniones', ['enabled' => '0', '_token' => $this->mutationToken($client, 'recipe_opinions_' . $foreignId)]);
+        self::assertResponseStatusCodeSame(404);
+        $client->request('POST', $settings, ['enabled' => '0']);
+        self::assertResponseStatusCodeSame(403);
+        $client->request('POST', $settings, ['enabled' => '0', '_token' => $this->mutationToken($client, 'recipe_opinions_' . $recipeId)]);
+        self::assertResponseRedirects($settings, 303);
+        $client->loginUser($reader);
+        $crawler = $client->request('GET', $path);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('Una opinión que debe conservarse.', (string) $client->getResponse()->getContent());
+        self::assertSelectorNotExists('textarea[name="body"]');
+        self::assertSelectorTextContains('.reviews-summary__score', '5,0/5');
+        $client->submit($crawler->selectButton('Guardar valoración')->form(['rating' => '3']));
+        self::assertResponseRedirects($path . '#community-reviews', 303);
+        $client->request('POST', '/es/recetas/' . $recipeId . '/opiniones', ['rating' => '1', 'body' => 'Intento directo', '_return' => $path . '#community-reviews', '_token' => $this->mutationToken($client, 'review_' . $recipeId)]);
+        self::assertResponseRedirects($path . '#community-reviews', 303);
+        $client->followRedirect();
+        self::assertSelectorExists('#community-reviews .flash-error');
+        self::assertSelectorTextContains('.reviews-summary__score', '3,0/5');
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        self::assertSame(2, (int) $connection->fetchOne('SELECT COUNT(*) FROM recipe_review WHERE recipe_id = :recipe', ['recipe' => $recipeId]));
+        self::assertSame('published', $connection->fetchOne('SELECT status FROM recipe_review WHERE id = :id', ['id' => $existing]));
+        $client->request('GET', '/es/recetas/' . $recipeId . '/opiniones');
+        self::assertStringNotContainsString('Una opinión que debe conservarse.', (string) $client->getResponse()->getContent());
+        $client->loginUser($owner);
+        $client->request('POST', $settings, ['enabled' => '1', '_token' => $this->mutationToken($client, 'recipe_opinions_' . $recipeId)]);
+        self::assertResponseRedirects($settings, 303);
+        $client->request('GET', $path);
+        self::assertStringContainsString('Una opinión que debe conservarse.', (string) $client->getResponse()->getContent());
+        self::assertStringNotContainsString('Comentario moderado anteriormente.', (string) $client->getResponse()->getContent());
+        self::assertSame('rejected', $connection->fetchOne('SELECT status FROM recipe_review WHERE id = :id', ['id' => $rejected]));
+        self::assertSelectorTextContains('.reviews-summary__score', '3,0/5');
+    }
+
+    public function testClosedOpinionsCanBeDeletedPrivatelyByTheirWriterWithoutChangingRating(): void
+    {
+        $client = static::createClient();
+        $owner = $this->givenUser();
+        $reader = $this->givenUser();
+        [$recipeId] = $this->givenPublishedRecipe($owner);
+        $community = static::getContainer()->get(CommunityService::class);
+        $opinion = $community->addReview($reader->id(), $recipeId, 5, 'Comentario propio oculto.');
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->executeStatement('UPDATE recipe SET comments_enabled = FALSE WHERE id = :id', ['id' => $recipeId]);
+        $client->loginUser($reader);
+        $crawler = $client->request('GET', '/es/perfil/opiniones');
+        self::assertSelectorTextContains('.profile-review-card', 'Comentario propio oculto.');
+        $client->submit($crawler->selectButton('Eliminar opinión')->form());
+        self::assertResponseRedirects('/es/perfil/opiniones', 303);
+        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM recipe_review WHERE id = :id', ['id' => $opinion]));
+        self::assertSame(5, (int) $connection->fetchOne('SELECT rating FROM recipe_rating WHERE user_id = :user AND recipe_id = :recipe', ['user' => $reader->id(), 'recipe' => $recipeId]));
+    }
+
+    public function testLegacyRatingOnlyRowsDoNotRenderAnEmptyComment(): void
+    {
+        $client = static::createClient();
+        $owner = $this->givenUser();
+        $reader = $this->givenUser();
+        [$recipeId, $slug] = $this->givenPublishedRecipe($owner);
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->insert('recipe_review', ['id' => Uuid::v7()->toRfc4122(), 'recipe_id' => $recipeId, 'user_id' => $reader->id(), 'rating' => 4, 'body' => null, 'status' => 'approved', 'created_at' => '2026-01-01 00:00:00']);
+        $client->request('GET', '/es/recetas/' . $slug);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.review-public');
+        $client->loginUser($reader);
+        $client->request('GET', '/es/perfil/opiniones');
+        self::assertSelectorNotExists('.profile-review-card');
+    }
+
+    public function testSearchUsesIndependentRatingInsteadOfWrittenComment(): void
+    {
+        static::createClient();
+        $owner = $this->givenUser();
+        $reader = $this->givenUser();
+        $title = 'Voto de búsqueda ' . bin2hex(random_bytes(5));
+        [$first] = $this->givenPublishedRecipe($owner, $title);
+        [$second] = $this->givenPublishedRecipe($owner, $title);
+        $ratings = static::getContainer()->get(\App\Review\Application\RecipeRatingService::class);
+        $search = static::getContainer()->get(\App\Search\Application\Port\SearchEngine::class);
+        $ratings->save($reader->id(), $first, 1);
+        $ratings->save($reader->id(), $second, 5);
+        self::assertSame($second, $search->search($title, 'es')[0]['recipe_id']);
+        $ratings->save($reader->id(), $second, 1);
+        $ratings->save($reader->id(), $first, 5);
+        self::assertSame($first, $search->search($title, 'es')[0]['recipe_id']);
     }
 
     /** @param list<string> $roles */

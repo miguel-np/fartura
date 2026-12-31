@@ -282,7 +282,6 @@ test.describe.serial('critical browser flows', () => {
       await existingReviewDelete.click();
       await page.waitForURL(/recetas/);
     }
-    await page.getByLabel('Valoración').selectOption('5');
     await page.getByLabel('Comentario').fill('   ');
     const invalidReviewResponse = page.waitForResponse((response) =>
       response.request().method() === 'POST' && response.url().includes('/opiniones')

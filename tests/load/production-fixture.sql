@@ -39,8 +39,8 @@ INSERT INTO recipe_localized_slug (id, recipe_id, locale, slug, is_current, is_p
 SELECT gen_random_uuid(), recipe_id, 'es', slug, true, true, published_at
 FROM load_catalog;
 
-INSERT INTO recipe_review (id, user_id, recipe_id, rating, status, created_at)
-SELECT gen_random_uuid(), '00000000-0000-4000-8000-000000000127', recipe_id, 4, 'approved', published_at
+INSERT INTO recipe_rating (user_id, recipe_id, rating, created_at, updated_at)
+SELECT '00000000-0000-4000-8000-000000000127', recipe_id, 4, published_at, published_at
 FROM load_catalog;
 
 COMMIT;

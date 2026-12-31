@@ -1,0 +1,21 @@
+{% extends 'base.html.twig' %}
+{% block page_styles %}<link rel="stylesheet" href="/styles/backoffice.css">{% endblock %}
+{% block title %}{{ 'editorial.opinions_manage'|trans }} | Fartura{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+{% block body %}
+<section class="backoffice">
+  <div class="page-header">
+    <div><h1>{{ 'editorial.opinions_manage'|trans }}</h1><p class="page-intro">{{ 'editorial.opinions_help'|trans }}</p></div>
+    <a class="button button-secondary" href="{{ path('editorial_recipe_edit', {id: recipe_id}) }}">{{ 'editorial.edit_recipe'|trans }}</a>
+  </div>
+  {% if invalid|default(false) %}<p role="alert" class="status status-error">{{ 'editorial.opinions_invalid'|trans }}</p>{% endif %}
+  <div class="backoffice__form-card">
+    <p class="status status-info" role="status">{{ (enabled ? 'editorial.opinions_enabled' : 'editorial.opinions_disabled')|trans }}</p>
+    <form method="post" action="{{ path('editorial_recipe_opinions', {id: recipe_id}) }}">
+      <input type="hidden" name="_token" value="{{ csrf_token('recipe_opinions_' ~ recipe_id) }}">
+      <input type="hidden" name="enabled" value="{{ enabled ? '0' : '1' }}">
+      <button type="submit" class="{{ enabled ? 'button-secondary' : '' }}">{{ (enabled ? 'editorial.opinions_disable' : 'editorial.opinions_enable')|trans }}</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

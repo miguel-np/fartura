@@ -56,14 +56,13 @@ test('favorites, collections and own opinions preserve their state through creat
     await publicPage.goto(recipe);
     await expect(publicPage.locator('.review-public').filter({ hasText: first })).toBeVisible();
     const own = page.locator('.review-own');
-    await own.getByLabel('Valoración', { exact: true }).selectOption('3');
     await own.getByLabel('Comentario').fill(edited);
     const reviewEdit = timing.start('review-edit', page);
     await own.getByRole('button', { name: 'Modificar opinión' }).click();
     await expect(page.locator('.flash-success[role="status"]')).toContainText('Opinión modificada');
     reviewEdit();
     await publicPage.reload();
-    await expect(publicPage.locator('.review-public').filter({ hasText: edited }).locator('[aria-label="Valoración: 3 de 5"]')).toBeVisible();
+    await expect(publicPage.locator('.review-public').filter({ hasText: edited })).toBeVisible();
     await expect(publicPage.getByText(first, { exact: true })).toHaveCount(0);
     await page.goto('/es/perfil/opiniones');
     await expect(page.locator('.profile-review-card').filter({ hasText: edited })).toBeVisible();

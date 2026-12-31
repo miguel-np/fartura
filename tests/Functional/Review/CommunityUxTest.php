@@ -46,7 +46,8 @@ final class CommunityUxTest extends FunctionalWebTestCase
         }
 
         $community->rejectReviewAsRecipeOwner($author->getUserId(), $recipeId, $reviewId);
-        self::assertSame(['count' => 0, 'average' => null], $community->reviewSummary($recipeId));
+        self::assertCount(0, $community->approvedReviewsForRecipe($recipeId));
+        self::assertSame(['count' => 1, 'average' => 2.0], $community->reviewSummary($recipeId));
     }
 
     public function testFavoritesAndCollectionsProvideNavigablePersonalDestinations(): void

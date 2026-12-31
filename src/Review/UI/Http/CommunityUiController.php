@@ -6,6 +6,9 @@ namespace App\Review\UI\Http;
 
 use App\Review\Application\CommunityService;
 use App\Review\Application\ModerationService;
+use App\Review\Application\OpinionsClosed;
+use App\Review\Application\Port\RecipeOpinionSettings;
+use App\Review\Application\RecipeRatingService;
 use App\Review\Application\UnavailableRecipeInteraction;
 use App\Shared\Application\PersonalSpaceService;
 use App\Shared\Application\ProductEventRecorder;
@@ -26,6 +29,8 @@ final class CommunityUiController extends AbstractController
 {
     public function __construct(
         private readonly CommunityService $community,
+        private readonly RecipeRatingService $ratings,
+        private readonly RecipeOpinionSettings $opinionSettings,
         private readonly ModerationService $moderation,
         private readonly PublicRecipeReadAccess $recipeReadAccess,
         private readonly PersonalSpaceService $personalSpace,
@@ -96,7 +101,8 @@ final class CommunityUiController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $myReviews = null !== $user
+        $commentsEnabled = $this->opinionSettings->isOpen($recipeId);
+        $myReviews = $commentsEnabled && null !== $user
             ? $this->community->myReviewsForRecipe($user->getUserId(), $recipeId)
             : [];
         $myReviewIds = [];
@@ -105,7 +111,7 @@ final class CommunityUiController extends AbstractController
         }
 
         $reviews = [];
-        foreach ($this->community->approvedReviewsForRecipe($recipeId) as $review) {
+        foreach ($commentsEnabled ? $this->community->approvedReviewsForRecipe($recipeId) : [] as $review) {
             if (!isset($myReviewIds[$review['id']])) {
                 $reviews[] = $review;
             }
@@ -116,10 +122,33 @@ final class CommunityUiController extends AbstractController
             'return' => $this->safeReturnUrl($request->query->get('return')),
             'reviews' => $reviews,
             'review_summary' => $this->community->reviewSummary($recipeId),
+            'comments_enabled' => $commentsEnabled,
+            'my_rating' => null !== $user ? $this->ratings->find($user->getUserId(), $recipeId) : null,
             'is_recipe_owner' => null !== $user && $this->community->isRecipeOwner($user->getUserId(), $recipeId),
             'my_reviews' => $myReviews,
             'embedded' => '1' === $request->query->get('embedded'),
         ]);
+    }
+
+    #[Route(path: ['es' => '/es/recetas/{recipeId}/valoracion', 'gl' => '/gl/receitas/{recipeId}/valoracion'], name: 'community_rating_save', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function saveRating(string $recipeId, Request $request, #[CurrentUser] IdentifiableUserInterface $user): Response
+    {
+        if (!$this->isCsrfTokenValid('rating_' . $recipeId, $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        $rating = $request->request->getString('rating');
+        try {
+            $this->ratings->save($user->getUserId(), $recipeId, in_array($rating, ['1', '2', '3', '4', '5'], true) ? (int) $rating : 0);
+            $this->addReviewFlash($request, 'success', 'community.rating_saved');
+        } catch (UnavailableRecipeInteraction) {
+            $this->addReviewFlash($request, 'error', 'community.recipe_unavailable');
+        } catch (InvalidArgumentException) {
+            $this->addReviewFlash($request, 'error', 'community.rating_invalid');
+        }
+
+        return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
     }
 
     #[Route(path: ['es' => '/es/recetas/{recipeId}/opiniones', 'gl' => '/gl/receitas/{recipeId}/opinions'], name: 'community_review_create', methods: ['POST'])]
@@ -130,7 +159,7 @@ final class CommunityUiController extends AbstractController
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
 
-        $rating = (int) $request->request->get('rating', 0);
+        $rating = $this->legacyRating($request);
         $body = trim((string) $request->request->get('body', ''));
 
         if ('' === $body || mb_strlen($body) > 5000) {
@@ -146,6 +175,10 @@ final class CommunityUiController extends AbstractController
                 $rating,
                 $body,
             );
+        } catch (OpinionsClosed) {
+            $this->addReviewFlash($request, 'error', 'community.opinions_closed');
+
+            return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
         } catch (UnavailableRecipeInteraction) {
             $this->addReviewFlash($request, 'error', 'community.recipe_unavailable');
 
@@ -187,7 +220,7 @@ final class CommunityUiController extends AbstractController
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
 
-        $rating = (int) $request->request->get('rating', 0);
+        $rating = $this->legacyRating($request);
         $body = trim((string) $request->request->get('body', ''));
 
         if ('' === $body || mb_strlen($body) > 5000) {
@@ -204,7 +237,11 @@ final class CommunityUiController extends AbstractController
                 $rating,
                 $body,
             );
-        } catch (InvalidArgumentException) {
+        } catch (OpinionsClosed) {
+            $this->addReviewFlash($request, 'error', 'community.opinions_closed');
+
+            return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
+        } catch (UnavailableRecipeInteraction|InvalidArgumentException) {
             $this->addReviewFlash($request, 'error', 'community.review_edit_failed');
 
             return $this->redirect($this->safeReturnUrl($request->request->get('_return')), 303);
@@ -381,6 +418,16 @@ final class CommunityUiController extends AbstractController
         return $this->render('profile/reviews.html.twig', [
             'reviews' => $this->community->listUserReviews($user->getUserId(), $request->getLocale()),
         ]);
+    }
+
+    private function legacyRating(Request $request): ?int
+    {
+        if (!$request->request->has('rating')) {
+            return null;
+        }
+        $value = $request->request->getString('rating');
+
+        return in_array($value, ['1', '2', '3', '4', '5'], true) ? (int) $value : 0;
     }
 
     private function addReviewFlash(Request $request, string $type, string|TranslatableMessage $message): void

@@ -140,6 +140,36 @@ final class CommunityUnavailableMutationTest extends FunctionalWebTestCase
         self::assertSame($published, $payload['publication_status'] ?? null);
     }
 
+    public function testApiAllowsIndependentRatingsButBlocksCommentsWhenClosed(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $owner = $this->user();
+        $reader = $this->user();
+        $recipeId = $this->publishedRecipe($owner);
+        $client->loginUser($reader);
+        $client->request('GET', '/es');
+        $headers = ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $this->mutationToken($client, 'community_rating')];
+        $client->request('PUT', '/api/community/ratings/' . $recipeId, server: $headers, content: '{"rating":5}');
+        self::assertResponseIsSuccessful();
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->executeStatement('UPDATE recipe SET comments_enabled = FALSE WHERE id = :id', ['id' => $recipeId]);
+        $client->request('PUT', '/api/community/ratings/' . $recipeId, server: $headers, content: '{"rating":2}');
+        self::assertResponseIsSuccessful();
+        $client->request('PUT', '/api/community/ratings/' . $recipeId, server: $headers, content: '{"rating":6}');
+        self::assertResponseStatusCodeSame(422);
+        $reviewHeaders = ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $this->mutationToken($client, 'community_review')];
+        $client->request('POST', '/api/community/reviews/' . $recipeId, server: $reviewHeaders, content: '{"rating":1,"body":"No publicar"}');
+        self::assertResponseStatusCodeSame(409);
+        self::assertStringContainsString('opinions_closed', (string) $client->getResponse()->getContent());
+        self::assertSame(2, (int) $connection->fetchOne('SELECT rating FROM recipe_rating WHERE user_id = :user AND recipe_id = :recipe', ['user' => $reader->id(), 'recipe' => $recipeId]));
+        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM recipe_review WHERE recipe_id = :recipe', ['recipe' => $recipeId]));
+        $connection->executeStatement('UPDATE recipe SET comments_enabled = TRUE WHERE id = :id', ['id' => $recipeId]);
+        $client->request('POST', '/api/community/reviews/' . $recipeId, server: $reviewHeaders, content: '{"body":"Solo texto"}');
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(2, (int) $connection->fetchOne('SELECT rating FROM recipe_rating WHERE user_id = :user AND recipe_id = :recipe', ['user' => $reader->id(), 'recipe' => $recipeId]));
+    }
+
     private function user(): UserRecord
     {
         $user = new UserRecord(Uuid::v7()->toRfc4122(), 'stale-recipe-' . bin2hex(random_bytes(6)) . '@example.test', 'placeholder');

@@ -1553,6 +1553,11 @@ main {
   min-width: 0;
 }
 
+.community-reviews > .section-header > div {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
 .reviews-summary {
   display: grid;
   grid-template-columns: auto auto 1fr;

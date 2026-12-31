@@ -11,5 +11,5 @@ interface PublicRecipeInteractionWrites
 
     public function insertCollectionItem(string $userId, string $collectionId, string $recipeId): bool;
 
-    public function insertReview(string $id, string $userId, string $recipeId, int $rating, string $body): bool;
+    public function insertReview(string $id, string $userId, string $recipeId, ?int $rating, string $body): bool;
 }

@@ -17,7 +17,7 @@
     </div>
     <form class="backoffice__filters" method="get">
       <p><label for="review-search">{{ 'admin.search'|trans }}<input id="review-search" type="search" name="q" value="{{ query }}" placeholder="{{ 'admin.search_placeholder'|trans }}"></label></p>
-      <p><label for="review-rating">{{ 'admin.rating_filter'|trans }}<select id="review-rating" name="rating">
+      <p><label for="review-rating">{{ 'admin.review_legacy_rating'|trans }}<select id="review-rating" name="rating">
         <option value="0"{% if rating not in 1..5 %} selected{% endif %}>{{ 'admin.all_ratings'|trans }}</option>
         {% for value in 5..1 %}<option value="{{ value }}"{% if rating == value %} selected{% endif %}>{{ value }}/5</option>{% endfor %}
       </select></label></p>
@@ -40,7 +40,7 @@
           <thead><tr>
             <th scope="col">{{ 'recipe.recipe'|trans }}</th>
             <th scope="col">{{ 'admin.author'|trans }}</th>
-            <th scope="col">{{ 'community.rating'|trans }}</th>
+            <th scope="col">{{ 'admin.review_legacy_rating'|trans }}</th>
             <th scope="col">{{ 'community.comment'|trans }}</th>
             <th scope="col">{{ 'admin.date'|trans }}</th>
             <th scope="col">{{ 'editorial.actions'|trans }}</th>
@@ -52,7 +52,7 @@
                 {% if review.slug %}<a href="{{ path('recipe_public', {slug: review.slug}) }}">{{ review.title ?? review.slug }}</a>{% else %}{{ 'admin.recipe_unpublished'|trans }}{% endif %}
               </td>
               <td data-label="{{ 'admin.author'|trans }}">{{ review.author_email }}</td>
-              <td data-label="{{ 'community.rating'|trans }}">{{ ui.badge((review.rating ~ '/5'), 'pending') }}</td>
+              <td data-label="{{ 'admin.review_legacy_rating'|trans }}">{{ review.rating is null ? '—' : ui.badge((review.rating ~ '/5'), 'pending') }}</td>
               <td data-label="{{ 'community.comment'|trans }}">{{ review.body ?? '—' }}</td>
               <td data-label="{{ 'admin.date'|trans }}"><time datetime="{{ review.created_at }}">{{ review.created_at|date('d/m/Y H:i') }}</time></td>
               <td data-label="{{ 'editorial.actions'|trans }}">

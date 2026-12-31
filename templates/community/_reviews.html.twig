@@ -2,12 +2,12 @@
   <div class="section-header section-header--compact">
     <div>
       <span class="section-kicker">{{ 'community.reviews_kicker'|trans }}</span>
-      <h2 id="reviews-title">{{ 'community.reviews_title'|trans }}</h2>
+      <h2 id="reviews-title">{{ (comments_enabled ? 'community.reviews_ratings_title' : 'community.ratings_title')|trans }}</h2>
 
       <div class="reviews-summary">
         {% if review_summary.average is not null %}
           {% set summary_stars = review_summary.average|round(0, 'common') %}
-          <strong class="reviews-summary__score">{{ review_summary.average|number_format(1) }}/5</strong>
+          <strong class="reviews-summary__score">{{ review_summary.average|number_format(1, ',', '.') }}/5</strong>
           <span class="rating" aria-hidden="true">
             {% for i in 1..5 %}{{ i <= summary_stars ? '★' : '☆' }}{% endfor %}
           </span>
@@ -23,10 +23,28 @@
         {% endif %}
       </div>
 
-      <p class="reviews-trust">{{ 'community.reviews_trust'|trans }}</p>
+      {% if app.user %}
+        <form class="review-form rating-form" method="post" action="{{ path('community_rating_save', {recipeId: recipe_id}) }}">
+          <input type="hidden" name="_token" value="{{ csrf_token('rating_' ~ recipe_id) }}">
+          <input type="hidden" name="_return" value="{{ return ~ '#community-reviews' }}">
+          <p><label for="personal-rating">{{ 'community.your_rating'|trans }}</label>
+            <select id="personal-rating" name="rating" required>
+              <option value=""{% if my_rating is null %} selected{% endif %}>{{ 'community.rating_select'|trans }}</option>
+              {% for value in 5..1 %}<option value="{{ value }}"{% if my_rating == value %} selected{% endif %}>{{ value }}/5</option>{% endfor %}
+            </select>
+          </p>
+          <button type="submit">{{ 'community.rating_save'|trans }}</button>
+        </form>
+      {% else %}
+        <p><a class="button button-secondary" href="{{ path('app_login', {return: return ~ '#community-reviews'}) }}">{{ 'community.login_to_rate'|trans }}</a></p>
+      {% endif %}
+      {% if comments_enabled %}<p class="reviews-trust">{{ 'community.reviews_trust'|trans }}</p>{% endif %}
     </div>
   </div>
 
+  {% if not comments_enabled %}
+    <p class="form-status">{{ 'community.opinions_closed'|trans }}</p>
+  {% else %}
   {% if app.user and my_reviews is not empty %}
     <section class="review-own-section" aria-labelledby="my-review-title">
       <div class="review-section-heading">
@@ -49,23 +67,11 @@
                 {{ review_is_public ? 'community.review_visibility_public'|trans : 'community.review_visibility_hidden'|trans }}
               </p>
             </div>
-            <p class="rating" aria-label="{{ 'community.rating_aria'|trans({'%rating%': review.rating}) }}">
-              {% for i in 1..5 %}{{ i <= review.rating ? '★' : '☆' }}{% endfor %}
-            </p>
           </header>
 
           <form class="review-form" method="post" action="{{ path('community_review_edit', {recipeId: recipe_id, reviewId: review.id}) }}">
             <input type="hidden" name="_token" value="{{ csrf_token('review_edit_' ~ review.id) }}">
             <input type="hidden" name="_return" value="{{ return ~ '#community-reviews' }}">
-
-            <p>
-              <label for="review-rating-{{ review.id }}">{{ 'community.rating'|trans }}</label>
-              <select id="review-rating-{{ review.id }}" name="rating" required>
-                {% for rating in 5..1 %}
-                  <option value="{{ rating }}"{% if review.rating == rating %} selected{% endif %}>{{ rating }}</option>
-                {% endfor %}
-              </select>
-            </p>
 
             <p>
               <label for="review-body-{{ review.id }}">{{ 'community.comment'|trans }}</label>
@@ -109,9 +115,6 @@
                   <time datetime="{{ review.created_at|date('c') }}">{{ review.created_at|date('d/m/Y') }}</time>
                 </p>
               </div>
-              <p class="rating" aria-label="{{ 'community.rating_aria'|trans({'%rating%': review.rating}) }}">
-                {% for i in 1..5 %}{{ i <= review.rating ? '★' : '☆' }}{% endfor %}
-              </p>
             </header>
 
             {% if review.body %}
@@ -174,17 +177,6 @@
         <input type="hidden" name="_return" value="{{ return ~ '#community-reviews' }}">
 
         <p>
-          <label for="review-rating">{{ 'community.rating'|trans }}</label>
-          <select id="review-rating" name="rating" required>
-            <option value="5">5 — {{ 'community.excellent'|trans }}</option>
-            <option value="4">4 — {{ 'community.very_good'|trans }}</option>
-            <option value="3">3 — {{ 'community.good'|trans }}</option>
-            <option value="2">2 — {{ 'community.fair'|trans }}</option>
-            <option value="1">1 — {{ 'community.poor'|trans }}</option>
-          </select>
-        </p>
-
-        <p>
           <label for="review-body">{{ 'community.comment'|trans }}</label>
           <textarea id="review-body" name="body" maxlength="5000" required></textarea>
         </p>
@@ -197,4 +189,5 @@
       <p><a class="button button-secondary" href="{{ path('app_login', {return: return ~ '#community-reviews'}) }}">{{ 'community.login_to_review'|trans }}</a></p>
     {% endif %}
   </div>
+  {% endif %}
 </section>

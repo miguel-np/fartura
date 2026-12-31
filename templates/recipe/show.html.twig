@@ -140,7 +140,7 @@
         <nav class="recipe-overview__links" aria-label="{{ 'recipe.steps'|trans }}">
           <a href="#ingredients-title">{{ 'recipe.ingredients'|trans }}</a>
           <a href="#steps-title">{{ 'recipe.steps'|trans }}</a>
-          <a href="#community-reviews">{{ 'community.reviews_title'|trans }}</a>
+          <a href="#community-reviews">{{ 'community.reviews_ratings_title'|trans }}</a>
         </nav>
       </div>
 
@@ -196,7 +196,7 @@
       </section>
     </div>
 
-    <aside id="community-reviews" class="recipe-aside" tabindex="-1" aria-label="{{ 'community.reviews_title'|trans }}">
+    <aside id="community-reviews" class="recipe-aside" tabindex="-1" aria-label="{{ 'community.reviews_ratings_title'|trans }}">
       {% set review_scope = 'review:' ~ app.request.pathInfo ~ ':' %}
       {{ include('components/_flash_messages.html.twig', {messages_by_label: page_flashes|filter((messages, label) => label starts with review_scope)}) }}
       {{ render(path('community_reviews', {recipeId: recipe_id, return: app.request.requestUri, embedded: 1})) }}

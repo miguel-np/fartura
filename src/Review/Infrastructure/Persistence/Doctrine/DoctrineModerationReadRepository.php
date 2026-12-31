@@ -67,7 +67,7 @@ final readonly class DoctrineModerationReadRepository implements ModerationReadR
 
         return array_map(static fn(array $row): array => [
             'id' => ReadRow::string($row, 'id'),
-            'rating' => ReadRow::integer($row, 'rating', 1),
+            'rating' => ReadRow::nullableInteger($row, 'rating', 1),
             'body' => ReadRow::nullableString($row, 'body'),
             'created_at' => ReadRow::string($row, 'created_at'),
             'author_email' => ReadRow::string($row, 'author_email'),

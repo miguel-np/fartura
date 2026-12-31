@@ -29,3 +29,9 @@ Las denuncias conservan denunciante, objetivo, motivo, estado, personal moderado
 Las fichas y las opiniones permiten denunciar desde la interfaz. La API ofrece [operaciones para registrar y resolver denuncias](api-contracts.md#community).
 
 El listado administrativo requiere `ROLE_ADMIN` y está disponible en `/es/admin/denuncias` y `/gl/admin/denuncias`. Los recuentos del panel abarcan todas las opiniones pendientes y denuncias abiertas. Las colas muestran hasta 100 resultados en orden estable y aplican la búsqueda, valoración y estado antes del límite; su contador total representa todos los registros disponibles en la cola, no solo el primer bloque.
+
+## Opiniones configurables y valoraciones independientes
+
+El autor editorial designado y propietario puede abrir o cerrar las opiniones de cada receta desde «Gestionar opiniones». Cerrarlas oculta los comentarios públicos y el formulario de creación y edición (incluida la ruta de fragmento); el backend rechaza envíos obsoletos. No cambia ni elimina registros anteriores. Reactivarlas restablece únicamente las opiniones que ya eran públicas según el estado y la moderación global. Los autores de opiniones conservan sus propios textos en el perfil; la retirada individual por titularidad y la moderación administrativa global siguen disponibles.
+
+La puntuación de 1 a 5 es independiente: un usuario activo puede guardar o cambiar su única valoración por receta pública, incluso con las opiniones cerradas. Retirar un comentario ya no modifica una valoración independiente. Las puntuaciones históricas que acompañaban opiniones se conservan; la cola administrativa distingue esa puntuación original (si existe) de una valoración actual.

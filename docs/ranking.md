@@ -65,3 +65,7 @@ El tamaño de la ventana está centralizado en la consulta para permitir evoluci
 Las señales de interacción y contexto pueden incorporarse mediante nuevos proveedores de señales sin modificar RankingCandidate ni las superficies consumidoras. Los eventos de analítica deben alimentar esas señales respetando las reglas de privacidad existentes.
 
 Las colecciones y los futuros feeds personalizados deben consumir la misma política, cambiando el proveedor de candidatos y el perfil, no duplicando el algoritmo.
+
+## Valoraciones independientes
+
+La media y el volumen de valoraciones proceden de `recipe_rating`: una puntuación editable por usuario y receta, sin depender de si existe comentario escrito ni de la configuración de opiniones. Inicio, Explorar, relacionadas y búsqueda comparten esa fuente; la revisión de caché se invalida transaccionalmente cuando cambia una valoración. La migración conserva todas las opiniones anteriores y selecciona la última puntuación previamente visible por usuario y receta (orden estable por fecha e identificador), sin rescatar las ocultas o rechazadas. Las valoraciones de recetas no públicas no aparecen en los recorridos públicos.

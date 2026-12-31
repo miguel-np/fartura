@@ -65,13 +65,13 @@ final class PrivacyExportTest extends FunctionalWebTestCase
             $media->save(MediaAsset::pending($assetId, $user->id(), 'recipes/original/' . $assetId . '.png', 'image/png', 8, 8, 32));
         }
 
-        self::assertSame(9, $this->countExportQueries($owner->id()));
+        self::assertSame(10, $this->countExportQueries($owner->id()));
 
         $emptyCollectionId = $community->createCollection($owner->getUserId(), 'Colección vacía');
         $secondCollectionId = $community->createCollection($owner->getUserId(), 'Otra colección');
         $community->addRecipeToCollection($owner->getUserId(), $secondCollectionId, $ownerRecipe);
 
-        self::assertSame(9, $this->countExportQueries($owner->id()));
+        self::assertSame(10, $this->countExportQueries($owner->id()));
 
         $this->loginVerified($client, $owner);
         $client->request('GET', '/es/cuenta/privacidad/exportar');
@@ -97,6 +97,8 @@ final class PrivacyExportTest extends FunctionalWebTestCase
         self::assertSame($ownerRecipe, $data['recipes'][0]['slug_history'][0]['recipe_id']);
         self::assertSame([], $data['media'][0]['variants']);
         self::assertSame([$reviews[$owner->id()]], array_column($data['reviews'], 'id'));
+        self::assertSame([$otherRecipe], array_column($data['ratings'], 'recipe_id'));
+        self::assertSame(4, (int) $data['ratings'][0]['rating']);
         self::assertSame([$reports[$owner->id()]], array_column($data['reports'], 'id'));
         self::assertSame([$mediaIds[$owner->id()]], array_column($data['media'], 'id'));
         foreach ([$owner->getPassword(), $secret['nonce'], $secret['ciphertext'], $recovery, 'JBSWY3DPEHPK3PXP', $other->email(), $collections[$other->id()], $reviews[$other->id()], $reports[$other->id()], $mediaIds[$other->id()]] as $notExported) {
@@ -141,7 +143,7 @@ final class PrivacyExportTest extends FunctionalWebTestCase
         $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
         $data = (new DoctrineAccountExportReader($connection))->read($owner->id());
 
-        self::assertSame(['recipes' => [], 'favorites' => [], 'collections' => [], 'reviews' => [], 'reports' => [], 'media' => []], $data);
+        self::assertSame(['recipes' => [], 'favorites' => [], 'collections' => [], 'reviews' => [], 'ratings' => [], 'reports' => [], 'media' => []], $data);
     }
 
     public function testInvalidMediaVariantsAreNotSilentlyExportedAsAnEmptyList(): void

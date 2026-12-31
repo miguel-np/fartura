@@ -30,7 +30,7 @@ final class PersonalSpaceService
                 ['user' => $userId],
             ),
             'reviews' => (int) $this->connection->fetchOne(
-                'SELECT COUNT(*) FROM recipe_review WHERE user_id = :user',
+                "SELECT COUNT(*) FROM recipe_review WHERE user_id = :user AND body ~ '[^[:space:]]'",
                 ['user' => $userId],
             ),
             'recipes' => (int) $this->connection->fetchOne(
