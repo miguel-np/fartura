@@ -230,6 +230,7 @@ main { min-height: 62vh; }
 .nav-language a:hover,
 .nav-language a[aria-current="true"] {
   background: #f8ebe0;
+  color: var(--ds-color-primary-hover);
   text-decoration: none;
 }
 .account-menu-panel {
