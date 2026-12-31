@@ -284,6 +284,8 @@ admin:
   approve: Aprobar
   reject: Rechazar
   moderation_status_invalid: No hemos podido actualizar el estado de moderación. Actualiza la página e inténtalo de nuevo.
+  report_updated: Denuncia actualizada.
+  report_update_failed: No hemos podido actualizar la denuncia. Actualiza la cola e inténtalo de nuevo.
   review_no_longer_pending: Esta opinión ya no está pendiente. Puede que se haya moderado o eliminado. Actualiza la cola antes de continuar.
   review_approved: Opinión aprobada.
   review_rejected: Opinión rechazada.

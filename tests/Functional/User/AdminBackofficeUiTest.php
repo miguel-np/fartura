@@ -12,6 +12,7 @@ use App\Recipe\Domain\Model\RecipeStep;
 use App\Recipe\Domain\Model\RecipeVersion;
 use App\Recipe\Domain\Model\Slug;
 use App\Recipe\Domain\Repository\RecipeRepository;
+use App\Review\Application\ModerationService;
 use App\Tests\Support\FunctionalWebTestCase;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\DBAL\Connection;
@@ -340,6 +341,82 @@ final class AdminBackofficeUiTest extends FunctionalWebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(['status' => 'approved'], json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR));
         self::assertSame('approved', $connection->fetchOne('SELECT status FROM recipe_review WHERE id = :id', ['id' => $reviewId]));
+    }
+
+
+    #[DataProvider('reportFeedbackLocales')]
+    public function testRejectedReportDoesNotClaimContentIsVisibleWhenAnotherReportHidesIt(string $locale): void
+    {
+        $client = static::createClient();
+        $token = bin2hex(random_bytes(5));
+        $admin = $this->createUser('report-admin-' . $token . '@example.test', ['ROLE_ADMIN']);
+        $reporter = $this->createUser('report-first-' . $token . '@example.test');
+        $other = $this->createUser('report-second-' . $token . '@example.test');
+        $recipe = $this->recipe($reporter, 'report-feedback-' . $token, 'Receta denunciada ' . $token);
+        $moderation = static::getContainer()->get(ModerationService::class);
+        $firstId = $moderation->createReport($reporter->id(), 'recipe', $recipe->id()->value(), 'spam')['id'];
+        $secondId = $moderation->createReport($other->id(), 'recipe', $recipe->id()->value(), 'other')['id'];
+        $moderation->resolveReport($admin->id(), $secondId, 'resolved');
+        $moderation->resolveReport($admin->id(), $firstId, 'rejected');
+        $this->loginVerifiedAdmin($client, $admin);
+        $query = '/' . $locale . '/admin/denuncias?q=' . $reporter->getUserIdentifier() . '&status=rejected';
+        $client->request('GET', $query);
+        self::assertResponseIsSuccessful();
+        $connection = static::getContainer()->get(Connection::class);
+        self::assertSame('hidden', $connection->fetchOne("SELECT visibility FROM content_moderation WHERE target_type = 'recipe' AND target_id = :target", ['target' => $recipe->id()->value()]));
+        self::assertSelectorTextContains('.backoffice__table tbody tr', 'gl' === $locale ? 'Rexeitada' : 'Rechazada');
+        self::assertSelectorTextContains('.backoffice__table tbody tr', 'Oculto por moderación');
+        self::assertStringNotContainsString('gl' === $locale ? 'contido visible' : 'contenido visible', $client->getCrawler()->filter('.backoffice__table tbody tr')->text());
+        static::getContainer()->get(ModerationService::class)->resolveReport($admin->id(), $secondId, 'rejected');
+        $client->request('GET', $query);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.backoffice__table tbody tr', 'gl' === $locale ? 'Sen ocultación por moderación' : 'Sin ocultación por moderación');
+
+    }
+
+    #[DataProvider('reportDecisions')]
+    public function testReportDecisionShowsLocalizedFeedbackWithFilters(string $locale, string $decision): void
+    {
+        $client = static::createClient();
+        $token = bin2hex(random_bytes(5));
+        $admin = $this->createUser('report-admin-' . $token . '@example.test', ['ROLE_ADMIN']);
+        $reporter = $this->createUser('report-first-' . $token . '@example.test');
+        $recipe = $this->recipe($reporter, 'report-feedback-' . $token, 'Receta denunciada ' . $token);
+        $moderation = static::getContainer()->get(ModerationService::class);
+        $reportId = $moderation->createReport($reporter->id(), 'recipe', $recipe->id()->value(), 'spam')['id'];
+        $this->loginVerifiedAdmin($client, $admin);
+        $query = '/' . $locale . '/admin/denuncias?q=' . $reporter->getUserIdentifier() . '&status=reported';
+        $crawler = $client->request('GET', $query);
+        self::assertResponseIsSuccessful();
+        $form = $crawler->filter('.backoffice__table tbody tr form')->first()->form();
+        $client->submit($form, ['status' => $decision]);
+        self::assertResponseRedirects($query, 303);
+        $client->followRedirect();
+        if ('invalid' === $decision) {
+            self::assertSelectorTextContains('.flash-error[role="alert"]', 'gl' === $locale ? 'Non puidemos actualizar a denuncia' : 'No hemos podido actualizar la denuncia');
+            self::assertSelectorNotExists('.flash-success');
+        } else {
+            self::assertSelectorTextContains('.flash-success[role="status"]', 'Denuncia actualizada');
+            self::assertSelectorNotExists('.flash-error');
+        }
+        self::assertSame('invalid' === $decision ? 'reported' : $decision, static::getContainer()->get(Connection::class)->fetchOne('SELECT status FROM content_report WHERE id = :id', ['id' => $reportId]));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function reportDecisions(): iterable
+    {
+        foreach (['es', 'gl'] as $locale) {
+            foreach (['reviewing', 'invalid', 'resolved', 'rejected'] as $decision) {
+                yield $locale . '-' . $decision => [$locale, $decision];
+            }
+        }
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function reportFeedbackLocales(): iterable
+    {
+        yield 'spanish' => ['es'];
+        yield 'galician' => ['gl'];
     }
 
     private function recipe(UserRecord $user, string $slug, string $title, bool $publish = true): Recipe

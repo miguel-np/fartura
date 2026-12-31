@@ -99,10 +99,12 @@ final class ModerationUiController extends AbstractController
         try {
             $this->moderation->resolveReport($user->getUserId(), $reportId, $status);
         } catch (InvalidArgumentException) {
-            $this->addFlash('error', 'moderation.report.failed');
+            $this->addFlash('error', 'admin.report_update_failed');
 
             return $this->redirectToRoute('admin_report_queue', $this->queueFilters($request, 'status'), 303);
         }
+
+        $this->addFlash('success', 'admin.report_updated');
 
         return $this->redirectToRoute('admin_report_queue', $this->queueFilters($request, 'status'), 303);
     }

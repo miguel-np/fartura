@@ -2,7 +2,7 @@ admin:
   search_reports: Título, opinión ou correo da persoa denunciante
   unavailable: Sen vista pública dispoñible
   reports: Denuncias de contido
-  reports_help: Revisa denuncias de receitas, opinións, usuarios e media sen alterar a autoría orixinal.
+  reports_help: Revisa denuncias de receitas, opinións, usuarios e media sen alterar a autoría orixinal. Rexeitar unha denuncia non anula outras decisións de ocultación.
   report_queue: "Cola de denuncias"
   open_reports: "Denuncias abertas"
   open_report_queue: "Abrir a cola de denuncias"
@@ -11,10 +11,10 @@ admin:
   target: Contido denunciado
   reason: Motivo
   reporter: Denunciante
-  status: Estado
+  status: Estado da denuncia
   mark_reviewing: Marcar en revisión
   resolve_hide: Resolver e ocultar
-  reject_keep_visible: Rexeitar e manter visible
+  reject_report: Rexeitar denuncia
   no_filtered_reports: Non hai denuncias que coincidan.
   no_filtered_reports_help: Axusta o texto ou o estado e téntao de novo.
 reason:
@@ -28,8 +28,11 @@ reason:
 status:
   reported: Denunciada
   reviewing: En revisión
-  resolved: Resolta · contido oculto
-  rejected: Rexeitada · contido visible
+  resolved: Resolta
+  rejected: Rexeitada
+visibility:
+  hidden: Oculto por moderación
+  visible: Sen ocultación por moderación
 report:
   user: usuario
   media: multimedia
