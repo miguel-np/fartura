@@ -130,7 +130,11 @@
                 <div class="backoffice__actions">
                   {{ ui.action_link('editorial.edit'|trans, path('editorial_recipe_edit', {id: recipe.id}), 'secondary', 'small') }}
                   {{ ui.action_link('editorial.cover_manage'|trans, path('editorial_recipe_cover', {id: recipe.id}), 'secondary', 'small') }}
-                  {% if recipe.spanish_slug %}{{ ui.action_link('editorial.view_public'|trans, path('recipe_public', {_locale: 'es', slug: recipe.spanish_slug}), 'secondary', 'small') }}{% endif %}
+                  {% set public_locale = recipe.public_slugs[app.request.locale]|default(null) ? app.request.locale : (recipe.public_slugs.es ? 'es' : (recipe.public_slugs.gl ? 'gl' : null)) %}
+                  {% if public_locale %}
+                    {% set public_params = public_locale == app.request.locale ? {slug: recipe.public_slugs[public_locale]} : {slug: recipe.public_slugs[public_locale], content_locale: public_locale} %}
+                    {{ ui.action_link('editorial.view_public'|trans, path('recipe_public', public_params), 'secondary', 'small') }}
+                  {% endif %}
                   {% if recipe.author_id == app.user.userId %}
                     <details class="withdraw">
                       <summary>{{ 'editorial.delete'|trans }}</summary>

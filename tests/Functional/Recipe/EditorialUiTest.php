@@ -7,6 +7,7 @@ namespace App\Tests\Functional\Recipe;
 use App\Tests\Support\FunctionalWebTestCase;
 use App\User\Infrastructure\Persistence\Doctrine\Entity\UserRecord;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Uid\Uuid;
 
 final class EditorialUiTest extends FunctionalWebTestCase
@@ -727,6 +728,90 @@ final class EditorialUiTest extends FunctionalWebTestCase
         $client->request('GET', '/es/editor/recetas');
 
         self::assertResponseRedirects('/es/acceder');
+    }
+
+
+    #[DataProvider('publicLinkStates')]
+    public function testEditorialPublicLinkReflectsActualPublication(string $state, string $locale): void
+    {
+        $client = static::createClient();
+        $editor = $this->givenEditor();
+        $client->loginUser($editor);
+        $marker = bin2hex(random_bytes(5));
+        $title = 'Publicación ' . $marker;
+        $crawler = $client->request('GET', '/es/editor/recetas/nueva');
+        $create = $crawler->selectButton('draft' === $state ? 'Guardar borrador' : 'Publicar receta')->form();
+        $create['title'] = $title;
+        $create['ingredients[0][reference]'] = 'patata';
+        $create['steps[0][instruction]'] = 'Cocer.';
+        $client->submit($create);
+        self::assertResponseRedirects('/es/editor/recetas', 303);
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $row = $connection->fetchAssociative('SELECT r.id, r.slug FROM recipe r JOIN recipe_version v ON v.recipe_id = r.id WHERE v.title = :title', ['title' => $title]);
+        self::assertNotFalse($row);
+        $recipeId = $row['id'];
+        $spanishSlug = $row['slug'];
+        $publicTitle = $title;
+
+        if ('new_draft' === $state) {
+            $crawler = $client->request('GET', '/es/editor/recetas/' . $recipeId . '/editar');
+            $edit = $crawler->selectButton('Guardar nueva versión')->form();
+            $edit['title'] = 'Borrador ' . $marker;
+            $client->submit($edit);
+            self::assertResponseRedirects('/es/editor/recetas', 303);
+            self::assertSame('draft', $connection->fetchOne('SELECT status FROM recipe_version WHERE recipe_id = :id ORDER BY version_number DESC LIMIT 1', ['id' => $recipeId]));
+            $client->request('GET', '/es/recetas/' . $spanishSlug);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('h1', $title);
+        }
+        if ('hidden' === $state) {
+            $connection->executeStatement("INSERT INTO content_moderation (target_type, target_id, visibility, updated_at) VALUES ('recipe', :id, 'hidden', CURRENT_TIMESTAMP)", ['id' => $recipeId]);
+            $client->request('GET', '/es/recetas/' . $spanishSlug);
+            self::assertResponseStatusCodeSame(404);
+        }
+        if (in_array($state, ['gl_only', 'both_locales'], true)) {
+            $crawler = $client->request('GET', '/es/editor/recetas/' . $recipeId . '/traduccion/gl');
+            $translation = $crawler->selectButton('Guardar y publicar traducción')->form();
+            $translationTitle = 'Receita pública ' . $marker;
+            $translation['title'] = $translationTitle;
+            $publicTitle = 'gl' === $locale || 'gl_only' === $state ? $translationTitle : $title;
+            $translation['ingredients[0][reference]'] = 'pataca';
+            $translation['steps[0][instruction]'] = 'Cocer a pataca.';
+            $client->submit($translation);
+            self::assertResponseRedirects('/es/editor/recetas/' . $recipeId . '/traduccion/gl', 303);
+            if ('gl_only' === $state) {
+                $connection->executeStatement("UPDATE recipe_localized_slug SET is_public = FALSE WHERE recipe_id = :id AND locale = 'es'", ['id' => $recipeId]);
+            }
+        }
+
+        $path = 'es' === $locale ? '/es/editor/recetas' : '/gl/editor/receitas';
+        $crawler = $client->request('GET', $path . '?q=' . $marker);
+        self::assertResponseIsSuccessful();
+        $row = $crawler->filter('.backoffice__table tbody tr');
+        self::assertCount(1, $row);
+        $publicLink = $row->selectLink('es' === $locale ? 'Ver pública' : 'Ver publicación');
+        if (in_array($state, ['hidden', 'draft'], true)) {
+            self::assertCount(0, $publicLink);
+            return;
+        }
+        self::assertCount(1, $publicLink);
+        $client->click($publicLink->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', $publicTitle);
+        self::assertSame($locale, $client->getCrawler()->filter('html')->attr('lang'));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function publicLinkStates(): iterable
+    {
+        yield 'draft after publication in Spanish' => ['new_draft', 'es'];
+        yield 'draft after publication in Galician' => ['new_draft', 'gl'];
+        yield 'globally hidden in Spanish' => ['hidden', 'es'];
+        yield 'globally hidden in Galician' => ['hidden', 'gl'];
+        yield 'only Galician is publicly accessible' => ['gl_only', 'es'];
+        yield 'prefer Galician on a Galician list' => ['both_locales', 'gl'];
+        yield 'prefer Spanish on a Spanish list' => ['both_locales', 'es'];
+        yield 'unpublished draft' => ['draft', 'es'];
     }
 
     private function givenRecipe(UserRecord $owner, string $title): string

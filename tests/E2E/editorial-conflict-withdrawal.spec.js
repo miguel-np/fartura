@@ -5,8 +5,8 @@ test.beforeEach(({ browserName }, testInfo) => {
 });
 
 const locales = [
-  { key: 'es', create: '/es/editor/recetas/nueva', list: '/es/editor/recetas', publish: 'Publicar receta', savePublish: 'Guardar cambios y publicar', publicLink: 'Ver pública', conflict: 'La receta ha cambiado mientras la editabas.', openCurrent: 'Abrir la versión actual en otra pestaña', confirmation: 'Dejará de ser pública', retired: 'La receta se ha retirado y ya no es pública.' },
-  { key: 'gl', create: '/gl/editor/receitas/nova', list: '/gl/editor/receitas', publish: 'Publicar receita', savePublish: 'Gardar cambios e publicar', publicLink: 'Ver publicación', conflict: 'A receita cambiou mentres a editabas.', openCurrent: 'Abrir a versión actual noutra lapela', confirmation: 'Deixará de ser pública', retired: 'A receita retirouse e xa non é pública.' },
+  { key: 'es', create: '/es/editor/recetas/nueva', list: '/es/editor/recetas', publish: 'Publicar receta', savePublish: 'Guardar cambios y publicar', saveDraft: 'Guardar nueva versión', publicLink: 'Ver pública', conflict: 'La receta ha cambiado mientras la editabas.', openCurrent: 'Abrir la versión actual en otra pestaña', confirmation: 'Dejará de ser pública', retired: 'La receta se ha retirado y ya no es pública.' },
+  { key: 'gl', create: '/gl/editor/receitas/nova', list: '/gl/editor/receitas', publish: 'Publicar receita', savePublish: 'Gardar cambios e publicar', saveDraft: 'Gardar nova versión', publicLink: 'Ver publicación', conflict: 'A receita cambiou mentres a editabas.', openCurrent: 'Abrir a versión actual noutra lapela', confirmation: 'Deixará de ser pública', retired: 'A receita retirouse e xa non é pública.' },
 ];
 
 for (const [index, locale] of locales.entries()) {
@@ -36,6 +36,7 @@ for (const [index, locale] of locales.entries()) {
       const publicPage = await anon.newPage();
       expect((await publicPage.goto(publicPath)).status()).toBe(200);
       await expect(publicPage.getByRole('heading', { name: title, exact: true })).toBeVisible();
+      await expect(publicPage.locator('html')).toHaveAttribute('lang', locale.key);
       await page.goto(editPath);
       await second.goto(editPath);
       await page.locator('[name="steps[0][instruction]"]').fill('Primera edición publicada.');
@@ -60,7 +61,16 @@ for (const [index, locale] of locales.entries()) {
       await publicPage.reload();
       await expect(publicPage.getByText('Primera edición publicada.', { exact: true })).toBeVisible();
       await expect(publicPage.getByText('Segunda edición aún sin publicar.', { exact: true })).toHaveCount(0);
+      await page.goto(editPath);
+      await page.locator('[name="steps[0][instruction]"]').fill('Borrador nuevo aún no publicado.');
+      await page.getByRole('button', { name: locale.saveDraft, exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(locale.list + '$'));
       const currentRow = page.getByRole('row').filter({ hasText: title });
+      await expect(currentRow.locator('.badge-draft')).toHaveCount(1);
+      await expect(currentRow.getByRole('link', { name: locale.publicLink })).toHaveAttribute('href', publicPath);
+      await publicPage.goto(publicPath);
+      await expect(publicPage.getByText('Primera edición publicada.', { exact: true })).toBeVisible();
+      await expect(publicPage.getByText('Borrador nuevo aún no publicado.', { exact: true })).toHaveCount(0);
       await currentRow.locator('.withdraw summary').click();
       const confirmation = currentRow.locator('.withdraw form');
       await expect(confirmation).toContainText(locale.confirmation);
